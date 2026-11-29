@@ -3,8 +3,11 @@
    Test a (Home, 27 nov): de recent-lijst is de laatste 7 boekingen zonder eigen overboekingen, de kastelling of een gemarkeerde
      dubbele opname; nieuwste eerst; het salaris draagt "· salaris", een vaste last "· vaste last". Drukt de namen af, zodat je ze ziet.
    Test b (Inzichten · Alles wat eruit ging, 27 nov): Potjes EUR 173 + Vaste lasten EUR 244 + Uit spaardoelen EUR 0 + Eenmalig EUR 0 =
-     EUR 417. De som van de soorten is de onafhankelijke som van alle uitgaven (zonder eigen overboekingen en sparen). Drukt alles af.
-   Test c (Verschuivingen, 27 nov): opent op okt → nov met november als 1–23 nov (per 30 dagen).
+     EUR 417. De som van de soorten is de onafhankelijke som van alle uitgaven (zonder eigen overboekingen en sparen). v528b: die
+     onafhankelijke som telt contant via de kastelling (opnames + begin − stand = EUR 35), niet de opname van EUR 250 zelf. Drukt alles af.
+   Test c (Verschuivingen, 27 nov): opent op okt → nov met november als 1–23 nov, per 30 dagen. v528b: de vaste last is GEEN dagbedrag,
+     dus de stap Vast vergelijkt de werkelijke bedragen (okt 1.308, nov 1–23 2.305 → +997), niet per 30 dagen opgeschaald (dat was +1.741).
+     Drukt de vaste-lastenboekingen per maand af.
    Test r (de repetitie): Home (zonder de recent-lijst, want die vorm is bewust veranderd), Plan, Vermogen, de Lagen, lagenGestort en
      het voorstel zijn op 25, 27 en 30 nov gelijk aan 228b3b1 (v527e) op dezelfde export. Inzichten verandert (het nieuwe blok) en wordt
      oud/nieuw afgedrukt, niet getoetst. SABOTAGE: CONTANT=0 zet het potje Contant (alleen aan de huidige kant) op 0; dan wordt hij rood. */
@@ -58,7 +61,14 @@ test('b: Alles wat eruit ging = Potjes 173 + Vaste 244 + Uit spaardoelen 0 + Een
     go('ins'); renderIns();
     const E = allesEruitGing();
     const som = Object.values(E.soort).reduce((a, v) => a + v, 0);
-    let indep = 0; for (const t of telbareTx()) { const dd = String(t.date).slice(0, 10); if (dd < E.P.start || dd > E.tot) continue; if (t.amount < 0 && isUitgave(t)) indep += -t.amount; }
+    /* v528b: de onafhankelijke som telt contant ZOALS Minder: met een potje Contant komt contant uit de kastelling
+       (contantUitgegeven = opnames + begin − stand), niet uit de opname zelf. Dus de CONTANT_CAT-boekingen (de opname)
+       overslaan en het contant-bedrag over het venster bijtellen. Zonder potje Contant verandert er niets. */
+    const kasF = (() => { try { return contantPotje(); } catch (_) { return false; } })();
+    let indep = 0; for (const t of telbareTx()) { const dd = String(t.date).slice(0, 10); if (dd < E.P.start || dd > E.tot) continue;
+      if (kasF && catOf(t) === CONTANT_CAT) continue;
+      if (t.amount < 0 && isUitgave(t)) indep += -t.amount; }
+    if (kasF) { try { const K = contantUitgegeven(E.P.start, E.tot); if (K && K.uitgegeven > 0) indep += K.uitgegeven; } catch (_) {} }
     const el = document.getElementById('insEruit');
     return { soort: E.soort, totaal: E.totaal, som, indep: Math.round(indep), potUit: E.potUit, vastBet: E.vastBet,
       domTotaal: el ? +el.getAttribute('data-eruit') : null, domPotjes: el ? +el.getAttribute('data-eruitpotjes') : null, domVast: el ? +el.getAttribute('data-eruitvast') : null };
@@ -74,19 +84,29 @@ test('b: Alles wat eruit ging = Potjes 173 + Vaste 244 + Uit spaardoelen 0 + Een
   expect(r.domTotaal).toBe(417);
 });
 
-test('c: Verschuivingen opent op okt → nov, met november als 1–23 nov', async ({ page }) => {
+test('c: Verschuivingen opent op okt → nov · per 30 dagen · Vast +€997 (vaste lasten NIET per 30 dagen)', async ({ page }) => {
   const d = data(); if (!d) test.skip();
   await laad(page, null, d, DAG);
   const r = await page.evaluate(() => {
     window._verschPaar = null; window._verschOpen = true;
     go('ins'); renderIns();
     const el = document.getElementById('insVersch');
-    return { kopg: el ? (el.querySelector('[data-verschkopg]') || {}).textContent || '' : '',
-      bkort: el ? (el.querySelector('[data-verschbkort]') || {}).textContent || '' : '' };
+    const kopg = el ? (el.querySelector('[data-verschkopg]') || {}).textContent || '' : '';
+    const bkort = el ? (el.querySelector('[data-verschbkort]') || {}).textContent || '' : '';
+    const stap = el ? el.querySelector('[data-verschk="~vast"]') : null, vast = stap ? +stap.getAttribute('data-verschstap') : null;
+    // de vaste-lastenboekingen per maand afdrukken (okt vol, nov 1–23), zodat je ziet dat de stap de werkelijke bedragen vergelijkt
+    const Pr = verschuivingParen(), af = Pr.map((p, i) => i).filter((i) => verschuivingAfgerond(Pr[i].b)), i = af.length ? af[af.length - 1] : Pr.length - 1;
+    const vastM = (m) => { const W = verschuivingVenster(m), U = uitgegevenStand(W.totDag != null ? { m, totDag: W.totDag } : { m });
+      return { m, totDag: W.totDag, som: Math.round((U.tx.vast || []).reduce((s, t) => s - t.amount, 0)),
+        tx: (U.tx.vast || []).map((t) => `${String(t.date).slice(0, 10)} ${txNaam(t)} ${(-t.amount).toFixed(2)}`) }; };
+    return { kopg, bkort, vast, okt: vastM(Pr[i].a), nov: vastM(Pr[i].b) };
   });
-  console.log('VERSCHUIVINGEN', JSON.stringify(r));
+  console.log('VERSCHUIVINGEN VAST', JSON.stringify(r, null, 1));
   expect(r.kopg).toMatch(/okt → nov/);
   expect(r.bkort).toMatch(/1–23 nov/);
+  expect(r.kopg).toMatch(/per 30 dagen/);
+  expect(r.vast).toBe(997);                       // de vaste last is NIET per 30 dagen opgeschaald (2305 − 1308 = 997, niet 1741)
+  expect(r.kopg).toMatch(/Vast \+€\s?997/);
 });
 
 test('r: de repetitie: Home (zonder recent), Plan, Vermogen, de Lagen, lagenGestort en het voorstel gelijk aan 228b3b1 (25, 27 en 30 nov)', async ({ browser }) => {

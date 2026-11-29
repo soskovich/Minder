@@ -101,6 +101,10 @@ h1,h2,h3{margin:0}
 .month-pick .m{font-weight:600;min-width:72px;text-align:center;font-size:var(--fs-sm)}
 .screen{display:none;padding:8px 16px 16px;animation:fade .25s ease}
 .screen.active{display:block}
+/* v528b: Home laat zijn EIGEN 16px bodem-opvulling vallen, zodat de lijst dicht niet scrolt op een korte telefoon. De body
+   houdt zijn 78px opvulling (die de vaste menubalk van 73px clear houdt, ook open en doorgescrold); de 16px van het scherm
+   was daar bovenop en dus overbodig. Andere schermen houden hun opvulling. */
+#s-dash{padding-bottom:0}
 @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r-card);padding:var(--s2);margin-bottom:var(--s2);box-shadow:var(--shadow);backdrop-filter:var(--card-blur);-webkit-backdrop-filter:var(--card-blur)}
 /* koppen en grote bedragen volgen het thema-lettertype (Privé = serif) */
@@ -5555,8 +5559,14 @@ function homeRecentFit(){ const list=document.getElementById('homeRecent'); if(!
   homeVerbergLosseKoppen(list);
   if(!rows.length) return;
   if(SET.homeRecentOpen){ if(toggle && rows.length>HOME_RECENT_MIN){ toggle.textContent='Minder ▴'; toggle.style.display=''; } return; }
-  const nav=document.querySelector('.nav');
-  const past=()=>{ if(!nav) return true; return Math.round(list.getBoundingClientRect().bottom)<=Math.round(nav.getBoundingClientRect().top)+1; };
+  const nav=document.querySelector('.nav'), se=document.scrollingElement||document.documentElement;
+  /* v528b: Home scrolt niet met de lijst dicht. We hangen rijen weg tot twee eisen allebei gelden: het document scrolt niet
+     (scrollHeight <= innerHeight, de echte ruimte INCLUSIEF de ~78px opvulling onder de body; de oude nav-toets alleen liet die
+     opvulling nog scrollen) EN de lijst valt boven de navbalk (op een toestel met een home-indicator kan de navbalk hoger zijn dan
+     die opvulling, en dan is de nav-toets de bindende). Minimaal HOME_RECENT_MIN rijen; de rest achter "Nog N boekingen ▾". */
+  const past=()=>{ const geenScroll=Math.round(se.scrollHeight)<=Math.round(window.innerHeight);
+    const vrij=!nav || Math.round(list.getBoundingClientRect().bottom)<=Math.round(nav.getBoundingClientRect().top)+1;
+    return geenScroll && vrij; };
   let zicht=rows.length;
   while(zicht>HOME_RECENT_MIN && !past()){ rows[--zicht].style.display='none'; homeVerbergLosseKoppen(list);
     if(toggle){ toggle.textContent=`Nog ${rows.length-zicht} boekingen ▾`; toggle.style.display=''; } }
@@ -29008,12 +29018,18 @@ function verschuiving(a, b, per30){
   /* v505 (punt 2): dezelfde bron als het totaal op Inzichten (uitgegevenStand), dus "okt t/m 31" is het Inzichten-totaal van oktober.
      v527: met per30 omgerekend naar 30 dagen (zolang er geen twee volle salarisperiodes zijn, vergelijkt Verschuivingen kalendermaanden
      van ongelijke lengte); de lijst achter een rij blijft de echte boekingen.
+     v528b: de per30-omrekening raakt ALLEEN het variabele deel. Een vaste last is een maandtermijn, geen dagbedrag; de stap Vast
+     vergelijkt de werkelijke bedragen (zie som()). Dit is de enige plek in de app met deze omrekening (de bridge op Grip vergelijkt
+     werkelijke bedragen, niet per 30 dagen).
      v528: is b lopend (geen afgeronde korte maand), dan telt A dezelfde dagen als B (t/m vandaag); is b afgerond, dan telt elke kant zijn
      eigen venster (okt vol, nov 1–23). */
   const Wae=lopend?{totDag:dag, n:Wb.n}:Wa;
   const som=(m,W)=>{ const U=uitgegevenStand(W.totDag!=null?{m, totDag:W.totDag}:{m}); if(!per30) return {per:U.per, tot:U.totaal, U};
-    const f=30/Math.max(W.n||1,1), per={}; for(const k in U.per) per[k]=U.per[k]*f;
-    return {per, tot:U.totaal*f, U}; };
+    /* v528b: een vaste last is EEN termijn per maand, geen dagbedrag. Bij het omrekenen "per 30 dagen" blijft het vaste deel
+       (~vast) op zijn werkelijke bedrag; alleen het variabele deel (potjes, contant, zonder potje, buiten) schaalt met 30/n.
+       Zo vergelijkt de stap Vast de werkelijke bedragen van beide maanden en wordt EUR 1.500 in een korte maand geen EUR 1.957. */
+    const f=30/Math.max(W.n||1,1), vast=U.per['~vast']||0, per={}; for(const k in U.per) per[k]=(k==='~vast')?U.per[k]:U.per[k]*f;
+    return {per, tot:vast+(U.totaal-vast)*f, U}; };
   const A=som(a, Wae), B=som(b, Wb);
   const keys=new Set([...Object.keys(A.per), ...Object.keys(B.per)]);
   /* Een categorie die per saldo niet verschoof (op hele euro's) staat niet los: een regel van EUR 0 zegt niets. */
