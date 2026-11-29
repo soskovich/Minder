@@ -1,0 +1,21 @@
+{
+ "specs": ["tests/v527e.spec.js"],
+ "timeout": 120,
+ "sabotages": [
+  {"naam": "grid op 1 kolom: de tegels onder elkaar hebben niet dezelfde bovenkant",
+   "zoek": "ins-tegels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))",
+   "vervang": "ins-tegels{display:grid;grid-template-columns:1fr"},
+  {"naam": "een minimumbreedte op de tegel: de drie passen niet meer samen op 390px",
+   "zoek": "flex-direction:column;gap:3px;min-width:0;cursor:pointer}",
+   "vervang": "flex-direction:column;gap:3px;min-width:200px;cursor:pointer}"},
+  {"naam": "de week weer als heldkaart: .ins-week keert terug op Inzichten",
+   "zoek": "${PT.pot}${insWeekTegel(true)}${PT.vast}",
+   "vervang": "${PT.pot}${insWeekTegel()}${PT.vast}"},
+  {"naam": "de onclick van de Potjes-tegel weg: een tik opent geen sheet",
+   "zoek": "data-insdagen=\"${T.dagen}\" role=\"button\" onclick=\"openInsPotjesPeriode()\">",
+   "vervang": "data-insdagen=\"${T.dagen}\" role=\"button\" onclick=\"\">"},
+  {"naam": "de tempo-status altijd groen: hij wisselt niet meer van kleur boven tempo",
+   "zoek": "<span class=\"tlab ${T.tempoD>0?'w':'g'}\" data-instempotxt>",
+   "vervang": "<span class=\"tlab g\" data-instempotxt>"}
+ ]
+}
