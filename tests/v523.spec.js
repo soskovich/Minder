@@ -47,7 +47,9 @@ test.describe('v523', () => {
     expect(o.nAfspraak).toBe(1700);
     expect(o.ov).toBe(1700);
     expect(o.doel).toBe(1500);
-    expect(o.zien).toContain('volgens je verdeling €1.500');
+    /* v529 (deel 1): de regel "volgens je verdeling €X" stond in "Hoe sta je ervoor" en is weg; na bevestigen leest de
+       salarisverdeling-melding op Zien "Opzij €1.500 · afspraak €1.500", en het oude doel €1.766 staat nergens meer */
+    expect(o.zien).toContain('afspraak €1.500');
     expect(o.zien).not.toContain('€1.766');
   });
 

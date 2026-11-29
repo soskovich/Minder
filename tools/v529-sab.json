@@ -1,0 +1,36 @@
+{
+  "specs": ["tests/v529.spec.js"],
+  "timeout": 120,
+  "sabotages": [
+    {
+      "naam": "deel0: geen restant (budget zonder post telt niet)",
+      "specs": ["tests/v529.spec.js:78"],
+      "zoek": "rest=Math.max(vo-Math.round(+AE.mAct[k]||0),0);",
+      "vervang": "rest=0;"
+    },
+    {
+      "naam": "deel1: era-Zien valt terug op de oude vorm (Hoe sta je ervoor + Signalen)",
+      "specs": ["tests/v529.spec.js:91"],
+      "zoek": "if(era) return gripZienMetaRegel(C)+periodeStartKaart()+salVerdelingMeldingHtml()",
+      "vervang": "if(false) return gripZienMetaRegel(C)+periodeStartKaart()+salVerdelingMeldingHtml()"
+    },
+    {
+      "naam": "deel2: era-Begrijpen valt terug op de oude Stand-kaart",
+      "specs": ["tests/v529.spec.js:103"],
+      "zoek": "if(era) return gripBegrijpenWaarom(V)+gripAnderePatronen(C);",
+      "vervang": "if(false) return gripBegrijpenWaarom(V)+gripAnderePatronen(C);"
+    },
+    {
+      "naam": "deel2: een tik op een staaf doet niets",
+      "specs": ["tests/v529.spec.js:115"],
+      "zoek": "function begStaafKies(soort, k){ if(soort==='begin'||soort==='eind') return;",
+      "vervang": "function begStaafKies(soort, k){ return;"
+    },
+    {
+      "naam": "deel2: een bzu-potje blijft ook bij de onder-staaf (geen eigen staaf)",
+      "specs": ["tests/v529.spec.js:145"],
+      "zoek": "const ondP=(gOnd.pots||[]).filter(x=>!bzuSet.has(x.k));",
+      "vervang": "const ondP=(gOnd.pots||[]);"
+    }
+  ]
+}

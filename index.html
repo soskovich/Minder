@@ -13762,6 +13762,40 @@ function periodeBudgetOpStart(start){ if(!start || start===vandaagYMD() && !TX.s
   catch(_){ R=null; }
   finally{ TX=wasTX; window._voorbeeldDag=wasDag; vers(); }
   return R; }
+/* v529 (deel 0): (a) = DE HERKENDE VASTE TERMIJNEN VAN DEZE PERIODE PER CATEGORIE (betaald + nog verwacht), met dezelfde generator en
+   herkenning als periodeVooruitKern (fBet + vastNog). Plus mAct = het maandbedrag van de ACTIEVE HERKENDE (recurring) posten per
+   categorie, zonder de verwachte posten (vverw: een schatting die je zelf invulde, geen gemeten reeks). Standalone zodat periodeBudgetKern
+   hem leest zonder de forecast (die periodeBudget leest) opnieuw te starten. GEMETEN op de back-up van 29 nov: (a) per categorie is gelijk
+   aan de forecast-eind (V.vastePotjes.eind), dus het nieuwe vaste deel is byte-voor-byte gelijk aan het oude; een verwachte last die buiten
+   de periode valt (Huur op 25 dec) telt niet in deze periode en valt uit het budget. */
+function vastEindCat(P, start, eind){
+  const uit={eind:{}, mAct:{}}; P=P||rekVoorstel(); if(!P || !P.ok) return uit;
+  const vandaag=vandaagYMD();
+  const heelVast=c=>potHeelVast(c), inNorm=c=>!!(CATS[c] && CATS[c].type==='expense' && !geenNorm(c)) && !buitenUitgave(c);
+  const add=(o,c,v)=>{ if(c) o[c]=(o[c]||0)+v; };
+  /* mAct: actieve recurring posten (geen vverw), hun maandbedrag per categorie */
+  for(const x of (P.vastAlle||[])){ if(!x || String(x.key||'').indexOf('vverw|')===0) continue; let act=false; try{ act=postTelt(x.key); }catch(_){} if(!act) continue; add(uit.mAct, x.cat||'', Math.round(+x.maand||0)); }
+  /* betaald deze periode (fBet): een potje dat jij op vast zette, of een herkende vaste last buiten piekInScope */
+  try{ for(const t of eenheidTx({start, eind:vandaag})){ const c=catOf(t); if(!inNorm(c)) continue; const v=uitgaveNorm(t);
+    if(heelVast(c)){ add(uit.eind, c, v); continue; }
+    if(piekInScope(t)){} else if(isFixed(t) && !eenmaligLabel(t)) add(uit.eind, c, v); } }catch(_){}
+  /* nog verwacht deze periode (vastNog): dezelfde VL-generatie als periodeVooruitKern (deel 0 van v527) */
+  try{ const perAf=eenheidTx({start, eind:vandaag}).filter(t=>t.amount<0);
+    const VL=(Array.isArray(P.vastAlle)?P.vastAlle:[]).map(x=>{ let ds=null, betOp=null;
+      try{ if(x.genW) ds=x.genW(start, eind);
+        else { for(const t of perAf){ if(postBetaling(t, x)){ const dd=String(t.date).slice(0,10); if(!betOp || dd>betOp) betOp=dd; } }
+          ds=periodeTermijnen(vastMaandSchema(Object.assign({}, x, {s:vastWeekSchema(x)})), betOp||x.last, start, eind); } }catch(_){}
+      return (ds && ds.length)?Object.assign({}, x, {data:Array.from(ds), betOp}):null; }).filter(Boolean);
+    const perTx=perAf, WPI=(()=>{ try{ return woningPaymentIds(); }catch(_){ return new Set(); } })();
+    const betaaldN=x=>perTx.filter(t=>String(x.key||'').indexOf('vverw|')===0?(t.vbVast && String(t.vbVast)===x.key):(String(x.key||'').indexOf('woning|')===0?(WPI.has(t.id) || (t.vbVast && String(t.vbVast)===x.key)):postBetaling(t, x))).length;
+    for(const x of VL){ const bedr=Math.round(+x.termijn||+x.bedrag||0); if(!(bedr>0)) continue; const c=x.cat||'';
+      const ds0=(x.data||[]).map(dd=>String(dd).slice(0,10)), voorbij=ds0.filter(dd=>dd>=start && dd<=vandaag);
+      let open=x.betOp?voorbij.length:Math.max(voorbij.length-(voorbij.length?betaaldN(x):0),0);
+      for(const dd of ds0){ const fut=dd>vandaag && dd<=eind, achter=!fut && open>0 && voorbij.includes(dd); if(!fut && !achter) continue; if(achter) open--;
+        let telt=true; try{ telt=!x.key || verwachtInMaand(x.key, dd.slice(0,7)); }catch(_){}
+        if(telt) add(uit.eind, c, bedr); } } }catch(_){}
+  for(const c in uit.eind) uit.eind[c]=Math.round(uit.eind[c]);
+  return uit; }
 function periodeBudget(P){ let pb=periodeBudgetKern(P); if(!pb) return pb;
   const vandaag=vandaagYMD(); if(!(pb.start && pb.eind && vandaag>=pb.start && vandaag<=pb.eind)) return pb;
   const fp=periodeBudgetFp(pb.ym, pb.start), V=(SET.periodeBudgetVast=SET.periodeBudgetVast||{}), r=V[pb.start];
@@ -13822,15 +13856,27 @@ function periodeBudgetKern(P){ P=P||rekVoorstel(); if(!P||!P.ok||!P.per0) return
      lijst, dan de oude SEPA-telling. Een potje op vast staat helemaal bij vast. Het totaal en dus het netto veranderen niet: potjes is
      de rest (totaal - vast - Contant). */
   const metPVL=PVL.length>0;
-  const vastDeel={}; for(const k in base){ if(k===CONTANT_CAT) continue; const b=+base[k]||0; if(!(b>0)) continue;
-    const vd=potHeelVast(k)?b:Math.min(b, metPVL?(vastPerCat[k]||0):Math.max((BP.split[k]?BP.split[k].vast:0)||0, vastPerCat[k]||0)); if(vd>0) vastDeel[k]=Math.round(vd); }
-  const contant=BP.contant, totaal=BP.totaal+vlSom;
+  /* vastOud = het AANGEWEZEN vaste deel (potHeelVast: het hele potje; anders het gesplitste deel). */
+  const vastOud={}; for(const k in base){ if(k===CONTANT_CAT) continue; const b=+base[k]||0; if(!(b>0)) continue;
+    const vd=potHeelVast(k)?b:Math.min(b, metPVL?(vastPerCat[k]||0):Math.max((BP.split[k]?BP.split[k].vast:0)||0, vastPerCat[k]||0)); if(vd>0) vastOud[k]=Math.round(vd); }
+  /* v529 (deel 0): HET VASTE DEEL IN DEZE PERIODE = (a) de herkende vaste lasten met een betaling of verwachte datum IN de periode
+     (vastEindCat.eind, dezelfde herkenning als vastNog) + (b) het restant (vastOud min het maandbedrag van de actieve herkende recurring
+     posten, als dat > 0: budget waar geen betaling tegenover staat, zoals een gestopte vaste last die nog in je potje zit), geklemd op het
+     potje. Een vaste last die buiten de periode valt (Huur op 25 dec) telt zo niet in deze periode, en zijn budget valt eruit (buitenPer).
+     GEMETEN op de back-up van 29 nov: byte-voor-byte gelijk aan het oude vaste deel (vastEindCat.eind = de forecast-eind). */
+  const AE=vastEindCat(P, start, eind);
+  const vastDeel={}; for(const k in base){ if(k===CONTANT_CAT) continue; const b=Math.round(+base[k]||0); if(!(b>0)) continue;
+    const vo=+vastOud[k]||0; const a=Math.round(+AE.eind[k]||0), rest=Math.max(vo-Math.round(+AE.mAct[k]||0),0);
+    const vd=Math.min(b, a+rest); if(vd>0) vastDeel[k]=vd; }
+  let buitenPer=0; for(const k in vastOud) buitenPer+=Math.max((+vastOud[k]||0)-(+vastDeel[k]||0),0);   // de vaste last die buiten de periode valt, uit het budget
+  const contant=BP.contant, totaal=BP.totaal+vlSom-buitenPer;
   const vastPotjesSom=Object.values(vastDeel).reduce((a,v)=>a+v,0), vastTotaal=vastPotjesSom+vlSom;
   const potjesTotaal=totaal-vastTotaal-contant;   // de rest = het variabele deel, exact (geen afrondingsdrift op het totaal)
-  /* het variabele deel per potje, voor de weergave per dag / per keer (de bucket-som is de rest hierboven) */
+  /* het variabele deel per potje, voor de weergave per dag / per keer (de bucket-som is de rest hierboven); de buiten-de-periode-last valt
+     uit het budget en niet in het variabele deel, dus de noemer is het aangewezen vaste deel (vastOud) */
   const perDag={}, perKeer={};
   for(const k in base){ if(k===CONTANT_CAT) continue; const b=+base[k]||0; if(!(b>0)) continue;
-    const soort=potSoortEffectief(k), variabel=Math.max(b-(vastDeel[k]||0),0);
+    const soort=potSoortEffectief(k), variabel=Math.max(b-(+vastOud[k]||0),0);
     const sc=soort==='dag'?Math.round(variabel*dagen/PERIODE_DELER):Math.round(variabel);
     if(sc>0){ if(soort==='dag') perDag[k]=sc; else perKeer[k]=sc; } }
   return {ym, dagen, start, eind, BP, base, vastDeel, vasteLasten, vlSom, contant,
@@ -15813,7 +15859,52 @@ function gripSlimRegel(C){ const m=thisYM(), n=C.kies.length;
   const over = HV&&(HV.periode||HV.korteMaand) ? HV.over : maandDagenOver(m);
   const waar = HV&&HV.periode ? 'deze periode' : HV&&HV.korteMaand ? esc(HV.label) : esc(ymFull(m).split(' ')[0]);
   return `<div class="row small" id="gripSlim" style="justify-content:space-between;gap:8px;margin:0 2px 10px"><span data-dagenover="${over}" style="color:var(--mut)">nog ${over} ${over===1?'dag':'dagen'} in ${waar}</span>${n?`<span data-keuzesopen="${n}" role="button" style="color:var(--teal);font-weight:700;cursor:pointer" onclick="gripKiesTab('kiezen')">${n} ${n===1?'keuze staat':'keuzes staan'} open ›</span>`:'<span data-keuzesopen="0" style="color:var(--mut2)">geen keuzes open</span>'}</div>`; }
+/* ===== v529 (deel 1): ZIEN — WAT NU OPVALT, EN WAAR JE UITKOMT =====
+   De metaregel: "nog N dagen · salaris rond <dag> · N keuzes open ›". "Wat nu opvalt" toont alleen wat in DEZE periode speelt: een potje
+   van elke dag dat boven zijn tempo zit, en een vaste last/verwachte post die nog niet gezien is; het signaal Betaalrekening op alleen als
+   er deze periode een onttrekking van je spaarrekening is. "Als je zo doorgaat" noemt de uitkomst (de Budget-tegel), waar het vandaan komt
+   (door je budget / door je uitgaven) en het totaal saldo op het einde. Weg: "Hoe sta je ervoor", de lijst Signalen, Openstaand, en
+   "Volgend salaris rond" als losse regel. Buiten de era de oude Zien. */
+function gripZienMetaRegel(C){ const n=C.kies.length; let HV=null; try{ HV=huidigVenster(); }catch(_){}
+  const over = HV&&(HV.periode||HV.korteMaand) ? HV.over : maandDagenOver(thisYM());
+  let salDat=''; try{ const B=salBron(), R=B?salRegel(B):null, P=periodeVan(vandaagYMD()), e=salarisVerwacht(nextYM(P.ym), R); if(e&&e.datum) salDat=e.datum; }catch(_){}
+  return `<div class="row small" id="gripSlim" style="justify-content:space-between;gap:8px;margin:0 2px 10px"><span data-dagenover="${over}"${salDat?` data-salrond="${esc(salDat)}"`:''} style="color:var(--mut)">nog ${over} ${over===1?'dag':'dagen'}${salDat?` · salaris rond ${esc(dagKort(salDat))}`:''}</span>${n?`<span data-keuzesopen="${n}" role="button" style="color:var(--teal);font-weight:700;cursor:pointer" onclick="gripKiesTab('kiezen')">${n} ${n===1?'keuze':'keuzes'} open ›</span>`:'<span data-keuzesopen="0" style="color:var(--mut2)">geen keuzes open</span>'}</div>`; }
+function gripZienOpvaltItems(C){ const items=[];
+  let T=null; try{ T=periodeTegelData(); }catch(_){}
+  if(T){
+    /* a. een potje van elke dag dat nu boven tempo zit */
+    for(const x of T.dagRij.filter(x=>x.d>0).sort((a,b)=>b.d-a.d)){
+      const s=(()=>{ try{ return gripCyc().sym.find(y=>y.k===x.k); }catch(_){ return null; } })();
+      items.push({soort:'tempo', k:x.k, naam:`${esc(x.contant?'Contant':x.naam)} boven tempo`, sub:`${euro0(x.uit)} van ${euro0(x.bud)} · tempo ${euro0(x.tempo)}`, act:s?`gripNaarSymptoom('${esc(s.id).replace(/'/g,"\\'")}')`:`gripKiesTab('begrijpen')`, chev:'waarom ›'}); }
+    /* b. een vaste last of verwachte post die nog niet gezien is */
+    for(const x of (T.vastAchter||[])) items.push({soort:'nietgezien', key:x.key, naam:`${esc(x.naam||(CATS[x.cat]||{}).name||'')} nog niet gezien`, sub:`${euro0(x.bedrag)} verwacht op ${esc(dagKort(x.datum))}`, act:x.key?`openVastVerwacht('${esc(String(x.key)).replace(/'/g,"\\'")}')`:`openInsVast()`, chev:'›'});
+  }
+  /* c. Betaalrekening op, ALLEEN als het patroon zich DEZE periode voordoet: de typische dag na je salaris (p.dag, de
+     mediane afstand uit de historie) is in deze periode al verstreken. Het patroon zelf (gripPatronenRuw) leest de
+     KALENDERmaand en is dus geankerd op de vorige salarisstorting; een onttrekking van 15/16 nov hoort bij de periode
+     van okt. Op 29 nov is de periode (salaris 24 nov) pas 5 dagen oud en ~20 dagen is nog niet bereikt: dan staat het
+     er niet. Zonder bekende dag (salarisdatum onbekend) kan niet worden vastgesteld dat het deze periode valt. */
+  try{ const P=periodeVan(vandaagYMD()); const S=(C&&C.sym||[]).find(s=>s.id==='pat:spaargeld');
+    if(S && S.p && P && P.soort==='periode' && S.p.dag!=null){
+      const el=Math.round((new Date(vandaagYMD()+'T00:00:00')-new Date(P.start+'T00:00:00'))/864e5);
+      if(el>=S.p.dag) items.push({soort:'spaargeld', naam:esc(S.naam), sub:'', act:`gripNaarSymptoom('${esc(S.id).replace(/'/g,"\\'")}')`, chev:'waarom ›'}); } }catch(_){}
+  return items; }
+function gripZienWatNuOpvalt(C){ const items=gripZienOpvaltItems(C);
+  const rij=x=>`<div class="row" data-opvalt="${esc(x.k||x.key||x.soort)}" data-opvaltsoort="${esc(x.soort)}" role="button" style="gap:8px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--line);cursor:pointer" onclick="${x.act}"><span class="small" style="flex:1;min-width:0"><span style="display:block;font-weight:700">${x.naam}</span>${x.sub?`<span style="display:block;color:var(--mut2);font-size:var(--fs-xs);line-height:1.35">${x.sub}</span>`:''}</span><span class="small" style="color:var(--teal);font-weight:700;white-space:nowrap">${esc(x.chev)}</span></div>`;
+  return `<div class="card" id="gripOpvalt" data-opvaltn="${items.length}"><div class="hlabel" style="margin:0 0 2px">Wat nu opvalt</div>${items.length?items.map(rij).join(''):'<div class="small muted" data-opvaltgeen style="padding:4px 0">Niets dat deze periode opvalt.</div>'}</div>`; }
+function gripZienAlsJeZoDoorgaat(){ let B=null, M=null; try{ B=begBrug(maandVooruit()); }catch(_){} try{ M=gripMeterBudget(maandVooruit()); }catch(_){}
+  let S=null; try{ S=periodeStandEind(); }catch(_){}
+  const P=(()=>{ try{ return periodeVan(vandaagYMD()); }catch(_){ return null; } })(); if(!P || P.soort!=='periode' || !B) return '';
+  const vs=B.verschil;
+  const kl=d=>d>0?'var(--red)':d<0?'var(--green)':'var(--txt)';
+  return `<div class="card" id="gripZoDoorgaat" data-zodoorgaat="${vs}"><div class="hlabel" style="margin:0">Als je zo doorgaat · op ${esc(dagKort(P.eind))}</div>
+    <div data-zdverschil="${vs}" style="font-family:var(--f-kop,inherit);font-size:var(--fs-xl,1.5rem);font-weight:800;line-height:1.1;margin:4px 0 2px;color:${kl(vs)}">${vs>0?`${euro0(vs)} boven budget`:vs<0?`${euro0(-vs)} onder budget`:'op budget'}</div>
+    <div class="small muted" style="margin-bottom:6px">budget ${euro0(B.Bud)} · verwacht ${euro0(B.P)}</div>
+    <div class="row" data-zdwaarvandaan role="button" style="gap:8px;align-items:baseline;padding:8px 0;border-top:1px solid var(--line);cursor:pointer" onclick="gripNaarBrug()"><span class="small" style="flex:1;min-width:0;font-weight:700">Waar het vandaan komt<span style="display:block;color:var(--mut2);font-size:var(--fs-xs);font-weight:500;line-height:1.35">${euro0(Math.abs(B.doorBudget))} door je budget · ${euro0(Math.abs(B.doorUitgaven))} door je uitgaven</span></span><span class="small" style="color:var(--teal);font-weight:700;white-space:nowrap">waarom ›</span></div>
+    ${S?`<div class="row" data-zdsaldo="${S.eind}" data-zdonder="${S.onder}" role="button" style="gap:8px;align-items:baseline;padding:8px 0;border-top:1px solid var(--line);cursor:pointer" onclick="openGripPatroon()"><span class="small" style="flex:1;min-width:0;font-weight:700">Totaal saldo op ${esc(dagKort(P.eind))}<span style="display:block;color:var(--mut2);font-size:var(--fs-xs);font-weight:500;line-height:1.35">≈ ${euro0(S.eind)} · al je rekeningen en contant, zonder je salaris · ondergrens ${euro0(S.onder)}</span></span><span class="small" style="color:var(--teal);font-weight:700;white-space:nowrap">›</span></div>`:''}</div>`; }
 function gripZienHtml(C, V){
+  let era=false; try{ era=!!(V && V.periode); }catch(_){}
+  if(era) return gripZienMetaRegel(C)+periodeStartKaart()+salVerdelingMeldingHtml()+salNietBinnenHtml()+salVoorstelKaartHtml()+gripZienWatNuOpvalt(C)+gripZienAlsJeZoDoorgaat()+gripGegevensKaart();
   return gripSlimRegel(C)+periodeStartKaart()+salVerdelingMeldingHtml()+salNietBinnenHtml()+salVoorstelKaartHtml()+salVolgendRegelHtml()+gripZienTabel()+gripOpenstaandKaart()+gripSignalenKaart(C)+gripGegevensKaart();
 }
 /* ===== BEGRIJPEN ===== */
@@ -15942,6 +16033,106 @@ function gripGroepBrugKaart(V){ const Br=gripGroepBrug(V);
   return `<div class="card gm-stage" id="gripGroepKaart" data-groepbrug="${Br.projectie}"${PB?` data-groepperiode="${PB.totaal}"`:''}><div class="row" style="gap:8px;align-items:baseline"><span style="flex:1;min-width:0;font-weight:800">Waar zit de ${euro0(Math.abs(vs))}?</span><span class="small" data-pergroep role="button" style="color:var(--teal);font-weight:700;cursor:pointer;white-space:nowrap" onclick="openGripGroepen()">per groep ›</span></div>
     <div class="small" data-groepkop data-groepverschil="${vs}"${GN?` data-groepnetto="${GN.netto}"`:''} role="button" style="color:var(--mut2);font-size:var(--fs-xs);cursor:pointer" onclick="openGripMeter('budget')">${vs>0?`${euro0(vs)} boven budget`:vs<0?`${euro0(-vs)} onder budget`:'op budget'} · ${budTxt} · forecast ${euro0(Br.projectie)}${GN&&GN.buiten?` · <span data-groepnettotekst>netto ${GN.netto===0?'op budget':`${euro0(Math.abs(GN.netto))} ${GN.netto>0?'boven':'onder'}`} met ${euro0(GN.buiten)} buiten budget</span>`:''}</div>${indeling}
     ${basisRegel}<div id="gripGroepBrug">${brugGrafiek(Br)}</div>${Br.stappen.some(x=>x.soort==='zonder'&&x.geboekt&&x.verwacht)?'<div class="small" data-zienlicht style="color:var(--mut2);font-size:var(--fs-xs)">licht = nog verwacht</div>':''}${saldoRegel}${budgetWijzRegel()}</div>`; }
+/* ===== v529 (deel 2): BEGRIJPEN IS EEN KAART — DE WATERVAL MET HET WAAROM ACHTER ELKE STAAF =====
+   De staven van budget naar verwacht: vaste lasten, budget zonder uitgave (het variabele deel van een potje dat in de laatste 3 periodes
+   nooit gebruikt is), boven je potje, onder je potje (zonder die budget-zonder-uitgave-potjes), zonder potje. Ze tellen op tot het verschil
+   (begBrug leest brugIndeling, dezelfde bron als de oude brug, en splitst "onder" in budget-zonder-uitgave en de rest). Een tik op een staaf
+   toont de regels van die staaf eronder. Twee vakken: "door je budget" (de restanten zonder betaling + budget zonder uitgave) en "door je
+   uitgaven" (de rest). */
+const BEG_REST_DREMPEL=10;
+function begRestantNaam(k){ try{ const M=postStatusMap(); let best=null;
+  for(const key in M){ const st=M[key].status; if(st!=='gestopt' && st!=='verlopen') continue;
+    const last=TX.filter(t=>!t.pending && t.amount<0 && recurKey(t)===key).sort((a,b)=>String(b.date).localeCompare(String(a.date)))[0];
+    if(!last || catOf(last)!==k) continue;
+    const dd=M[key].laatste||String(last.date).slice(0,10); if(!best || dd>best.dd) best={dd, naam:((kennisGet('post|'+key)||{}).partij)||txNaam(last)}; }
+  return best?best.naam:null; }catch(_){ return null; } }
+function begBrug(V){
+  const I=brugIndeling(V); if(!I) return null;
+  let PB=null; try{ PB=periodeBudget(); }catch(_){}
+  const Bud=I.budget, P=I.projectie, verschil=P-Bud;
+  const gVast=I.g('vast'), gBov=I.g('boven'), gOnd=I.g('onder'), gZon=I.g('zonder');
+  /* budget zonder uitgave: de onder-potjes die in de laatste 3 periodes nooit gebruikt zijn (maanden alle 0) en deze periode niets uitgaven */
+  /* de 3-periode-historie per potje komt uit V.potjes (brugIndeling-pots dragen die niet); attach hem aan boven- en onder-pots */
+  const potMaand={}; for(const x of (V.potjes||[])) potMaand[x.k]=Array.isArray(x.maanden)?x.maanden:null;
+  for(const x of (gBov.pots||[])) x.maanden=potMaand[x.k]; for(const x of (gOnd.pots||[])) x.maanden=potMaand[x.k];
+  const nooit=x=>Array.isArray(x.maanden) && x.maanden.length>=3 && x.maanden.every(m=>Math.round(m)===0) && Math.round(x.v)===0;
+  const bzuP=(gOnd.pots||[]).filter(nooit), bzuSet=new Set(bzuP.map(x=>x.k));
+  const ondP=(gOnd.pots||[]).filter(x=>!bzuSet.has(x.k));
+  const bzuD=bzuP.reduce((a,x)=>a+(x.v-x.b),0);   // de d van de budget-zonder-uitgave-potjes (exact, want v=0)
+  const ondD=gOnd.d-bzuD;                          // onder = de oude onder-staaf min de budget-zonder-uitgave
+  /* de vaste lasten per potje (budget = het vaste deel, forecast = wat er betaald/verwacht wordt); een restant is budget waar geen betaling
+     tegenover staat (een gestopte vaste last die nog in je potje zit), als eigen regel met de naam van de laatst gestopte post */
+  const vastDeel=(PB&&PB.vast.deel)||{};
+  const vastDet=[]; for(const x of (V.vastePotjes||[])){ const bud=Math.round(+vastDeel[x.k]||0), fc=Math.round(+x.eind||0); if(!bud && !fc) continue; vastDet.push({k:x.k, naam:x.naam, bud, fc, d:fc-bud}); }
+  const restRegels=vastDet.filter(x=>x.d<=-BEG_REST_DREMPEL).map(x=>({k:x.k, naam:begRestantNaam(x.k)||x.naam, potnaam:x.naam, d:x.d, bud:x.bud})).sort((a,b)=>a.d-b.d);
+  const restSom=restRegels.reduce((a,x)=>a+x.d,0);
+  const overigVast=gVast.d-restSom;
+  const doorBudget=restSom+bzuD, doorUitgaven=verschil-doorBudget;
+  const staven=[{soort:'begin', label:'budget', titel:`budget ${euro0(Bud)}`, waarde:Bud},
+    {soort:'overig', k:'vast', label:'vaste lasten', titel:'verwacht vast min budget vast', waarde:gVast.d},
+    {soort:'overig', k:'bzu', label:'budget zonder uitgave', titel:'variabel deel dat 3 periodes niet gebruikt is', waarde:bzuD},
+    {soort:'overig', k:'boven', label:'boven je potje', titel:opsomming(gBov.pots.map(x=>x.naam)), waarde:gBov.d},
+    {soort:'overig', k:'onder', label:'onder je potje', titel:'potjes onder hun budget', waarde:ondD},
+    {soort:'overig', k:'zonder', label:'zonder potje', titel:'uitgaven in een categorie zonder potje', waarde:gZon.d},
+    {soort:'eind', label:'verwacht', waarde:P, breed:1.3}];
+  const lv=[Bud,P]; let run=Bud; for(const s of staven.slice(1,-1)){ run+=s.waarde; lv.push(run); }
+  const lo=Math.min(...lv), hi=Math.max(...lv); let basis=0;
+  if(lo>0 && hi-lo<hi*0.5){ const stap=Math.pow(10,Math.floor(Math.log10(hi)))/2; basis=Math.max(Math.floor((lo-(hi-lo)*0.6)/stap)*stap,0); }
+  return {I, Bud, P, verschil, basis, stappen:staven.filter(s=>s.soort!=='overig'||s.k==='vast'||s.k==='boven'||s.k==='zonder'||s.waarde||(s.k==='onder'||s.k==='bzu')),
+    gVast, gBov, gZon, bzuP, ondP, bzuD, ondD, vastDet, restRegels, restSom, overigVast, doorBudget, doorUitgaven,
+    tik:'begStaafKies', gap:2, korteLabels:true, tegen:'budget', projectie:P, budget:Bud, Q:I.Q}; }
+/* de detail-regels per staaf, in de volgorde van de mockup */
+function begStaafDetail(B, V){
+  const q=s=>esc(String(s||'').replace(/'/g,"\\'"));
+  const sym=(()=>{ try{ return gripCyc().sym; }catch(_){ return []; } })();
+  const symVan=k=>sym.find(s=>s.k===k);
+  const tk=d=>d>0?`<span style="color:var(--red)">+${euro0(d)}</span>`:d<0?`<span style="color:var(--mut)">−${euro0(-d)}</span>`:euro0(0);
+  const reeks=x=>{ if(!Array.isArray(x.maanden)) return ''; const MN=ym=>MNAMES[+String(ym).slice(5,7)-1], ms=[3,2,1].map(i=>valtOpYmPlus(thisYM(),-i));
+    return x.maanden.map((m,i)=>`${MN(ms[i])} ${euro0(Math.round(m))}`).join(' · '); };
+  const potReden=x=>{ const s=symVan(x.k); if(s) return `<span data-begwaarom role="button" style="color:var(--teal);font-weight:700;cursor:pointer" onclick="gripNaarSymptoom('${q(s.id)}')">waarom ›</span>`; return `<span style="color:var(--mut2)">op je patroon</span>`; };
+  const wi=(naam,d,sub,attr)=>`<div class="row" ${attr||''} style="gap:8px;align-items:baseline;padding:6px 0;border-top:1px solid var(--line)"><span style="flex:1;min-width:0"><span style="font-size:13px;font-weight:700">${esc(naam)}</span>${sub?`<span class="small" style="display:block;color:var(--mut2);line-height:1.4">${sub}</span>`:''}</span><span style="font-weight:800;white-space:nowrap">${tk(d)}</span></div>`;
+  // vaste lasten
+  const vastR=B.restRegels.map(x=>wi(x.naam, x.d, `staat nog in je potje ${esc(x.potnaam)}, komt niet meer`, `data-begvastrest="${esc(x.k)}"`)).join('')
+    +wi('overige vaste lasten', B.overigVast, 'betaald plus wat er deze periode nog komt', 'data-begvastoverig');
+  // budget zonder uitgave
+  const bzuR=B.bzuP.sort((a,b)=>a.b-b.b).map(x=>wi(x.naam, x.v-x.b, 'variabel deel · in 3 periodes nooit gebruikt', `data-begbzu="${esc(x.k)}"`)).join('')||'<div class="small muted" style="padding:6px 0">Geen potje dat 3 periodes niet gebruikt is.</div>';
+  // boven / onder: de twee grootste, dan "N kleine"
+  const potDet=(pots, kant)=>{ const L=pots.slice().sort((a,b)=>Math.abs(b.d)-Math.abs(a.d)); const top=L.slice(0,2), klein=L.slice(2);
+    return top.map(x=>wi(x.naam, x.d, `potje ${euro0(x.b)} · op patroon ${euro0(x.v)} · ${esc(reeks(x))} · ${potReden(x)}`, `data-beg${kant}="${esc(x.k)}"`)).join('')
+      +(klein.length?wi(`${klein.length} ${klein.length===1?'kleiner potje':'kleine potjes'}`, klein.reduce((a,x)=>a+x.d,0), esc(klein.map(x=>x.naam).join(' · ')), `data-beg${kant}klein="${klein.length}"`):'')
+      +(L.length?'':`<div class="small muted" style="padding:6px 0">Geen potje ${kant==='boven'?'boven':'onder'} zijn budget.</div>`); };
+  // zonder potje
+  const Z=(V.zonderStand&&V.zonderStand.rijen)||[]; const zonR=Z.filter(r=>r.telt && (Math.round(r.geboekt)||Math.round(r.verwacht))).sort((a,b)=>(b.geboekt+b.verwacht)-(a.geboekt+a.verwacht))
+    .map(r=>wi(r.naam||(CATS[r.k]||{}).name||r.k, Math.round(r.geboekt+r.verwacht), `geen potje${r.maanden?` · in ${r.maanden} van 3 periodes`:''}`, `data-begzonder="${esc(r.k)}"`)).join('')||'<div class="small muted" style="padding:6px 0">Niets zonder potje.</div>';
+  const blok=(k,inhoud)=>`<div class="beg-det" data-begrow="${k}" hidden style="margin-top:8px;padding-top:2px;border-top:1px solid var(--line)"><div class="hlabel" style="margin:0 0 2px">${esc((B.stappen.find(s=>s.k===k)||{}).label||k)} · ${tk((B.stappen.find(s=>s.k===k)||{}).waarde||0)}</div>${inhoud}</div>`;
+  return blok('vast', vastR)+blok('bzu', bzuR)+blok('boven', potDet(B.gBov.pots||[], 'boven'))+blok('onder', potDet(B.ondP, 'onder'))+blok('zonder', zonR); }
+/* een tik op een staaf toont alleen die regels; opnieuw tikken klapt dicht; budget en verwacht zijn niet te tikken */
+function begStaafKies(soort, k){ if(soort==='begin'||soort==='eind') return; const kk=k||soort; const row=document.querySelector('[data-begrow="'+kk+'"]'); if(!row) return;
+  const nuOpen=!row.hidden;
+  document.querySelectorAll('[data-begrow]').forEach(r=>{ r.hidden=true; });
+  document.querySelectorAll('#gripBegWaarom [data-brugk]').forEach(c=>{ const bar=c.querySelector('i'); if(bar){ bar.style.outline=''; bar.style.outlineOffset=''; } });
+  if(!nuOpen){ row.hidden=false; const st=document.querySelector('#gripBegWaarom [data-brugk="'+kk+'"]'), bar=st&&st.querySelector('i'); if(bar){ bar.style.outline='2px solid var(--fg)'; bar.style.outlineOffset='1px'; } }
+  const h=document.getElementById('begHint'); if(h) h.hidden=!nuOpen; }
+function gripBegrijpenWaarom(V){ const B=begBrug(V);
+  if(!B){ let T=null; try{ T=totals(thisYM()); }catch(_){}
+    return `<div class="card gm-stage" id="gripBegWaarom" data-begwaarom="onbekend"><div class="small muted" style="line-height:1.45">Waar je periode uitkomt rekent Minder met je laatste afgeronde maanden of periodes, en die zijn er nog niet allemaal.</div></div>`; }
+  const vs=B.verschil, eind=(()=>{ try{ return periodeVan(vandaagYMD()).eind; }catch(_){ return ''; } })();
+  const vak=(l,d,sub)=>`<div><span style="color:var(--mut)">${l}</span><b style="display:block;font-size:var(--fs-lg);font-variant-numeric:tabular-nums;color:var(--txt)">${d<0?'−':d>0?'+':''}${euro0(Math.abs(d))}</b><span class="small" style="color:var(--mut2)">${sub}</span></div>`;
+  return `<div class="card gm-stage" id="gripBegWaarom" data-begwaarom="${vs}" data-begbudget="${B.Bud}" data-begverwacht="${B.P}" data-begdoorbudget="${B.doorBudget}" data-begdooruitgaven="${B.doorUitgaven}">
+    <div class="hlabel" style="margin:0">${vs>0?`Waarom ${euro0(vs)} boven budget`:vs<0?`Waarom ${euro0(-vs)} onder budget`:'Op budget'} · op ${esc(dagKort(eind))}</div>
+    <div class="small muted" style="margin:2px 0 2px">budget ${euro0(B.Bud)} · verwacht ${euro0(B.P)}${B.basis>0?` · de as begint bij ${euro0(B.basis)}`:''}</div>
+    <div id="gripBegBrug">${brugGrafiek(B)}</div>
+    ${begStaafDetail(B, V)}
+    <div class="small" id="begHint" style="padding:8px 0 0;border-top:1px solid var(--line);color:var(--mut2)">Tik op een staaf om te zien wat erachter zit.</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px">${vak('door je budget', B.doorBudget, B.restRegels.map(x=>x.naam).concat(B.bzuP.map(x=>x.naam)).join(', ')||'geen')}${vak('door je uitgaven', B.doorUitgaven, `op je patroon tot ${esc(dagKort(eind))}`)}</div></div>`; }
+/* de regels zonder staaf (Betaalrekening op, Contant, Beleggen, vaste lasten gestegen, na je salaris) staan tot v530 ingeklapt onderaan */
+function gripAnderePatronen(C){ const sym=(C&&C.sym)||[]; const met=new Set();   // de potjes die al in een staaf staan
+  let V=null; try{ V=maandVooruit(); }catch(_){} if(V&&!V.onbekend){ for(const x of (V.potjes||[])) met.add(x.k); }
+  const rest=sym.filter(s=>!(s.k && met.has(s.k)));
+  if(!rest.length) return '';
+  return `<div class="card" id="gripAnderePatronen" data-anderepatronen="${rest.length}"><div class="row" data-anderepatronenkop role="button" style="justify-content:space-between;cursor:pointer" onclick="begAndereToggle()"><span class="hlabel" style="margin:0">Andere patronen</span><span class="small" style="color:var(--teal);font-weight:700">${rest.length} <span data-andereteken>${window._begAndere?'▾':'▸'}</span></span></div>
+    <div data-anderepatronenlijst${window._begAndere?'':' hidden'}>${rest.map(s=>`<div class="row" data-anderepatroon="${esc(s.id)}" role="button" style="gap:8px;padding:7px 0;border-top:1px solid var(--line);cursor:pointer" onclick="gripNaarSymptoom('${esc(s.id).replace(/'/g,"\\'")}')"><span class="small" style="flex:1;min-width:0">${esc(s.naam)}</span>${gripPijl}</div>`).join('')}</div></div>`; }
+function begAndereToggle(){ window._begAndere=!window._begAndere; const l=document.querySelector('#gripAnderePatronen [data-anderepatronenlijst]'), t=document.querySelector('#gripAnderePatronen [data-andereteken]'); if(l) l.hidden=!window._begAndere; if(t) t.textContent=window._begAndere?'▾':'▸'; }
 function openGripGroepen(){ renderGripGroepen(); showSheetBg(); }
 function renderGripGroepen(){ let V=null; try{ V=maandVooruit(); }catch(_){}
   if(!V || V.onbekend){ $('#sheet').innerHTML=`<div class="grab"></div><div id="gripGroepen"><div class="small muted">Nog niet te rekenen.</div></div>`; return; }
@@ -16123,7 +16314,12 @@ function gripVastDrill(){
 function gripBegrijpenNieuw(C, V){ const B=gripBeg();
   if(B.v==='sym') return gripSymptoomDrill(C, V, B.id);
   if(B.v==='vast') return gripVastDrill();
-  return gripStandKaart()+gripBegrijpenLijst(C, V)+contantNaarKaart(); }   // v527 (B4): de stand op het einde van de periode bovenaan
+  /* v529 (deel 2): Begrijpen is één kaart — de waterval budget → verwacht met het waarom achter elke staaf. De oude lijst "Waarom
+     gebeurt het", de kaart "Stand op <eind>" en "Vaste lasten over 6 maanden" zijn vervallen; de regels zonder staaf staan ingeklapt
+     onder "Andere patronen". Buiten de era (geen periode-forecast) de oude lijst. */
+  let era=false; try{ era=!!(V && V.periode); }catch(_){}
+  if(era) return gripBegrijpenWaarom(V)+gripAnderePatronen(C);
+  return gripStandKaart()+gripBegrijpenLijst(C, V)+contantNaarKaart(); }
 /* v447: alleen ter uitleg, met "Contant gaat meestal naar" uit Wat Minder van jou weet: per potje wat het deze maand uitgaf en "incl.
    contant ≈ EUR X" (eigen uitgave plus jouw procent van het contant van deze maand). Het budget blijft in het potje Contant: hier
    verandert niets en er telt niets dubbel. */

@@ -31,8 +31,9 @@ const lees = (page) => page.evaluate(({ LEEF }) => {
   o.balk = [...document.querySelectorAll('#insMbBalk [data-insseg], #insMaand [data-insseg]')].reduce((a, e) => a + parseFloat(e.style.width || '0'), 0);
   o.overloop = document.body.scrollWidth - document.body.clientWidth;
   const insTxt = document.getElementById('s-ins').innerText;
-  go('maand'); const kop = document.querySelector('#gripInhoud [data-zienkopnetto]'), teg = document.querySelector('[data-meternetto]');
-  o.kop = kop ? +kop.dataset.zienkopnetto : null; o.tegel = teg ? +teg.dataset.meternetto : null;
+  /* v529 (deel 1): de Zien-kop "Hoe sta je ervoor" (data-zienkopnetto) is weg; het netto staat alleen nog in de Budget-tegel (data-meternetto) */
+  go('maand'); const teg = document.querySelector('[data-meternetto]');
+  o.tegel = teg ? +teg.dataset.meternetto : null;
   const zienTxt = document.getElementById('gripInhoud').innerText;
   gripKiesTab('kiezen'); const kiesTxt = document.getElementById('gripInhoud').innerText;
   gripKiesTab('terugblik'); const terugTxt = document.getElementById('gripInhoud').innerText;
@@ -64,7 +65,6 @@ for (const dag of S.DAGEN) {
       if (ERA(dag)) expect(r.mb.budget).toBe(r.pb.totaal);
       /* Grip: de kop en de tegel dragen hetzelfde netto, en dat is verwacht + buiten budget van DEZE eenheid - budget */
       expect(r.tegel).toBe(r.mb.netto);
-      expect(r.kop).toBe(r.mb.netto);
       expect(r.mb.buiten).toBe(r.buitenPeriode);
       expect(r.mb.netto).toBe(r.mb.verwacht + r.mb.buiten - r.mb.budget);
       /* Inzichten: het totaal bovenaan is uitgegevenStand van dezelfde eenheid */
@@ -94,7 +94,6 @@ test('v507 b: 24 nov, Inzichten zegt de periode en Grip-kop en -tegel hetzelfde 
   await S.boot(page, '2026-11-24');
   const r = await lees(page);
   expect(r.ins.tekst).toMatch(/^Deze periode · 24 nov – 23 dec ▾ · dag 1 van 30/);   // v527: de dagteller boven de tegels
-  expect(r.kop).toBe(r.tegel);
   const kal = await page.evaluate(() => buitenBudget({ m: thisYM() }).bedrag);
   expect(kal, 'invoer: de kalendermaand draagt de leges van 20 nov, de periode niet').toBe(60);
   expect(r.buitenPeriode).toBe(0);
@@ -112,7 +111,7 @@ test('v507 c: 23 dec, de laatste dag van de periode', async ({ page }) => {
   expect(r.week.dagenTeGaan).toBe(1);
   expect(r.week.over).toBeGreaterThanOrEqual(1);
   expect(Number.isFinite(r.week.bedrag) && Number.isFinite(r.week.nog)).toBe(true);
-  expect(r.teksten.zienTxt).toContain('nog 0 dagen in deze periode');
+  expect(r.teksten.zienTxt).toContain('nog 0 dagen');
   for (const t of Object.values(r.teksten)) expect(t).not.toMatch(RAAR);
 });
 

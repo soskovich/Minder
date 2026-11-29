@@ -97,20 +97,22 @@ test('v508 d: dag 1 van de periode, potjes verwacht minstens de historische basi
   await S.boot(page, '2026-11-24');
   const r = await page.evaluate(() => { const V = maandVooruit(); const basis = V.potjes.reduce((a, x) => a + x.patroon, 0);
     const lift = V.potjes.reduce((a, x) => a + (x.basisLift || 0), 0);
-    const M = gripMeterBudget(); go('maand'); gripKiesTab('zien'); const kop = +document.querySelector('#gripInhoud [data-zienkopnetto]').dataset.zienkopnetto, teg = +document.querySelector('[data-meternetto]').dataset.meternetto;
-    gripKiesTab('begrijpen'); const gk = document.querySelector('#gripGroepKaart [data-groepkop]');
-    return { el: V.el, eind: V.variabel.eind, basis, lift, netto: M.netto, kop, teg, begr: gk ? +gk.dataset.groepnetto : null }; });
+    /* v529 (deel 1/2): de Zien-kop (data-zienkopnetto) en de oude Begrijpen-groepbrug (#gripGroepKaart) zijn weg. Het netto staat in de
+       Budget-tegel (data-meternetto); Begrijpen toont het VERSCHIL (verwacht − budget = netto − buiten, data-begwaarom). */
+    const M = gripMeterBudget(); go('maand'); gripKiesTab('zien'); const teg = +document.querySelector('[data-meternetto]').dataset.meternetto;
+    gripKiesTab('begrijpen'); const w = document.getElementById('gripBegWaarom');
+    return { el: V.el, eind: V.variabel.eind, basis, lift, netto: M.netto, buiten: M.buiten, teg, verschil: w ? +w.dataset.begwaarom : null }; });
   expect(r.el).toBe(1);
   expect(r.lift, 'invoer: op dag 1 ligt wat er uit is onder het gewone tempo').toBeGreaterThan(0);
   expect(Math.abs(r.eind - r.basis) / r.basis).toBeLessThanOrEqual(0.1);
-  expect(r.kop).toBe(r.netto); expect(r.teg).toBe(r.netto); expect(r.begr).toBe(r.netto);
-  /* op 26 nov (met EUR 60 buiten budget) zegt Begrijpen ook het netto, niet alleen verwacht min budget */
+  expect(r.teg).toBe(r.netto);
+  expect(r.verschil).toBe(r.netto - r.buiten);   // op dag 1 is buiten 0, dus verschil == netto
+  /* op 26 nov (met EUR 60 buiten budget) is het verschil van Begrijpen het netto min dat buiten-budget */
   await S.boot(page, '2026-11-26');
-  const r2 = await page.evaluate(() => { const M = gripMeterBudget(); go('maand'); gripKiesTab('begrijpen'); const gk = document.querySelector('#gripGroepKaart [data-groepkop]');
-    return { netto: M.netto, buiten: M.buiten, begr: gk ? +gk.dataset.groepnetto : null, txt: gk ? gk.innerText : '' }; });
+  const r2 = await page.evaluate(() => { const M = gripMeterBudget(); go('maand'); gripKiesTab('begrijpen'); const w = document.getElementById('gripBegWaarom');
+    return { netto: M.netto, buiten: M.buiten, verschil: w ? +w.dataset.begwaarom : null }; });
   expect(r2.buiten, 'invoer: buiten budget in de periode').toBe(60);
-  expect(r2.begr).toBe(r2.netto);
-  expect(r2.txt).toContain('met €60 buiten budget');
+  expect(r2.verschil).toBe(r2.netto - r2.buiten);
 });
 
 test('v508 e: een goedkopere vervanger vastleggen sluit het punt af, ook in de voorbeeldweergave', async ({ page }) => {

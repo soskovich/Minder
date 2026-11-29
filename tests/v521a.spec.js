@@ -56,8 +56,10 @@ test.describe('v521a', () => {
     const r = await page.evaluate(() => {
       /* v527: Inzichten draagt in de periode geen vast/potjes-budget meer (de tegels Potjes en Vaste lasten); de periodebegroting die hij las is
          periodeStandNu(), dezelfde bron als Grip */
-      const lees = () => { go('maand'); try { gripKiesTab('zien'); } catch (_) {} const g = document.getElementById('gripZienStand'); const PS = periodeStandNu();
-        return { g: [+g.dataset.zienvast, +g.dataset.zienbudget], i: [PS.vast, PS.potDeel] }; };
+      /* v529 (deel 1): de Zien-kop "Hoe sta je ervoor" (data-zienvast/zienbudget) is weg. Grip en Inzichten lezen dezelfde bron
+         (periodeBudget / periodeStandNu, v527), dus de aansluiting wordt daar getoetst. */
+      const lees = () => { go('maand'); try { gripKiesTab('zien'); } catch (_) {} const PB = periodeBudget(); const PS = periodeStandNu();
+        return { g: [Math.round(PB.vast.totaal), Math.round(PB.potjes.totaal)], i: [PS.vast, PS.potDeel] }; };
       const na = lees();
       /* dezelfde stand met de incasso van 24 nov nog niet geboekt, en de vastlegging opnieuw bepaald */
       const sp = TX.filter((t) => t.name === 'Spotify' && t.date === '2026-11-24'); TX = TX.filter((t) => !sp.includes(t));

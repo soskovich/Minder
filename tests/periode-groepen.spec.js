@@ -84,9 +84,9 @@ for (const dag of ['2026-11-26', '2026-12-01']) {
     test(`zwijg 2 · ${dag}: zonder spaarrekening is opzij onbekend, geen EUR 0`, async ({ page }) => {
       await S.boot(page, dag);
       const r = await page.evaluate(() => { SET.savingsAcc = {}; for (const a of allAccounts()) SET.savingsAcc[a] = false; save(); try { runMemoVergeten(); } catch (_) {} render();
-        go('maand'); const o = document.querySelector('#gripZienStand [data-zienopzij]'); const md = gripMeterDoelen(); return { gedaan: o ? o.dataset.gedaan : null, txt: o ? o.innerText : '', md }; });
-      expect(r.gedaan).toBe('');
-      expect(r.txt).toMatch(/onbekend/);
+        go('maand'); const md = gripMeterDoelen(); return { md }; });
+      /* v529 (deel 1): de opzij-stand staat niet meer als regel op Zien ("Hoe sta je ervoor" is weg); zonder spaarrekening is opzij
+         onbekend, en dat leest de Doelen/Lagen-meter (gripMeterDoelen), geen verzonnen EUR 0 */
       expect(r.md.onbekend).toBe(true); expect(r.md.geenMeting).toBe(true);
     });
     test(`zwijg 3 · ${dag}: de Budget-tegel is nooit "nog niet te rekenen" zolang het periodebudget bekend is`, async ({ page }) => {
@@ -110,13 +110,18 @@ for (const dag of ['2026-11-26', '2026-12-01']) {
     /* ---------- potjesregel-aansluiting (7) ---------- */
     /* v527: de kop van Inzichten is de tegel Potjes (periodeTegelData: uitgegevenStand tegen potjes + contant, het tempo over de potjes van
        elke dag en contant); Grip leest dezelfde bron */
+    /* v529 (deel 1): de kaart "Hoe sta je ervoor" (#gripZienStand met data-zienuit/zienbudget/zienel/ziendagen) is van Zien af. Grip
+       toont de stand nu via de Budget-tegel (gripMeterBudget) en "Als je zo doorgaat" (#gripZoDoorgaat, verschil = verwacht − budget),
+       en de periodeteller via de metaregel (#gripSlim data-dagenover). periodeTegelData blijft de ENE bron (v527), dus de aansluiting
+       Grip ↔ Inzichten wordt op die bron en de overgebleven Grip-oppervlakken getoetst. */
     const stand = (page) => page.evaluate(() => { const PS = periodeStandNu(), PB = periodeBudget(), T = periodeTegelData(); go('ins'); const k = document.querySelector('#insMaand');
       const ins = { uit: +k.dataset.insuit, bud: +k.dataset.insbudget, el: +k.dataset.insel, dagen: +k.dataset.insdagen, tempo: +k.dataset.instempo, T: { uit: T.potUit, bud: T.potBud, tempo: T.tempo, tempoBud: T.tempoBud, kas: Math.round(+T.U.per[CONTANT_CAT] || 0) },
         balk: parseFloat((k.querySelector('[data-insseg="potjes"]') || { style: {} }).style.width || '0') };
-      go('maand'); gripKiesTab('zien'); const z = document.querySelector('#gripZienStand');
-      const zien = { uit: +z.dataset.zienuit, bud: +z.dataset.zienbudget, el: +z.dataset.zienel, dagen: +z.dataset.ziendagen };
+      go('maand'); gripKiesTab('zien'); const M = gripMeterBudget();
+      const zd = document.querySelector('#gripZoDoorgaat');
+      const grip = { budget: M.budget, verwacht: M.verwacht, netto: M.netto, verschil: zd ? +zd.dataset.zodoorgaat : null };
       const over = +document.querySelector('#gripSlim [data-dagenover]').dataset.dagenover;
-      return { PS: { uit: PS.uit, pot: PS.potDeel, vast: PS.vast, ct: PS.contant, tempo: PS.potTempo, el: PS.el, dagen: PS.dagen }, PB: { tot: PB.totaal, vast: PB.vast.totaal, pot: PB.potjes.totaal, ct: PB.contant }, ins, zien, over, HV: huidigVenster() }; });
+      return { PS: { uit: PS.uit, pot: PS.potDeel, vast: PS.vast, ct: PS.contant, tempo: PS.potTempo, el: PS.el, dagen: PS.dagen }, PB: { tot: PB.totaal, vast: PB.vast.totaal, pot: PB.potjes.totaal, ct: PB.contant }, ins, grip, over, HV: huidigVenster() }; });
     test(`potjes 1 · ${dag}: de kop van Inzichten is de periodestand`, async ({ page }) => {
       await S.boot(page, dag); const r = await stand(page);
       expect([r.ins.uit, r.ins.bud]).toEqual([r.ins.T.uit, r.ins.T.bud]);
@@ -124,8 +129,10 @@ for (const dag of ['2026-11-26', '2026-12-01']) {
     });
     test(`potjes 2 · ${dag}: Grip leest dezelfde stand als Inzichten`, async ({ page }) => {
       await S.boot(page, dag); const r = await stand(page);
-      /* v527: Grip leest hetzelfde uitgegeven (uitgegevenStand) zonder contant, want Contant is daar een eigen regel; het budget is de periodebegroting */
-      expect(r.zien.uit).toBe(r.ins.uit - r.ins.T.kas); expect(r.zien.bud).toBe(r.PS.pot);
+      /* v529 (deel 1): de Grip-stand staat niet meer als tabel op Zien maar in de Budget-tegel (budget = periodebudget) en "Als je zo
+         doorgaat" (verschil = verwacht − budget). Beide lezen dezelfde bron als Inzichten (periodeTegelData). */
+      expect(r.grip.budget).toBe(r.PB.tot);
+      expect(r.grip.verschil).toBe(Math.round(r.grip.verwacht) - Math.round(r.grip.budget));
     });
     test(`potjes 3 · ${dag}: vast + potjes + contant is het periodebudget`, async ({ page }) => {
       await S.boot(page, dag); const r = await stand(page);
@@ -149,15 +156,17 @@ for (const dag of ['2026-11-26', '2026-12-01']) {
       await S.boot(page, dag); const voor = await stand(page);
       await page.evaluate(({ dag, LEEF }) => { const t = { id: 'x', date: dag, amount: -33, acc: LEEF, name: 'Albert Heijn', desc: 'BEA, BETAALPAS ALBERT HEIJN', typ: '', ref: '', src: 'csv', accName: '', refNums: [] }; categorize(t); TX.push(t); OVR[t.id] = 'boodschappen'; save(); try { runMemoVergeten(); } catch (_) {} render(); }, { dag, LEEF: S.LEEF });
       const na = await stand(page);
-      expect(na.ins.uit - voor.ins.uit).toBe(33); expect(na.zien.uit - voor.zien.uit).toBe(33);
+      /* v529 (deel 1): periodeTegelData is de ENE bron, dus de uitgave telt een keer; Inzichten leest die bron. De Grip-kop die hem
+         ook toonde is van Zien af. */
+      expect(na.ins.uit - voor.ins.uit).toBe(33);
     });
 
     /* ---------- dagbedrag-potjes (4): de noemer is de periode ---------- */
     test(`dagen 1 · ${dag}: dag N van M op Inzichten en Grip, en nog M−N dagen`, async ({ page }) => {
       await S.boot(page, dag); const r = await stand(page);
-      expect([r.ins.el, r.ins.dagen]).toEqual([r.zien.el, r.zien.dagen]);
-      expect(r.over).toBe(r.zien.dagen - r.zien.el);
-      expect(r.zien.dagen).toBe(30);
+      /* v529 (deel 1): de periodeteller staat op Grip nu in de metaregel (data-dagenover = dagen − el), niet meer in de Zien-tabel */
+      expect(r.over).toBe(r.ins.dagen - r.ins.el);
+      expect(r.ins.dagen).toBe(30);
     });
     test(`dagen 2 · ${dag}: de dag komt uit huidigVenster, niet uit de kalendermaand`, async ({ page }) => {
       await S.boot(page, dag); const r = await stand(page);
@@ -173,7 +182,9 @@ for (const dag of ['2026-11-26', '2026-12-01']) {
     test(`dagen 4 · ${dag}: Zien zegt "deze periode" en geen maandnaam`, async ({ page }) => {
       await S.boot(page, dag);
       const t = await page.evaluate(() => { go('maand'); return document.querySelector('#gripSlim').innerText; });
-      expect(t).toMatch(/^nog \d+ dagen in deze periode/);
+      /* v529 (deel 1): de metaregel is "nog N dagen · salaris rond <dag>"; geen kalendermaandnaam als periodelabel */
+      expect(t).toMatch(/^nog \d+ dagen/);
+      expect(t).not.toMatch(/\bin (januari|februari|maart|april|mei|juni|juli|augustus|september|oktober|november|december)\b/i);
     });
 
     /* ---------- valt-op-signalen: per soort een, op de juiste plek ---------- */

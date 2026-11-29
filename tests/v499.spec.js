@@ -22,11 +22,13 @@ test('v499 a: de bridge per periode met de terugval naar dagen', async ({ page }
   const r = await page.evaluate(() => {
     const V = maandVooruit(); renderMaand(); gripKiesTab('begrijpen');
     const t = document.getElementById('gripInhoud').innerText;
-    const bb = document.querySelector('[data-brugbasis]');
+    const w = document.getElementById('gripBegWaarom');
     return { periode: !!V.periode, onbekend: !!V.onbekend, terugval: !!(V.basis && V.basis.terugval), eenheden: V.basis ? V.basis.eenheden : null, tekst: V.basis ? V.basis.tekst : null,
-      budget: V.budget, projectie: V.projectie, uit: Math.round(V.uitTotNu), brugBasis: bb ? bb.getAttribute('data-brugterugval') : null,
-      nietRekenen: /nog niet te rekenen|€0 uitgegeven/.test(t), basisInTekst: /gebaseerd op sep–okt–nov \(1–23\)/.test(t), perPeriode: /per periode/.test(t) };
+      budget: V.budget, projectie: V.projectie, uit: Math.round(V.uitTotNu), waarom: !!w,
+      nietRekenen: /nog niet te rekenen|€0 uitgegeven/.test(t) };
   });
+  /* v529 (deel 2): de bridge-per-periode met de terugval is de MOTOR (V.basis), die blijft. De Begrijpen-vorm is nieuw (één kaart
+     budget → verwacht); de oude uitleg "gebaseerd op sep–okt–nov · per periode" en data-brugbasis staan er niet meer op. */
   expect(r.periode).toBe(true);
   expect(r.onbekend).toBe(false);
   expect(r.terugval).toBe(true);
@@ -34,10 +36,8 @@ test('v499 a: de bridge per periode met de terugval naar dagen', async ({ page }
   expect(r.tekst).toBe('gebaseerd op sep–okt–nov (1–23)');
   expect(r.budget).toBeGreaterThan(0);
   expect(r.projectie).toBeGreaterThan(r.uit);     // er is historie, dus de verwachting ligt boven wat er al uit is
-  expect(r.brugBasis).toBe('1');
+  expect(r.waarom).toBe(true);                     // Begrijpen tekent de bridge, niet "nog niet te rekenen"
   expect(r.nietRekenen).toBe(false);
-  expect(r.basisInTekst).toBe(true);
-  expect(r.perPeriode).toBe(true);
 });
 
 // b. De reeksen lopen per maand tot nov (1–23) en daarna per periode, met een scheiding; "x van 3 periodes".
@@ -125,14 +125,16 @@ test('v499 f: verwacht saldo eind periode, een bron', async ({ page }) => {
     renderIns(); const ins = document.querySelector('[data-inssaldoeind]');
     renderMaand(); gripKiesTab('begrijpen'); const br = document.querySelector('[data-brugsaldoeind]');
     const PV = periodeVerloop(periodeStandNu()); const V = maandVooruit();
-    const st = document.querySelector('#gripStand');
-    return { stand: st ? +st.dataset.gripstand : null, standStart: st ? +st.dataset.gripstandsaldo : null, ins: ins ? +ins.getAttribute('data-inssaldoeind') : null, brug: br ? +br.getAttribute('data-brugsaldoeind') : null, pv: PV.eind, bron: PV.bron, nog: V.nogVerwacht };
+    gripKiesTab('zien'); const zd = document.querySelector('#gripZoDoorgaat [data-zdsaldo]'); const SE = periodeStandEind();
+    return { stand: zd ? +zd.dataset.zdsaldo : null, se: SE ? { eind: SE.eind, start: SE.start } : null, ins: ins ? +ins.getAttribute('data-inssaldoeind') : null, brug: br ? +br.getAttribute('data-brugsaldoeind') : null, pv: PV.eind, bron: PV.bron, nog: V.nogVerwacht };
   });
-  /* v527: het verwachte saldo staat niet meer op Inzichten en niet meer onder de bridge, maar EEN keer als "Stand op <eind>" bovenaan
-     Begrijpen. Die stand leest dezelfde vooruitblik (saldo nu min V.nogVerwacht); periodeVerloop() blijft die vooruitblik lezen. */
+  /* v529 (deel 1): het verwachte saldo staat niet meer op Inzichten, niet onder de bridge en niet als "Stand op <eind>" op Begrijpen,
+     maar EEN keer als "Totaal saldo op <eind>" in "Als je zo doorgaat" op Zien (data-zdsaldo = periodeStandEind().eind). Die stand
+     leest dezelfde vooruitblik (saldo nu min V.nogVerwacht); periodeVerloop() blijft die vooruitblik lezen. */
   expect(r.ins).toBeNull(); expect(r.brug).toBeNull();
   expect(r.stand).not.toBeNull();
-  expect(r.stand).toBe(r.standStart - Math.round(r.nog));
+  expect(r.stand).toBe(r.se.eind);
+  expect(r.se.eind).toBe(r.se.start - Math.round(r.nog));
   expect(r.bron).toBe('vooruitblik');                                 // het saldo eind leest de vooruitblik van de motor, geen eigen tempo
 });
 

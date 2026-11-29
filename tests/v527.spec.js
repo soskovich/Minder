@@ -132,9 +132,12 @@ test('B4 a: de stand op het einde van de periode is saldo min wat nog komt, en d
   expect(r.St.start - r.St.vast - r.St.pot - r.St.zonder).toBe(r.St.eind);
   expect(r.St.eind).toBe(r.St.start - r.nog);
   expect(r.St.vast).toBe(r.vast);
-  const g = await page.evaluate(() => { go('maand'); gripKiesTab('begrijpen'); const el = document.getElementById('gripStand'); return el ? { eind: +el.dataset.gripstand, onder: +el.dataset.gripstandonder, t: el.innerText } : null; });
+  /* v529 (deel 1): de stand staat niet meer als "Stand op 23 dec" bovenaan Begrijpen, maar als "Totaal saldo op <eind>" in "Als je zo
+     doorgaat" op Zien (data-zdsaldo = periodeStandEind().eind, data-zdonder = de ondergrens). */
+  const g = await page.evaluate(() => { go('maand'); gripKiesTab('zien'); const el = document.querySelector('#gripZoDoorgaat [data-zdsaldo]'); return el ? { eind: +el.dataset.zdsaldo, onder: +el.dataset.zdonder, t: document.getElementById('gripZoDoorgaat').innerText } : null; });
   expect(g.eind).toBe(r.St.eind);
-  expect(g.t).toMatch(/Stand op 23 dec/i); expect(g.t).toMatch(/ondergrens/); expect(g.t).toMatch(/zit hier niet in/);
+  expect(g.onder).toBe(r.St.onder);
+  expect(g.t).toMatch(/Totaal saldo op 23 dec/i); expect(g.t).toMatch(/ondergrens/); expect(g.t).toMatch(/zonder je salaris/);
 });
 
 test('B4 b: de ondergrens neemt per potje het hoogste van ruimte en verwachting, ook als het patroon boven de ruimte ligt', async ({ page }) => {
@@ -170,15 +173,14 @@ test('B4 d: de kaart en de tabel lopen niet over op 390px en hun kolommen overla
   /* toetst: geen horizontale overloop in de stand-kaart en de tabel; in elke tabelrij ligt de naam links van ruimte en ruimte links van verwacht */
   await page.setViewportSize({ width: 390, height: 844 });
   await S.boot(page);
-  const r = await page.evaluate(() => { go('maand'); gripKiesTab('begrijpen'); const k = document.getElementById('gripStand');
-    const ov = (el) => [...el.querySelectorAll('*')].filter((x) => x.scrollWidth > x.clientWidth + 1 && getComputedStyle(x).overflowX !== 'hidden').length;
+  /* v529 (deel 1): de stand-kaart is "Als je zo doorgaat" op Zien (#gripZoDoorgaat); de ondergrens-tabel staat onveranderd in de
+     patroon-sheet (openGripPatroon). */
+  const r = await page.evaluate(() => { go('maand'); gripKiesTab('zien'); const k = document.getElementById('gripZoDoorgaat');
     const kaart = { ov: k.scrollWidth - k.clientWidth };
-    const rows = [...k.querySelectorAll('[data-standrij]')].map((rw) => { const sp = rw.querySelectorAll(':scope > span, :scope > b'); if (sp.length < 2) return 0; const a = sp[0].getBoundingClientRect(), b = sp[sp.length - 1].getBoundingClientRect(); return Math.max(0, a.right - b.left); });
     openGripPatroon(); const sh = document.getElementById('gripPatroonSheet');
     const tab = [...sh.querySelectorAll('[data-patroonrij],[data-patroontotaal]')].map((rw) => { const n = rw.firstElementChild.getBoundingClientRect(), ru = rw.querySelector('[data-kol="ruimte"]').getBoundingClientRect(), ve = rw.querySelector('[data-kol="verwacht"]').getBoundingClientRect(); return Math.max(0, n.right - ru.left, ru.right - ve.left); });
-    const sov = sh.scrollWidth - sh.clientWidth; closeSheet(); return { kaart, rows, tab, sov }; });
+    const sov = sh.scrollWidth - sh.clientWidth; closeSheet(); return { kaart, tab, sov }; });
   expect(r.kaart.ov).toBeLessThanOrEqual(0);
-  expect(Math.max(...r.rows)).toBe(0);
   expect(Math.max(...r.tab)).toBe(0);
   expect(r.sov).toBeLessThanOrEqual(0);
 });

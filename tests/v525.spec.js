@@ -21,12 +21,14 @@ const zet = (page, o) => page.evaluate(({ A, o }) => {
   TX.sort((a, b) => a.date.localeCompare(b.date)); save(); try { buildAccMeta(); } catch (_) {} try { runMemoVergeten(); } catch (_) {} window._rekV = null; window._salTek = null; window._salk = {};
 }, { A, o });
 const zien = (page) => page.evaluate(() => { go('maand'); gripKiesTab('zien');
-  const k = document.getElementById('salVoorstelKaart'), m = document.querySelector('[data-salvmelding]'), v = document.querySelector('[data-salvvolgend]');
+  /* v529 (deel 1): de losse regel "Volgend salaris rond <dag>" (data-salvvolgend) is weg; die datum staat nu in de metaregel
+     (#gripSlim data-salrond, altijd aanwezig in de era). De staat dit/rust/volgend wordt onderscheiden door de voorstelkaart. */
+  const k = document.getElementById('salVoorstelKaart'), m = document.querySelector('[data-salvmelding]'), v = document.querySelector('[data-salvvolgend]'), mv = document.querySelector('#gripSlim [data-salrond]');
   return { K: salKaartStand(), kaart: k ? { start: k.dataset.salvoorstel, t: k.innerText, oordeel: k.querySelector('[data-salvoordeel]').innerText,
       rijen: [...k.querySelectorAll('[data-salvrekrij]')].map((e) => ({ k: e.dataset.salvrekrij, erbij: +e.dataset.erbij, ov: e.dataset.overboeking, verschil: e.dataset.verschil, st: e.dataset.st })),
       detail: k.querySelectorAll('[data-salvrekensom]').length } : null,
     melding: m ? { t: m.innerText, ym: m.dataset.salym, werkelijk: m.dataset.salwerkelijk, rijen: [...m.querySelectorAll('[data-salvbinnen]')].map((e) => ({ k: e.dataset.salvbinnen, binnen: e.dataset.binnen, afspraak: e.dataset.afspraak, grijs: !!e.querySelector('[data-salvbinnenafspraak]') })) } : null,
-    volgend: v ? { t: v.innerText, datum: v.dataset.salvvolgend } : null }; });
+    volgend: v ? { t: v.innerText, datum: v.dataset.salvvolgend } : null, metaSal: mv ? mv.dataset.salrond : null }; });
 /* de stand van 18 dec: dit salaris (25 nov) is afgehandeld (bevestigd, alles binnen), dus de kaart gaat over het salaris van do 24 dec */
 const klaar = (o) => Object.assign({ bevestig: '2026-11', in: [{ acc: 'BET', d: '2026-11-25', b: (o && o.bet) || 1600, n: 'Betaalrekening' }, { acc: 'LEEF', d: '2026-11-25', b: 1700, n: 'Leefgeld' }, { acc: 'SPAAR', d: '2026-11-25', b: (o && o.spaar) || 1766, n: 'Spaarrekening' }] }, o || {});
 
@@ -125,12 +127,12 @@ test.describe('v525', () => {
     for (const dag of ['2026-12-24', '2027-01-15']) {
       expect([dag, na[dag].K.soort, na[dag].K.datum]).toEqual([dag, 'rust', '2027-01-25']);
       expect([dag, na[dag].kaart, na[dag].melding]).toEqual([dag, null, null]);
-      expect(na[dag].volgend.t).toBe('Volgend salaris rond ma 25 jan');
+      /* v529 (deel 1): in 'rust' is er geen voorstelkaart; de volgende salarisdatum staat in de metaregel */
+      expect([dag, na[dag].metaSal]).toEqual([dag, '2027-01-25']);
     }
     for (const dag of ['2027-01-18', '2027-01-22']) {                // ma 18 jan = 5 werkdagen voor ma 25 jan
       expect([dag, na[dag].K.soort]).toEqual([dag, 'volgend']);
       expect([dag, na[dag].kaart && na[dag].kaart.start]).toEqual([dag, '2027-01-25']);
-      expect([dag, na[dag].volgend]).toEqual([dag, null]);
     }
   });
 

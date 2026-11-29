@@ -162,15 +162,16 @@ test.describe('v501', () => {
     await S.boot(page, { saxo: true, set4: { bufferNorm: 12 } });
     const r = await page.evaluate(() => {
       renderMaand(); gripKiesTab('begrijpen');
-      const kop = document.querySelector('[data-vragenmaand]').innerText;
+      /* v529 (deel 2): de losse lijst "Waarom gebeurt het?" (data-vragenmaand, de oorzaak-vragenteller) is weg uit Begrijpen; de
+         oorzaakkeuze zit in de staaf/Kiezen (deel 3, v530). De labels in de era (reeksformaat, "Ne keer", "n van de laatste 3") komen
+         uit de bronfuncties (gripSymMaanden, gripSymMaandTekst, gripLetOpItems) en blijven. */
       const PB = potBovenLijst(); const L = gripLetOpItems(maandStructureel(), [], []).filter(x => x.soort === 'boven');
       const V = maandVooruit(); const sym = gripCyclus().sym;
       const pot = sym.find(s => s.k && !s.p) || sym.find(s => s.k), bel = sym.find(s => s.p && s.p.soort === 'beleggen');
       const M = s => s ? gripSymMaanden(s, V) : null;
-      return { era: eraActief(), kop, boven: L.map(x => x.naam), pb: PB.map(x => ({ n: x.n, labels: x.labels || null, ms: x.ms })), potM: M(pot), belM: M(bel), potT: pot ? gripSymMaandTekst(pot, V) : null, belT: bel ? gripSymMaandTekst(bel, V) : null };
+      return { era: eraActief(), boven: L.map(x => x.naam), pb: PB.map(x => ({ n: x.n, labels: x.labels || null, ms: x.ms })), potM: M(pot), belM: M(bel), potT: pot ? gripSymMaandTekst(pot, V) : null, belT: bel ? gripSymMaandTekst(bel, V) : null };
     });
     expect(r.era, 'invoer: het huidige venster is een salarisperiode').toBe(true);
-    expect(r.kop).toMatch(/\d van \d gesteld deze periode$/);
     expect(r.pb.length, 'invoer: een potje dat vaker boven budget eindigde').toBeGreaterThan(0);
     for (const n of r.boven) { expect(n).toMatch(/ · \d van de laatste \d \([^)]+\) boven budget$/); expect(n).not.toMatch(/periodes|mnd/); }
     expect(r.belM, 'invoer: het beleggen-symptoom draagt een reeks').not.toBe(null); expect(r.potM).not.toBe(null);

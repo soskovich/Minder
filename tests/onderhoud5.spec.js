@@ -134,14 +134,13 @@ test('g (punt 6): het signaal "Betaalrekening op" noemt de rekening waar het gel
     SET.acctName = Object.assign({}, SET.acctName, { [LEEF]: 'Leefgeld' });
     save(); try { buildAccMeta(); } catch (_) {} try { runMemoVergeten(); } catch (_) {}
     const p = gripPatronenRuw().find((x) => x.id === 'spaargeld');
-    go('maand'); gripKiesTab('zien');
-    const sig = document.querySelector('#gripSignalen [data-signaal="pat:spaargeld"]');
-    return { naam: p.naam, naar: p.naarTekst, sig: sig && sig.innerText, ont: p.ont.map((o) => o.naar) };
+    return { naam: p.naam, naar: p.naarTekst, ont: p.ont.map((o) => o.naar) };
   }, { SPAAR: S.SPAAR, LEEF: S.LEEF });
+  /* v529 (deel 1): de losse Signalen-lijst op Zien (#gripSignalen) is weg; punt 6 gaat over de DATA van het patroon (opnameNaarRek),
+     en die draagt naarTekst = "naar Leefgeld" en de onttrekking naar Leefgeld. Het signaal zelf toont die naar in zijn symptoomdetail. */
   expect(r.naam).toMatch(/^Betaalrekening op na ~\d+ dagen na salaris$/);   // de naam zelf blijft (oordeel en reden lezen hem)
   expect(r.naar).toBe('naar Leefgeld');
   expect(r.ont).toEqual([S.LEEF]);
-  expect(r.sig).toContain('· naar Leefgeld');
 });
 
 /* WAT NIET VERANDERT: buiten Plan, Grip en het bron-sheet is elk bedrag gelijk aan de vorige main (57e831e), op dezelfde stand,

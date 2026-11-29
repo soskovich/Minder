@@ -32,9 +32,11 @@ const METEN = () => {
     o.terug = { status: sym, bedragen: eur(det), nietGemeten: /niet gemeten/.test(det), geenDoel: /geen doel/.test(det) }; }
   else o.terug = null;
   gripKiesTab('zien');
-  const st = document.getElementById('gripZienStand');
-  if (st && st.dataset.zienstand === 'periode') {
-    const v = r(st.dataset.zienvast), p = r(st.dataset.zienbudget), c = r(st.dataset.ziencontant);
+  /* v529 (deel 1): de kaart "Hoe sta je ervoor" (#gripZienStand) is van Zien af; in de periode leest deze meting de bron direct
+     (periodeBudget: vast / potjes / contant), dezelfde splitsing die de tabel toonde. Buiten de periode nog de oude tabel. */
+  if (eraActief()) {
+    let PB = null; try { PB = periodeBudget(); } catch (_) {}
+    const v = PB ? Math.round(PB.vast.totaal) : null, p = PB ? Math.round(PB.potjes.totaal) : null, c = PB ? Math.round(PB.contant) : null;
     o.hoe = { vorm: 'periode', vast: v, potjes: p, contant: c, totaal: (v || 0) + (p || 0) + (c || 0) };
   } else {
     const rij = k => { const e = document.querySelector(`[data-zienrij="${k}"]`); return e ? { budget: r(e.dataset.budget), verwacht: r(e.dataset.verwacht) } : null; };
