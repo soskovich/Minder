@@ -1,0 +1,30 @@
+{
+  "specs": ["tests/v528c.spec.js"],
+  "timeout": 120,
+  "sabotages": [
+    {
+      "naam": "borg-filter-uit: een borg telt weer als openstaand (borgOpenstaand altijd true)",
+      "specs": ["tests/v528c.spec.js:38"],
+      "zoek": "function borgOpenstaand(l){ return l.soort!=='borg' || (!!l.terug && String(l.terug)<vandaagYMD()); }",
+      "vervang": "function borgOpenstaand(l){ return true; }"
+    },
+    {
+      "naam": "verstreken-telt-niet: een verstreken borg wordt nooit getoond",
+      "specs": ["tests/v528c.spec.js:53"],
+      "zoek": "!!l.terug && String(l.terug)<vandaagYMD()",
+      "vervang": "false"
+    },
+    {
+      "naam": "benoem-weer-kalendermaanden: de era-tak vuurt niet, dus okt staat er weer",
+      "specs": ["tests/v528c.spec.js:75"],
+      "zoek": "if(P && P.soort==='periode'){ const prev=periodeVan(rekDag(P.start,-1)); E=[prev, P].flatMap(benoemPeriode); }",
+      "vervang": "if(false){ const prev=periodeVan(rekDag(P.start,-1)); E=[prev, P].flatMap(benoemPeriode); }"
+    },
+    {
+      "naam": "benoem-alleen-lopende-periode: de vorige periode (korte maand) wordt niet gelezen",
+      "specs": ["tests/v528c.spec.js:89"],
+      "zoek": "E=[prev, P].flatMap(benoemPeriode)",
+      "vervang": "E=[P].flatMap(benoemPeriode)"
+    }
+  ]
+}

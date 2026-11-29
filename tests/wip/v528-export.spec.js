@@ -109,6 +109,40 @@ test('c: Verschuivingen opent op okt → nov · per 30 dagen · Vast +€997 (va
   expect(r.kopg).toMatch(/Vast \+€\s?997/);
 });
 
+/* v528c test e (Grip › Zien, 27 nov): de enige openstaande uitgeleende post op de back-up is een BORG (soort 'borg', terug
+   leeg), en een borg zonder verstreken terugdatum telt op Grip niet als uitgeleend. Dus er staat geen Openstaand-kaart meer.
+   Drukt de uitgeleende posten af, zodat je ziet dat het de borg is die wegvalt. */
+test('e: geen Openstaand-kaart op Grip › Zien (de borg telt daar niet als uitgeleend)', async ({ page }) => {
+  const d = data(); if (!d) test.skip();
+  await laad(page, null, d, DAG);
+  const r = await page.evaluate(() => {
+    window._gripTab = 'zien'; go('maand'); renderMaand();
+    const card = document.getElementById('gripOpenstaand');
+    const open = gripOpenLeningen().map((x) => ({ id: x.l.id, naam: x.l.naam, soort: x.l.soort, terug: x.l.terug || '', open: Math.round(x.S.open) }));
+    const uit = loans().filter((l) => l.richting !== 'in' && l.soort !== 'bewaar').map((l) => ({ id: l.id, naam: l.naam, soort: l.soort, terug: l.terug || '', open: l.open }));
+    return { heeftKaart: !!card, kaart: card ? card.innerText.replace(/\s+/g, ' ').trim() : '', open, uit };
+  });
+  console.log('OPENSTAAND', JSON.stringify(r, null, 1));
+  expect(r.heeftKaart).toBe(false);
+});
+
+/* v528c test f (Grip › Begrijpen, 27 nov): "Grote uitgaven zonder potje" leest de vorige en de lopende salarisperiode (1–23 nov
+   en 24 nov – 23 dec), niet de kalendermaanden okt/nov. De Laserbehandeling van 9 okt valt in geen van beide en staat er niet
+   meer. Drukt de benoem-rijen af. */
+test('f: geen Laserbehandeling in Begrijpen (per salarisperiode, niet per kalendermaand)', async ({ page }) => {
+  const d = data(); if (!d) test.skip();
+  await laad(page, null, d, DAG);
+  const r = await page.evaluate(() => {
+    go('maand'); gripKiesTab('begrijpen');
+    const el = document.querySelector('[data-begrijpenbenoem]');
+    const teksten = el ? [...el.querySelectorAll('[data-benoemrij]')].map((x) => x.innerText.replace(/\s+/g, ' ').trim()) : [];
+    const P = (() => { try { return periodeVan(vandaagYMD()); } catch (_) { return null; } })();
+    return { teksten, laser: el ? /Laserbehandeling/i.test(el.innerText) : false, soort: P ? P.soort : null, start: P ? P.start : null, eind: P ? P.eind : null };
+  });
+  console.log('BEGRIJPEN BENOEM', JSON.stringify(r, null, 1));
+  expect(r.laser).toBe(false);
+});
+
 test('r: de repetitie: Home (zonder recent), Plan, Vermogen, de Lagen, lagenGestort en het voorstel gelijk aan 228b3b1 (25, 27 en 30 nov)', async ({ browser }) => {
   const d = data(); if (!d) test.skip();
   test.setTimeout(400000);

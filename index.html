@@ -15693,11 +15693,17 @@ function gripZienTabel(){
     <div class="row" style="justify-content:flex-end;margin-top:6px"><span class="small" data-zienbrug role="button" style="color:var(--teal);font-weight:700;cursor:pointer" onclick="gripNaarBrug()">waar zit het ›</span></div>${buitenRegel([m], true)}${budgetWijzRegel()}</div>`;
 }
 /* Openstaand: wat je uitleende en nog open staat (loanStand(), de bron van de leningsheet en blok 20). */
-function gripOpenLeningen(){ return loans().filter(l=>l.richting!=='in' && l.soort!=='bewaar').map(l=>({l, S:loanStand(l)})).filter(x=>x.S && x.S.open>0.005); }
+/* v528c: een borg hoort op Grip (Zien) niet bij Openstaand — het is geen geleend geld dat moet terugkomen maar een waarborg
+   die vanzelf terugkeert, en hem als "uitgeleend · €X open" tonen leest als een vordering die je moet najagen. Uitzondering:
+   een borg met een terugdatum die verstreken is, dan staat er wel druk op en hoort hij er wel ("Borg · <naam> · terug <datum>
+   (verstreken)"). De borg blijft op Vermogen (Bezittingen & schulden) en in de leningsheet, en in de andere lezers (de
+   herinnering, de afletter, Kiezen, de diagnose) die 'borg' om hun eigen reden meetellen; zie het rapport. */
+function borgOpenstaand(l){ return l.soort!=='borg' || (!!l.terug && String(l.terug)<vandaagYMD()); }
+function gripOpenLeningen(){ return loans().filter(l=>l.richting!=='in' && l.soort!=='bewaar' && borgOpenstaand(l)).map(l=>({l, S:loanStand(l)})).filter(x=>x.S && x.S.open>0.005); }
 function gripOpenstaandKaart(){ const O=gripOpenLeningen(); if(!O.length) return '';
-  return `<div class="card" id="gripOpenstaand" role="button" style="cursor:pointer" onclick="openUitgeleendLijst()"><div class="hlabel" style="margin:0 0 4px">Openstaand</div>${O.map(x=>`<div class="row" data-openlening="${esc(x.l.id)}" style="gap:8px;padding:4px 0"><span class="small" style="flex:1">Uitgeleend · ${esc(x.l.naam||'?')}</span><span class="small" style="font-weight:700">${euro0(x.S.open)} open</span>${gripPijl}</div>`).join('')}</div>`; }
+  return `<div class="card" id="gripOpenstaand" role="button" style="cursor:pointer" onclick="openUitgeleendLijst()"><div class="hlabel" style="margin:0 0 4px">Openstaand</div>${O.map(x=>`<div class="row" data-openlening="${esc(x.l.id)}" style="gap:8px;padding:4px 0"><span class="small" style="flex:1">${x.l.soort==='borg'?`Borg · ${esc(x.l.naam||'?')} · terug ${esc(dagKort(x.l.terug))} (verstreken)`:`Uitgeleend · ${esc(x.l.naam||'?')}`}</span><span class="small" style="font-weight:700">${euro0(x.S.open)} open</span>${gripPijl}</div>`).join('')}</div>`; }
 function openUitgeleendLijst(){
-  const LL=loans().filter(l=>l.richting!=='in' && l.soort!=='bewaar').map(l=>({l, S:loanStand(l)})).filter(x=>x.S);
+  const LL=loans().filter(l=>l.richting!=='in' && l.soort!=='bewaar' && borgOpenstaand(l)).map(l=>({l, S:loanStand(l)})).filter(x=>x.S);
   const open=LL.reduce((a,x)=>a+x.S.open,0), niet=LL.reduce((a,x)=>a+x.S.nietTerug,0);
   $('#sheet').innerHTML=`<div class="grab"></div><div id="uitgeleendLijst"><div style="font-weight:800;font-size:var(--fs-lg)">Uitgeleend · ${euro0(open)} open</div>
     ${LL.map(x=>`<div class="row" data-uitgeleendrij="${esc(x.l.id)}" style="gap:8px;padding:8px 0;border-top:1px solid var(--line);cursor:pointer" onclick="openLoan('${esc(x.l.id)}')"><span style="flex:1;min-width:0"><span style="display:block;font-weight:700">${esc(x.l.naam||'?')}</span>${gripSub(`${esc(dagKort(x.l.datum))} · ${euro0(x.S.bedrag)} uitgeleend${x.S.terug>0.005?` · ${euro0(x.S.terug)} terug`:''}${x.S.nietTerug>0.005?` · ${euro0(x.S.nietTerug)} niet meer terug`:''}`)}</span><span class="small" style="font-weight:700;white-space:nowrap">${x.S.open>0.005?euro0(x.S.open)+' open':'gesloten'}</span>${gripPijl}</div>`).join('')}
@@ -16390,9 +16396,17 @@ function gripOordeelZet(pid, klopt, reden){
   M[pid]={klopt:!!klopt, reden:klopt?null:(reden||null), op:vandaagYMD()};
   save(); renderMaand();
 }
-/* v424: in Begrijpen staan de grote uitgaven zonder potje of zonder norm van vorige en deze maand met hun naam en bron
-   (benoemTekst()), of "nog niet benoemd" met de ingang naar de vraag in Zien. Geen patroon: alleen wat er is. */
-function benoemBegrijpenBlok(){ const m=thisYM(); let E=[]; try{ E=[valtOpYmPlus(m,-1), m].flatMap(benoemMaand); }catch(_){ return ''; }
+/* v424: in Begrijpen staan de grote uitgaven zonder potje of zonder norm met hun naam en bron (benoemTekst()), of "nog niet
+   benoemd" met de ingang naar de vraag in Zien. Geen patroon: alleen wat er is. Sinds v528c over de vorige en de lopende
+   salarisperiode (zie hieronder), daarvoor over de vorige en de lopende maand. */
+/* v528c: "Grote uitgaven zonder potje" leest de VORIGE en de LOPENDE salarisperiode, niet de vorige en de lopende
+   kalendermaand. De korte maand (november 1–23) is de vorige periode van 24 nov – 23 dec, dus een laser van 9 okt valt in
+   geen van beide en staat er niet meer. Vóór de eerste periode (pre-era) blijft het de kalendermaanden, byte-voor-byte. */
+function benoemBegrijpenBlok(){ let E=[]; try{
+    const P=periodeVan(vandaagYMD());
+    if(P && P.soort==='periode'){ const prev=periodeVan(rekDag(P.start,-1)); E=[prev, P].flatMap(benoemPeriode); }
+    else { const m=thisYM(); E=[valtOpYmPlus(m,-1), m].flatMap(benoemMaand); }
+  }catch(_){ return ''; }
   if(!E.length) return '';
   return `<div class="card" data-begrijpenbenoem><div class="hlabel" style="margin:0 0 6px">Grote uitgaven zonder potje</div>${E.map(B=>`<div class="row" data-benoemrij="${esc(B.t.id)}" style="gap:10px;align-items:center;padding:7px 0;border-top:1px solid var(--line)${B.label?'':';cursor:pointer'}"${B.label?'':' onclick="openGegevensVragen()"'}><span style="flex:1;min-width:0"><span class="small" style="display:block;font-weight:700">${esc(B.label?B.label:B.partij+' \u00b7 nog niet benoemd')}</span><span class="small" data-benoembron role="button" onclick="event.stopPropagation();${B.label?'openKennis()':'openGegevensVragen()'}" style="cursor:pointer;display:block;color:var(--mut2);font-size:var(--fs-xs)">${esc(B.partij)} · ${esc(dagKort(B.t.date))} · ${esc(B.label?(BENOEM_BRON[B.bron]||B.bron)+(B.aard?' · '+(B.aard==='eenmalig'?'eenmalig':'komt terug'):''):'wat was dit? ›')}</span></span><span class="small" style="font-weight:700;white-space:nowrap">${euro0(B.bedrag)}</span></div>`).join('')}</div>`; }
 function gripBegrijpenHtml(){ let V=null; try{ V=maandVooruit(); }catch(_){} return gripBegrijpenNieuw(gripCyc(), V); }   // v428
@@ -29477,7 +29491,7 @@ function loanNietTerug(id){
 }
 /* De vraag in Zien: een verschil zonder verklaring. Nog open, niet meer terug, of terugbetaald buiten je gegevens. */
 function loanRestVragen(){
-  return loans().filter(l=>l.richting!=='in' && l.soort!=='bewaar').map(loanStand).filter(S=>S && S.verschil>=0.005)
+  return loans().filter(l=>l.richting!=='in' && l.soort!=='bewaar' && borgOpenstaand(l)).map(loanStand).filter(S=>S && S.verschil>=0.005)
     .map(S=>({l:S.l, bedrag:S.verschil, S})); }
 function loanRestZet(id, keuze){
   const l=loans().find(x=>x.id===id), S=loanStand(l); if(!S || !(S.verschil>=0.005)) return;   // opnieuw gelezen (v319)
@@ -31848,6 +31862,8 @@ function benoemVragen(){ const v=benoemVanaf(), o=[];
   return o.sort((a,b)=>a.t.date<b.t.date?1:a.t.date>b.t.date?-1:0); }
 /* De boekingen van een maand met een naam of een open vraag (voor de Terugblik, Begrijpen en blok 20). */
 function benoemMaand(ym){ const o=[]; for(const t of txOfMonth(ym)){ const B=benoemStand(t); if(B) o.push(B); } return o.sort((a,b)=>a.t.date<b.t.date?-1:1); }
+/* v528c: dezelfde benoem-stand als benoemMaand(), maar over een periodevenster (start..eind) in plaats van een kalendermaand. */
+function benoemPeriode(P){ const o=[]; for(const t of telbareTx().filter(t=>t.date>=P.start && t.date<=P.eind)){ const B=benoemStand(t); if(B) o.push(B); } return o.sort((a,b)=>a.t.date<b.t.date?-1:1); }
 /* Eerste tik: wat was het. De keuze staat in het geheugen tot Eenmalig of Komt terug; dan pas wordt er geschreven. */
 function benoemKies(id, label){ window._benoemKeuze=window._benoemKeuze||{};
   if(label==='__anders'){ window._benoemKeuze[id]={anders:true}; }
