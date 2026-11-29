@@ -7,13 +7,15 @@ const P = require('./opschonen-stand');
 
 /* ===== HOME ===== */
 test.describe('a · Home', () => {
-  test('drie recente boekingen, de nieuwste eerst, en "Alle transacties" blijft', async ({ page }) => {
+  test('de recente boekingen (v528: tot 7, inklapbaar), de nieuwste eerst, en "Alle transacties" blijft', async ({ page }) => {
     await I.boot(page); await page.evaluate(() => go('dash'));
-    const r = await page.evaluate(() => ({ n: document.querySelectorAll('#s-dash .txl').length,
-      nw: TX.slice().sort((a, b) => b.date.localeCompare(a.date)).slice(0, 3).map((t) => txNaam(t)),
-      rij: [...document.querySelectorAll('#s-dash .txl .nm')].map((e) => e.innerText),
+    const r = await page.evaluate(() => ({ n: document.querySelectorAll('#s-dash [data-recentrij]').length,
+      kand: homeRecentKandidaten().map((t) => txNaam(t)),
+      rij: [...document.querySelectorAll('#s-dash [data-recentrij] .nm')].map((e) => e.innerText),
       alle: !!document.querySelector('#s-dash .hl-all') }));
-    expect(r.n).toBe(3); expect(r.rij).toEqual(r.nw); expect(r.alle).toBe(true);
+    // v528: de recent-lijst is de laatste 7 (of minder), nieuwste eerst, inklapbaar; "Alle transacties" blijft
+    expect(r.n).toBeGreaterThanOrEqual(1); expect(r.n).toBeLessThanOrEqual(7);
+    expect(r.rij).toEqual(r.kand); expect(r.alle).toBe(true);
   });
   test('de koopcheck staat niet meer op Home', async ({ page }) => {
     await I.boot(page); await page.evaluate(() => go('dash'));

@@ -177,7 +177,8 @@ test.describe('v526', () => {
         out[dag] = await page.evaluate(() => {
           const re = /-?€\s?[\d.]+(?:,\d{2})?/g;
           const lees = (id) => (document.getElementById(id).innerText.match(re) || []);
-          const u = {}; go('dash'); renderDash(); u.home = lees('s-dash'); go('ins'); renderIns(); u.ins = lees('s-ins');
+          const u = {}; go('dash'); renderDash(); { const dash = document.getElementById('s-dash').cloneNode(true); dash.querySelectorAll('.homelist').forEach((e) => e.remove()); u.home = (dash.innerText.match(re) || []); }   // v528: de recent-lijst (3 → tot 7 rijen) is bewust veranderd, de saldo-kant niet
+          go('ins'); renderIns(); u.ins = lees('s-ins');
           go('vooruit'); renderVooruit(); u.doelTerug = [...document.querySelectorAll('#s-vooruit [data-doelterug]')].map((e) => e.innerText); u.resFlag = [...document.querySelectorAll('#s-vooruit [data-reserverenflag]')].map((e) => e.innerText);
           /* onderhoud5: blok 2 (Naar je lagen, Waarom, Verschuivingen, Bijsturen) staat niet meer op Plan (punt 8), het label bij Reserveren alleen bij een afwijking (punt 7) en "vol" alleen als het geld het doel haalt (punt 4); die gaan buiten de vergelijking van de stand en komen apart terug */
           for (const e of document.querySelectorAll('#s-vooruit [data-doelterug], #s-vooruit [data-reserverenflag], #s-vooruit #planGestort, #s-vooruit #planWaarom, #s-vooruit [data-verschuivingenlink], #s-vooruit [data-gestortbijsturen]')) e.remove(); u.plan = lees('s-vooruit');   /* onderhoud5 (punt 4): een doel dat niet vol is zegt sindsdien wat er staat en wat nog terug moet in plaats van "vol"; die tekst gaat buiten de vergelijking en komt apart terug (u.doelTerug) */ go('vermogen'); renderVermogen(); u.verm = lees('s-vermogen');

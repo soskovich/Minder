@@ -64,7 +64,7 @@ async function bedragen(page, weg) {
     const re = /-?€\s?[\d.]+(?:,\d{2})?/g, uit = {};
     const tekst = (el) => { if (!el) return ''; const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); let s = '', n; while ((n = w.nextNode())) s += n.nodeValue + ' '; return s; };
     const leesT = (id) => { const el = document.getElementById(id); if (!el) return []; const c = el.cloneNode(true); for (const x of c.querySelectorAll('#salVoorstelKaart,[data-salmoment1],[data-salvmelding],[data-salvvolgend],#salTekort,[data-salmoment1],[data-meter="lagen"],[data-meter="fundament"],[data-meter="doelen"],[data-meter="beleggen"],[data-nietgebruikt],[data-meternuverwacht],[data-kies="lagen:res"],[data-kies^="fundament:"]' + (weg ? ',' + weg : ''))) x.remove(); return tekst(c).match(re) || []; };
-    go('dash'); renderDash(); uit.home = leesT('s-dash');
+    go('dash'); renderDash(); { const c = document.getElementById('s-dash').cloneNode(true); c.querySelectorAll('.homelist').forEach((x) => x.remove()); uit.home = tekst(c).match(re) || []; }   // v528: de recent-lijst (3 → tot 7 rijen) is bewust veranderd, de saldo-kant niet
     go('ins'); renderIns(); uit.ins = leesT('s-ins');
     go('maand'); for (const t of ['zien', 'begrijpen', 'kiezen', 'terugblik']) { try { gripKiesTab(t); } catch (_) {} uit['grip-' + t] = leesT('s-maand'); }
     go('vooruit'); renderVooruit(); uit.plan = leesT('s-vooruit');

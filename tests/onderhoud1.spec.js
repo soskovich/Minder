@@ -8,13 +8,18 @@ const OUD = execSync('git show bc2bafd:index.html', { cwd: __dirname + '/..', ma
 const letOp = (page) => page.evaluate(() => gripLetOpItems(maandMetAfspraak(maandMetAccept(maandRegels()).concat(maandStructureel())), valtOpSignals(thisYM()), [])
   .map(x => ({ soort: x.soort, key: x.key || '', naam: x.naam })));
 const openVersch = async (page) => { await page.evaluate(() => { closeSheet(); go('ins'); window._verschOpen = false; window._verschPaar = null; verschuivingToggle(); }); };
+/* v528: november is afgerond zodra zijn korte maand (1–23 nov) voorbij is, dus het standaardpaar is op 25 nov okt → nov in plaats van
+   sep → okt. De mechanica van deze ronde (een rij opent zijn boekingen, de kop noemt de oorzaak) wordt op het sep→okt-paar getoetst, dat
+   de oktober-boekingen draagt; dat paar wordt expliciet gekozen. */
+const kiesVerschPaar = async (page, a, b) => { await page.evaluate(({ a, b }) => { closeSheet(); go('ins'); const P = verschuivingParen(); window._verschPaar = P.findIndex((p) => p.a === a && p.b === b); window._verschOpen = true; const el = document.getElementById('insVersch'); if (el) el.outerHTML = insVerschuiving(); }, { a, b }); };
 
 test.describe('punt 1 · Verschuivingen', () => {
   test('verschuiving a: een tik op de rij Vast opent de boekingen van Vast in die periode', async ({ page }) => {
     await S.boot(page);
     await openVersch(page);
     const kop = await page.locator('[data-verschkopg]').innerText();
-    expect(kop).toContain('sep → okt');   // invoermeting: het standaardpaar is de laatste twee afgeronde maanden
+    expect(kop).toContain('okt → nov');   // v528: het standaardpaar is nu okt → nov (november afgerond via de korte maand)
+    await kiesVerschPaar(page, '2026-09', '2026-10');   // de mechanica op het sep→okt-paar (dat de oktober-boekingen draagt)
     const rij = page.locator('[data-verschk="~vast"]');
     await expect(rij).toHaveCount(1);
     expect(await rij.innerText()).toContain('›');   // een zichtbaar tikdoel
@@ -35,10 +40,10 @@ test.describe('punt 1 · Verschuivingen', () => {
   });
   test('verschuiving a2: een rij van een categorie opent de sheet van die categorie, en de beginrij de eerste maand', async ({ page }) => {
     await S.boot(page);
-    await openVersch(page);
+    await kiesVerschPaar(page, '2026-09', '2026-10');
     await page.locator('[data-verschk="shopping"]').click();
     expect(await page.evaluate(() => { const k = document.querySelector('#sheet [data-verschrij]'); return [k.dataset.verschrij, +k.dataset.catlijsttot, +document.querySelector('#sheet [data-verschrijander]').dataset.verschrijander]; })).toEqual(['shopping', 100, 40]);
-    await openVersch(page);
+    await kiesVerschPaar(page, '2026-09', '2026-10');
     await page.locator('[data-verschbegin]').click();
     expect(await page.evaluate(() => { const k = document.querySelector('#sheet [data-verschrij]'); return [k.dataset.verschrij, k.dataset.verschrijm, Math.round(+k.dataset.catlijsttot), verschuiving('2026-09', '2026-10').begin]; })).toEqual(['~alle', '2026-09', 723, 723]);
   });
@@ -48,7 +53,7 @@ test.describe('punt 1 · Verschuivingen', () => {
     expect(V.stappen.map(s => [s.k, s.waarde])).toEqual([['~vast', 100], ['shopping', 60]]);   // invoermeting
     expect(V.grootste).toEqual({ k: '~vast', label: 'Vast', waarde: 100 });
     expect(V.oorzaak).toBe('Peaks Jelani €100 nieuw');
-    await openVersch(page);
+    await kiesVerschPaar(page, '2026-09', '2026-10');
     /* v527: zolang er geen twee volle salarisperiodes zijn rekent de kop per 30 dagen (verschuiving(a, b, true)); de stappen hierboven zijn de echte maanden */
     const V30 = await page.evaluate(() => verschuiving('2026-09', '2026-10', true).grootste);
     expect(await page.locator('[data-verschkopg]').innerText()).toContain(`per 30 dagen · Vast +€${V30.waarde}`);
@@ -60,7 +65,7 @@ test.describe('punt 1 · Verschuivingen', () => {
     expect(V.stappen.map(s => [s.k, s.waarde])).toEqual([['~vast', 120], ['shopping', 60]]);   // invoermeting: drie posten van 40, geen draagt de helft
     expect(V.grootste.k).toBe('~vast');
     expect(V.oorzaak).toBe(null);
-    await openVersch(page);
+    await kiesVerschPaar(page, '2026-09', '2026-10');
     const V30 = await page.evaluate(() => verschuiving('2026-09', '2026-10', true).grootste);   // v527: per 30 dagen, zie b
     expect(await page.locator('[data-verschkopg]').innerText()).toContain(`per 30 dagen · Vast +€${V30.waarde}`);
     await expect(page.locator('[data-verschoorzaak]')).toHaveCount(0);

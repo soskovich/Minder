@@ -251,37 +251,38 @@ test.describe('c · op Plan draagt het bedrag de stand', () => {
   /* v367: "de vaten staan op schaal, de kolommen zijn even breed" is vervallen met de vaten (zie vrij-uitschieters.spec.js d). */
 });
 
-test.describe('d · Recent scheidt op maand', () => {
-  test('over een maandgrens staat er een kop, en niet boven de eerste rij', async ({ page }) => {
+/* v528: Recent groepeert niet meer per maand maar per dag (dagkopjes "Vandaag · vr 27 nov", "wo 25 nov"), ook binnen één maand.
+   De lijst begint daarom met een dagkop (de nieuwste dag), en elke dagkop staat vóór zijn rijen (nooit een losse kop onderaan). */
+test.describe('d · Recent groepeert per dag', () => {
+  test('over een maandgrens krijgt elke dag een dagkop; de lijst begint met een kop, nooit een losse kop', async ({ page }) => {
     await boot(page, seed({}, { maandgrens: true }));
     await page.evaluate(() => go('dash'));
     const r = await page.evaluate(() => {
       const lijst = document.querySelector('#s-dash .homelist');
-      const kids = [...lijst.children];
-      const koppen = kids.filter((x) => x.classList.contains('hlabel'));
-      return { koppen: koppen.map((x) => x.innerText),
-               eersteIsRij: kids.findIndex((x) => x.classList.contains('txl'))
-                          < (kids.findIndex((x) => x.classList.contains('hlabel')) + 1 || 99),
-               volgorde: kids.map((x) => x.classList.contains('hlabel') ? 'KOP' : (x.classList.contains('txl') ? 'rij' : 'kop-rij')) };
+      const kids = [...lijst.children].filter((x) => x.hasAttribute('data-recentitem'));
+      const volgorde = kids.map((x) => x.hasAttribute('data-recenthead') ? 'KOP' : 'rij');
+      const koppen = kids.filter((x) => x.hasAttribute('data-recenthead')).map((x) => x.innerText);
+      let los = 0;
+      for (let i = 0; i < kids.length; i++) { if (!kids[i].hasAttribute('data-recenthead')) continue; let rij = false;
+        for (let j = i + 1; j < kids.length; j++) { if (kids[j].hasAttribute('data-recenthead')) break; if (kids[j].hasAttribute('data-recentrij')) { rij = true; break; } } if (!rij) los++; }
+      return { volgorde, koppen, los };
     });
-    expect(r.koppen.length).toBeGreaterThan(0);
-    // de kop noemt de maand met het jaar
-    for (const k of r.koppen) expect(k).toMatch(/\w+ \d{4}/);
-    // de eerste transactierij komt vóór de eerste maandkop
-    expect(r.volgorde.indexOf('rij')).toBeLessThan(r.volgorde.indexOf('KOP'));
+    expect(r.volgorde[0]).toBe('KOP');                 // de nieuwste dag staat bovenaan met zijn kop
+    expect(r.koppen.length).toBeGreaterThan(1);         // meerdere dagen over de maandgrens
+    for (const k of r.koppen) expect(k).toMatch(/\d{1,2} \w+/);   // de kop noemt de dag (dag + maand), niet maand + jaar
+    expect(r.los).toBe(0);                              // geen los dagkopje
   });
 
-  test('binnen één maand staat er geen enkele kop', async ({ page }) => {
+  test('ook binnen één maand krijgt elke dag een dagkop (geen maandkop)', async ({ page }) => {
     await boot(page);
     await page.evaluate(() => go('dash'));
     const n = await page.evaluate(() => {
       const lijst = document.querySelector('#s-dash .homelist');
-      const rijen = [...lijst.querySelectorAll('.txl')];
-      const maanden = new Set(rijen.map((x) => x.getAttribute('data-m') || ''));
-      return { koppen: lijst.querySelectorAll('.hlabel').length, rijen: rijen.length };
+      return { dagkoppen: lijst.querySelectorAll('[data-recenthead]').length, maandkoppen: lijst.querySelectorAll('.hlabel').length, rijen: lijst.querySelectorAll('[data-recentrij]').length };
     });
     expect(n.rijen).toBeGreaterThan(1);
-    expect(n.koppen).toBe(0);
+    expect(n.dagkoppen).toBeGreaterThanOrEqual(1);   // v528: dagkopjes, ook binnen één maand
+    expect(n.maandkoppen).toBe(0);                    // geen maandkop meer
   });
 });
 

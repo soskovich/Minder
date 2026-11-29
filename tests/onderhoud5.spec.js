@@ -156,7 +156,8 @@ test('h: Home, Vermogen, safeToSpend, het voorstel en lagenGestort zijn gelijk a
     if (html) await page.route('**/index.html', (r) => r.fulfill({ status: 200, contentType: 'text/html', body: html }));
     await S.boot(page, { oud: true }); await herlaad(page);   // aan beide kanten hetzelfde laadpad; op 57e831e bestaat de migratie niet
     const u = await page.evaluate(() => { const re = /-?€\s?[\d.]+(?:,\d{2})?/g, lees = (id) => (document.getElementById(id).innerText.match(re) || []), u = {};
-      go('dash'); renderDash(); u.home = lees('s-dash'); go('ins'); renderIns(); u.ins = lees('s-ins'); go('vermogen'); renderVermogen(); u.verm = lees('s-vermogen');
+      go('dash'); renderDash(); { const dash = document.getElementById('s-dash').cloneNode(true); dash.querySelectorAll('.homelist').forEach((e) => e.remove()); u.home = (dash.innerText.match(re) || []); }   // v528: de recent-lijst (3 → tot 7 rijen) is bewust veranderd, de saldo-kant niet
+      go('ins'); renderIns(); u.ins = lees('s-ins'); go('vermogen'); renderVermogen(); u.verm = lees('s-vermogen');
       const P = rekVoorstel(), G = lagenGestort(); u.f = { safe: safeToSpend().safe, P: P.ok ? [P.opzij, P.reserveringen, P.rek.map((r) => [r.acc, Math.round(r.laten)])] : null, G: G ? G.lagen.map((l) => [l.k, l.plan, l.gestort]) : null, nw: netWorth() };
       u.nf = +SET.nfToegewezen; return u; });
     await page.close(); return u; };

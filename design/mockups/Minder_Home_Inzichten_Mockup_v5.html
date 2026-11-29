@@ -1,0 +1,274 @@
+<title>Minder Home en Inzichten</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&display=swap">
+<style>
+
+:root{
+  --bg:#ebe6dc; --ph:#f4f1ea; --card:#fdfcf8; --fg:#1b2a24; --mut:#5f6a64; --mut2:#8a918c; --line:#e7e2d7;
+  --green:#1d4a37; --green2:#2f6b4f; --accent:#1f5b45; --soft:#dfe8e1; --warn:#a2491f; --warnsoft:#f7e6da; --chip:#efebe2;
+  --l1:#1f5b45; --l2:#b5833a; --l3:#5c86a8; --l4:#7a5ea8;
+  --f-text:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif; --f-kop:"Source Serif 4",Georgia,serif;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#121815; --ph:#1a211d; --card:#222b26; --fg:#e8ece9; --mut:#9aa69f; --mut2:#7c8780; --line:#2f3a34;
+  --green:#163a2b; --green2:#3e8463; --accent:#7cc3a5; --soft:#2a3a32; --warn:#e8a07c; --warnsoft:#3b2a20; --chip:#2a332e;
+  --l1:#5fb08b; --l2:#d4a35a; --l3:#7fa9cc; --l4:#a98fd6; color-scheme:dark } }
+:root[data-theme="dark"]{
+  --bg:#121815; --ph:#1a211d; --card:#222b26; --fg:#e8ece9; --mut:#9aa69f; --mut2:#7c8780; --line:#2f3a34;
+  --green:#163a2b; --green2:#3e8463; --accent:#7cc3a5; --soft:#2a3a32; --warn:#e8a07c; --warnsoft:#3b2a20; --chip:#2a332e;
+  --l1:#5fb08b; --l2:#d4a35a; --l3:#7fa9cc; --l4:#a98fd6; color-scheme:dark }
+body{background:var(--bg);color:var(--fg);font-family:var(--f-text);line-height:1.45}
+.wrap{max-width:1280px;margin:0 auto;padding-block:28px 56px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1{font-family:var(--f-kop);font-size:1.9rem;margin:0 0 6px;text-wrap:balance}
+.intro{color:var(--mut);max-width:76ch;margin:0}
+.tags{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 8px}
+.tag{font-size:.74rem;font-weight:600;padding:3px 9px;border-radius:999px;background:var(--soft)}
+.tag.vb{background:transparent;border:1px dashed var(--mut);color:var(--mut)}
+.sh{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;margin:34px 0 14px;border-top:2px solid var(--line);padding-top:14px}
+.sh b{font-family:var(--f-kop);font-size:1.25rem}.sh span{color:var(--mut);font-size:.92rem;max-width:70ch}
+.row{display:flex;flex-wrap:wrap;gap:22px;align-items:flex-start}
+.col{display:flex;flex-direction:column;gap:8px;width:min(390px,100%);min-width:0}
+.col h3{font-size:.74rem;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);margin:0}
+.ph{background:var(--ph);border-radius:28px;padding:14px 14px 18px;box-shadow:0 6px 24px rgba(0,0,0,.12);display:flex;flex-direction:column;gap:10px;min-width:0}
+.shot{width:100%;border-radius:28px;box-shadow:0 6px 24px rgba(0,0,0,.12);display:block}
+.top{display:flex;justify-content:space-between;align-items:center;padding:2px 4px}
+.top b{font-size:1.35rem;font-weight:800;letter-spacing:-.02em}.top b em{font-style:normal;color:var(--accent)}
+.top span{color:var(--mut);font-size:.85rem}
+.hero{background:var(--green);color:#fff;border-radius:22px;padding:14px;display:flex;flex-direction:column;gap:8px}
+.cap{font-size:.68rem;font-weight:800;letter-spacing:.08em;opacity:.9;display:flex;justify-content:space-between}
+.big{font-family:var(--f-kop);font-size:2rem;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
+.hsub{font-size:.8rem;opacity:.85}
+.stack{display:flex;height:10px;border-radius:5px;overflow:hidden;background:rgba(255,255,255,.15)}
+.stack i{display:block;height:100%}
+.leg{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;font-size:.74rem}
+.leg span{display:flex;align-items:center;gap:6px}.leg i{width:9px;height:9px;border-radius:2px;display:inline-block;flex:none}
+.leg b{margin-left:auto;font-variant-numeric:tabular-nums}
+.card{background:var(--card);border-radius:18px;padding:12px 14px;display:flex;flex-direction:column;gap:0}
+.ck{font-size:.68rem;font-weight:800;letter-spacing:.08em;color:var(--mut);text-transform:uppercase;margin-bottom:4px;display:flex;justify-content:space-between}
+.ck em{font-style:normal;font-weight:600;letter-spacing:0;text-transform:none}
+.laag{padding:9px 0;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:3px}
+.laag:first-of-type{border-top:0}
+.lh{display:flex;align-items:center;gap:8px;font-size:.92rem;font-weight:700}
+.lh i{width:10px;height:10px;border-radius:3px;flex:none}
+.lh .v{margin-left:auto;font-variant-numeric:tabular-nums}
+.lh .v small{font-weight:500;color:var(--mut)}
+.ls{font-size:.76rem;color:var(--mut);padding-left:18px}
+.ls b{color:var(--fg);font-weight:600}
+.bar{height:6px;border-radius:3px;background:var(--chip);overflow:hidden;margin:2px 0 1px 18px}.bar i{display:block;height:100%}
+.chev{color:var(--accent);font-weight:700}
+.flag{font-size:.72rem;font-weight:700;color:var(--warn);background:var(--warnsoft);border-radius:8px;padding:1px 7px;white-space:nowrap}
+.okk{font-size:.72rem;font-weight:700;color:var(--accent);background:var(--soft);border-radius:8px;padding:1px 7px;white-space:nowrap}
+.vb{font-size:.66rem;font-weight:600;border:1px dashed var(--mut2);color:var(--mut);border-radius:6px;padding:0 5px;white-space:nowrap}
+table{width:100%;border-collapse:collapse;font-size:.8rem}
+th{font-size:.64rem;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);font-weight:700;text-align:right;padding:0 0 5px 8px}
+th:first-child{text-align:left}
+td{padding:7px 0;border-top:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums;vertical-align:top}
+td:first-child{text-align:left;font-weight:600}
+td small{display:block;font-weight:400;color:var(--mut);font-size:.7rem}
+tr.tot td{font-weight:800;border-top:1.5px solid var(--fg)}
+.pos{color:var(--accent);font-weight:700}.neg{color:var(--warn);font-weight:700}
+.som{display:flex;flex-direction:column;gap:0;font-size:.8rem}
+.som div{display:flex;justify-content:space-between;gap:10px;padding:4px 0;border-top:1px solid var(--line)}
+.som div:first-child{border-top:0}
+.som div span:last-child{font-variant-numeric:tabular-nums;white-space:nowrap}
+.som .t{font-weight:800;border-top:1.5px solid var(--fg)}
+.note{font-size:.76rem;color:var(--mut);background:var(--chip);border-radius:10px;padding:8px 10px;line-height:1.5}
+.warnbox{font-size:.8rem;background:var(--warnsoft);border-radius:12px;padding:9px 11px;line-height:1.5}
+.warnbox b{display:block}
+.btn{border:1.4px solid var(--accent);color:var(--accent);border-radius:12px;padding:8px 10px;font-size:.8rem;font-weight:700;text-align:center;background:transparent}
+.btns{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.btns small{display:block;font-weight:400;color:var(--mut);font-size:.72rem}
+.nav{display:flex;justify-content:space-around;font-size:.7rem;color:var(--mut);padding-top:6px;border-top:1px solid var(--line);margin-top:4px}
+.nav span.on{color:var(--accent);font-weight:800}
+.grab{width:40px;height:4px;border-radius:2px;background:var(--line);margin:0 auto 4px}
+.notes{margin-top:34px;display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:20px}
+.notes>div{background:var(--card);border-radius:16px;padding:14px 16px;min-width:0}
+.notes h4{margin:0 0 8px;font-size:.95rem}
+.notes ul{margin:0;padding-left:18px;font-size:.86rem;color:var(--mut)}.notes li{margin-bottom:6px}
+.notes li b{color:var(--fg)}
+
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.tile{background:var(--card);border-radius:16px;padding:10px 9px;display:flex;flex-direction:column;gap:3px;min-width:0}
+.tile .tn{font-size:.7rem;font-weight:700;color:var(--mut)}
+.tile .tb{font-size:1.15rem;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.15}
+.tile .ts{font-size:.66rem;color:var(--mut);line-height:1.3}
+.tile .lab{font-size:.66rem;font-weight:700;margin-top:2px}
+.g{color:var(--accent)}.w{color:var(--warn)}
+.tb2{position:relative;height:7px;border-radius:4px;background:var(--chip);margin:4px 0 2px}
+.tb2 i{display:block;height:100%;border-radius:4px;background:var(--l1)}
+.tb2 u{position:absolute;top:-3px;width:2px;height:13px;background:var(--fg)}
+.filter{background:var(--card);border-radius:14px;padding:9px 12px;font-size:.84rem;font-weight:700}
+.filter span{font-weight:500;color:var(--mut)}
+.blk{background:var(--card);border-radius:16px;padding:12px 13px}
+.bk{font-size:.66rem;font-weight:800;letter-spacing:.08em;color:var(--mut);text-transform:uppercase;display:flex;justify-content:space-between;align-items:baseline}
+.bk b{font-size:1.05rem;letter-spacing:0;color:var(--fg);text-transform:none}
+.stack{display:flex;height:10px;border-radius:5px;overflow:hidden;margin:9px 0 7px;background:var(--chip)}
+.stack i{display:block;height:100%}
+.leg{display:grid;grid-template-columns:auto 1fr auto;gap:4px 7px;font-size:.78rem;align-items:center}
+.leg .d{width:9px;height:9px;border-radius:3px}
+.leg .a{text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
+.leg .z{color:var(--mut);font-weight:500}
+.wh{display:grid;grid-template-columns:1fr auto;gap:0 8px;padding:6px 0;border-top:1px solid var(--line);font-size:.8rem}
+.wh .n{font-weight:700}.wh .a{text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
+.wh .tb2{grid-column:1/-1;margin:3px 0 1px}
+.wh .s{grid-column:1/-1;font-size:.68rem;color:var(--mut)}
+.day{font-size:.66rem;font-weight:800;letter-spacing:.08em;color:var(--mut);text-transform:uppercase;margin:10px 2px 2px}
+.tx{display:grid;grid-template-columns:30px 1fr auto;gap:0 9px;align-items:center;padding:7px 2px;border-bottom:1px solid var(--line);font-size:.8rem}
+.tx .ic{width:30px;height:30px;border-radius:9px;background:var(--chip)}
+.tx .n{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.tx .c{font-size:.68rem;color:var(--mut)}
+.tx .a{font-weight:700;font-variant-numeric:tabular-nums;text-align:right}
+.tx .a.in{color:var(--accent)}
+.flag{font-size:.6rem;font-weight:800;padding:1px 6px;border-radius:999px;background:var(--warnsoft);color:var(--warn);margin-left:4px}
+.hm{padding:4px 2px}
+.hm .l{font-size:.78rem;color:var(--mut)}
+.hm .v{font-family:'Source Serif 4',Georgia,serif;font-size:2.1rem;font-weight:700;line-height:1.1}
+.hm .s{font-size:.74rem;color:var(--mut)}
+.togs{display:flex;gap:5px;margin:8px 0}
+.togs span{flex:1;text-align:center;font-size:.74rem;font-weight:700;padding:6px 0;border-radius:10px;background:var(--chip)}
+.togs span.on{background:var(--l1);color:#fff}
+.phfix{height:640px;overflow:hidden;gap:7px;position:relative}
+.phfix::after{content:"schermhoogte van je telefoon";position:absolute;right:14px;top:-1px;font-size:.55rem;color:var(--mut2)}
+.one{display:flex;justify-content:space-between;gap:8px;font-size:.74rem;color:var(--mut);padding:0 2px}
+.one b{color:var(--fg)}
+.txc{display:grid;grid-template-columns:24px 1fr auto;gap:0 8px;align-items:center;padding:5px 2px;border-bottom:1px solid var(--line);font-size:.76rem;min-height:34px}
+.txc .ic{width:24px;height:24px;border-radius:7px;background:var(--chip)}
+.txc .n{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;line-height:1.2}
+.txc .c{font-size:.64rem;color:var(--mut);line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.txc .a{font-weight:700;font-variant-numeric:tabular-nums;text-align:right}
+.txc .a.in{color:var(--accent)}
+</style>
+
+<div class="wrap">
+  <h1>Home &amp; Inzichten · v5</h1>
+  <p class="intro">Home toont je laatste 7 boekingen in plaats van 3. Inzichten krijgt één blok erbij: alles wat er deze periode uitging, ook buiten je potjes. Waar het heen gaat blijft achter de Potjes-tegel. Verschuivingen opent op het meest recente paar.</p>
+  <div class="tags">
+    <span class="tag">Echt: je back-up van 27 nov, gerekend op main 228b3b1 (v527e)</span>
+    <span class="tag vb">voorbeeld = Minder heeft het getal niet</span>
+  </div>
+
+  <div class="sh"><b>1 · Home · 7 boekingen, de laatste 3 ingeklapt</b><span>Dezelfde opmaak als nu. De eerste 4 boekingen staan open, zodat Home op je telefoon niet scrollt. "Nog 3 boekingen ▾" klapt de andere 3 op hun plek open.</span></div>
+  <div class="row">
+    <div class="col"><h3>Nu</h3>
+      <div class="ph">
+        <div class="top"><b>Min<em>der</em></b><span>⌕ 🔔 ⚙</span></div>
+        <div class="hm"><div class="l">Totaal saldo · 6 rekeningen</div><div class="v">€9.054</div><div class="s">contant ± €963 · schatting, geteld 25 nov</div></div>
+        <div class="blk" style="font-size:.8rem"><b>Bezittingen &amp; schulden</b> <span style="color:var(--mut)">· 7 bezittingen · 2 schulden</span></div>
+        <div class="day" style="display:flex;justify-content:space-between">Recent <span style="color:var(--accent);text-transform:none;letter-spacing:0">Alle transacties ›</span></div>
+        <div class="tx"><span class="ic"></span><span><div class="n">Zilveren Kruis Zorgverze</div><div class="c">27 nov · Verzekeringen</div></span><span class="a">−€163,90</span></div>
+        <div class="tx"><span class="ic"></span><span><div class="n">Belastingdienst</div><div class="c">27 nov · Vervoer &amp; auto</div></span><span class="a">−€66,00</span></div>
+        <div class="tx"><span class="ic"></span><span><div class="n">From Buffer Rust to Leefgeld</div><div class="c">27 nov · Eigen rekening</div></span><span class="a in">+€20,00</span></div>
+        <div style="height:120px"></div>
+        <div class="nav"><span class="on">Home</span><span>Inzichten</span><span>Plan</span><span>Grip</span></div>
+      </div>
+    </div>
+    <div class="col"><h3>v1</h3>
+      <div class="ph">
+        <div class="top"><b>Min<em>der</em></b><span>⌕ 🔔 ⚙</span></div>
+        <div class="hm"><div class="l">Totaal saldo · 6 rekeningen</div><div class="v">€9.054</div><div class="s">contant ± €963 · schatting, geteld 25 nov</div></div>
+        <div class="blk" style="font-size:.8rem"><b>Bezittingen &amp; schulden</b> <span style="color:var(--mut)">· 7 bezittingen · 2 schulden</span></div>
+        <div class="day" style="display:flex;justify-content:space-between">Recent <span style="color:var(--accent);text-transform:none;letter-spacing:0">Alle transacties ›</span></div>
+        <div class="day">Vandaag · vr 27 nov</div>
+        <div class="tx"><span class="ic"></span><span><div class="n">Zilveren Kruis Zorgverze</div><div class="c">Verzekeringen · vaste last</div></span><span class="a">−€163,90</span></div>
+        <div class="tx"><span class="ic"></span><span><div class="n">Belastingdienst</div><div class="c">Vervoer &amp; auto · vaste last</div></span><span class="a">−€66,00</span></div>
+        <div class="day">Gisteren · do 26 nov</div>
+        <div class="tx"><span class="ic"></span><span><div class="n">Shell Laarderhoogt</div><div class="c">Vervoer &amp; auto</div></span><span class="a">−€13,50</span></div>
+        <div class="day">wo 25 nov</div>
+        <div class="tx"><span class="ic"></span><span><div class="n">SKF B.V.</div><div class="c">Inkomen · salaris</div></span><span class="a in">+€5.727,10</span></div>
+        <div class="tx" style="border:0;display:block;text-align:center;color:var(--accent);font-weight:700">Nog 3 boekingen ▾</div>
+        <div style="height:40px"></div>
+        <div class="nav"><span class="on">Home</span><span>Inzichten</span><span>Plan</span><span>Grip</span></div>
+      </div>
+    </div>
+    <div class="col"><h3>Keuzes</h3>
+      <div class="note" style="font-size:.84rem">
+        <b>Ingeklapt in plaats van scrollen.</b> Rijen en kaarten blijven zoals nu. Op je telefoon passen 4 boekingen boven de navigatie; de andere 3 zitten achter "Nog 3 boekingen ▾". Open je ze, dan scrollt Home. Minder onthoudt of je ze open of dicht had, zoals bij de ingeklapte blokken op Plan.<br><br>Wat ouder is zoek je op via Alle transacties of het zoekicoon.<br><br>
+        <b>Eigen overboekingen eruit.</b> Op 25 nov staan 12 overboekingen tussen je eigen rekeningen (Income Sorter, From Main to Leefgeld). Die zouden alle 7 plekken vullen zonder iets te zeggen. Nu staat er zelfs "From Buffer Rust to Leefgeld +€20" in de top 3. De kastelling (+€215) is ook geen boeking.<br><br>
+        <b>Dubbele opname.</b> De tweede Geldmaat-boeking van €250 staat er niet bij zodra je "Ja, dezelfde" hebt gekozen.<br><br>
+        <b>Vaste last</b> staat als subregel, zodat je de huur of verzekering herkent zonder te tikken.<br><br>
+        <b>Opgemerkt:</b> op 22 nov staan twee keer McDonald's Purmerend €5,40, met een net andere schrijfwijze. Was dat twee keer, of weer een dubbele levering van de bank?
+      </div>
+    </div>
+  </div>
+
+  <div class="sh"><b>2 · Inzichten · één blok erbij</b><span>Onder de drie tegels: alles wat eruit ging. Waar het heen gaat staat achter een tik op Potjes. Daaronder blijven inkomen en Verschuivingen.</span></div>
+  <div class="row">
+    <div class="col"><h3>v1 · 27 nov</h3>
+      <div class="ph">
+        <div class="top"><b>Min<em>der</em></b><span>⌕ 🔔 ⚙</span></div>
+        <div class="filter">Deze periode · 24 nov – 23 dec ▾ <span>· dag 4 van 30</span></div>
+        <div class="tiles">
+          <div class="tile"><span class="tn">Potjes</span><span class="tb">€173</span><span class="ts">van €2.255 · contant inbegrepen</span><div class="tb2"><i style="width:7.7%"></i><u style="left:13.3%"></u></div><span class="lab g">€35 onder tempo</span></div>
+          <div class="tile"><span class="tn">Deze week</span><span class="tb">€84</span><span class="ts">nog van €202 · 3 dagen</span><div class="tb2"><i style="width:58%"></i></div><span class="lab g">geen potje erover</span></div>
+          <div class="tile"><span class="tn">Vaste lasten</span><span class="tb">€244</span><span class="ts">betaald · nog €866 op hun datum</span><div class="tb2"><i style="width:22%"></i></div><span class="lab w">1 post nog niet gezien</span></div>
+        </div>
+        <div class="blk">
+          <div class="bk">Alles wat eruit ging <b>€417</b></div>
+          <div class="stack"><i style="width:41.5%;background:var(--l1)"></i><i style="width:58.5%;background:var(--l2)"></i></div>
+          <div class="leg">
+            <span class="d" style="background:var(--l1)"></span><span>Potjes</span><span class="a">€173</span>
+            <span class="d" style="background:var(--l2)"></span><span>Vaste lasten</span><span class="a">€244</span>
+            <span class="d" style="background:var(--l3)"></span><span>Uit spaardoelen</span><span class="a z">€0</span>
+            <span class="d" style="background:var(--l4)"></span><span>Eenmalig</span><span class="a z">€0</span>
+          </div>
+        </div>
+        <div class="blk" style="font-size:.8rem"><div class="bk">Binnen deze periode <b>€5.727</b></div><span style="color:var(--mut)">salaris €5.216 · vergoedingen €412 · eenmalig €99</span></div>
+        <div class="blk" style="font-size:.8rem"><div class="bk">Verschuivingen</div>okt → nov · per 30 dagen · Vast <b class="w">+€1.379</b> ›</div>
+        <div style="font-size:.8rem;font-weight:700;color:var(--accent);padding:0 4px">Waar je op 23 dec uitkomt: Grip ›</div>
+        <div class="nav"><span>Home</span><span class="on">Inzichten</span><span>Plan</span><span>Grip</span></div>
+      </div>
+    </div>
+    <div class="col"><h3>Met je Leen Bakker-aankoop</h3>
+      <div class="ph">
+        <div class="blk">
+          <div class="bk">Alles wat eruit ging <b>€497</b></div>
+          <div class="stack"><i style="width:34.8%;background:var(--l1)"></i><i style="width:49.1%;background:var(--l2)"></i><i style="width:16.1%;background:var(--l3)"></i></div>
+          <div class="leg">
+            <span class="d" style="background:var(--l1)"></span><span>Potjes</span><span class="a">€173</span>
+            <span class="d" style="background:var(--l2)"></span><span>Vaste lasten</span><span class="a">€244</span>
+            <span class="d" style="background:var(--l3)"></span><span>Uit spaardoelen <span style="color:var(--mut)">· Inrichting</span></span><span class="a">€80</span>
+            <span class="d" style="background:var(--l4)"></span><span>Eenmalig</span><span class="a z">€0</span>
+          </div>
+        </div>
+        <div class="blk" style="margin-top:8px">
+          <div class="bk">Tik · Uit spaardoelen</div>
+          <div class="tx"><span class="ic"></span><span><div class="n">Leen Bakker Nederland</div><div class="c">30 nov · uit Inrichting woning</div></span><span class="a">−€79,90</span></div>
+          <div style="font-size:.72rem;color:var(--mut);margin-top:6px">Inrichting woning €2.920 van €3.000 · €80 nog op je spaarrekening, niet toegewezen</div>
+        </div>
+      </div>
+      <p class="ls" style="margin-top:8px">Bedrag uit je schermafdruk van 29 nov; de rest is de stand van 27 nov.</p>
+    </div>
+    <div class="col"><h3>Waarom dit blok</h3>
+      <div class="note" style="font-size:.84rem">
+        <b>Alles wat eruit ging</b> is het enige getal dat zegt wat je deze periode werkelijk uitgaf. De tegels tonen potjes en vaste lasten. Een aankoop uit een spaardoel of een eenmalige uitgave staat nu nergens op Inzichten. In december, met je inrichting, wordt dat het grootste deel.<br><br>
+        Een tik op een soort toont de boekingen ervan. Eigen overboekingen en sparen tellen niet mee: dat is geen uitgave.<br><br>
+        <b>Waar het heen gaat</b> blijft achter de Potjes-tegel: daar staat het al per potje, met budget en tempo.
+      </div>
+    </div>
+  </div>
+
+  <div class="sh"><b>3 · Verschuivingen · het meest recente paar</b><span>Opent op okt → nov. November is sinds de salarisperiode op 23 nov afgesloten.</span></div>
+  <div class="row">
+    <div class="col"><h3>v1 · open</h3>
+      <div class="ph"><div class="blk">
+        <div class="bk">Verschuivingen</div>
+        <div style="font-size:.78rem;color:var(--mut)">okt → nov · per 30 dagen · Vast <b class="w">+€1.379</b></div>
+        <div class="togs"><span>aug → sep</span><span>sep → okt</span><span class="on">okt → nov</span></div>
+        <div class="wh" style="border:0"><span class="n">okt</span><span class="a">€2.952</span></div>
+        <div class="wh"><span class="n">Vast</span><span class="a w">+€1.379</span></div>
+        <div class="wh"><span class="n">Online shopping</span><span class="a w">+€245</span></div>
+        <div class="wh"><span class="n">Contant</span><span class="a w">+€244</span></div>
+        <div class="wh"><span class="n">Belasting &amp; boetes</span><span class="a g">−€162</span></div>
+        <div class="wh"><span class="n">Overige potjes</span><span class="a w">+€144</span></div>
+        <div class="wh"><span class="n">nov <span style="color:var(--mut);font-weight:500">1–23 nov, per 30 dagen</span></span><span class="a">€4.802</span></div>
+      </div></div>
+    </div>
+    <div class="col"><h3>Wat er nu misgaat</h3>
+      <div class="note" style="font-size:.84rem">
+        Minder kiest standaard het laatste paar met twee afgeronde <i>kalendermaanden</i>. November telt daarin nog als lopend ("nov t/m 27"). Sinds je salarisperiode is november op 23 nov afgesloten (de korte maand 1–23 nov), dus het juiste standaardpaar is okt → nov.<br><br>
+        <b>Te meten vóór het bouwen:</b> Vast +€1.379 is groot. Daarin zit waarschijnlijk je huur van €1.554,80 op 16 nov. Mogelijk zit de borg van €1.620 er ook in, en die is geen uitgave. De ronde moet eerst laten zien welke boekingen deze stap vormen.<br><br>
+        De getallen van okt → nov zijn nu gerekend "t/m 27 nov". Bij een afgesloten november kunnen ze iets verschuiven.
+      </div>
+    </div>
+  </div>
+</div>
