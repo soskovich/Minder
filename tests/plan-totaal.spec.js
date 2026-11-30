@@ -63,7 +63,10 @@ async function boot(page, o) {
 }
 const T = (page) => page.evaluate(() => planKpiData());
 // v524: de oude kop #planKpi bestaat niet meer; "Alles vol" staat op de laag Doelen (data-kpivol, tekst "alles vol <vol>").
-const volTekst = (page) => page.evaluate(() => { go('vooruit'); const e = document.querySelector('#planLagenKaart [data-kpivol]'); return e ? e.textContent.replace(/\s+/g, ' ').trim() : '(geen)'; });
+// v530: lagenDoelenVolFlag ("alles vol <maand>") verliet Plan (telt toegezegd niet mee). planKpiData() blijft (de Grip-tegel
+// Lagen leest hem); volTekst leest sindsdien de projectie uit de functie, dezelfde tekst als de oude vol-flag droeg.
+const volTekst = (page) => page.evaluate(() => { go('vooruit'); const K = planKpiData();
+  return K.allesVol != null ? ('alles vol ' + etaDatum(K.allesVol)) : (K.loopt ? 'alles vol nog niet te zeggen' : 'alles is vol'); });
 const kopWeg = (page) => page.evaluate(() => { go('vooruit'); return !document.getElementById('planKpi'); });
 const vooruitTekst = (page) => page.evaluate(() => { go('vooruit'); return document.getElementById('s-vooruit').innerText; });
 
@@ -120,7 +123,7 @@ test.describe('b - alles vol komt uit de projectie', () => {
     expect(r.vol.noodfonds).toBe(3);
     // v524: "Alles vol" staat nu op de laag Doelen, tekst "alles vol <datum>", met data-doelenvol = allesVol
     expect(await volTekst(page)).toContain(`alles vol ${r.lbl}`);
-    expect(await page.evaluate(() => +document.querySelector('#planLagenKaart [data-doelenvol]')?.dataset.doelenvol)).toBe(19);
+    expect(await page.evaluate(() => planKpiData().allesVol)).toBe(19);   // v530: de projectie leest uit de functie (vol-flag weg van Plan)
   });
 
   test('met een aflos-item loopt de projectie uiteen met de vlakke deling', async ({ page }) => {
@@ -139,7 +142,7 @@ test.describe('b - alles vol komt uit de projectie', () => {
     await boot(page, { set: { savingMode: 'amount', savingAmount: 0, salVerdeling: { rek: { 'NL01MAIN0000001111': 1 }, opzij: 0 } } });   // v440: gekozen opzij 0 -> geen capaciteit
     expect((await T(page)).allesVol).toBe(null);
     expect((await volTekst(page)).toLowerCase()).toContain('alles vol nog niet te zeggen');
-    expect(await page.evaluate(() => document.querySelector('#planLagenKaart [data-doelenvol]')?.dataset.doelenvol)).toBe('');   // null → geen getal
+    expect(await page.evaluate(() => planKpiData().allesVol)).toBe(null);   // v530: null → geen datum, uit de functie
   });
 });
 

@@ -41,6 +41,7 @@ test.describe('punt 1 · Plan: elk getal één keer', () => {
       const L = lagenData(), root = document.getElementById('s-vooruit').cloneNode(true);
       const b2 = root.querySelector('#planGestort'); if (b2) b2.remove();
       const kp = root.querySelector('[data-lagenkoptekst]'); if (kp) kp.remove();   // het totaal kan gelijk zijn aan een laag (een laag van 100%)
+      root.querySelectorAll('[data-lagenkpi]').forEach((e) => e.remove());   // v530: de KPI-regel is een oordeel per laag (op plan/achter) en mag de stand noemen; hij telt niet als een tweede plek, net als blok 2
       const tekst = root.innerText || root.textContent;
       const out = {};
       for (const k of ['beschermen', 'reserveren', 'doelen', 'groeien']) { const v = Math.round(L[k] || 0); if (!(v > 0)) continue; const e = euro0(v);
@@ -90,7 +91,7 @@ test.describe('punt 1 · Plan: elk getal één keer', () => {
 
   test('d. Beschermen opent een sheet met het noodfonds, norm en opbouwpad, verplaatsen en de ingangen', async ({ page }) => {
     await keuzeC(page);
-    await page.locator('#planLagenKaart [data-laag="beschermen"]').click();
+    await page.locator('#planLagenKaart [data-laag="beschermen"] [data-laagsub]').click();   // v530: de laag draagt nu een KPI-regel met een eigen tik (stopPropagation); de tik op de laag zelf gaat via de sub
     const sh = page.locator('#laagBeschermen');
     await expect(sh).toBeVisible();
     expect(await sh.locator('.plan-item[data-id="noodfonds"]').count()).toBe(1);

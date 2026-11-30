@@ -101,21 +101,27 @@ test.describe('v502', () => {
     expect(await page.evaluate(() => !!window._nfSheet)).toBe(true);
   });
 
+  /* v530: "op schema" (planSchema) en "alles vol" (planKpiData) verlieten de laag Doelen op Plan (lagenDoelenVolFlag telt
+     toegezegd niet mee). De functies blijven — de Grip-tegel Lagen leest ze — dus deze test meet de functies in maanden en
+     "te laat" via planSchema().na in plaats van de vervallen DOM-attributen. */
+  const SCH = (page) => page.evaluate(() => { const P = allocatePlan(), TL = planTijdlijnData(P), K = planKpiData(P, null, TL); const S = planSchema(P, TL, K);
+    return S ? { tekst: (S.tekst || '').replace(/<[^>]+>/g, ''), verschil: S.verschil, na: S.na } : null; });
   test('f: "op schema" in maanden tegen de laatste streefdatum, amber bij te laat, alleen de maand zonder streefdatum', async ({ page }) => {
     await V.boot(page); await naarPlan(page);
-    const c = page.locator('[data-laag="doelen"] [data-kpischema]');   // v524: "op schema" verhuisde van de kop naar de laag Doelen
-    await expect(c).toHaveText('9 maanden voor je streefdatum (jan 2028)');
-    await expect(c).toHaveAttribute('data-kpischemamnd', '9');
+    let s = await SCH(page);
+    expect(s.tekst).toBe('9 maanden voor je streefdatum (jan 2028)');
+    expect(s.verschil).toBe(9);
+    expect(s.na).toBe(0);
     await V.boot(page, { kkStreef: '2027-02', iwStreef: '2027-01' }); await naarPlan(page);
-    await expect(c).toHaveText('2 maanden na je streefdatum (feb 2027)');
-    await expect(c).toHaveAttribute('data-kpischemamnd', '-2');
-    const kleur = await page.evaluate(() => getComputedStyle(document.querySelector('[data-kpischemalaat]')).color);
-    const amber = await page.evaluate(() => { const s = document.createElement('span'); s.style.color = 'var(--amber)'; document.body.appendChild(s); const k = getComputedStyle(s).color; s.remove(); return k; });
-    expect(kleur).toBe(amber);
+    s = await SCH(page);
+    expect(s.tekst).toBe('2 maanden na je streefdatum (feb 2027)');
+    expect(s.verschil).toBe(-2);
+    expect(s.na).toBe(2);   // te laat (amber in de UI was een detail van de vervallen vol-flag; planSchema().na draagt het)
     await V.boot(page, { set5: { goals: [{ id: 'iw', naam: 'Inrichting woning', doel: 5000, gespaard: 0, streefdatum: '' }, { id: 'kk', naam: 'Kosten Koper', doel: 15000, gespaard: 2000, streefdatum: '' }] } });
     await naarPlan(page);
-    await expect(page.locator('[data-laag="doelen"] [data-kpivol]')).toContainText('apr 2027');
-    await expect(c).toHaveCount(0);
+    const r = await page.evaluate(() => { const K = planKpiData(); return { vol: K.allesVol != null ? etaDatum(K.allesVol) : null }; });
+    expect(r.vol).toBe('apr 2027');
+    expect(await SCH(page)).toBe(null);   // geen streefdatum → geen schema
   });
 
   test('g: niets voorgekozen bij openen', async ({ page }) => {

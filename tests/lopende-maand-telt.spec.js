@@ -58,17 +58,17 @@ test.describe('a · de lopende maand telt mee', () => {
     expect(st.k).toBe('nov');
     expect(st.st).toBe('vanaf ' + st.k);
   });
-  /* v380: de regel onder de waterval (planTotaalRegel()) is vervallen; "Alles vol" in de kop van Plan draagt de laatste
-     vol-datum, en die schuift met dezelfde projectie mee. Kosten Koper wacht deze maand op de buffer (eta null), dus de
-     maand komt uit planTijdlijnData(), dezelfde bron als de kop. */
-  test('Alles vol in de kop schuift mee', async ({ page }) => {
+  /* v380: de regel onder de waterval (planTotaalRegel()) is vervallen. v530: "alles vol" verliet ook de laag Doelen op Plan
+     (lagenDoelenVolFlag telt toegezegd niet mee); planKpiData().allesVol blijft de bron (de Grip-tegel leest hem) en schuift
+     met dezelfde projectie mee. Kosten Koper wacht deze maand op de buffer, dus de maand komt uit planTijdlijnData(). */
+  test('Alles vol in de projectie schuift mee', async ({ page }) => {
     await P.boot(page, { set: ORDE });
-    const r = await page.evaluate(() => { go('vooruit'); const vol = planTijdlijnData().per.kk.vol; const el = document.querySelector('#planLagenKaart [data-kpivol]');   // v524: "Alles vol" staat op de laag Doelen
-      return { eta: vol, kk: etaDatum(vol), attr: el.dataset.kpivol, tekst: el.innerText, weg: typeof planTotaalRegel }; });
+    const r = await page.evaluate(() => { go('vooruit'); const vol = planTijdlijnData().per.kk.vol; const K = planKpiData();
+      return { eta: vol, kk: etaDatum(vol), attr: K.allesVol, attrDatum: K.allesVol != null ? etaDatum(K.allesVol) : null, weg: typeof planTotaalRegel }; });
     expect(r.weg).toBe('undefined');
-    expect(r.attr).toBe(String(r.eta));
+    expect(r.attr).toBe(r.eta);
     expect(r.kk).toBe('jun 2027');   // Kosten Koper is het laatste doel: vol in maand 9 van de projectie
-    expect(r.tekst).toContain(r.kk);
+    expect(r.attrDatum).toBe(r.kk);
   });
 });
 

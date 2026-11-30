@@ -1945,3 +1945,33 @@ Minder verplaatst geen geld: het rekent per betaalrekening uit hoeveel er nodig 
   (`VAST_MAANDRITME`); met drie of meer blijft de regel van v527c.
 - Spec `v527.spec.js` 23 tests (4 nieuw), stand `{ spotEcht, nikki }`, sabotages `tests/wip/v527d-sabotage.json`; export-test a drukt de
   familie van Spotify en Nikki af en eist Spotify maandelijks met 24 dec. Cache `minder-v527d`.
+
+## v530 · Lagen deel 1: één bron voor de opname, toegezegd geld, de stand per periode, en KPI-regels op Plan (`minder-v530`)
+- **DEEL 1 · één bron van waarheid voor waaruit een opname kwam.** Koos je per opname een bron (`SET.opnameBron`), dan volgt het
+  terugzet-record (`SET.terugzet[ym]`) die bron: `opnameBronSplit()` leest de opnames van een maand (`isSpaarOpname`, terug=true)
+  met hun EXPLICIETE bron, en `terugzetBronVolgtOpname()` verdeelt het terug te zetten bedrag over diezelfde bronnen (de doelen die
+  opnameBron aanwijst, de rest uit het noodfonds); `terugzetData()` gebruikt dit bij een NIEUW record. Een BESTAAND record dat een
+  doel noemt terwijl de opnames noodfonds zeggen is een tegenspraak (`terugzetBronConflict()`): Minder herschrijft het niet stil maar
+  stelt in Kiezen één vraag (`terugzetBronKaart()`, de vorm van de v527-opname-vraag), drie keuzes, niets voorgekozen. Het antwoord
+  (`terugzetBronKies()`) schrijft het record om en legt het oude record vast in `SET.terugzetBronLog`; Inrichting/Beschermen/
+  lagenGestort/de vol-datum rekenen daarna opnieuw. GEMETEN op de back-up van 29 nov: het record noemt Inrichting (€2.174, €725/periode)
+  terwijl de opnames noodfonds zeggen; "uit het noodfonds" verschuift de €725 in `lagenGestort` van Doelen naar Beschermen (totaal en
+  netto gelijk). De STAND verschuift hier niet mee, want `planTekort().T=0` (saldo > toegewezen): dat effect leeft alleen bij een tekort.
+- **DEEL 2 · toegezegd geld.** Een schuld kan aan een doel hangen (`d.doel`, ingang "Hoort bij doel" in het schuld-sheet). Dan telt
+  zijn restschuld als `toegezegdDoel()` op dat doel. `vrijDoel()` = gespaard − `besteedDoel()` − toegezegd (mag negatief). Een betaalde
+  termijn (`schuldKoppel`) verlaagt de restschuld (toegezegd daalt) EN telt als besteding (`schuldAflossingDoel()`, de aflossing), met
+  hetzelfde bedrag, dus vrij blijft gelijk; een termijn die al via `uitDoel` aan het doel hangt telt ÉÉN keer (dedup).
+- **DEEL 3 · de stand per laag per periode bewaard.** `lagenStandSnapshotMisschien()` legt bij de eerste start na het einde van een
+  salarisperiode één momentopname vast in `SET.lagenStand['P:'+start]`: per laag de stand, per doel gespaard/besteed/toegezegd/vrij,
+  per laag gepland/gestort, buffer in maanden, reserveringsdekking. Nooit overschrijven; geen terugrekening (de eerste is 24 nov – 23 dec,
+  vastgelegd zodra die voorbij is).
+- **DEEL 4 · één KPI-regel per laag op Plan** (`lagenKpiRegel()`, mockup sectie 1): onder de stand een regel met een label
+  (op plan / achter / nog niet) en "deze periode EUR X van EUR Y", plus de laag-eigen maat — Beschermen "1,0 van 2 maanden · vol ≈ <maand>",
+  Reserveren "<dekking>% gedekt · EUR X tegen EUR Y nodig nu" (oordeel via `fundamentReserveringen`, dezelfde dekkingstoets als de Grip-tegel),
+  Doelen "EUR vrij van EUR gespaard" met per achterblijvend doel een eigen regel (achter = doel − vrij − wat Plan vóór de streefdatum levert),
+  Groeien "EUR X van EUR 300" + "fundament draagt de inleg: ja/nee". Elke regel opent een sheet met de invoergetallen en de boekingen
+  (`openLagenKpi()`). `lagenDoelenVolFlag` ("alles vol <maand>") verviel: hij telde toegezegd niet mee. `planKpiData`/`planSchema` blijven
+  (de Grip-tegel Lagen leest ze, ongewijzigd).
+- Tests `v530.spec.js` (7 tests, op de back-up van 29 nov, skipt zonder MINDER_EXPORT), sabotages `tools/v530-sab.json` (3 van 3 rood:
+  dedup weg → c, geen terugzet-write → b, snapshot-guard weg → d). Plan-specs gemigreerd (de vervallen `data-kpivol`/`data-kpischema`/
+  `data-doelenvol` lezen nu `planKpiData`/`planSchema`; `onderhoud3`/`v526` sluiten de KPI-regel uit; `onderhoud3 d` tikt de sub). Cache `minder-v530`.

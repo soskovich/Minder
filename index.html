@@ -2639,6 +2639,24 @@ function zetUitDoel(id, doelid, bedrag){
 function toggleUitDoel(id){ const t=TX.find(x=>x.id===id); if(!t) return;
   if(uitDoelBedrag(t)>0){ zetUitDoel(id, null, 0); return; }
   const D=bestedenDoelen(); if(D.length) zetUitDoel(id, (uitDoelVan(t)||D[0].id), -t.amount); }
+/* ===== v530 (DEEL 2): TOEGEZEGD GELD. Een schuld kan aan een doel hangen (d.doel = goal-id). Dan telt zijn restschuld als
+   "toegezegd" op dat doel: dat geld ligt al vast voor de aflossing. vrij = gespaard − besteed − toegezegd (mag negatief). Een
+   betaalde termijn (schuldKoppel) verlaagt de restschuld (toegezegd daalt) EN telt als besteding uit het doel (besteed stijgt),
+   met hetzelfde bedrag: toegezegd + schuld-aflossing = de basis (restOp-stand), dus vrij blijft gelijk bij een betaling. Een
+   termijn die al via uitDoel aan het doel hangt telt ÉÉN keer (uitDoel wint; de schuld-aflossing telt er niet nog eens bij).
+   gespaard is het rauwe veld (g.gespaard); hier rekenen we los van planMap zodat elk deel precies één keer telt. */
+function schuldenVanDoel(doelid){ return (SET.debts||[]).filter(x=>x && x.id && String(x.doel||'')===String(doelid)); }
+function toegezegdDoel(doelid){ let s=0; for(const d of schuldenVanDoel(doelid)){ try{ s+=Math.max(schuldRestNu(d),0); }catch(_){} } return Math.round(s*100)/100; }
+function schuldAflossingDoel(doelid){ let s=0; const uit=SET.uitDoel||{};
+  for(const d of schuldenVanDoel(doelid)){ let St=null; try{ St=schuldStand(d); }catch(_){}
+    for(const b of ((St&&St.betalingen)||[])){ if(uit[b.id] && String(uit[b.id].doel)===String(doelid)) continue; s+=Math.max(+b.aflossing||0,0); } }
+  return Math.round(s*100)/100; }
+function besteedDoel(doelid){ return Math.round((uitDoelSom(doelid)+schuldAflossingDoel(doelid))*100)/100; }
+function vrijDoel(doelid){ const g=(SET.goals||[]).find(x=>x&&x.id===doelid); if(!g) return null;
+  return Math.round((Math.max(Math.round(+g.gespaard||0),0) - besteedDoel(doelid) - toegezegdDoel(doelid))*100)/100; }
+function zetSchuldDoel(schuldId, doelid){ const d=(SET.debts||[]).find(x=>String(x.id)===String(schuldId)); if(!d) return;
+  if(!doelid) delete d.doel; else d.doel=String(doelid); save(); try{ render(); }catch(_){}
+  try{ if(document.getElementById('sheetBg') && document.getElementById('sheetBg').classList.contains('show')) openSchuldDetail(schuldId); }catch(_){} }
 /* De schakelaar zet het hele bedrag of haalt de vlag weg; het veld eronder verfijnt. Twee ingangen
    naar dezelfde waarde, geen tweede opslag (v61). */
 function toggleUitReservering(id){
@@ -16381,7 +16399,8 @@ function gripKiezenNieuw(C){
     <div class="small" style="margin-top:10px;text-align:right">${GRIP_BUDGETLINK}</div></div>`;
   let over=''; try{ over=watOverKaart(); }catch(_){}
   let onr=''; try{ onr=onregKaart(); }catch(_){}
-  return mee+over+onr+opnDubbelKaart()+te+ligt+wacht+al; }   // v527 (B3): de vraag over een dubbel aangeleverde opname
+  let tzb=''; try{ tzb=terugzetBronKaart(); }catch(_){}   // v530 (DEEL 1): de vraag over waaruit een opname kwam
+  return mee+over+onr+opnDubbelKaart()+tzb+te+ligt+wacht+al; }   // v527 (B3): de vraag over een dubbel aangeleverde opname
 /* v430: "Klopte de oorzaak?" in de Terugblik: per keuze van vorige maand het symptoom voor en nu */
 function gripKlopteOorzaakHtml(){ const C=gripCyc(), TC=C.TC||[]; if(!TC.length) return '';
   /* v521c: een oorzaak die lijkt te kloppen is een regel in gewone taal: "<gekozen oorzaak> hielp: <symptoom> EUR X minder (<maand> → <maand>)" */
@@ -18015,7 +18034,7 @@ function terugzetData(){
   const ym=thisYM(), B=terugzetOpname(ym); if(!(B>0)) return null;
   const cap=planCapacity(); if(!(cap>0)) return null;
   const P=allocatePlan(); const rec=terugzetRecs()[ym]||null;
-  const bron=rec&&rec.bron?rec.bron:terugzetBron(P, B); if(!bron.length) return null;
+  const bron=rec&&rec.bron?rec.bron:terugzetBronVolgtOpname(P, B, ym); if(!bron.length) return null;   // v530: een nieuw record volgt opnameBron
   const S={}; for(const k of ['alles','drie','niet']) S[k]=terugzetScenario(P, cap, (rec&&rec.bedrag)||B, bron, k);
   return {ym, B:(rec&&rec.bedrag)||B, cap, bron, S, rec, P};
 }
@@ -18061,6 +18080,77 @@ function terugzetHerstel(ym){
     if(id===PLAN_NF) SET.nfToegewezen=v; else { const g=(SET.goals||[]).find(x=>x.id===id); if(g) g.gespaard=v; } }
   const R=Object.assign({}, terugzetRecs()); delete R[ym]; SET.terugzet=R;
 }
+/* ===== v530 (DEEL 1): ÉÉN BRON VAN WAARHEID VOOR WAARUIT EEN OPNAME KWAM =====
+   Koos je per opname een bron (SET.opnameBron), dan hoort het terugzet-record (SET.terugzet[ym]) die bron te volgen; twee
+   plekken die elkaar tegenspreken mogen niet meer kunnen. opnameBronSplit() leest de opnames van een maand (isSpaarOpname,
+   terug=true) met hun bron, en terugzetBronVolgtOpname() verdeelt het terug te zetten bedrag over diezelfde bronnen (de
+   doelen die opnameBron aanwijst, de rest uit het noodfonds). terugzetData() gebruikt dit bij een NIEUW record, dus een nieuw
+   record kan niet meer tegenspreken. Een BESTAAND record dat een doel noemt terwijl de opnames noodfonds zeggen is een
+   tegenspraak (terugzetBronConflict); Minder herschrijft dat niet stil (MECHANISM_SPEC.defaultEffect) maar stelt in Kiezen
+   één vraag. Het antwoord gaat in SET.terugzetBronLog (met het oude record erin), en Inrichting/Beschermen/lagenGestort/de
+   vol-datum rekenen daarna opnieuw. */
+function opnameBronSplit(ym){
+  ym=ym||thisYM(); let noodfonds=0, aanv=0, geen=0; const perDoel={};
+  try{ const sav=new Set(n26SavingsAccounts()); if(sav.size){ for(const t of txOfMonth(ym)){ if(!isSpaarOpname(t, sav, true)) continue;
+    const v=-t.amount, b=opnameBronVan(t);   // ALLEEN een expliciete keuze telt; geen keuze (null) blijft "geen" en stuurt het terugzet-record niet
+    if(b && b!=='noodfonds' && b!==OPN_AANVULLING) perDoel[b]=Math.round(((perDoel[b]||0)+v)*100)/100;
+    else if(b==='noodfonds') noodfonds=Math.round((noodfonds+v)*100)/100;
+    else if(b===OPN_AANVULLING) aanv=Math.round((aanv+v)*100)/100; else geen=Math.round((geen+v)*100)/100; } } }catch(_){}
+  const totDoel=Math.round(Object.values(perDoel).reduce((a,x)=>a+x,0)*100)/100;
+  return {noodfonds, aanv, geen, perDoel, totDoel, heeftKeuze:(noodfonds>0.5 || totDoel>0.5)}; }
+function terugzetBronVolgtOpname(P, B, ym){
+  ym=ym||thisYM(); const sp=opnameBronSplit(ym);
+  if(!sp.heeftKeuze) return terugzetBron(P, B);   // geen opname met een EXPLICIETE bron: oude gedrag (spaarOverItems-volgorde)
+  const items=spaarOverItems(P), uit=[]; let rest=B;
+  for(const id of Object.keys(sp.perDoel).sort((a,b)=>sp.perDoel[b]-sp.perDoel[a])){ if(rest<=0) break;
+    const it=items.find(x=>x.id===id); if(!it) continue;
+    const af=Math.min(Math.round(sp.perDoel[id]), Math.max(Math.round(+it.gespaard||0),0), rest); if(af<=0) continue;
+    uit.push({id:it.id, type:it.type, naam:it.naam, af}); rest-=af; }
+  if(rest>0){ const nf=items.find(x=>x.type==='noodfonds'); if(nf){ const af=Math.min(Math.max(Math.round(+nf.gespaard||0),0), rest); if(af>0){ uit.push({id:nf.id, type:nf.type, naam:nf.naam, af}); rest-=af; } } }
+  for(const it of items){ if(rest<=0) break; if(uit.some(u=>u.id===it.id)) continue; const af=Math.min(Math.max(Math.round(+it.gespaard||0),0),rest); if(af<=0) continue; uit.push({id:it.id, type:it.type, naam:it.naam, af}); rest-=af; }
+  return uit.length?uit:terugzetBron(P, B);
+}
+/* De tegenspraak: het terugzet-record noemt een DOEL als bron, terwijl de opnames van die periode (opnameBron) dat doel niet
+   dragen. Alleen de lopende periode, alleen een record met een keuze, en niet meer zodra je de vraag beantwoordde. */
+function terugzetBronConflict(ym){
+  ym=ym||thisYM(); const r=terugzetRecs()[ym];
+  if(!r || !r.keuze || r.keuze==='niet' || !(+r.bedrag>0)) return null;
+  if((SET.terugzetBronGekozen||{})[ym]) return null;
+  const goalBron=(r.bron||[]).filter(b=>b.type==='goal' && (+b.af>0)); if(!goalBron.length) return null;
+  const sp=opnameBronSplit(ym);
+  if(!sp.heeftKeuze) return null;   // geen opname met een expliciete bron: niets om tegen te leggen
+  const tegen=goalBron.filter(b=>((sp.perDoel[b.id]||0) < (+b.af)-0.5)); if(!tegen.length) return null;
+  return {ym, bedrag:Math.round(+r.bedrag), deel:Math.round((r.delen||[])[0]||0), goalNaam:opsomming(goalBron.map(b=>b.naam||'doel')),
+    goalIds:goalBron.map(b=>b.id), opnameNf:sp.noodfonds>=sp.totDoel, split:sp, r}; }
+/* De drie keuzes schrijven het record om (of laten het staan) en leggen het antwoord vast met het oude record in de log. */
+function terugzetBronKies(ym, keuze){
+  if(!['noodfonds','nietterug','doel'].includes(keuze)) return;
+  ym=ym||thisYM(); const r=terugzetRecs()[ym]; if(!r) return;
+  const herstel=setSnap(['terugzet','terugzetBronLog','terugzetBronGekozen','nfToegewezen','goals']);
+  const oud=JSON.parse(JSON.stringify(r)), bedrag=Math.round(+r.bedrag||0);
+  SET.terugzetBronGekozen=Object.assign({}, SET.terugzetBronGekozen||{}, {[ym]:keuze});
+  if(keuze!=='doel'){
+    const nfBron=[{id:PLAN_NF, type:'noodfonds', naam:'Noodfonds', af:bedrag}];
+    let nr;
+    if(keuze==='noodfonds') nr=Object.assign({}, r, {bron:nfBron});   // zelfde spreiding, maar terug naar het noodfonds
+    else { const nu=Math.max(Math.round(+SET.nfToegewezen||0),0); SET.nfToegewezen=Math.max(nu-bedrag,0);   // niet terugzetten: het noodfonds draagt het
+      nr=Object.assign({}, r, {bron:nfBron, keuze:'niet', delen:terugzetDelen(bedrag,'niet'), voor:{[PLAN_NF]:nu}}); }
+    SET.terugzet=Object.assign({}, terugzetRecs(), {[ym]:nr});
+  }
+  SET.terugzetBronLog=(Array.isArray(SET.terugzetBronLog)?SET.terugzetBronLog:[]).concat([{ym, keuze, van:oud.bron, naar:(terugzetRecs()[ym]||{}).bron||null, op:vandaagYMD()}]);
+  save(); keuzeKlaar('Opname-bron vastgelegd', herstel);
+}
+/* De kaart in Kiezen (één vraag, net als "Is dit dezelfde opname?" van v527). */
+function terugzetBronKaart(){
+  let K=null; try{ K=terugzetBronConflict(); }catch(_){ return ''; } if(!K) return '';
+  const Mn=MFULL[+K.ym.slice(5,7)-1];
+  const opt=(k, lab, sub)=>`<div class="row" data-tzbronkeuze="${k}" role="button" style="gap:8px;align-items:flex-start;padding:7px 0;border-top:1px solid var(--line);cursor:pointer" onclick="terugzetBronKies('${esc(K.ym)}','${k}')"><span style="width:16px;height:16px;border-radius:50%;border:1.5px solid var(--bar);flex-shrink:0;margin-top:1px"></span><span style="flex:1;min-width:0"><span class="small" style="display:block;font-weight:600">${esc(lab)}</span>${sub?`<span class="small" style="display:block;color:var(--mut);line-height:1.4">${esc(sub)}</span>`:''}</span></div>`;
+  return `<div class="card" id="gripTerugzetBron" data-tzbron="${K.bedrag}" data-tzbronym="${esc(K.ym)}" data-tzbrondeel="${K.deel}"><div class="hlabel" style="margin:0 0 4px">Wat klopt?</div>
+    <div class="small" style="line-height:1.5">De opname van ${euro0(K.bedrag)} in ${esc(Mn)} kwam volgens jou uit je ${K.opnameNf?'noodfonds':'spaargeld'}. Minder zet hem terug naar ${esc(K.goalNaam)} (${euro0(K.deel)} per periode).</div>
+    <div class="small muted" data-tzbronfeit style="margin:4px 0 2px;line-height:1.45">${euro0(K.deel)} al teruggezet naar ${esc(K.goalNaam)} · wordt Beschermen als je voor het noodfonds kiest.</div>
+    ${opt('noodfonds','Uit het noodfonds, zet terug naar het noodfonds','')}
+    ${opt('nietterug','Uit het noodfonds, niet terugzetten','Het noodfonds draagt het; '+K.goalNaam+' houdt zijn geld.')}
+    ${opt('doel','Toch uit '+K.goalNaam,'Alles blijft zoals nu.')}</div>`; }
 /* v386: de tik op "eruit gehaald zonder keuze" op Home opent dezelfde keuze als op Plan: de opname-keuze als er deze
    maand een opname zonder keuze is, anders de keuze over toegewezen zonder geld. Niets voorgekozen, het gevolg staat
    er voor je bevestigt; het zijn de sheets van Plan zelf (v61). */
@@ -19557,6 +19647,37 @@ function lagenData(){
   return {saldo, saldoMiss, geenSpaar, res, resMiss, groeien, belItems, beschermen, beschermenDoel, beschermenOnbekend,
     reserveren:res, doelen, doelenDoel, vrij, kop, P, SE};
 }
+/* ===== v530 (DEEL 3): DE STAND PER LAAG PER PERIODE, BEWAARD. Bij de eerste keer dat de app opent NA het einde van een
+   salarisperiode legt Minder één momentopname vast in SET.lagenStand['P:'+start]. Los van "periode afsluiten": ook wie niet
+   afsluit krijgt er een. Nooit overschrijven (een correctie achteraf komt als apart veld gecorrigeerd:{...,op}). Geen
+   terugrekening van oude periodes (m1 liet zien dat dat niet kan): de eerste momentopname is die van de eerste salarisperiode
+   (24 nov – 23 dec), vastgelegd zodra die voorbij is. De stand is wat de functies op het moment van openen meten. */
+function lagenStandMeet(){
+  const out={op:vandaagYMD()};
+  try{ const L=lagenData(); out.stand={beschermen:L.beschermen, reserveren:L.res, doelen:L.doelen, groeien:L.groeien, kop:L.kop, vrij:L.vrij}; }catch(_){}
+  try{ out.doelen={}; for(const g of (SET.goals||[])){ if(!g||!g.id) continue;
+    out.doelen[g.id]={naam:g.naam||'Doel', gespaard:Math.max(Math.round(+g.gespaard||0),0), besteed:besteedDoel(g.id), toegezegd:toegezegdDoel(g.id), vrij:vrijDoel(g.id)}; } }catch(_){}
+  try{ const G=lagenGestort(); if(G) out.gestort=G.lagen.map(l=>({k:l.k, plan:Math.round(+l.plan||0), gestort:Math.round((+l.gestort||0)*100)/100})); }catch(_){}
+  try{ const m=bufferMaanden(); out.bufferMaanden=(m==null?null:Math.round(m*100)/100); }catch(_){}
+  try{ const D=dekking(12); out.dekking=D.graad; }catch(_){}
+  try{ const p=allocatePlan().find(x=>x.type==='noodfonds'); out.beschermenVolEta=(p && p.eta!=null)?p.eta:null; }catch(_){}
+  return out;
+}
+function lagenStandRecs(){ return SET.lagenStand&&typeof SET.lagenStand==='object'?SET.lagenStand:{}; }
+/* de nieuwste momentopname (de vorige periode): de KPI van Beschermen leest zijn vol-datum voor de "achter"-toets */
+function lagenStandLaatste(){ const R=lagenStandRecs(); const ks=Object.keys(R).sort(); return ks.length?R[ks[ks.length-1]]:null; }
+function lagenStandVorige(){
+  try{ const P=periodeVan(vandaagYMD()); if(!(P && P.soort==='periode' && P.start)) return null;
+    const P0=periodeVan(rekDag(P.start,-1)); if(!(P0 && P0.soort==='periode' && P0.start)) return null;
+    if(String(P0.eind)>=vandaagYMD()) return null;   // alleen een periode die ECHT voorbij is
+    return P0; }catch(_){ return null; } }
+function lagenStandSnapshotMisschien(){
+  const P0=lagenStandVorige(); if(!P0) return false;
+  const key='P:'+P0.start; const R=lagenStandRecs();
+  if(R[key]) return false;   // nooit overschrijven: er is al een momentopname voor deze periode
+  SET.lagenStand=Object.assign({}, R, {[key]:Object.assign({periode:{start:P0.start, eind:P0.eind, ym:P0.ym}}, lagenStandMeet())});
+  return true;
+}
 /* v524 (blok 1): DE HERO EN DE PER-LAAG-KAART OP PLAN. De vier lagen dragen de kleur-tokens die de app al heeft
    (--teal/--amber/--blue/--violet, in beide thema's), geen hardcoded hex (CLAUDE.md). STAND, geen stroom. */
 const LAAG_KLEUR={beschermen:'var(--teal)', reserveren:'var(--amber)', doelen:'var(--blue)', groeien:'var(--violet)'};
@@ -19662,17 +19783,10 @@ function lagenDoelenSub(L){ const goals=(L.P||[]).filter(p=>p.type==='goal');
     /* onderhoud5 (punt 4): vol pas als het geld het doel haalt (planVolEcht, v469); anders staat er wat er staat en wat nog terug moet */
     const st=planPaused(p.id)?' gepauzeerd':(p.status==='bereikt'?(geld>=doel-0.5||!(doel>0)?' vol':` <span data-doelterug="${esc(p.id)}">${euro0(geld)} van ${euro0(doel)} · ${euro0(Math.max(doel-geld,0))} nog terug</span>`):'');
     return `<b style="color:var(--fg,var(--txt))">${esc(p.naam)}</b>${st}`; }).join(' · '); }   // onderhoud3 (punt 1): geen bedrag per doel hier; bij een doel is dat het bedrag van de laag een tweede keer
-/* v524: ALLES VOL VERHUIST VAN DE KOP NAAR DE LAAG DOELEN (mockup v10, regel 145). Zelfde meting als de oude tegel (planKpiData →
-   allesVol, planSchema → "op schema" in maanden tegen de laatste streefdatum). De attributen data-kpivol/data-kpischema/
-   data-kpischemamnd blijven ongewijzigd, zodat de invarianten (op schema in maanden, amber bij te laat) bewaard blijven; ze staan
-   nu alleen op de Doelen-laag in plaats van op #planKpi. Het doel per periode (monthlySavingTarget) verlaat Plan naar Grip. */
-function lagenDoelenVolFlag(L){
-  let P,TL,K,SCH; try{ P=(L&&L.P)||allocatePlan(); TL=planTijdlijnData(); K=planKpiData(P,null,TL); SCH=planSchema(P,TL,K); }catch(_){ return ''; }
-  if(!K) return '';
-  const vol=K.allesVol!=null?etaDatum(K.allesVol):(K.loopt?'nog niet te zeggen':'alles is vol');
-  const na=!!(SCH && SCH.na>0), klik=!!(SCH && (na || SCH.verschil>0));
-  const schema=SCH?` · <span data-kpischema="${na?'laat':'ok'}" data-kpischemamnd="${SCH.verschil}"${na?' data-kpischemaamber':''}${klik?' role="button" onclick="event.stopPropagation();openPlanTijdlijn()" style="cursor:pointer;text-decoration:underline"':''}>${SCH.tekst}</span>`:'';
-  return `<div class="small" data-doelenvol="${K.allesVol!=null?K.allesVol:''}" style="color:var(--mut);padding-left:18px;margin-top:2px"><span data-kpivol="${K.allesVol!=null?K.allesVol:''}">alles vol ${esc(vol)}</span>${schema}</div>`; }
+/* v530 (DEEL 4): lagenDoelenVolFlag ("alles vol <maand> · N maanden voor je streefdatum") is vervallen. Hij telde toegezegd geld
+   (de restschuld van schulden die aan een doel hangen) niet mee, dus een doel kon "vol" lezen terwijl er nog geld vast lag. De
+   KPI-regel op de Doelen-laag (lagenKpiRegel('doelen')) toont nu "EUR vrij van EUR gespaard" en per doel dat achterligt een
+   eigen regel; planKpiData/planSchema blijven (de Grip-tegel Lagen leest ze, ongewijzigd). */
 /* Groeien: de inleg per periode is de som van wat er NU inlegt (perVanaf null of <= deze periode); wat later start staat apart. */
 function lagenGroeienInleg(PW){ const ym=(PW&&PW.ym)||thisYM(); let nu=0; const later={}, nuNamen=[], laterNamen={};
   for(const a of (SET.assets||[])){ if(!a || !a.grow) continue; const per=Math.max(Math.round(+a.per||0),0); if(!(per>0)) continue;
@@ -19691,11 +19805,117 @@ function planLagenKaart(L, TL){
   const g0=(L.P||[]).find(p=>p.type==='goal' && !planPaused(p.id)) || (L.P||[]).find(p=>p.type==='goal');
   return `<div class="card" id="planLagenKaart" style="padding:2px 14px 8px">
     <div class="small" style="font-size:var(--fs-xs);font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);padding:11px 0 1px">Per laag · stand</div>
-    ${rij('beschermen', L.beschermen, L.beschermenDoel||null, lagenBeschermenSub(L, TL), '', 'openLaagBeschermen()')}
-    ${rij('reserveren', L.reserveren, null, lagenReserverenSub(), lagenReserverenFlag(PW), 'openReserveringen()')}
-    ${rij('doelen', L.doelen, L.doelenDoel||null, lagenDoelenSub(L), lagenDoelenVolFlag(L), 'openLaagDoelen()')}
-    ${rij('groeien', L.groeien, null, lagenGroeienSub(L, PW), '', 'openGroeien()')}
+    ${rij('beschermen', L.beschermen, L.beschermenDoel||null, lagenBeschermenSub(L, TL), lagenKpiRegel('beschermen', L, null, PW), 'openLaagBeschermen()')}
+    ${rij('reserveren', L.reserveren, null, lagenReserverenSub(), lagenReserverenFlag(PW)+lagenKpiRegel('reserveren', L, null, PW), 'openReserveringen()')}
+    ${rij('doelen', L.doelen, L.doelenDoel||null, lagenDoelenSub(L), lagenKpiRegel('doelen', L, null, PW), 'openLaagDoelen()')}
+    ${rij('groeien', L.groeien, null, lagenGroeienSub(L, PW), lagenKpiRegel('groeien', L, null, PW), 'openGroeien()')}
   </div>`;
+}
+/* ===== v530 (DEEL 4): ÉÉN KPI-REGEL PER LAAG OP PLAN (mockup sectie 1). Onder de stand van elke laag een regel met een label
+   (op plan / achter / nog niet) en "deze periode EUR X van EUR Y", plus de laag-eigen maat. Het pad volgt Plan; er is geen apart
+   pad. Elke regel is te tikken en opent een sheet met de invoergetallen en de boekingen erachter (geen getal zonder herkomst).
+   De vol-flag "alles vol <maand>" (lagenDoelenVolFlag) verviel: die telt toegezegd niet mee. */
+const LAGENKPI_KLEUR={'op plan':'var(--green)', 'achter':'var(--warn)', 'niet gestort':'var(--warn)', 'nog niet':'var(--mut2)'};
+function lagenKpi(k, L, T){
+  L=L||lagenData(); if(!T){ try{ T=lagenTegelData(); }catch(_){} }
+  const tl=((T&&T.lagen)||[]).find(l=>l.k===k)||{};
+  const deze={gestort:Math.round((+tl.gestort||0)*100)/100, plan:Math.round(+tl.plan||0)};
+  const base=tl.stand==='gehaald'?'op plan':tl.stand==='tekort'?'achter':'nog niet';
+  if(k==='beschermen'){
+    let ess=0; try{ ess=Math.round(noodfondsModel().essCrisis||0); }catch(_){}
+    const norm=bufferNorm(), mnd=ess>0?L.beschermen/ess:null;
+    let vol=null, volEta=null; try{ const p=allocatePlan().find(x=>x.type==='noodfonds'); if(p && p.eta!=null){ volEta=p.eta; vol=etaDatum(p.eta); } }catch(_){}
+    let label=base, laterDanSnapshot=false;
+    try{ const prev=lagenStandLaatste(); if(prev && prev.beschermenVolEta!=null && volEta!=null && volEta>prev.beschermenVolEta){ label='achter'; laterDanSnapshot=true; } }catch(_){}
+    const m1=mnd!=null?(Math.round(mnd*10)/10).toLocaleString('nl-NL',{minimumFractionDigits:1,maximumFractionDigits:1}):null;
+    const tekst=m1!=null?`${m1} van ${norm!=null?norm:'?'} ${norm===1?'maand':'maanden'}${vol?` · vol ≈ ${vol}`:''}`:'buffer onbekend';
+    return {k, label, tekst, deze, mnd, norm, ess, vol, volEta, laterDanSnapshot, noodfonds:L.beschermen};
+  }
+  if(k==='reserveren'){
+    let D=null, FR=null; try{ D=dekking(12); }catch(_){} try{ FR=fundamentReserveringen(); }catch(_){}
+    const graad=D?D.graad:null, saldo=D?D.werkelijkeStand:null, nodig=D?D.benodigdeStand:null;
+    /* het oordeel volgt Plan (fundamentReserveringen, dezelfde dekkingstoets als de Grip-tegel Fundament): de post telt als
+       gedekt zodra je inleg hem op zijn datum haalt. graad en saldo/nodig zijn de maat. */
+    const label=(!FR||FR.ontbreekt)?'nog niet':(FR.gehaald?'op plan':'achter');
+    const tekst=graad!=null?`${graad}% gedekt${(saldo!=null&&nodig!=null)?` · ${euro0(saldo)} tegen ${euro0(nodig)} nodig nu`:''}`:'nog geen posten';   // geen "reserveringen" op Plan (v344)
+    return {k, label, tekst, deze, graad, saldo, nodig, gat:D&&D.gat, FR, D};
+  }
+  if(k==='doelen'){
+    let vrij=0, gespaard=0; const achterL=[]; let TL=null; try{ TL=planTijdlijnData(L.P||allocatePlan()); }catch(_){}
+    for(const g of (SET.goals||[])){ if(!g||!g.id) continue;
+      const vd=vrijDoel(g.id), rg=Math.max(Math.round(+g.gespaard||0),0); vrij+=(vd==null?0:vd); gespaard+=rg;
+      if(g.besteden || !g.streefdatum) continue;
+      const doel=Math.round(+g.doel||0), p=(L.P||[]).find(x=>x.id===g.id); let mt=0; try{ mt=Math.max((doelMaandenTot(g.streefdatum)||0)+1,0); }catch(_){}
+      /* wat er volgens Plan nog vóór de streefdatum binnenkomt: maakt Plan het doel vol vóór de streefdatum (planTijdlijnData,
+         de projectie met grendel en terugval), dan is dat de rest naar het doel; anders de inleg die het doel over zijn venster
+         krijgt (doelTempo). vrij telt toegezegd al mee, dus een doel dat Plan "vol" noemt is toch "achter" door besteed+toegezegd. */
+      const vol=(TL&&TL.per[g.id]||{}).vol; let komt;
+      if(vol!=null && vol<=mt) komt=Math.max(doel-rg,0);
+      else { let T=null; try{ T=doelTempo(p); }catch(_){} const alloc=Math.max(Math.round(+((p&&p.alloc)||0)),0), venster=(T&&T.venster>0)?T.venster:mt; komt=alloc*venster; }
+      const achter=Math.round((doel-(vd==null?0:vd)-komt)*100)/100;
+      if(achter>0.5) achterL.push({id:g.id, naam:g.naam||'Doel', achter, streefdatum:g.streefdatum, komt:Math.round(komt), doel, vrij:vd}); }
+    vrij=Math.round(vrij*100)/100; gespaard=Math.round(gespaard);
+    return {k, label:achterL.length?'achter':'op plan', vrij, gespaard, achterL, kop:`${euro0(vrij)} vrij van ${euro0(gespaard)}`};
+  }
+  // groeien
+  let I=null; try{ I=lagenGroeienInleg(lagenPeriode()); }catch(_){}
+  const plan=I?I.nu:deze.plan;
+  const label=tl.stand==='gehaald'?'op plan':tl.stand==='tekort'?'niet gestort':'nog niet';
+  let draagt=false, besch='nognie', dek=null; try{ const Tr=T||lagenTegelData(); const b=(Tr.lagen||[]).find(l=>l.k==='beschermen'); besch=b?b.stand:'nognie';
+    const D=dekking(12); dek=D.graad; draagt=(b && b.stand==='gehaald') && (D.graad!=null && D.graad>=100); }catch(_){}
+  return {k, label, tekst:`fundament draagt de inleg: ${draagt?'ja':'nee'}`, deze:{gestort:deze.gestort, plan:Math.round(plan)}, draagt, besch, dek};
+}
+function lagenKpiRegel(k, L, T, PW){
+  let K=null; try{ K=lagenKpi(k, L, T); }catch(_){ return ''; } if(!K) return '';
+  const kleur=LAGENKPI_KLEUR[K.label]||'var(--mut2)';
+  const badge=`<span data-lagenkpilabel="${esc(K.label)}" style="font-weight:700;color:${kleur};background:color-mix(in srgb,${kleur} 14%,transparent);border-radius:8px;padding:1px 7px">${esc(K.label)}</span>`;
+  let body='';
+  if(k==='doelen'){
+    body=`<span data-lagenkpikop style="font-weight:700;color:var(--fg,var(--txt))">${esc(K.kop)}</span>`
+      +K.achterL.map(a=>`<div class="small" data-lagenkpiachter="${esc(a.id)}" style="color:var(--warn);margin-top:2px">${esc(a.naam)} ${euro0(a.achter)} achter · streefdatum ${esc(doelDatumLabel(a.streefdatum,true))}</div>`).join('');
+  } else {
+    body=`<span data-lagenkpitekst>${esc(K.tekst)}</span><div class="small" data-lagenkpideze="${K.deze.gestort}" data-lagenkpiplan="${K.deze.plan}" style="color:var(--mut);margin-top:1px">deze periode ${euro0(K.deze.gestort)} van ${euro0(K.deze.plan)}</div>`;
+  }
+  return `<div class="small" data-lagenkpi="${esc(k)}" data-lagenkpistand="${esc(K.label)}" role="button" onclick="event.stopPropagation();openLagenKpi('${esc(k)}')" style="padding-left:18px;margin-top:5px;line-height:1.45;cursor:pointer">${badge} ${body} <span style="color:var(--teal);font-weight:700">›</span></div>`;
+}
+/* Het sheet: de invoergetallen en de boekingen erachter. Geen getal zonder herkomst. */
+function openLagenKpi(k){
+  const L=lagenData(), PW=lagenPeriode(); let T=null; try{ T=lagenTegelData(); }catch(_){}
+  const K=lagenKpi(k, L, T), G=T&&T.G;
+  const rij=(l,v)=>`<div class="row small" style="gap:8px;padding:6px 0;border-top:1px solid var(--line)"><span style="flex:1;min-width:0">${esc(l)}</span><b style="white-space:nowrap">${v}</b></div>`;
+  let body='';
+  if(k==='beschermen'){
+    body=rij('Noodfonds nu', euro0(K.noodfonds))+rij('Essentiële lasten in crisis (per maand)', euro0(K.ess))
+      +rij('Buffer', K.mnd!=null?`${(Math.round(K.mnd*10)/10).toLocaleString('nl-NL',{minimumFractionDigits:1,maximumFractionDigits:1})} maanden`:'onbekend')
+      +rij('Je norm', K.norm!=null?`${K.norm} ${K.norm===1?'maand':'maanden'}`:'nog niet gekozen')
+      +rij('Vol volgens Plan', K.vol||'nog geen datum')
+      +rij('Deze periode gestort', `${euro0(K.deze.gestort)} van ${euro0(K.deze.plan)} gepland`)
+      +(K.laterDanSnapshot?`<div class="small" data-lagenkpisnapshot style="color:var(--warn);margin-top:6px">De vol-datum ligt later dan in de momentopname van de vorige periode.</div>`:'');
+  } else if(k==='reserveren'){
+    body=rij('Op je reserveringsrekening', K.saldo!=null?euro0(K.saldo):'onbekend')+rij('Nodig nu (opbouw)', K.nodig!=null?euro0(K.nodig):'onbekend')+rij('Dekking', K.graad!=null?`${K.graad}%`:'onbekend')
+      +(K.gat?rij('Eerste gat', `${esc(K.gat.naam||'post')} in ${esc(doelDatumLabel(K.gat.maand,true))}`):'')
+      +rij('Deze periode gestort', `${euro0(K.deze.gestort)} van ${euro0(K.deze.plan)} gepland`);
+    try{ const posten=lagenReserverenPosten(); if(posten.length) body+=`<div class="small" style="margin-top:8px;font-weight:700">Komende posten</div>`+posten.map(p=>rij(`${esc(p.naam)} (${esc(doelDatumLabel(p.maand,true))})`, euro0(p.bedrag))).join(''); }catch(_){}
+  } else if(k==='doelen'){
+    body=rij('Vrij', euro0(K.vrij))+rij('Gespaard (rauw)', euro0(K.gespaard));
+    for(const g of (SET.goals||[])){ if(!g||!g.id) continue;
+      body+=`<div class="small" style="margin-top:8px;font-weight:700">${esc(g.naam||'Doel')}${g.besteden?' · besteden':''}</div>`
+        +rij('Gespaard', euro0(Math.max(Math.round(+g.gespaard||0),0)))+rij('Besteed (uit het doel)', euro0(besteedDoel(g.id)))+rij('Toegezegd (schulden)', euro0(toegezegdDoel(g.id)))+rij('Vrij', euro0(vrijDoel(g.id)));
+      const sch=schuldenVanDoel(g.id); if(sch.length) body+=sch.map(d=>rij(`Schuld: ${esc(d.naam||'schuld')}`, euro0(schuldRestNu(d)))).join('');
+      const tx=(TX||[]).filter(t=>uitDoelVan(t)===g.id).sort((a,b)=>String(a.date).localeCompare(String(b.date)));
+      if(tx.length) body+=tx.map(t=>rij(`${esc(txNaam(t))} · ${esc(dagKort(t.date))}`, euro0(uitDoelBedrag(t)))).join('');
+    }
+  } else {
+    body=rij('Inleg per periode (gepland)', euro0(K.deze.plan))+rij('Deze periode gestort', euro0(K.deze.gestort))
+      +rij('Fundament draagt de inleg', K.draagt?'ja':'nee')+rij('Beschermen op plan', K.besch==='gehaald'?'ja':'nee')+rij('Reserveringsdekking', K.dek!=null?`${K.dek}%`:'onbekend');
+    try{ for(const b of (L.belItems||[])){ const a=(SET.assets||[]).find(x=>x.id===b.id)||{}; const per=Math.max(Math.round(+a.per||0),0); const va=a.perVanaf?String(a.perVanaf).slice(0,7):null;
+      body+=rij(`${esc(b.naam)}${(va&&va>thisYM())?` (vanaf ${esc(doelDatumLabel(va,true))})`:''}`, per>0?`${euro0(per)} p/m`:'geen inleg'); } }catch(_){}
+  }
+  $('#sheet').innerHTML=`<div class="grab"></div><div id="lagenKpiSheet" data-lagenkpisheet="${esc(k)}" data-lagenkpisheetstand="${esc(K.label)}">
+    <div style="font-weight:800;font-size:var(--fs-lg)">${esc(LAAG_NAAM[k])} · ${esc(K.label)}</div>
+    <div class="small muted" style="margin:3px 0 6px;line-height:1.45">${k==='doelen'?'Vrij = gespaard − besteed − toegezegd. Toegezegd is de restschuld van de schulden die aan een doel hangen.':'De getallen waarop dit oordeel rust, en de boekingen erachter.'}</div>
+    ${body}
+    ${sheetVoet('<button class="btn sec" onclick="closeSheet()">Sluiten</button>','')}</div>`; showSheetBg();
 }
 /* v524 (toevoeging 2, mockup v10): een tik op de laag Doelen in "Per laag · stand" brengt je naar de doelenlijst. Staat de
    weergave op Tijdlijn, dan zet hij eerst Lijst aan (de doelenlijst) en scrolt er daarna naartoe. */
@@ -20404,11 +20624,9 @@ function openLaagDoelen(){ renderLaagDoelen(); showSheetBg(); }
 function renderLaagDoelen(){
   let P=[], cap=0; try{ P=allocatePlan(); cap=planCapacity(); }catch(_){}
   const TL=planTijdlijnData(P,cap), SE=planStandEind(P), tints={}; P.forEach((p,i)=>{ tints[p.id]=planTint(p,i); });
-  const L=lagenData();
   $('#sheet').innerHTML=`<div class="grab"></div><div id="laagDoelen" data-laagsheet="doelen">
     <div style="font-weight:800;font-size:var(--fs-lg)">Doelen</div>
     <div class="small muted" style="margin:3px 0 4px;line-height:1.45">Per doel de stand tegen het doel, de status en wanneer het vol is. Tik op een doel voor de rekensom.</div>
-    ${lagenDoelenVolFlag(L)}
     <div style="margin-top:9px">${planDoelenLijstHTML(P,cap,TL,SE,tints,false)}</div>
     ${opnameIngang()}
     ${sheetVoet('<button class="btn sec" onclick="closeSheet()">Sluiten</button>','')}</div>`;
@@ -21304,10 +21522,23 @@ function schuldDetailHTML(d){
     <div style="font-size:26px;font-weight:800">${euro0(rest)}</div><div class="small muted">nog te gaan</div>
     ${warn?`<div class="small" data-schuldwarn style="color:var(--red);margin-top:8px;line-height:1.45">${warn}</div>`:''}
     <div data-schulddetail="${esc(d.id)}">${L.join('')}${det}</div>
+    ${schuldDoelBlok(d)}
     ${schuldStandBlok(d)}
     ${rest>0?`<button class="btn sec" data-schuldbijwerken style="margin-top:14px;width:100%" onclick="openDebtUpdate('${d.id}')">Restschuld bijwerken</button>`:''}
     <button class="btn sec" style="margin-top:8px;width:100%" onclick="openDebt('${d.id}')">Alle gegevens bewerken</button>
     <div style="height:8px"></div>`;
+}
+/* v530 (DEEL 2): de ingang "Hoort bij doel", leeg als standaard. De restschuld telt dan als toegezegd geld op dat doel. */
+function schuldDoelBlok(d){
+  const goals=(SET.goals||[]).filter(g=>g&&g.id); if(!goals.length) return '';
+  const cur=String(d.doel||'');
+  const chip=(id,lab,aan)=>`<button class="btn sec" data-schulddoel="${esc(id)}" data-aan="${aan?1:0}" aria-pressed="${aan?'true':'false'}" style="width:auto;padding:4px 10px;margin:0 6px 6px 0${aan?';border-color:var(--teal);color:var(--teal);font-weight:800':''}" onclick="zetSchuldDoel('${esc(d.id)}','${esc(id)}')">${aan?'✓ ':''}${esc(lab)}</button>`;
+  const tz=cur?(()=>{ try{ return toegezegdDoel(cur); }catch(_){ return 0; } })():0;
+  return `<div data-schulddoelblok="${esc(d.id)}" data-schulddoelcur="${esc(cur)}" style="margin-top:14px">
+    <div class="small" style="font-weight:700">Hoort bij doel</div>
+    <div class="small muted" style="margin:2px 0 6px;line-height:1.4">De restschuld telt dan als toegezegd geld op dat doel · vrij = gespaard − besteed − toegezegd.</div>
+    <div style="display:flex;flex-wrap:wrap">${chip('','Geen',!cur)}${goals.map(g=>chip(g.id,g.naam||'Doel',cur===String(g.id))).join('')}</div>
+    ${cur?`<div class="small" data-schulddoelbedrag style="margin-top:2px;color:var(--mut2)">Toegezegd aan ${esc((goals.find(g=>String(g.id)===cur)||{}).naam||'doel')}: ${euro0(tz)}.</div>`:''}</div>`;
 }
 function openSchuldDetail(id){
   const d=(SET.debts||[]).find(x=>String(x.id)===String(id)); if(!d) return;
@@ -41470,7 +41701,7 @@ document.addEventListener('drop',async e=>{
 });
 
 /* ---------- start ---------- */
-load(); try{applyTheme();}catch(_){} try{requestPersist();}catch(_){} rolloverBudgets(); try{ if(maandBudgetDeInleg()) save(); }catch(_){} try{ if(viaRegelMigreer()) save(); }catch(_){} try{ if(maandBudget437()) save(); }catch(_){} try{ if(!(SET.maandBudget||{})[thisYM()] && maandBudgetLogs(thisYM()).length && maandBudgetZorg(thisYM())) save(); }catch(_){} if(TX.length){ TX.forEach(categorize); applyOwnAccounts(); buildAccMeta(); } try{migrateSavingsAcc();}catch(_){} try{migrateAcctNames();}catch(_){} try{migrateNfToegewezen();}catch(_){} try{ if(onderhoud5Migreer()) save(); }catch(_){} try{planVerdelingOvergang();}catch(_){} try{eigenAutoMeldingCheck();}catch(_){} try{ if(salRegelZaai()) save(); }catch(_){} try{grendelStartVastleggen();}catch(_){} try{valtOpAfsluiten();}catch(_){} try{controlesBijStart();}catch(_){} render(); // hercategoriseer met actuele regels
+load(); try{applyTheme();}catch(_){} try{requestPersist();}catch(_){} rolloverBudgets(); try{ if(maandBudgetDeInleg()) save(); }catch(_){} try{ if(viaRegelMigreer()) save(); }catch(_){} try{ if(maandBudget437()) save(); }catch(_){} try{ if(!(SET.maandBudget||{})[thisYM()] && maandBudgetLogs(thisYM()).length && maandBudgetZorg(thisYM())) save(); }catch(_){} if(TX.length){ TX.forEach(categorize); applyOwnAccounts(); buildAccMeta(); } try{migrateSavingsAcc();}catch(_){} try{migrateAcctNames();}catch(_){} try{migrateNfToegewezen();}catch(_){} try{ if(onderhoud5Migreer()) save(); }catch(_){} try{planVerdelingOvergang();}catch(_){} try{eigenAutoMeldingCheck();}catch(_){} try{ if(salRegelZaai()) save(); }catch(_){} try{grendelStartVastleggen();}catch(_){} try{valtOpAfsluiten();}catch(_){} try{ if(lagenStandSnapshotMisschien()) save(); }catch(_){} try{controlesBijStart();}catch(_){} render(); // hercategoriseer met actuele regels
 // blijf na een refresh op de actieve pagina (niet terug naar Home), behalve bij terugkeer van de bank-consent
 try{ const _v=localStorage.getItem('minder_view'); if(_v && TX.length && document.getElementById('s-'+_v) && !new URLSearchParams(location.search).get('code')) go(_v); }catch(_){}
 // v340: de maandafsluiting als pop-up bij het openen, hooguit een keer per dag (go('maand') doet het zelf)

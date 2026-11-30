@@ -22,12 +22,15 @@ test.describe('a · de kop', () => {
   /* v440: de tegel "Deze maand opzij" (inleg + terug) en de terug-chip zijn vervallen; de kop toont nu "Opzij deze periode"
      (opzijPeriode: netto naar je spaarrekening tegen het doel uit Kiezen). Dat getest in v440.spec.js. */
 
-  /* v524: "alles vol" verliet de kop naar de laag Doelen (mockup v10, regel 145). Zelfde projectie: planKpiData().allesVol. */
-  test('alles vol staat op de laag Doelen, uit dezelfde projectie (planKpiData)', async ({ page }) => {
-    const r = await page.evaluate(() => { const K = planKpiData(); return { attr: +document.querySelector('[data-laag="doelen"] [data-kpivol]').dataset.kpivol, allesVol: K.allesVol, lbl: K.allesVol != null ? etaDatum(K.allesVol) : null }; });
-    expect(r.attr).toBe(r.allesVol);
-    expect(await tekst(page, '[data-laag="doelen"] [data-kpivol]')).toContain('alles vol');
-    if (r.lbl) expect(await tekst(page, '[data-laag="doelen"] [data-kpivol]')).toContain(r.lbl);
+  /* v530: lagenDoelenVolFlag ("alles vol <maand>") verliet Plan (telt toegezegd niet mee). planKpiData() blijft (de Grip-tegel
+     Lagen leest hem, ongewijzigd); op de laag Doelen staat nu de KPI-regel "EUR vrij van EUR gespaard". */
+  test('de vol-flag is weg van de laag Doelen; planKpiData blijft (Grip-tegel) en de KPI-regel toont vrij van gespaard', async ({ page }) => {
+    const r = await page.evaluate(() => { const K = planKpiData();
+      return { kpivol: document.querySelectorAll('[data-laag="doelen"] [data-kpivol], [data-laag="doelen"] [data-doelenvol]').length,
+        allesVolType: typeof K.allesVol, kpiregel: (document.querySelector('[data-laag="doelen"] [data-lagenkpi]') || {}).innerText || '' }; });
+    expect(r.kpivol).toBe(0);
+    expect(r.allesVolType).not.toBe('undefined');
+    expect(r.kpiregel).toMatch(/vrij van/);
   });
 
   /* v524: het aggregaat "nog te gaan" verliet de kop met het geld-tegen-doelen; de hero toont alleen het lagen-totaal. */
@@ -52,12 +55,12 @@ test.describe('b · de chip alleen bij terug', () => {
     expect(await page.evaluate(() => planStandEind() && Object.values(planStandEind().per).reduce((a, x) => a + x.tb, 0))).toBe(0);
     /* hier haalt Inrichting (streef mrt 2027, na Kosten Koper) zijn datum niet; sinds v502 noemt de tegel eerst dat alles vol een
        maand na de laatste streefdatum ligt (planSchema()), en de waarschuwing per doel blijft in de rij en de tijdlijn */
-    expect(await tekst(page, '[data-kpischema]')).toBe('1 maand na je streefdatum (mei 2027)');
+    expect(await page.evaluate(() => { const P = allocatePlan(), TL = planTijdlijnData(P), K = planKpiData(P, null, TL); return planSchema(P, TL, K).tekst.replace(/<[^>]+>/g, ''); })).toBe('1 maand na je streefdatum (mei 2027)');   // v530: planSchema uit de functie (op-schema-flag weg van Plan)
     expect(await page.evaluate(() => Object.values(planTijdlijnData().per).some((x) => x.warn))).toBe(true);
   });
   test('op de stand van het toestel staat alles op schema', async ({ page }) => {
     await T.boot(page, 'nu'); await page.evaluate(() => go('vooruit'));
-    expect(await tekst(page, '[data-kpischema]')).toBe('in de maand van je streefdatum (jun 2027)');   // v502: in maanden, niet meer "op schema"
+    expect(await page.evaluate(() => { const P = allocatePlan(), TL = planTijdlijnData(P), K = planKpiData(P, null, TL); return planSchema(P, TL, K).tekst; })).toBe('in de maand van je streefdatum (jun 2027)');   // v502/v530: in maanden, uit de functie
     expect(await page.evaluate(() => Object.values(planTijdlijnData().per).some((x) => x.warn))).toBe(false);
   });
 });

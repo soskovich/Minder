@@ -64,7 +64,8 @@ test.describe('b · een doel met een toewijzing boven het saldo', () => {
       { id: 'iw', naam: 'Inrichting', doel: 3000, gespaard: 2000, streefdatum: '2026-10', allocMode: 'auto' }] } });
     await page.evaluate(() => { go('vooruit'); openLaagDoelen(); });
     const r = await page.evaluate(() => ({ zg: planStandEind().per.iw.zg, laat: document.querySelector('[data-id="iw"]').dataset.laat,
-      w: !!document.querySelector('[data-id="iw"][data-planwaarschuwing]'), sub: document.querySelector('[data-id="iw"] [data-rijsub]').innerText, kop: document.querySelector('[data-kpischema]').innerText,
+      w: !!document.querySelector('[data-id="iw"][data-planwaarschuwing]'), sub: document.querySelector('[data-id="iw"] [data-rijsub]').innerText,
+      kop: (function () { const P = allocatePlan(), TL = planTijdlijnData(P), K = planKpiData(P, null, TL), S = planSchema(P, TL, K); return S ? S.tekst.replace(/<[^>]+>/g, '') : ''; })(),   // v530: planSchema uit de functie (op-schema-flag weg van Plan)
       v: !!document.querySelector('[data-id="iw"] [data-voorlopig]') }));
     expect(r.zg).toBeGreaterThan(0);
     expect(r.v).toBe(true); expect(r.laat).toBe('0'); expect(r.w).toBe(false);
