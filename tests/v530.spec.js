@@ -89,19 +89,24 @@ test('b2 · de andere twee keuzes, onafhankelijk nagerekend', async ({ browser }
   const meet = async (keuze) => {
     const ctx = await browser.newContext(); const page = await ctx.newPage(); await laad(page, d);
     const out = await page.evaluate((k) => {
-      const voorNf = Math.round(+SET.nfToegewezen || 0), bedrag = Math.round(+SET.terugzet['2026-11'].bedrag || 0);
+      const LD = () => { const L = lagenData(); return { beschermen: L.beschermen, vrij: L.vrij }; };
+      const voorNf = Math.round(+SET.nfToegewezen || 0), bedrag = Math.round(+SET.terugzet['2026-11'].bedrag || 0), voorL = LD();
       terugzetBronKies('2026-11', k);
       const x = lagenGestort(); const doelen = Math.round(x.lagen.find((l) => l.k === 'doelen').gestort * 100) / 100;
-      return { voorNf, bedrag, naNf: Math.round(+SET.nfToegewezen || 0), keuze: SET.terugzet['2026-11'].keuze, bronType: SET.terugzet['2026-11'].bron[0].type, doelen };
+      return { voorNf, bedrag, naNf: Math.round(+SET.nfToegewezen || 0), keuze: SET.terugzet['2026-11'].keuze, bronType: SET.terugzet['2026-11'].bron[0].type, doelen, voorL, naL: LD() };
     }, keuze);
     await ctx.close(); return out;
   };
   const niet = await meet('nietterug'), doel = await meet('doel');
-  // niet terugzetten: het noodfonds draagt het -> de toewijzing daalt met het bedrag; de bron wordt noodfonds, keuze 'niet'
+  // v530b: "niet terugzetten" verlaagt de toewijzing NIET meer. nfToegewezen draagt geen tijdstempel (zie terugzetBronKies),
+  // dus de toewijzing kan van ná de opname zijn (variant C: 2927 is al ná de opnames) en nog eens aftrekken is dubbel.
+  // De bron wordt noodfonds, keuze 'niet'; de stand blijft (geen keuze mag vrij spaargeld laten stijgen).
   expect(niet.keuze).toBe('niet');
   expect(niet.bronType).toBe('noodfonds');
-  expect(niet.naNf).toBe(niet.voorNf - niet.bedrag);   // 2927 - 2174 = 753
-  expect(niet.doelen).toBe(0);   // de EUR 725 telt niet meer bij Doelen
+  expect(niet.naNf).toBe(niet.voorNf);   // 2927 blijft 2927 (geen dubbele aftrek)
+  expect(niet.naL.beschermen).toBe(niet.voorL.beschermen);   // noodfonds €2.927, onveranderd
+  expect(niet.naL.vrij).toBe(niet.voorL.vrij);               // vrij spaargeld €140, stijgt niet
+  expect(niet.doelen).toBe(0);   // de EUR 725 telt niet meer bij Doelen (stroom)
   // toch uit Inrichting: alles blijft zoals nu
   expect(doel.naNf).toBe(doel.voorNf);
   expect(doel.bronType).toBe('goal');
@@ -187,18 +192,25 @@ test('e · de vier KPI-regels staan op Plan; Doelen toont geen "voor je streefda
     const kpi = {};
     for (const k of ['beschermen', 'reserveren', 'doelen', 'groeien']) kpi[k] = lagenKpi(k);
     const planTekst = document.getElementById('s-vooruit').innerText;
-    return { regels, kpi, voorStreef: /voor je streefdatum/.test(planTekst), vdFlag: document.querySelectorAll('#s-vooruit [data-doelenvol], #s-vooruit [data-kpivol]').length };
+    const subBesch = (() => { const e = document.querySelector('#s-vooruit [data-laag="beschermen"] [data-laagsub]'); return e ? e.innerText.replace(/\s+/g, ' ').trim() : null; })();
+    const kopDoelen = (() => { const e = document.querySelector('#s-vooruit [data-laag="doelen"] .row'); return e ? e.innerText.replace(/\s+/g, ' ').trim() : null; })();
+    return { regels, kpi, subBesch, kopDoelen, voorStreef: /voor je streefdatum/.test(planTekst), vdFlag: document.querySelectorAll('#s-vooruit [data-doelenvol], #s-vooruit [data-kpivol]').length };
   });
   // alle vier de regels staan er
   for (const k of ['beschermen', 'reserveren', 'doelen', 'groeien']) expect(r.regels[k], k).toBeTruthy();
   // de labels op deze back-up (onafhankelijk: lagenKpi()):
+  // v530b (fix 2): de maat (1,0 maand · vol) staat alleen in de KPI-regel, met "Noodfonds ·" ervoor; de subregel noemt alleen de laag
   expect(r.regels.beschermen.stand).toBe('op plan');
-  expect(r.regels.beschermen.tekst).toContain('1,0 van 2 maanden');
+  expect(r.regels.beschermen.tekst).toContain('Noodfonds · 1,0 van 2 maanden');
   expect(r.regels.beschermen.tekst).toContain('vol ≈ jan 2027');
+  expect(r.subBesch).toBe('Noodfonds ›');   // de oude maat staat niet meer in de subregel
   expect(r.regels.reserveren.stand).toBe('op plan');
   expect(r.regels.reserveren.tekst).toContain('133% gedekt');
+  // v530b (fix 3): de kop van Doelen is "€vrij vrij van €gespaard"; de KPI-regel toont alleen per doel dat achter ligt (hier: niets, "op plan")
   expect(r.regels.doelen.stand).toBe('op plan');
-  expect(r.regels.doelen.tekst).toContain('€2.860 vrij van €3.000');
+  expect(r.kopDoelen).toContain('€2.860 vrij van €3.000');
+  expect(r.kopDoelen).not.toContain('€18.000');   // niet het doelbedrag
+  expect(r.regels.doelen.tekst).not.toContain('vrij van');   // de kop staat niet meer in de KPI-regel
   expect(r.regels.groeien.stand).toBe('nog niet');
   expect(r.regels.groeien.tekst).toContain('fundament draagt de inleg: ja');
   expect(r.regels.groeien.tekst).toContain('€0 van €300');

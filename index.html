@@ -18133,8 +18133,14 @@ function terugzetBronKies(ym, keuze){
     const nfBron=[{id:PLAN_NF, type:'noodfonds', naam:'Noodfonds', af:bedrag}];
     let nr;
     if(keuze==='noodfonds') nr=Object.assign({}, r, {bron:nfBron});   // zelfde spreiding, maar terug naar het noodfonds
-    else { const nu=Math.max(Math.round(+SET.nfToegewezen||0),0); SET.nfToegewezen=Math.max(nu-bedrag,0);   // niet terugzetten: het noodfonds draagt het
-      nr=Object.assign({}, r, {bron:nfBron, keuze:'niet', delen:terugzetDelen(bedrag,'niet'), voor:{[PLAN_NF]:nu}}); }
+    /* v530b: "niet terugzetten" verlaagt SET.nfToegewezen NIET meer. nfToegewezen draagt geen tijdstempel (de SET-sleutels zijn
+       nfToegewezen, nfToegewezenMigrated, terugzet, toewijzingMaand, planVerplaatsLog; toewijzingMaand telt alleen de toewijzingen
+       van DEZE maand en reset per maand, planVerplaatsLog alleen doel-naar-doel), dus Minder kan niet zien of de toewijzing van
+       vóór of na de opname is. Is zij van ná de opname (variant C op de back-up: nfToegewezen 2927, saldo 5927, beide al ná de
+       opnames van 16 nov), dan telt de opname al in de toewijzing EN in het saldo; nog eens aftrekken is dubbel (noodfonds
+       2927 -> 753, vrij spaargeld 140 -> 2314). Deze keuze stopt alleen het terugzetten; de stand blijft wat zij al is, en geen
+       keuze mag vrij spaargeld laten stijgen. */
+    else nr=Object.assign({}, r, {bron:nfBron, keuze:'niet', delen:terugzetDelen(bedrag,'niet')});
     SET.terugzet=Object.assign({}, terugzetRecs(), {[ym]:nr});
   }
   SET.terugzetBronLog=(Array.isArray(SET.terugzetBronLog)?SET.terugzetBronLog:[]).concat([{ym, keuze, van:oud.bron, naar:(terugzetRecs()[ym]||{}).bron||null, op:vandaagYMD()}]);
@@ -19754,13 +19760,9 @@ function lagenPct(L){ const v={beschermen:+L.beschermen||0, reserveren:+L.reserv
 /* de sub-regel per laag: wat je in één blik over die laag wilt weten. */
 function lagenBeschermenSub(L, TL){
   if(L.beschermenOnbekend) return 'Noodfonds · stand onbekend';
-  let ess=0; try{ ess=Math.round(noodfondsModel().essCrisis||0); }catch(_){}
-  const norm=bufferNorm();
-  const mnd=ess>0?L.beschermen/ess:null;
-  const mTekst=mnd!=null?`${(Math.round(mnd*10)/10).toLocaleString('nl-NL',{minimumFractionDigits:1,maximumFractionDigits:1})} maand`:'';
-  const normTekst=norm!=null?` van je norm van ${norm}`:'';
-  let vol=''; try{ const v=(TL&&TL.per[PLAN_NF]||{}).vol; if(v>0) vol=` · vol ${etaDatum(v)}`; }catch(_){}
-  return `Noodfonds${mTekst?` · ${mTekst}${normTekst}`:''}${vol}`;
+  /* v530b: de maat (1,0 maand van je norm van 2 · vol jan 2027) stond hier EN in de KPI-regel; die zeiden hetzelfde. De
+     subregel noemt nu alleen de laag; de KPI-regel (met "Noodfonds ·" ervoor) is de enige plek met de maat. */
+  return 'Noodfonds';
 }
 function lagenReserverenPosten(){ let V=[]; try{ V=verplichtingen(14); }catch(_){}
   const seen=new Set(), uit=[]; for(const x of V){ if(seen.has(x.id)) continue; seen.add(x.id); uit.push(x); if(uit.length>=2) break; } return uit; }
@@ -19799,15 +19801,19 @@ function lagenGroeienSub(L, PW){ const n=(L.belItems||[]).length, I=lagenGroeien
   return s; }
 function planLagenKaart(L, TL){
   L=L||lagenData(); const PW=lagenPeriode();
-  const rij=(k, val, doel, sub, extra, onclick)=>`<div class="laag" data-laag="${k}" ${onclick?`role="button" onclick="${onclick}"`:''} style="padding:9px 0;border-top:1px solid var(--line);cursor:${onclick?'pointer':'default'}">
-      <div class="row" style="gap:8px;align-items:center;font-weight:700"><i style="width:10px;height:10px;border-radius:3px;flex:none;background:${LAAG_KLEUR[k]}"></i><span>${LAAG_NAAM[k]}</span><span style="margin-left:auto;font-variant-numeric:tabular-nums">${euro0(val)}${doel!=null?` <span class="small" style="font-weight:500;color:var(--mut)">/ ${euro0(doel)}</span>`:''}</span></div>
+  const rij=(k, val, doel, sub, extra, onclick, valHtml)=>`<div class="laag" data-laag="${k}" ${onclick?`role="button" onclick="${onclick}"`:''} style="padding:9px 0;border-top:1px solid var(--line);cursor:${onclick?'pointer':'default'}">
+      <div class="row" style="gap:8px;align-items:center;font-weight:700"><i style="width:10px;height:10px;border-radius:3px;flex:none;background:${LAAG_KLEUR[k]}"></i><span>${LAAG_NAAM[k]}</span><span style="margin-left:auto;font-variant-numeric:tabular-nums">${valHtml!=null?valHtml:`${euro0(val)}${doel!=null?` <span class="small" style="font-weight:500;color:var(--mut)">/ ${euro0(doel)}</span>`:''}`}</span></div>
       <div class="small" data-laagsub style="color:var(--mut);padding-left:18px;margin-top:3px;line-height:1.45">${sub} <span style="color:var(--teal);font-weight:700">›</span></div>${extra||''}</div>`;
   const g0=(L.P||[]).find(p=>p.type==='goal' && !planPaused(p.id)) || (L.P||[]).find(p=>p.type==='goal');
+  /* v530b (fix 3): de Doelen-kop wordt "EUR vrij van EUR gespaard" (vrij = gespaard - besteed - toegezegd, DEEL 2), in plaats van
+     "EUR geld / EUR doelbedrag". Het eerste getal is dus VRIJ, niet het laag-bedrag (L.doelen) en niet het doelbedrag; de KPI-regel
+     toont alleen per doel dat achter ligt (en anders alleen "op plan"). */
+  let doelenKop=null; try{ const DK=lagenKpi('doelen', L); doelenKop=`<span data-doelenkop>${euro0(DK.vrij)} <span class="small" style="font-weight:500;color:var(--mut)">vrij van ${euro0(DK.gespaard)}</span></span>`; }catch(_){}
   return `<div class="card" id="planLagenKaart" style="padding:2px 14px 8px">
     <div class="small" style="font-size:var(--fs-xs);font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);padding:11px 0 1px">Per laag · stand</div>
     ${rij('beschermen', L.beschermen, L.beschermenDoel||null, lagenBeschermenSub(L, TL), lagenKpiRegel('beschermen', L, null, PW), 'openLaagBeschermen()')}
     ${rij('reserveren', L.reserveren, null, lagenReserverenSub(), lagenReserverenFlag(PW)+lagenKpiRegel('reserveren', L, null, PW), 'openReserveringen()')}
-    ${rij('doelen', L.doelen, L.doelenDoel||null, lagenDoelenSub(L), lagenKpiRegel('doelen', L, null, PW), 'openLaagDoelen()')}
+    ${rij('doelen', L.doelen, null, lagenDoelenSub(L), lagenKpiRegel('doelen', L, null, PW), 'openLaagDoelen()', doelenKop)}
     ${rij('groeien', L.groeien, null, lagenGroeienSub(L, PW), lagenKpiRegel('groeien', L, null, PW), 'openGroeien()')}
   </div>`;
 }
@@ -19871,10 +19877,12 @@ function lagenKpiRegel(k, L, T, PW){
   const badge=`<span data-lagenkpilabel="${esc(K.label)}" style="font-weight:700;color:${kleur};background:color-mix(in srgb,${kleur} 14%,transparent);border-radius:8px;padding:1px 7px">${esc(K.label)}</span>`;
   let body='';
   if(k==='doelen'){
-    body=`<span data-lagenkpikop style="font-weight:700;color:var(--fg,var(--txt))">${esc(K.kop)}</span>`
-      +K.achterL.map(a=>`<div class="small" data-lagenkpiachter="${esc(a.id)}" style="color:var(--warn);margin-top:2px">${esc(a.naam)} ${euro0(a.achter)} achter · streefdatum ${esc(doelDatumLabel(a.streefdatum,true))}</div>`).join('');
+    /* v530b: de kop ("EUR vrij van EUR gespaard") staat op de laag-kop zelf (planLagenKaart); de KPI-regel toont per doel dat
+       achter ligt een eigen regel, en anders alleen het label "op plan". Niet "vrij van EUR doelbedrag". */
+    body=K.achterL.map(a=>`<div class="small" data-lagenkpiachter="${esc(a.id)}" style="color:var(--warn);margin-top:2px">${esc(a.naam)} ${euro0(a.achter)} achter · streefdatum ${esc(doelDatumLabel(a.streefdatum,true))}</div>`).join('');
   } else {
-    body=`<span data-lagenkpitekst>${esc(K.tekst)}</span><div class="small" data-lagenkpideze="${K.deze.gestort}" data-lagenkpiplan="${K.deze.plan}" style="color:var(--mut);margin-top:1px">deze periode ${euro0(K.deze.gestort)} van ${euro0(K.deze.plan)}</div>`;
+    const pre=k==='beschermen'?'Noodfonds · ':'';   // v530b: de maat staat alleen hier, met de laag ervoor
+    body=`<span data-lagenkpitekst>${pre}${esc(K.tekst)}</span><div class="small" data-lagenkpideze="${K.deze.gestort}" data-lagenkpiplan="${K.deze.plan}" style="color:var(--mut);margin-top:1px">deze periode ${euro0(K.deze.gestort)} van ${euro0(K.deze.plan)}</div>`;
   }
   return `<div class="small" data-lagenkpi="${esc(k)}" data-lagenkpistand="${esc(K.label)}" role="button" onclick="event.stopPropagation();openLagenKpi('${esc(k)}')" style="padding-left:18px;margin-top:5px;line-height:1.45;cursor:pointer">${badge} ${body} <span style="color:var(--teal);font-weight:700">›</span></div>`;
 }

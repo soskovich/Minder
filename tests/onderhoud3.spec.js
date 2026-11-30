@@ -42,6 +42,7 @@ test.describe('punt 1 · Plan: elk getal één keer', () => {
       const b2 = root.querySelector('#planGestort'); if (b2) b2.remove();
       const kp = root.querySelector('[data-lagenkoptekst]'); if (kp) kp.remove();   // het totaal kan gelijk zijn aan een laag (een laag van 100%)
       root.querySelectorAll('[data-lagenkpi]').forEach((e) => e.remove());   // v530: de KPI-regel is een oordeel per laag (op plan/achter) en mag de stand noemen; hij telt niet als een tweede plek, net als blok 2
+      root.querySelectorAll('[data-doelenkop]').forEach((e) => e.remove());   // v530b (fix 3): de Doelen-kop toont "€vrij vrij van €gespaard" (DEEL 2), niet het laag-geld; dat vak mag de stand noemen, net als de KPI-regel
       const tekst = root.innerText || root.textContent;
       const out = {};
       for (const k of ['beschermen', 'reserveren', 'doelen', 'groeien']) { const v = Math.round(L[k] || 0); if (!(v > 0)) continue; const e = euro0(v);
@@ -49,7 +50,8 @@ test.describe('punt 1 · Plan: elk getal één keer', () => {
       return { out, lijst: !!document.querySelector('#s-vooruit #planLijst, #s-vooruit #planTijdlijnInline'), kop: L.kop };
     });
     expect(Object.keys(r.out).length, 'invoer: minstens twee lagen met geld').toBeGreaterThanOrEqual(2);
-    for (const k in r.out) expect(r.out[k].n, `${k} ${r.out[k].e}`).toBe(1);
+    // v530b (fix 3): de Doelen-kop toont vrij/gespaard (DEEL 2), niet het laag-geld; dat getal staat niet meer als los bedrag op Plan, dus de dubbel-check geldt voor de andere drie lagen
+    for (const k in r.out) { if (k === 'doelen') continue; expect(r.out[k].n, `${k} ${r.out[k].e}`).toBe(1); }
     expect(r.lijst, 'de doelenlijst staat niet meer op Plan').toBe(false);
   });
 

@@ -1946,6 +1946,27 @@ Minder verplaatst geen geld: het rekent per betaalrekening uit hoeveel er nodig 
 - Spec `v527.spec.js` 23 tests (4 nieuw), stand `{ spotEcht, nikki }`, sabotages `tests/wip/v527d-sabotage.json`; export-test a drukt de
   familie van Spotify en Nikki af en eist Spotify maandelijks met 24 dec. Cache `minder-v527d`.
 
+## v530b · reparatie: "niet terugzetten" telt de opname niet dubbel, en de Plan-regels zeggen elk ding één keer (`minder-v530b`)
+- **Fix 1 · "Uit het noodfonds, niet terugzetten" verlaagt `SET.nfToegewezen` niet meer.** GEMETEN op de back-up van 29 nov: die
+  keuze zette het noodfonds van €2.927 → €753 en vrij spaargeld van €140 → €2.314. Fout: `SET.nfToegewezen` (€2.927) is via variant C
+  op 26 nov vastgelegd, ná de opnames van 16 nov, en het spaarsaldo (€5.927) is óók al ná die opnames — de opname telt dus al in de
+  toewijzing én in het saldo, en er nog eens van aftrekken is dubbel. Minder kan niet zien of de toewijzing van vóór of na de opname is:
+  `nfToegewezen` draagt geen tijdstempel (de SET-sleutels zijn `nfToegewezen`, `nfToegewezenMigrated`, `terugzet`, `toewijzingMaand`,
+  `planVerplaatsLog`; `toewijzingMaand` telt alleen de toewijzingen van déze maand (€2.527) en reset per maand, `planVerplaatsLog` alleen
+  doel-naar-doel). Daarom verlaagt deze keuze NIETS aan de stand; hij stopt alleen het terugzetten (record → bron noodfonds, keuze 'niet').
+  Vangnet: geen keuze mag vrij spaargeld laten stijgen. GEMETEN na de fix: alle drie de keuzes laten noodfonds €2.927 en vrij €140.
+- **Fix 2 · Beschermen zegt de maat één keer.** De subregel ("1,0 maand van je norm van 2 · vol jan 2027") en de KPI-regel zeiden
+  hetzelfde. De subregel (`lagenBeschermenSub`) noemt nu alleen de laag ("Noodfonds"); de maat staat alleen in de KPI-regel, met
+  "Noodfonds ·" ervoor.
+- **Fix 3 · Doelen-kop toont vrij, niet het doelbedrag.** De kop van de Doelen-laag is "€vrij vrij van €gespaard" (DEEL 2: vrij =
+  gespaard − besteed − toegezegd), in plaats van "€geld / €doelbedrag". De KPI-regel (`lagenKpiRegel('doelen')`) toont alleen per doel
+  dat achter ligt ("<naam> €X achter · streefdatum <maand>"), en anders alleen het label "op plan"; de "vrij van gespaard"-kop stond
+  er niet meer dubbel bij. GEMETEN op de back-up: kop "€2.860 vrij van €3.000", KPI "op plan".
+- Tests: `v530.spec.js` b2 (de drie keuzes: "niet terugzetten" laat nf/beschermen/vrij ongemoeid) en e (Beschermen-KPI met "Noodfonds ·",
+  Doelen-kop "€vrij vrij van €gespaard") aangepast; sabotage die de dubbele aftrek terugzet maakt b2 rood (`tools/v530-sab.json`). De
+  golden-vergelijkingen `v525` f en `v526` h sluiten sindsdien het hele Doelen-waardevak uit (de kop toont vrij i.p.v. geld/doelbedrag);
+  de Beschermen-subregel draagt geen bedrag, dus die tekstwijziging raakt de €-vergelijking niet.
+
 ## v530 · Lagen deel 1: één bron voor de opname, toegezegd geld, de stand per periode, en KPI-regels op Plan (`minder-v530`)
 - **DEEL 1 · één bron van waarheid voor waaruit een opname kwam.** Koos je per opname een bron (`SET.opnameBron`), dan volgt het
   terugzet-record (`SET.terugzet[ym]`) die bron: `opnameBronSplit()` leest de opnames van een maand (`isSpaarOpname`, terug=true)

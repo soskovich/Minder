@@ -24,13 +24,16 @@ test.describe('a · de kop', () => {
 
   /* v530: lagenDoelenVolFlag ("alles vol <maand>") verliet Plan (telt toegezegd niet mee). planKpiData() blijft (de Grip-tegel
      Lagen leest hem, ongewijzigd); op de laag Doelen staat nu de KPI-regel "EUR vrij van EUR gespaard". */
-  test('de vol-flag is weg van de laag Doelen; planKpiData blijft (Grip-tegel) en de KPI-regel toont vrij van gespaard', async ({ page }) => {
+  test('de vol-flag is weg van de laag Doelen; planKpiData blijft (Grip-tegel) en de kop toont vrij van gespaard', async ({ page }) => {
     const r = await page.evaluate(() => { const K = planKpiData();
       return { kpivol: document.querySelectorAll('[data-laag="doelen"] [data-kpivol], [data-laag="doelen"] [data-doelenvol]').length,
-        allesVolType: typeof K.allesVol, kpiregel: (document.querySelector('[data-laag="doelen"] [data-lagenkpi]') || {}).innerText || '' }; });
+        allesVolType: typeof K.allesVol,
+        kop: (document.querySelector('[data-laag="doelen"] [data-doelenkop]') || {}).innerText || '',
+        kpiregel: (document.querySelector('[data-laag="doelen"] [data-lagenkpi]') || {}).innerText || '' }; });
     expect(r.kpivol).toBe(0);
     expect(r.allesVolType).not.toBe('undefined');
-    expect(r.kpiregel).toMatch(/vrij van/);
+    expect(r.kop).toMatch(/vrij van/);   // v530b (fix 3): "vrij van gespaard" staat op de kop van de laag, niet meer in de KPI-regel
+    expect(r.kpiregel).not.toMatch(/vrij van/);   // de KPI-regel toont alleen per doel dat achter ligt (of "op plan")
   });
 
   /* v524: het aggregaat "nog te gaan" verliet de kop met het geld-tegen-doelen; de hero toont alleen het lagen-totaal. */
