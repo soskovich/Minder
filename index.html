@@ -15918,7 +15918,7 @@ function gripZienAlsJeZoDoorgaat(){ let B=null, M=null; try{ B=begBrug(maandVoor
   return `<div class="card" id="gripZoDoorgaat" data-zodoorgaat="${vs}"><div class="hlabel" style="margin:0">Als je zo doorgaat · op ${esc(dagKort(P.eind))}</div>
     <div data-zdverschil="${vs}" style="font-family:var(--f-kop,inherit);font-size:var(--fs-xl,1.5rem);font-weight:800;line-height:1.1;margin:4px 0 2px;color:${kl(vs)}">${vs>0?`${euro0(vs)} boven budget`:vs<0?`${euro0(-vs)} onder budget`:'op budget'}</div>
     <div class="small muted" style="margin-bottom:6px">budget ${euro0(B.Bud)} · verwacht ${euro0(B.P)}</div>
-    <div class="row" data-zdwaarvandaan role="button" style="gap:8px;align-items:baseline;padding:8px 0;border-top:1px solid var(--line);cursor:pointer" onclick="gripNaarBrug()"><span class="small" style="flex:1;min-width:0;font-weight:700">Waar het vandaan komt<span style="display:block;color:var(--mut2);font-size:var(--fs-xs);font-weight:500;line-height:1.35">${euro0(Math.abs(B.doorBudget))} door je budget · ${euro0(Math.abs(B.doorUitgaven))} door je uitgaven</span></span><span class="small" style="color:var(--teal);font-weight:700;white-space:nowrap">waarom ›</span></div>
+    <div class="row" data-zdwaarvandaan role="button" style="gap:8px;align-items:baseline;padding:8px 0;border-top:1px solid var(--line);cursor:pointer" onclick="gripNaarBrug()"><span class="small" style="flex:1;min-width:0;font-weight:700">Waar het vandaan komt<span style="display:block;color:var(--mut2);font-size:var(--fs-xs);font-weight:500;line-height:1.35">${euro0(Math.abs(B.doorBudget))} door je budget ${B.doorBudget>0?'(boven)':B.doorBudget<0?'(onder)':'(op)'} · ${euro0(Math.abs(B.doorUitgaven))} door je uitgaven ${B.doorUitgaven>0?'(boven)':B.doorUitgaven<0?'(onder)':'(op)'}</span></span><span class="small" style="color:var(--teal);font-weight:700;white-space:nowrap">waarom ›</span></div>
     ${S?`<div class="row" data-zdsaldo="${S.eind}" data-zdonder="${S.onder}" role="button" style="gap:8px;align-items:baseline;padding:8px 0;border-top:1px solid var(--line);cursor:pointer" onclick="openGripPatroon()"><span class="small" style="flex:1;min-width:0;font-weight:700">Totaal saldo op ${esc(dagKort(P.eind))}<span style="display:block;color:var(--mut2);font-size:var(--fs-xs);font-weight:500;line-height:1.35">≈ ${euro0(S.eind)} · al je rekeningen en contant, zonder je salaris · ondergrens ${euro0(S.onder)}</span></span><span class="small" style="color:var(--teal);font-weight:700;white-space:nowrap">›</span></div>`:''}</div>`; }
 function gripZienHtml(C, V){
   let era=false; try{ era=!!(V && V.periode); }catch(_){}
@@ -16063,7 +16063,9 @@ function begRestantNaam(k){ try{ const M=postStatusMap(); let best=null;
     const last=TX.filter(t=>!t.pending && t.amount<0 && recurKey(t)===key).sort((a,b)=>String(b.date).localeCompare(String(a.date)))[0];
     if(!last || catOf(last)!==k) continue;
     const dd=M[key].laatste||String(last.date).slice(0,10); if(!best || dd>best.dd) best={dd, naam:((kennisGet('post|'+key)||{}).partij)||txNaam(last)}; }
-  return best?best.naam:null; }catch(_){ return null; } }
+  /* v531 (deel 1/5b): de restant-post in de staaf vaste lasten heet overal "oude <potje> (gestopt)" (brug, "door je budget", Kiezen),
+     niet de tegenpartij (Ml Macnack, Nathaniel) — die staat nergens op Grip. De naam van de laatst gestopte post dient alleen de detectie. */
+  return best?('oude '+(((CATS[k]||{}).name||k).toLowerCase())+' (gestopt)'):null; }catch(_){ return null; } }
 function begBrug(V){
   const I=brugIndeling(V); if(!I) return null;
   let PB=null; try{ PB=periodeBudget(); }catch(_){}
@@ -16098,7 +16100,7 @@ function begBrug(V){
   if(lo>0 && hi-lo<hi*0.5){ const stap=Math.pow(10,Math.floor(Math.log10(hi)))/2; basis=Math.max(Math.floor((lo-(hi-lo)*0.6)/stap)*stap,0); }
   return {I, Bud, P, verschil, basis, stappen:staven.filter(s=>s.soort!=='overig'||s.k==='vast'||s.k==='boven'||s.k==='zonder'||s.waarde||(s.k==='onder'||s.k==='bzu')),
     gVast, gBov, gZon, bzuP, ondP, bzuD, ondD, vastDet, restRegels, restSom, overigVast, doorBudget, doorUitgaven,
-    tik:'begStaafKies', gap:2, korteLabels:true, tegen:'budget', projectie:P, budget:Bud, Q:I.Q}; }
+    tik:'begStaafKies', gap:2, korteLabels:true, labelWrap:1, tegen:'budget', projectie:P, budget:Bud, Q:I.Q}; }
 /* de detail-regels per staaf, in de volgorde van de mockup */
 function begStaafDetail(B, V){
   const q=s=>esc(String(s||'').replace(/'/g,"\\'"));
@@ -27924,7 +27926,7 @@ function brugGrafiek(Br){
         <span data-brugval style="position:absolute;left:50%;transform:translateX(-50%);bottom:${(PH-yt+2).toFixed(1)}px;font-size:9px;font-weight:700;white-space:nowrap;color:var(--txt)">${val}</span>${c.s.noot?brugNoot(c, y, PH, yt):''}
         ${kolV&&(kolV[i].lo!==c.lo||kolV[i].hi!==c.hi)?`<i data-voor style="position:absolute;left:12%;right:12%;top:${y(kolV[i].hi).toFixed(1)}px;height:${Math.max(y(kolV[i].lo)-y(kolV[i].hi),2).toFixed(1)}px;border:1px dashed var(--mut2);border-radius:3px"></i>`:''}${c.s.deel!=null?brugDelen(c, y, lr, kleur(c.s)):`<i style="position:absolute;${lr};top:${yt.toFixed(1)}px;height:${h.toFixed(1)}px;background:${c.s.soort==='teruim'?'var(--bar)':kleur(c.s)};border-radius:3px"${c.s.soort==='teruim'?' data-brugniet':''}></i>`}${lijn}
       </div>
-      <div style="font-size:9px;line-height:1.2;color:var(--lab);text-align:center;margin-top:4px;${Br.korteLabels?(BRUG_KORT_SET.has(c.s.label)?'hyphens:manual;overflow-wrap:normal':'white-space:nowrap;overflow:hidden;text-overflow:ellipsis'):Br.eenRegel?'white-space:nowrap;overflow:hidden;text-overflow:ellipsis':'overflow-wrap:anywhere'}"${Br.eenRegel||Br.korteLabels?` data-brugeen title="${esc(c.s.titel||c.s.label)}"`:''}>${esc(c.s.label)}</div>${c.s.label2?`<div data-brugeen2 style="font-size:9px;line-height:1.2;color:var(--lab);text-align:center;${Br.korteLabels?'':'white-space:nowrap;overflow:hidden;text-overflow:ellipsis'}" title="${esc(c.s.titel||c.s.label2)}">${esc(c.s.label2)}</div>`:''}
+      <div style="font-size:9px;line-height:1.2;color:var(--lab);text-align:center;margin-top:4px;${Br.korteLabels?(BRUG_KORT_SET.has(c.s.label)?'hyphens:manual;overflow-wrap:normal':Br.labelWrap?'white-space:normal;overflow-wrap:break-word;line-height:1.15':'white-space:nowrap;overflow:hidden;text-overflow:ellipsis'):Br.eenRegel?'white-space:nowrap;overflow:hidden;text-overflow:ellipsis':'overflow-wrap:anywhere'}"${Br.eenRegel||Br.korteLabels?` data-brugeen title="${esc(c.s.titel||c.s.label)}"`:''}>${esc(c.s.label)}</div>${c.s.label2?`<div data-brugeen2 style="font-size:9px;line-height:1.2;color:var(--lab);text-align:center;${Br.korteLabels?'':'white-space:nowrap;overflow:hidden;text-overflow:ellipsis'}" title="${esc(c.s.titel||c.s.label2)}">${esc(c.s.label2)}</div>`:''}
     </div>`;}).join('')}</div>`;
 }
 /* v402: EEN STAP IN TWEE DELEN (c.s.deel): het eerste deel dicht (geboekt), de rest licht (nog verwacht), in dezelfde
