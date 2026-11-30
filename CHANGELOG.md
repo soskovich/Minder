@@ -1997,13 +1997,14 @@ Minder verplaatst geen geld: het rekent per betaalrekening uit hoeveel er nodig 
   dedup weg → c, geen terugzet-write → b, snapshot-guard weg → d). Plan-specs gemigreerd (de vervallen `data-kpivol`/`data-kpischema`/
   `data-doelenvol` lezen nu `planKpiData`/`planSchema`; `onderhoud3`/`v526` sluiten de KPI-regel uit; `onderhoud3 d` tikt de sub). Cache `minder-v530`.
 
-## v531 · Grip deel 2 (Kiezen/Terugblik/ritme): deel 5 en de label-regel (`minder-v531`)
-- **DEEL 5 + de label van deel 1 gebouwd en groen; deel 1 (Kiezen blokken), deel 2 (soort/meetlat), deel 3 (Terugblik/"Wat
-  bij jou werkt") en deel 4 (weekmeting/bijstelmoment) NIET in deze ronde.** Reden: dat zijn net-nieuwe, diep gekoppelde
-  subsystemen (een periode-budgetcorrectie die direct geldt, een weeklog met per-week-vragen en doorvraag, een bijstelmoment,
-  een per-periode-oordeel voor "Wat bij jou werkt") die niet los te bouwen zijn — de regel-meetlat van deel 2 (€208 tegen €54 in
-  1–23 nov) hangt al aan de periode-vensterlogica van deel 3/4. Een halve bouw zou de groene suite in gevaar brengen; zie het
-  rapport (deel C) voor waar elk weggehaald item hoort en de volledige analyse (deel-0-delta, de soort-tabel, de telling).
+## v531 · alleen deel 0 (meting) + deel 5: richting op Zien, label "oude huur (gestopt)", staaflabels niet afgekapt (`minder-v531`)
+- **SCOPE: v531 is BEWUST alleen deel 0 (meting) en deel 5 (de drie kleine punten) plus de label-regel van deel 1.** Kiezen (de
+  blokken "Laat je budget kloppen" / "Je gedrag" / "Je afspraken"), Terugblik, de soort-per-afspraak, de regel-meetlat, "Wat bij
+  jou werkt" en het weekritme (weekmeting, per-week-vragen, bijstelmoment, afsluiten) zijn in deze ronde NIET gebouwd — er is aan
+  geen van die schermen iets veranderd. Ze komen in v532/v533/v534. Reden om ze niet mee te nemen: het zijn net-nieuwe, diep
+  gekoppelde subsystemen (een periode-budgetcorrectie die direct geldt, een weeklog met doorvraag, een bijstelmoment, een
+  per-periode-oordeel) die niet los te bouwen zijn — de regel-meetlat (€208 tegen €54 in 1–23 nov) hangt al aan de
+  periode-vensterlogica van deel 3/4; een halve bouw zou de groene suite in gevaar brengen.
 - **Deel 1/5b · de restant-post in de staaf vaste lasten heet overal "oude huur (gestopt)".** `begRestantNaam(k)` geeft
   "oude <potje> (gestopt)" (voor huur: "oude huur (gestopt)") in plaats van de tegenpartij; de naam van de laatst gestopte post
   dient alleen nog de detectie. "Ml Macnack" en "Nathaniel" staan daardoor nergens meer op Grip (de brug, "door je budget", en de
