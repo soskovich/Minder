@@ -1996,3 +1996,25 @@ Minder verplaatst geen geld: het rekent per betaalrekening uit hoeveel er nodig 
 - Tests `v530.spec.js` (7 tests, op de back-up van 29 nov, skipt zonder MINDER_EXPORT), sabotages `tools/v530-sab.json` (3 van 3 rood:
   dedup weg → c, geen terugzet-write → b, snapshot-guard weg → d). Plan-specs gemigreerd (de vervallen `data-kpivol`/`data-kpischema`/
   `data-doelenvol` lezen nu `planKpiData`/`planSchema`; `onderhoud3`/`v526` sluiten de KPI-regel uit; `onderhoud3 d` tikt de sub). Cache `minder-v530`.
+
+## v531 · Grip deel 2 (Kiezen/Terugblik/ritme): deel 5 en de label-regel (`minder-v531`)
+- **DEEL 5 + de label van deel 1 gebouwd en groen; deel 1 (Kiezen blokken), deel 2 (soort/meetlat), deel 3 (Terugblik/"Wat
+  bij jou werkt") en deel 4 (weekmeting/bijstelmoment) NIET in deze ronde.** Reden: dat zijn net-nieuwe, diep gekoppelde
+  subsystemen (een periode-budgetcorrectie die direct geldt, een weeklog met per-week-vragen en doorvraag, een bijstelmoment,
+  een per-periode-oordeel voor "Wat bij jou werkt") die niet los te bouwen zijn — de regel-meetlat van deel 2 (€208 tegen €54 in
+  1–23 nov) hangt al aan de periode-vensterlogica van deel 3/4. Een halve bouw zou de groene suite in gevaar brengen; zie het
+  rapport (deel C) voor waar elk weggehaald item hoort en de volledige analyse (deel-0-delta, de soort-tabel, de telling).
+- **Deel 1/5b · de restant-post in de staaf vaste lasten heet overal "oude huur (gestopt)".** `begRestantNaam(k)` geeft
+  "oude <potje> (gestopt)" (voor huur: "oude huur (gestopt)") in plaats van de tegenpartij; de naam van de laatst gestopte post
+  dient alleen nog de detectie. "Ml Macnack" en "Nathaniel" staan daardoor nergens meer op Grip (de brug, "door je budget", en de
+  toekomstige Kiezen-blok-1-regel lezen dezelfde label).
+- **Deel 5a · Zien "Waar het vandaan komt" draagt een richting bij beide bedragen.** `€X door je budget (boven/onder/op) · €Y
+  door je uitgaven (boven/onder/op)`, zodat je zonder Begrijpen te openen ziet of "door je uitgaven" onder of boven is. Op
+  29 nov: €485 door je budget (onder) · €26 door je uitgaven (onder).
+- **Deel 5c · de staaflabels op Begrijpen zijn niet meer afgekapt op 360/390px.** `begBrug` zet `labelWrap`; `brugGrafiek` laat
+  de lange labels ("vaste lasten", "budget zonder uitgave", "boven je potje", "onder je potje") over meer regels breken in plaats
+  van een ellipsis. De andere bruggen (gripGroepBrug, logboek) houden hun korte labels en zijn ongemoeid.
+- Tests `v531-deel5.spec.js` (3 tests, op de back-up van 29 nov, skipt zonder MINDER_EXPORT): "oude huur (gestopt)" en geen
+  tegenpartij op Grip, de richting op Zien, geen afgekapt label op 360/390px. Volledige suite groen behalve de vijf
+  gedocumenteerde Windows-Chromium-failures (4 pixel: grip-vanaf-norm + logboek-maandkop, bewezen ook rood op ae2d497; 1 CRLF:
+  v456), onveranderd t.o.v. ae2d497. Cache `minder-v531`.
