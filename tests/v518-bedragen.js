@@ -21,8 +21,9 @@ async function boot(page) {
 async function bedragen(page) {
   return page.evaluate(() => {
     const re = /-?€\s?[\d.]+(?:,\d{2})?/g, uit = {};
-    /* v525: de kaarten van de salarisverdeling (de vorm die v525 verandert) staan buiten de telling */
-    const lees = (id) => { const el = document.getElementById(id); if (!el) return []; const c = el.cloneNode(true); for (const x of c.querySelectorAll('#salVoorstelKaart,[data-salvmelding],[data-salvvolgend],[data-salmoment1],[data-meter="lagen"],[data-meter="fundament"],[data-meter="doelen"],[data-meter="beleggen"],[data-nietgebruikt],[data-meternuverwacht],[data-kies="lagen:res"],[data-kies^="fundament:"]')) x.remove(); document.body.appendChild(c); const t = c.innerText || ''; c.remove(); return t.match(re) || []; };
+    /* v525: de kaarten van de salarisverdeling (de vorm die v525 verandert) staan buiten de telling.
+       v532: de nieuwe Kiezen-kaarten (Laat je budget kloppen, de salaris-soortvraag) staan er op de goldens niet en blijven dus buiten de telling. */
+    const lees = (id) => { const el = document.getElementById(id); if (!el) return []; const c = el.cloneNode(true); for (const x of c.querySelectorAll('#salVoorstelKaart,[data-salvmelding],[data-salvvolgend],[data-salmoment1],[data-meter="lagen"],[data-meter="fundament"],[data-meter="doelen"],[data-meter="beleggen"],[data-nietgebruikt],[data-meternuverwacht],[data-kies="lagen:res"],[data-kies^="fundament:"],#gripBudgetKloppen,#gripSalarisSoort')) x.remove(); document.body.appendChild(c); const t = c.innerText || ''; c.remove(); return t.match(re) || []; };
     go('dash'); renderDash(); { const c = document.getElementById('s-dash').cloneNode(true); c.querySelectorAll('.homelist').forEach((x) => x.remove()); document.body.appendChild(c); uit.home = (c.innerText || '').match(re) || []; c.remove(); }   // v528: de recent-lijst (3 → tot 7 rijen) is bewust veranderd, de saldo-kant niet
     go('ins'); renderIns();
     /* onderhoud1: de kop van Verschuivingen noemt sinds die ronde ook Vast ("Vast +EUR X", met de oorzaak eronder); op de commits van

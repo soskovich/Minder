@@ -181,7 +181,8 @@ test.describe('v428 · Grip als cyclus', () => {
     await boot(page);
     expect(await page.evaluate(() => !!document.querySelector('#gripInhoud [data-budgetlink]'))).toBe(false);
     await tab(page, 'kiezen');
-    const r = await page.evaluate(() => ({ kop: [...document.querySelectorAll('#gripInhoud .hlabel')].map(e => e.innerText.trim().toLowerCase()), wacht: !!document.querySelector('#gripWachtOorzaak [data-wachtoorzaak], #gripWachtOorzaak [data-wachtleeg]'), budget: !!document.querySelector('#gripAlGekozen [data-budgetlink]'),
+    /* v532: de nieuwe Kiezen-kaarten (Laat je budget kloppen, Een vraag bij je afspraak) staan buiten deze volgorde-eis; de vier oude secties houden hun onderlinge volgorde */
+    const r = await page.evaluate(() => ({ kop: [...document.querySelectorAll('#gripInhoud .hlabel')].map(e => e.innerText.trim().toLowerCase()).filter(t => t !== 'laat je budget kloppen' && t !== 'een vraag bij je afspraak'), wacht: !!document.querySelector('#gripWachtOorzaak [data-wachtoorzaak], #gripWachtOorzaak [data-wachtleeg]'), budget: !!document.querySelector('#gripAlGekozen [data-budgetlink]'),
       reden: [...document.querySelectorAll('#gripTeKiezen [data-letop]')].map(e => e.innerText).filter(t => /signaal: /.test(t)).length, letop: document.querySelectorAll('#gripTeKiezen [data-letop]').length }));
     expect(r.kop.slice(0, 4)).toEqual(['mee uit vorige maand', 'te kiezen', 'wacht op oorzaak', 'al gekozen deze maand']);
     expect(r.wacht).toBe(true);   // v429: de kaart draagt de gedragskeuzes zonder oorzaak, of zegt dat er geen wacht

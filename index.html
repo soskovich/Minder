@@ -9438,6 +9438,16 @@ function afspraakStand(a){
       const wk=Math.max(1, Math.ceil(((klaar?new Date(a.tot+'-28'):new Date())-new Date(a.op+'T00:00:00'))/(7*864e5))), max=a.maxWeek*wk;
       if(n>max) return {status:'nietgezien', feit:`${n} aankopen sinds ${afDag(a.op)}, afgesproken hooguit ${max}`, af:klaar};
       return {status:klaar?'gezien':'loopt', feit:`${n} aankopen sinds ${afDag(a.op)}, hooguit ${max}`, af:klaar}; }
+    /* v532 (deel 2 punt 2): EEN REGEL (gevoel/gelegenheid, en de €35 zodra je "zelf" koos) KRIJGT EEN MEETLAT OP ZIJN POTJE, gemeten uit
+       de boekingen; "de app meet hem niet als bedrag" ("n.v.t.") vervalt voor een regel. De meetlat is het potje van die categorie
+       (afspraakMeetlat: de variabele potje-begroting die Begrijpen ook toont), de meting de uitgave in de maand(en) van de afspraak
+       (afspraakRegelUit). Een vanzelf-afspraak (salarisverdeling, verdelen, buffer opzij) en een nog onbeantwoorde €35 houden de regel
+       hieronder: de app meet daar geen bedrag op het potje. */
+    if(afspraakKlasse(a)==='regel' && a.cat && CATS[a.cat]){ const lat=afspraakMeetlat(a);
+      if(lat!=null){ const sp=afspraakRegelUit(a), cn2=CATS[a.cat].name;
+        if(sp>lat) return {status:'nietgezien', feit:`${cn2} ${euro0(sp)} van ${euro0(lat)} in ${afMnd(a.tot)}`, af:klaar, meetlat:lat, uit:sp};
+        if(klaar) return {status:'gezien', feit:`${cn2} ${euro0(sp)} van ${euro0(lat)}, binnen gebleven`, af:true, meetlat:lat, uit:sp};
+        return {status:'loopt', feit:`${cn2} ${euro0(sp)} van ${euro0(lat)} tot nu`, af:false, meetlat:lat, uit:sp}; } }
     return {status:'loopt', feit:'een afspraak met jezelf; de app meet hem niet als bedrag', af:false};
   }
   if(a.soort==='pauze'){
@@ -9448,6 +9458,41 @@ function afspraakStand(a){
   }
   return null;
 }
+/* v532 (deel 2 punt 1): DE SOORT (KLASSE) VAN EEN AFSPRAAK, voor "Wat bij jou werkt" (v533) en de meetlat. instelling (potje/incasso)
+   telt niet mee; vanzelf (storting, buffer laten staan, salarisverdeling, verhoging naar Plan) telt alleen mee met een meting; regel
+   (gevoel, gelegenheid, een uitgavengrens) krijgt een meetlat op zijn potje. "Op je salarisdag eerst EUR X opzij" (oorzaak salaris) is
+   ONBEKEND tot jij in Kiezen kiest of het vanzelf gaat (dan vanzelf) of je het zelf doet (dan regel); tot dan telt hij niet mee. Een
+   nieuwe afspraak krijgt zijn klasse uit zijn soort en oorzaak; de optie waarmee je hem koos bepaalt die. */
+function afspraakKlasse(a){
+  if(!a) return 'instelling';
+  if(a.soort==='potje' || a.soort==='incasso') return 'instelling';
+  if(a.soort==='storting') return 'vanzelf';
+  if(a.soort==='pauze') return 'vanzelf';
+  if(a.soort==='grens') return 'regel';
+  if(a.soort==='gedrag'){
+    if(a.oorzaak==='salverdeling' || a.oorzaak==='verdelen' || a.oorzaak==='opzij') return 'vanzelf';
+    if(a.oorzaak==='salaris'){ const ans=((SET.afspraakSalaris||{})[a.id]); return ans==='vanzelf'?'vanzelf':ans==='zelf'?'regel':'onbekend'; }
+    return 'regel';   // gevoel, gelegenheid, gewoonte
+  }
+  return 'instelling';
+}
+/* De meetlat van een regel-afspraak: het potje van zijn categorie (de variabele potje-begroting, dezelfde die Begrijpen in de brug
+   toont, uit maandVooruit). Zonder vooruitblik het ingestelde potje. Null zonder categorie of zonder potje. */
+function afspraakMeetlat(a){ if(!a || !a.cat) return null;
+  let V=null; try{ V=maandVooruit(); }catch(_){}
+  if(V && !V.onbekend){ const x=(V.potjes||[]).find(p=>p.k===a.cat); if(x) return Math.round(+x.bud||0); }
+  const b=Math.round(+((SET.budgets||{})[a.cat])||0); return b>0?b:null; }
+/* De uitgave van een regel-afspraak in de maand(en) van de afspraak (van..tot, tot en met de lopende), per categorie uit de boekingen
+   (catSpendMap). Voor "eerst 10 minuten" (november 1–23) is dat de uitgave in Uit eten & café in november. */
+function afspraakRegelUit(a){ if(!a || !a.cat) return 0; let s=0;
+  for(const m of afspraakMaanden(a.van, a.tot).filter(m=>m<=thisYM())) s+=Math.round((catSpendMap(m)||{})[a.cat]||0);
+  return s; }
+/* Het antwoord op de ENE vraag bij de salaris-afspraak: gaat het vanzelf (automatische overboeking) of doe je het zelf. Niets
+   voorgeselecteerd; tot een antwoord is de klasse onbekend en telt hij niet mee (v533). */
+function afspraakSalarisZet(id, soort){ if(soort!=='vanzelf' && soort!=='zelf') return;
+  SET.afspraakSalaris=SET.afspraakSalaris||{}; SET.afspraakSalaris[id]=soort; save(); renderMaand(); }
+/* De lopende salaris-afspraken die nog onbeantwoord zijn (klasse onbekend): de ENE vraag in Kiezen, bij die afspraak. */
+function afspraakSalarisOnbekend(){ return afsprakenLopend().filter(a=>a.soort==='gedrag' && a.oorzaak==='salaris' && afspraakKlasse(a)==='onbekend'); }
 /* v521c: de eenheden waarin een stortingsafspraak wordt gemeten: vanaf de eenheid van de dag van de afspraak (periodeVan, de ene bron)
    tot en met die van vandaag, niet na de laatste maand van de termijn. `tot` is de laatste dag die telt (vandaag in de lopende). */
 function afspraakStortEenheden(a){ const vandaag=vandaagYMD(), totD=String(a.tot||'')+'-31', uit=[];
@@ -16353,6 +16398,88 @@ function gripOordeelInline(p){ const o=gripOordeel(p.id), nvraag=window._gripNie
   const redenen=GRIP_REDENEN.map(([k,l])=>`<span class="chip${o&&o.reden===k?' on':''}" data-patreden="${k}" style="cursor:pointer" onclick="gripOordeelZet('${esc(p.id)}',false,'${k}')">${l}</span>`).join(' ');
   return `<div data-kiesoordeel="${esc(p.id)}" style="margin:2px 0 6px 32px"><div class="small" style="font-weight:600">Klopt dit patroon?</div><div class="row" style="gap:8px;margin-top:4px">${knop(o&&o.klopt===true,'klopt',`gripOordeelZet('${esc(p.id)}',true)`)}${knop((o&&o.klopt===false)||nvraag,'niet ▾',`window._gripNiet='${esc(p.id)}';renderMaand()`)}</div>${(nvraag||(o&&o.klopt===false))?`<div data-patnietvraag style="margin-top:6px"><div class="small muted" style="margin-bottom:4px">Wat was het dan?</div>${redenen}</div>`:''}</div>`; }
 const SALV_AFWIJK=25;   // v480 punt 2: drempel waarboven "Al gekozen" meldt dat de live opzij op het salarisdeel van de afspraak afwijkt
+/* ===== v532 (deel 1, blok 1): LAAT JE BUDGET KLOPPEN =====
+   De correcties komen uit de staven van Begrijpen (begBrug): de oude huur die nog in je potje zit (staaf vaste lasten), het variabele
+   deel dat drie periodes niet gebruikt is (staaf budget zonder uitgave), een potje dat voor de tweede keer te ruim staat (staaf onder je
+   potje), en een categorie zonder potje (staaf zonder potje). Een correctie VERLAAGT je budget en geldt DIRECT voor de lopende periode:
+   hij schrijft SET.budgets van de lopende maand, dus periodeBudget legt opnieuw vast (de vingerafdruk leest budgetVoorMaand). Een
+   verhoging van een potje (een nieuwe norm) is iets anders en geldt pas vanaf de volgende periode (potPlanZet op de volgende maand,
+   SET.budgetsNext). Elke correctie staat met datum in de budget-wijzigingenlog (budgetVoorWijz → SET.budgetWijzLog, met klop:1). Het
+   effect van alle open correcties samen is een staaf-projectie: begBrug.Bud plus de staaf-deltas, tegen de onveranderde forecast. */
+function gripBudgetCorrecties(V){
+  V=V||(function(){ try{ return maandVooruit(); }catch(_){ return null; } })();
+  const B=(function(){ try{ return begBrug(V); }catch(_){ return null; } })(); if(!B) return null;
+  const m=thisYM(), af=((SET.budgetKlopAf||{})[m])||{}, C=[];
+  // 1. staaf vaste lasten: elke restant-post (de oude huur die nog in je potje zit)
+  for(const x of (B.restRegels||[])){ const id='huur:'+x.k, target=Math.round((+x.bud||0)+(+x.d||0));
+    if(af[id]) continue;
+    C.push({id, staaf:'vast', k:x.k, naam:`${x.naam} uit je potje ${x.potnaam}`, sub:`potje ${x.potnaam} ${euro0(x.bud)} → ${euro0(target)}, alleen wat er nog loopt`,
+      delta:Math.round(x.d), target, actie:[{k:x.k, target}], knop:`${x.potnaam} naar ${euro0(target)}`}); }
+  // 2. staaf budget zonder uitgave: het variabele deel van elke bzuP-post weg, terug naar het vaste deel (één keuze over alle)
+  if((B.bzuP||[]).length && !af['bzu']){ let PB=null; try{ PB=periodeBudget(); }catch(_){}
+    const vastDeel=(PB&&PB.vast&&PB.vast.deel)||{}, namen=B.bzuP.map(x=>x.naam);
+    C.push({id:'bzu', staaf:'bzu', naam:`Het variabele deel van ${opsomming(namen)} weg`, sub:'drie periodes niet gebruikt · terug naar hun vaste deel',
+      delta:Math.round(B.bzuD), actie:B.bzuP.map(x=>({k:x.k, target:Math.round(+vastDeel[x.k]||0)})), knop:`${opsomming(namen)} bijstellen`}); }
+  // 3. staaf onder je potje: een potje dat voor de tweede keer te ruim staat, naar het voorstel (of zelf een bedrag)
+  let TR=[]; try{ TR=gripTeRuimHerzien(); }catch(_){}
+  for(const t of TR){ const ob=(B.ondP||[]).find(x=>x.k===t.k); if(!ob) continue; const id='onder:'+t.k, target=Math.round(t.voorstel);
+    if(af[id]) continue;
+    C.push({id, staaf:'onder', k:t.k, naam:`${t.naam} naar ${euro0(target)}`, sub:`${t.nr}e keer te ruim · je gaf hier ${euro0(ob.v)} uit · je kunt ook zelf een bedrag invullen`,
+      delta:target-Math.round(ob.b), target, eigen:true, min:Math.round(ob.v), max:Math.round(ob.b), actie:[{k:t.k, target}], knop:`${t.naam} naar ${euro0(target)}`}); }
+  // 4. staaf zonder potje: de grootste categorie zonder potje → een eigen potje (of een reservering in Plan, of laten staan)
+  { const rij=((V&&V.zonderStand&&V.zonderStand.rijen)||[]).filter(r=>r.telt && Math.round((+r.geboekt||0)+(+r.verwacht||0))>0)
+      .map(r=>({k:r.k, naam:r.naam||((CATS[r.k]||{}).name||r.k), bedrag:Math.round((+r.geboekt||0)+(+r.verwacht||0))})).sort((a,b)=>b.bedrag-a.bedrag)[0];
+    if(rij && !af['zonder:'+rij.k]){ const id='zonder:'+rij.k, target=rij.bedrag;
+      C.push({id, staaf:'zonder', k:rij.k, naam:`${rij.naam}: een eigen potje ${euro0(target)}`, sub:'zonder potje · een eigen potje, een reservering in Plan, of laten staan',
+        delta:target, target, nieuw:true, res:true, actie:[{k:rij.k, target}], knop:`Potje ${rij.naam} ${euro0(target)}`}); } }
+  const budget=Math.round((+B.Bud||0) + C.reduce((a,x)=>a+(+x.delta||0),0)), verwacht=Math.round(+B.P||0), verschil=verwacht-budget;
+  return {correcties:C, budget, verwacht, verschil, B, m, staven:[...new Set(C.map(x=>x.staaf))]};
+}
+/* Een correctie toepassen: SET.budgets van de lopende maand, met de wijziging in de log (datum). Anders dan potPlanZet RAAKT dit de
+   volgende periode NIET (SET.budgetsNext blijft staan): een correctie geldt deze periode, je plannen voor later blijven. */
+function gripBudgetKlopApply1(k, target, staaf){
+  const van=+(SET.budgets||{})[k]||0, t=Math.max(Math.round(+target||0),0);
+  try{ budgetVoorWijz(k, van, t, 'klop:'+k, {klop:1, staaf:staaf||''}); }catch(_){}
+  SET.budgets=SET.budgets||{}; if(t>0) SET.budgets[k]=t; else delete SET.budgets[k];
+  if(SET.potMeta) delete SET.potMeta[k];
+}
+function gripBudgetKlopPas(id){
+  const G=gripBudgetCorrecties(); if(!G) return; const c=G.correcties.find(x=>x.id===id); if(!c) return;
+  for(const a of (c.actie||[])){ let t=a.target;
+    if(c.eigen){ const el=document.getElementById('budklopEigen'); if(el && String(el.value||'').trim()!==''){ const v=Math.max(Math.round(numIn(el.value)||0),0); if(v>0) t=v; } }
+    gripBudgetKlopApply1(a.k, t, c.staaf); }
+  save(); renderMaand(); try{ toast(`${ICON('check')} Budget aangepast`); }catch(_){}
+}
+function gripBudgetKlopAf(id){ const m=thisYM(); SET.budgetKlopAf=SET.budgetKlopAf||{}; (SET.budgetKlopAf[m]=SET.budgetKlopAf[m]||{})[id]=vandaagYMD(); save(); renderMaand(); }
+function gripBudgetKlopRes(id){ const G=gripBudgetCorrecties(); const c=G&&G.correcties.find(x=>x.id===id); if(!c) return; try{ openZonderKeuze(c.k); }catch(_){ gripBudgetKlopAf(id); } }
+function gripBudgetKloppenHtml(){
+  let V=null; try{ V=maandVooruit(); }catch(_){}
+  const G=gripBudgetCorrecties(V); if(!G) return '';
+  const eb=k=>({vast:'vaste lasten', bzu:'budget zonder uitgave', onder:'onder je potje', zonder:'zonder potje'}[k]||k);
+  if(!G.correcties.length)
+    return `<div class="card gm-stage" id="gripBudgetKloppen" data-budgetklop="klopt"><span class="hlabel" style="margin:0">Laat je budget kloppen</span><div class="small muted" data-budklopklaar style="margin-top:2px;line-height:1.45">Je budget klopt met je staven. Niets meer aan te passen deze periode.</div></div>`;
+  const rij=c=>{ const neg=c.delta<0;
+    return `<div class="row" data-budkloprij="${esc(c.id)}" data-staaf="${esc(c.staaf)}" data-delta="${c.delta}" data-target="${c.target!=null?c.target:''}" style="gap:10px;align-items:flex-start;padding:9px 0;border-top:1px solid var(--line)">
+      <span style="flex:1;min-width:0"><span style="display:block;font-weight:700">${esc(c.naam)}</span><span class="small" style="display:block;color:var(--mut2);line-height:1.4">${esc(c.sub)}</span>
+        <div class="row" style="gap:8px;margin-top:6px;flex-wrap:wrap"><button class="btn sec" data-budkloppas style="flex:1;min-width:150px" onclick="gripBudgetKlopPas('${esc(c.id)}')">${esc(c.knop)}</button>${c.eigen?`<span class="small" style="display:flex;align-items:center;gap:4px">€ <input id="budklopEigen" data-budklopeigen type="text" inputmode="decimal" placeholder="${c.target}" style="width:70px"></span>`:''}${c.res?`<button class="btn sec" data-budklopres style="flex:1;min-width:120px" onclick="gripBudgetKlopRes('${esc(c.id)}')">Reservering</button>`:''}</div>
+        <div class="small" data-budklopaf role="button" style="margin-top:4px;color:var(--mut2);text-decoration:underline;cursor:pointer" onclick="gripBudgetKlopAf('${esc(c.id)}')">Laten staan</div></span>
+      <span class="small" data-budklopdelta style="font-weight:800;white-space:nowrap;color:${neg?'var(--mut)':'var(--txt)'}">${neg?'−':'+'}${euro0(Math.abs(c.delta))}</span></div>`; };
+  const n=G.correcties.length, woord=n===1?'correctie':(n===2?'twee':n===3?'drie':n===4?'vier':`${n}`);
+  return `<div class="card gm-stage" id="gripBudgetKloppen" data-budgetklop="${n}"><div class="row" style="justify-content:space-between;align-items:baseline"><span class="hlabel" style="margin:0">Laat je budget kloppen</span><span class="small muted">${n} ${n===1?'correctie':'correcties'}</span></div>
+    <div class="small muted" style="margin:0 0 2px;line-height:1.45">Verandert je budget, niet wat je uitgeeft. Komt uit de staven van Begrijpen.</div>
+    ${G.correcties.map(rij).join('')}
+    <div class="small" data-budklopeffect data-budklopbudget="${G.budget}" data-budklopverwacht="${G.verwacht}" data-budklopverschil="${G.verschil}" style="margin-top:10px;padding-top:9px;border-top:1px solid var(--line);line-height:1.45"><b>Na ${n===1?'deze correctie':`deze ${woord}`}: budget ${euro0(G.budget)} · verwacht ${euro0(G.verwacht)} → ${G.verschil>0?`${euro0(G.verschil)} boven`:G.verschil<0?`${euro0(-G.verschil)} onder`:'op'} budget</b><span style="display:block;color:var(--mut2);font-size:var(--fs-xs)">Deze correcties zitten in de staven ${esc(G.staven.map(eb).join(', '))}.</span></div></div>`;
+}
+/* v532 (deel 2 punt 1): DE ENE VRAAG BIJ DE SALARIS-AFSPRAAK ("Op je salarisdag eerst €35 opzij"): gaat dit vanzelf of doe je het zelf?
+   Niets voorgeselecteerd. Tot je kiest is de klasse onbekend en telt de afspraak niet mee in je terugblik (v533). */
+function gripSalarisSoortHtml(){
+  const L=afspraakSalarisOnbekend(); if(!L.length) return '';
+  return L.map(a=>`<div class="card" id="gripSalarisSoort" data-salarissoortvraag="${esc(a.id)}"><div class="hlabel" style="margin:0 0 4px">Een vraag bij je afspraak</div>
+    <div class="small" style="line-height:1.45">${esc(a.wat)}</div>
+    <div class="small" style="margin-top:6px;line-height:1.45">Gaat dit vanzelf (een automatische overboeking) of doe je het zelf?</div>
+    <div class="row" data-salarissoortopties style="gap:8px;margin-top:8px"><button class="btn sec" data-salarissoort="vanzelf" style="flex:1" onclick="afspraakSalarisZet('${esc(a.id)}','vanzelf')">Vanzelf</button><button class="btn sec" data-salarissoort="zelf" style="flex:1" onclick="afspraakSalarisZet('${esc(a.id)}','zelf')">Ik doe het zelf</button></div>
+    <div class="small" style="margin-top:6px;color:var(--mut2);font-size:var(--fs-xs)">Tot je kiest telt deze afspraak niet mee in je terugblik.</div></div>`).join('');
+}
 function gripKiezenNieuw(C){
   const m=thisYM(), n=C.kies.length;
   const nr=(i,teken,on)=>`<span style="width:22px;height:22px;border-radius:50%;background:${on?'var(--teal)':'var(--card2)'};color:${on?'var(--bg)':'var(--txt)'};display:flex;align-items:center;justify-content:center;font-weight:800;font-size:var(--fs-xs);flex-shrink:0">${teken||i}</span>`;
@@ -16402,7 +16529,7 @@ function gripKiezenNieuw(C){
   let over=''; try{ over=watOverKaart(); }catch(_){}
   let onr=''; try{ onr=onregKaart(); }catch(_){}
   let tzb=''; try{ tzb=terugzetBronKaart(); }catch(_){}   // v530 (DEEL 1): de vraag over waaruit een opname kwam
-  return mee+over+onr+opnDubbelKaart()+tzb+te+ligt+wacht+al; }   // v527 (B3): de vraag over een dubbel aangeleverde opname
+  return gripBudgetKloppenHtml()+mee+over+onr+opnDubbelKaart()+tzb+te+ligt+wacht+gripSalarisSoortHtml()+al; }   // v527 (B3): de vraag over een dubbel aangeleverde opname · v532 (deel 1 blok 1): "Laat je budget kloppen" komt eerst; v532 (deel 2): de €35-vraag bij zijn afspraak
 /* v430: "Klopte de oorzaak?" in de Terugblik: per keuze van vorige maand het symptoom voor en nu */
 function gripKlopteOorzaakHtml(){ const C=gripCyc(), TC=C.TC||[]; if(!TC.length) return '';
   /* v521c: een oorzaak die lijkt te kloppen is een regel in gewone taal: "<gekozen oorzaak> hielp: <symptoom> EUR X minder (<maand> → <maand>)" */

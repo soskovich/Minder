@@ -2019,3 +2019,52 @@ Minder verplaatst geen geld: het rekent per betaalrekening uit hoeveel er nodig 
   tegenpartij op Grip, de richting op Zien, geen afgekapt label op 360/390px. Volledige suite groen behalve de vijf
   gedocumenteerde Windows-Chromium-failures (4 pixel: grip-vanaf-norm + logboek-maandkop, bewezen ook rood op ae2d497; 1 CRLF:
   v456), onveranderd t.o.v. ae2d497. Cache `minder-v531`.
+
+## v532 · Grip deel 2 (stuk 1): "Laat je budget kloppen" (blok 1), soort per afspraak, de €35-vraag, de meetlat voor regels (`minder-v532`)
+Vervolg op v531, vanaf f500e42 (v531, nog niet op main — main staat op ae2d497). Uit de v531-opdracht is ALLEEN gebouwd:
+deel 1 blok 1 "Laat je budget kloppen" en deel 2 (soort per afspraak, de €35-vraag zonder voorselectie, de meetlat voor regels
+op hun potje). NIET gebouwd (komen in v533/v534): Kiezen blok 2 "Je gedrag daarna" en blok 3 "Je afspraken deze periode", de
+vijf verplaatsingen weg van Kiezen, de Terugblik-herbouw met "Wat bij jou werkt" (deel 3), en het weekritme met weekmeting,
+doorvraag en bijstelmoment (deel 4). Aan Terugblik, Kiezen blok 2/3 en het ritme is niets veranderd.
+- **Deel 1 blok 1 · "Laat je budget kloppen" komt eerst in Kiezen.** `gripBudgetCorrecties(V)` leidt de correcties af uit de
+  staven van Begrijpen (`begBrug`): de oude huur die nog in je potje zit (staaf vaste lasten, `restRegels`), het variabele deel
+  dat drie periodes niet gebruikt is (staaf budget zonder uitgave, `bzuP` → terug naar het vaste deel uit `periodeBudget().vast.deel`),
+  een potje dat voor de tweede keer te ruim staat (staaf onder je potje, `gripTeRuimHerzien` → het `teRuim`-voorstel), en de grootste
+  categorie zonder potje (staaf zonder potje, `V.zonderStand.rijen` → een eigen potje). Op de back-up van 29 nov: oude huur −€300
+  (Huur €371 → €71), het variabele deel van Verzekeringen en Sport weg −€185 (naar €164 en €40), Overig naar €130 −€241, en
+  Verzorging een eigen potje +€66. `gripBudgetKloppenHtml` rendert het blok met per correctie een knop, "laten staan", bij Overig
+  "zelf een bedrag", bij Verzorging "reservering in Plan"; onderaan het effect van alle open correcties samen: "Na deze vier:
+  budget €2.991 · verwacht €3.140 → €149 boven budget", plus de staven die het verschil maken. Is alles gedaan of afgewezen
+  (`SET.budgetKlopAf[periode]`), dan klapt het blok in tot één regel.
+- **Een correctie VERLAAGT je budget en geldt DIRECT voor de lopende periode.** `gripBudgetKlopApply1` schrijft `SET.budgets` van
+  de lopende maand, dus `periodeBudget` legt opnieuw vast (de vingerafdruk leest `budgetVoorMaand`): de huur-correctie laat het
+  periodebudget direct van €3.651 naar €3.351 dalen (−€300, gemeten). Elke correctie staat met datum in de budget-wijzigingenlog
+  (`budgetVoorWijz` → `SET.budgetWijzLog`, met `klop:1`), zodat Terugblik (v533) "budget aangepast op <datum>" kan tonen. Anders
+  dan `potPlanZet` raakt dit de volgende periode NIET: `SET.budgetsNext` blijft staan, dus je december-plannen blijven. Een
+  verhoging van een potje (een nieuwe norm) is iets anders en geldt pas vanaf de volgende periode (`potPlanZet` op de volgende
+  maand); een verhoging naar €113 laat de lopende periode ongemoeid (gemeten).
+- **De effectregel is een staaf-projectie (€2.991), de echte periodeBudget na alle vier is €2.988.** Het effect = `begBrug.Bud`
+  (€3.651) plus de staaf-deltas (−300 −185 −241 +66 = −660), tegen de onveranderde forecast (€3.140). De ECHTE `periodeBudget`
+  na het toepassen van alle vier is €2.988 (€3 lager): de periode-dag-normalisatie van de per-dag-potjes maakt de Overig-drop
+  €243 in plaats van −241 en de Verzorging +€65 in plaats van +66. De effectregel volgt bewust de staven (dezelfde bron als
+  Begrijpen), zoals de opdracht vraagt; het €3-verschil staat op de foutenlijst voor v533 (projectie vs. de werkelijke periodeBudget).
+- **Deel 2 · elke afspraak krijgt een soort (klasse).** `afspraakKlasse(a)`: potje- en incasso-afspraken zijn `instelling` (tellen
+  niet mee in "Wat bij jou werkt"); storting, buffer laten staan (opzij), salarisverdeling en verdelen zijn `vanzelf` (tellen alleen
+  mee met een meting); gevoel, gelegenheid en gewoonte zijn `regel` (krijgen een meetlat). "Op je salarisdag eerst €35 opzij"
+  (oorzaak salaris) is `onbekend` tot je in Kiezen kiest.
+- **Deel 2 · de ENE vraag bij de €35-afspraak, zonder voorselectie.** `gripSalarisSoortHtml` toont bij de salaris-afspraak in
+  Kiezen "Gaat dit vanzelf (een automatische overboeking) of doe je het zelf?" met twee knoppen, niets voorgeselecteerd;
+  `afspraakSalarisZet` schrijft `SET.afspraakSalaris[id]` ("vanzelf" → klasse vanzelf, "zelf" → klasse regel). Tot een antwoord is
+  de klasse onbekend en telt de afspraak niet mee.
+- **Deel 2 · een regel krijgt een meetlat op zijn potje; "n.v.t." vervalt.** In `afspraakStand` krijgt een gedrag-afspraak met
+  klasse regel en een categorie een meetlat: `afspraakMeetlat` is het potje van die categorie (de variabele potje-begroting uit
+  `maandVooruit`, dezelfde die Begrijpen toont), `afspraakRegelUit` de uitgave in de maand(en) van de afspraak (`catSpendMap`).
+  "Eerst 10 minuten" (Uit eten & café, november 1–23) meet €208 tegen het potje van €54, dus boven (`nietgezien`); de tekst "een
+  afspraak met jezelf; de app meet hem niet als bedrag" blijft alleen voor vanzelf-afspraken en een nog onbeantwoorde €35.
+- Blok 1 staat NU naast de bestaande Kiezen-regels onder "Te kiezen" (Overig herzien, Verzorging): die opruiming hoort bij blok
+  2/3 (v533). Dat is de bewuste tussenstand van blok 1 in isolatie, en staat op de foutenlijst.
+- Tests `v532.spec.js` (a, b, d, e-meetlat; op de back-up van 29 nov, skipt zonder MINDER_EXPORT): blok 1 met de vier correcties
+  en het effect €2.991/€3.140/€149 (€2.991 onafhankelijk nagerekend uit de potjesbedragen en de staaf-bases), de directe
+  periodebudget-daling van €300 met logregel plus de verhoging die de lopende periode niet raakt, de soort per afspraak met de
+  €35-vraag zonder voorselectie (onbekend tot antwoord), en de meetlat €208 tegen €54. Sabotages: "correctie pas volgende
+  periode" (→ a en b rood) en "regel weer n.v.t." (→ e rood), elk rood gezet en teruggedraaid. Cache `minder-v532`.
