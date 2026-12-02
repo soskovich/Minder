@@ -168,3 +168,19 @@ test('g: een categorie zonder potje staat een keer op Kiezen: blok 1 neemt hem o
   expect(r.rij).toBe('zorg'); expect(r.blok1Zorg).toBe(true);
   expect(r.kies).toEqual([]); expect(r.teKiezenZorg).toBe(0);
 });
+
+test('C7: een opname met bron Inrichting telt niet in "uit je spaargeld", met bron aanvulling of zonder bron wel', async ({ page }) => {
+  await S.boot(page, { bron: 'inrichting' });
+  const doel = await page.evaluate(() => gripSpaarOpnames('2026-12').uitTx.map((t) => t.id));
+  expect(doel).not.toContain(await page.evaluate(() => window.__v534.b));
+  const nf = await page.evaluate(() => { setOpnameBron(window.__v534.b, 'noodfonds'); return gripSpaarOpnames('2026-12').uitTx.map((t) => t.id); });
+  expect(nf).toContain(await page.evaluate(() => window.__v534.b));
+  const geen = await page.evaluate(() => { delete SET.opnameBron[window.__v534.b]; save(); return gripSpaarOpnames('2026-12').uitTx.map((t) => t.id); });
+  expect(geen).toContain(await page.evaluate(() => window.__v534.b));
+});
+
+test('C8: de doorboekingen van een spaaropname (Main naar Betaalrekening) zijn geen salarisverdeling', async ({ page }) => {
+  await S.boot(page);
+  const r = await page.evaluate(() => { const K = spaarKetenIds(); return TX.filter((t) => t.amount > 0 && /Overboeking eigen/.test(t.desc)).map((t) => [t.date, t.amount, K.has(t.id)]); });
+  expect(r).toEqual([['2026-11-30', 740, true], ['2026-12-02', 1000, true]]);
+});

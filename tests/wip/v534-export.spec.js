@@ -100,3 +100,85 @@ test('g: Verzorging (of de categorie zonder potje van blok 1) staat een keer op 
   console.log('g', JSON.stringify(r));
   expect(r.dubbel).toEqual([]);
 });
+
+/* ===== C4/C6: een keuze in blok 2 blijft zichtbaar (ingeklapt) en staat onder "Al gekozen deze periode" ===== */
+const blok2 = (page) => page.evaluate(() => { go('maand'); gripKiesTab('kiezen'); const k = document.querySelector('#gripGedrag [data-gedrag="uiteten"]'), al = document.getElementById('gripAlGekozen');
+  return { kaart: k ? k.innerText : null, gekozen: k ? k.dataset.gedraggekozen || null : null, knoppen: k ? k.querySelectorAll('[data-gedragoptie]').length : -1, al: al ? al.innerText : '' }; });
+test('C6: de keuze van 2 dec (budget naar EUR 171) is opgeslagen en staat ingeklapt in blok 2 en onder Al gekozen', async ({ page }) => {
+  const raw = lees(); if (!raw) test.skip();
+  expect(raw.set.budgetsNext.uiteten).toBe(171);
+  expect(raw.set.potHerzienLog.some((x) => x.k === 'uiteten' && x.op === '2026-12-02' && x.naar === 171)).toBe(true);
+  await laad(page, raw, '2026-12-02');
+  const r = await blok2(page); console.log('C6', JSON.stringify(r));
+  expect(r.gekozen).toBe('budget'); expect(r.knoppen).toBe(0);
+  expect(r.kaart).toMatch(/Gekozen: budget naar €171 · geldt vanaf 24 dec/);
+  expect(r.al).toMatch(/Uit eten & café: budget naar €171/);
+});
+test('C4: kies "budget naar EUR 171", herlaad: de kaart toont de gekozen regel zonder knoppen, Al gekozen noemt hem, en de toast zegt wat "uit het maandbudget" doet', async ({ page }) => {
+  const raw = lees(); if (!raw) test.skip(); const d = JSON.parse(JSON.stringify(raw));
+  d.set.potHerzienLog = d.set.potHerzienLog.filter((x) => !(x.k === 'uiteten' && x.op === '2026-12-02')); delete d.set.budgetsNext.uiteten;
+  await laad(page, d, '2026-12-02');
+  const v = await blok2(page); expect(v.knoppen).toBeGreaterThan(0); expect(v.gekozen).toBe(null); const K0 = v.knoppen;
+  await page.evaluate(() => { document.querySelector('#gripGedrag [data-gedrag="uiteten"] [data-gedragoptie="budget"]').click(); });
+  await page.evaluate(() => { potHerzienKies('a'); }); await page.evaluate(() => { document.querySelector('[data-phbron="maand"], [data-phbron]').click(); });
+  const bron = await page.evaluate(() => [...document.querySelectorAll('[data-phbron]')].map((e) => e.dataset.phbron + ':' + e.innerText));
+  await page.evaluate(() => { const c = [...document.querySelectorAll('[data-phbron]')].find((e) => /maandbudget/.test(e.innerText)); c.click(); document.querySelector('[data-phbevestig]').click(); });
+  const toast = await page.evaluate(() => document.getElementById('toast').innerText); console.log('C4 toast', toast, bron);
+  expect(toast).toMatch(/uit het maandbudget: je totale budget gaat €11[67] omhoog, geen ander potje gaat omlaag · geldt vanaf 24 dec/);
+  await page.reload();
+  const r = await blok2(page); console.log('C4', JSON.stringify(r));
+  expect(r.knoppen).toBe(0); expect(r.gekozen).toBe('budget');
+  expect(r.kaart).toMatch(/Gekozen: budget naar €171 · geldt vanaf 24 dec/);
+  expect(r.al).toMatch(/Uit eten & café: budget naar €171/);
+  /* ongedaan maken zet het precies terug */
+  await page.evaluate(() => document.querySelector('#gripGedrag [data-gedragongedaan]').click());
+  const o = await page.evaluate(() => ({ next: (SET.budgetsNext || {}).uiteten, cur: SET.budgets.uiteten }));
+  expect(o.next).toBe(undefined); expect(o.cur).toBe(55);
+  expect((await blok2(page)).knoppen).toBe(K0);
+});
+
+/* ===== C5: Mee uit vorige periode, de opname-vraag (beantwoord) en Verhouding staan niet meer op Kiezen of Terugblik ===== */
+test('C5: op 2 dec staan Mee, de beantwoorde opname-vragen en Verhouding niet op Kiezen of Terugblik, wel op hun nieuwe plek', async ({ page }) => {
+  const raw = lees(); if (!raw) test.skip();
+  await laad(page, raw, '2026-12-02');
+  const r = await page.evaluate(() => { go('maand'); gripKiesTab('kiezen'); const kz = document.getElementById('gripInhoud');
+    const K = { mee: !!kz.querySelector('#gripMee'), opn: kz.querySelectorAll('#gripOpnDubbel [data-opnkeuze="ja"], #gripOpnDubbel [data-opnkeuze="nee"]').length, verh: !!kz.querySelector('#gripVerhouding'), t: kz.innerText };
+    gripKiesTab('terugblik'); const tb = document.getElementById('gripInhoud'); const T = { mee: !!tb.querySelector('#gripMee'), regel: (tb.querySelector('[data-terugmee]') || {}).innerText || '', verh: !!tb.querySelector('#gripVerhouding'), opn: !!tb.querySelector('#gripOpnDubbel') };
+    go('logboek'); const lb = !!document.querySelector('#s-logboek #gripVerhouding');
+    go('set'); openSetSub('herkenning'); const inst = document.querySelectorAll('#setOpnDubbel [data-opnpaar]').length;
+    return { K: { mee: K.mee, opn: K.opn, verh: K.verh, meeTekst: /Mee uit vorige periode/.test(K.t), opnTekst: /Is dit dezelfde opname/.test(K.t) }, T, lb, inst }; });
+  console.log('C5', JSON.stringify(r));
+  expect(r.K).toEqual({ mee: false, opn: 0, verh: false, meeTekst: false, opnTekst: false });
+  expect(r.T.mee).toBe(false); expect(r.T.verh).toBe(false); expect(r.T.opn).toBe(false);
+  expect(r.T.regel).toMatch(/^Mee uit vorige periode: /);
+  expect(r.lb).toBe(true); expect(r.inst).toBe(7);
+  /* een NIEUWE onbeantwoorde vraag blijft op Kiezen */
+  const n = await page.evaluate(() => { const K = opnDubbelKandidaten().find((x) => x.keuze); opnDubbelTerug(K.sleutel); go('maand'); gripKiesTab('kiezen'); return document.querySelectorAll('#gripInhoud #gripOpnDubbel [data-opnpaar]').length; });
+  expect(n).toBe(1);
+});
+
+/* ===== C7: een opname met een doel als bron telt niet in "uit je spaargeld" ===== */
+test('C7: "Niets meer uit je spaargeld" telt de EUR 1.000 met bron Inrichting niet mee', async ({ page }) => {
+  const raw = lees(); if (!raw) test.skip();
+  await laad(page, raw, '2026-12-02');
+  const r = await page.evaluate(() => { const S = gripSpaarOpnames('2026-12'); go('maand'); gripKiesTab('kiezen'); const t = document.getElementById('gripInhoud').innerText;
+    return { uit: S.uitExact, ids: S.uitTx.map((x) => x.id), t: (t.match(/[^\n]*uit je spaarrekening[^\n]*/) || [''])[0], eruit: (t.match(/€[\d.]+ eruit/) || [''])[0] }; });
+  console.log('C7', JSON.stringify(r));
+  expect(r.ids).not.toContain('tc6f9v_100000'); expect(r.uit).toBe(0);
+  expect(r.eruit).not.toBe('€1.000 eruit');
+  /* met de bron weer op noodfonds telt hij wel */
+  const r2 = await page.evaluate(() => { setOpnameBron('tc6f9v_100000', 'noodfonds'); return gripSpaarOpnames('2026-12').uitExact; });
+  expect(r2).toBe(1000);
+});
+
+/* ===== C8: overboekingen van je spaarrekening zijn geen salarisverdeling ===== */
+test('C8: Betaalrekening "binnen" telt alleen het salaris sinds de storting; Klarna EUR 599 (uit Inrichting) is geen maandlast', async ({ page }) => {
+  const raw = lees(); if (!raw) test.skip();
+  await laad(page, raw, '2026-12-02');
+  const r = await page.evaluate(() => { const OV = overboekVerwacht().find((o) => o.naar === '521200806'); const P = rekVoorstel(); const B = P.rek.find((x) => x.acc === '521200806');
+    return { binnen: OV.binnen, laten: B.laten, opzij: P.opzij, klarna: (B.vast || []).filter((x) => /klarna/i.test(x.naam)).map((x) => x.termijn), huur: (B.vast || []).filter((x) => /^huur$/i.test(x.naam)).map((x) => x.termijn) }; });
+  console.log('C8', JSON.stringify(r));
+  expect(r.binnen).toBe(1500);   // 1.750 afgesproken; de EUR 250 van Buffer Rust (27 nov) en 740 + 1.000 via Main van Instant Savings tellen niet
+  expect(r.klarna.every((v) => v < 599)).toBe(true);
+  expect(r.laten).toBeLessThan(4350); expect(r.huur).toEqual([1666]);
+});

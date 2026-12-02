@@ -2163,3 +2163,56 @@ doorvraag en bijstelmoment (deel 4). Aan Terugblik, Kiezen blok 2/3 en het ritme
   periodewissel. GEMETEN op de pre-rollover-staat: periodebudget 24 nov – 23 dec gelijk op 30 nov en 1 dec (€3.528), en de €495 geldt vanaf de
   periode die op 24 dec begint. Tests `v533b.spec.js` (item1 op 29 nov én 2 dec, item2/item3/item4 op 2 dec); sabotages `tools/v533b-sab.json`
   (vijf: item1a letop-door, item1b terugcheck-door, item3 relabel-weg, item2 kaart-weg, item4 rollover-op-kalender; elk rood).
+- **v534: Je spaargeld sluit (noodfonds + doelen + vrij = saldo spaarrekeningen), een euro telt één keer, en labels die kloppen**
+  (`minder-v534`, gevraagd door de gebruiker na de back-up van 2 dec; tak `werk/v534` vanaf 47b1049). DEEL 0, GEMETEN op de back-up van 2 dec
+  (alleen `_2`, na het handmatige herstel, was beschikbaar; `_1` is daaruit gereconstrueerd: het verschil is GEMETEN de terugboeking van EUR 86,47
+  Main → Instant Savings op 2 dec en de twee bron-keuzes). VOOR het herstel: saldo spaarrekeningen EUR 4.102,55 = Beschermen 1.103 + Doelen 1.260
+  + vrij 1.739,55. SET.nfToegewezen 1.103, nfAfgetrokken 2.225,12 (= 93 + 20 + 250 + 36 + 826,12 + 1.000), basis 3.328,12. Inrichting: gespaard
+  3.000, besteed 1.739,65 (Leen Bakker 79,90, Beautystories 60,42, Klarna 599,33, Hr A Belkasmi 1.000 in SET.uitDoel), vrij 1.260,35. De
+  dubbeltelling: de opnames van 30 nov (826,12) en 2 dec (1.000) gingen als aanvulling van het noodfonds af EN 1.739,65 daarvan als besteding
+  van Inrichting; 3.328,12 − 2.225,12 = 1.103 en 3.000 − 1.739,65 = 1.260,35, samen 2.363, en het saldo is 4.102,55: de 1.739,55 die overblijft
+  (1.739,65 min de afronding van Inrichting naar 1.260) stond als "vrij" en nergens op het scherm. HERKOMST VAN DE PLAN-GETALLEN: de Doelen-kop
+  "EUR X vrij van EUR Y" kwam uit `lagenKpi('doelen')` (de som van `vrijDoel()`, doel-niveau, niet begrensd); het bedrag van de laag, de balk en de
+  percentages uit `lagenData()` (`planStandEind().per.geld` = toewijzing min wat `planTekort()` niet door het saldo gedekt noemt). NA "beide uit
+  Inrichting" (setOpnameBron): noodfonds 2.929,12, laag Doelen 1.173,55, Inrichting doel-niveau 1.260,35, vrij 0, gat 86,45 (de toewijzingen 2.929
+  + 1.260 = 4.189 tegen 4.102,55): kop 1.260 en balk 1.174 liepen uiteen zonder regel ertussen. OOK GEMETEN: Beschermen "op plan" naast "deze
+  periode −EUR 924 van EUR 905" (het oordeel las de storting VOOR de aanvulling), en na het herstel Doelen "−EUR 1.101 van EUR 725" in de
+  Lagen-sheet (725 − 1.826,12).
+  DEEL A: `lagenData()` draagt `nietVerklaard` (saldo − Beschermen − Doelen − vrij) en `nietGedekt` (per bestemming nog terug + zonder geld uit
+  planTekort); `spaarSlot()` is de ene som, `spaarSlotRegel()` staat onder "Per laag · stand" ("Spaarrekeningen EUR 4.102,55 = noodfonds EUR 2.929 +
+  doelen EUR 1.174 + vrij EUR 0", groen binnen EUR 1, anders oranje "EUR X niet verklaard ›"), met "EUR X vrij · niet aan een laag toegewezen ›" zodra
+  vrij niet nul is; beide openen `openSpaarSlot()` (de som, wat niet gedekt is, en per opname de bron, de bestedingen erachter en wat dubbel telt).
+  De Doelen-kop is het bedrag van de laag (`data-doelenkop`), en een doel dat zijn gespaarde bedrag niet kan dragen zegt "Inrichting woning
+  EUR 1.260 · EUR 86 niet gedekt door je saldo ›" (`data-nietgedekt`).
+  DEEL B: `opnameKeten()` volgt een opname naar de rekening waar hij landt (zelfde bedrag, binnen OPN_KETEN_DAGEN = 3) en van daar door (een
+  afschrijving met een even grote bijschrijving op een andere eigen rekening binnen een dag, en NIET meer dan wat er van de opname aankwam).
+  `opnameKoppelingen()` hangt elke besteding uit een doel aan het geld dat het LAATST op zijn rekening aankwam, tot dat bedrag (GEMETEN: zonder die
+  twee grenzen claimden de aanvullingen van 27 nov (93 en 250) Leen Bakker). `opnameDubbelVragen()` / `opnameDubbelKaart()` (Kiezen, `#gripOpnDubbelDoel`):
+  een opname met bron aanvulling of noodfonds terwijl de gekoppelde bestedingen >= 50% zijn: "EUR 826 van je spaarrekening (30 nov), en EUR 740 ging
+  naar 3 bestedingen uit Inrichting woning. Dit telt nu dubbel. Kwam deze opname uit Inrichting woning?" met Ja / Deels (EUR 740 uit het doel, de
+  rest aanvulling) / Nee (haal de markering weg), niets voorgeselecteerd, ongedaan te maken. Splitsen: `SET.opnameBron[id]={bron, delen:[{bron,
+  bedrag}]}`, `setOpnameDelen()` weigert delen die niet precies optellen tot het opnamebedrag; `opnameDelen()` is de lezer per bedrag
+  (nfAfRijen, opnameBronNaarDoel, lagenGestort, lagenOpnamesVan, opnameBronSplit); een bestaand record is één deel. Koppelen bij het markeren:
+  `uitDoelKoppelBlok()` in de boekingssheet ("Kwam dit geld van je opname van <dag> (EUR X)?", Ja zet de bron, Nee in SET.uitDoelKoppelNee). Het
+  bron-sheet noemt "EUR 740 hiervan: besteding uit Inrichting woning" en een splitsing.
+  DEEL C: `lagenGeenOpPlan()`: gestort < 0, of gestort < plan na het moment, is nooit "op plan" (dan "achter"). `lagenGestort()` telt per doel
+  min(opname uit dat doel, bestedingen uit dat doel in het venster) als `besteed`, geen tekort; Lagen-sheet en de KPI-regel Doelen tonen "besteed
+  uit Inrichting woning EUR 1.740". `gripBudgetZonderRij()` is de categorie zonder potje van blok 1, en `gripKiesCat()` laat Te kiezen elke keuze
+  over die categorie vallen (de zonder-potje-keuze, een oorzaak-keuze, een signaal). OP DE BACK-UP: Ja/Ja geeft noodfonds 2.929,12, laag Doelen
+  1.173,55 met EUR 86 niet gedekt; gesplitst (739,65 + 86,47) en Ja geeft noodfonds 2.842,65, Doelen 1.259,55, vrij 0, geen "niet gedekt".
+  Tests `v534.spec.js` (11, op `v534-stand.js`), `tests/wip/v534-export.spec.js` (op de back-up), sabotages `tests/wip/v534-sabotage.json` (5 van 5
+  rood). Foutenlijst: `txNaam()` maakt van "Beautystories" "utystories" (het BEA-voorvoegsel), niet gerepareerd.
+  AANVULLING C4-C8 (gevraagd door de gebruiker op 2 dec). C4/C6: GEMETEN op de back-up: de keuze "budget naar EUR 171" voor Uit eten & café WAS
+  opgeslagen (SET.budgetsNext.uiteten 171, SET.potHerzienLog {van 55, naar 171, bron "uit het maandbudget", op 2 dec}), maar geen afspraak, en
+  niets las hem terug. `gedragNaBudget()` legt de keuze vast in `SET.gedragKeuze[periodestart][potje]`, `gedragKeuzen()` leest die en valt terug op
+  potHerzienLog (alleen als het effect nog in budgetsNext/budgets staat). De kaart in blok 2 klapt in tot "Gekozen: budget naar EUR 171 · geldt
+  vanaf 24 dec" met "ongedaan maken" (zet budgetsNext precies terug) en de uitleg; geen tweede keuze op dat potje deze periode; Al gekozen deze
+  periode noemt hem. De toast zegt "uit het maandbudget: je totale budget gaat EUR 116 omhoog, geen ander potje gaat omlaag · geldt vanaf 24 dec".
+  C5: Mee uit vorige periode is EEN regel in Terugblik (`gripMeeRegel()`, sheet `openGripMee()`); de beantwoorde opname-vragen staan in
+  Instellingen › Herkenning (`#setOpnDubbel`), alleen een nieuwe vraag blijft op Kiezen; Verhouding met je salaris staat in het Logboek.
+  C7: `gripSpaarOpnames()` telt per deel alleen bron noodfonds of aanvulling, of de hele opname zonder bron; de EUR 1.000 met bron Inrichting
+  is geen "eruit" meer. C8: `rekVoorstelRuw()` neemt bij een vaste post de laatste betaling die geen besteding uit een doel is (Klarna EUR 599
+  uit Inrichting werd als maandlast gelezen, nu EUR 44); `overboekVerwacht()` slaat de doorboekingen van een spaaropname over
+  (`spaarKetenIds()`). GEMETEN: Betaalrekening binnen 3.490 naar 1.500, voorstel Betaalrekening 4.350 naar 3.750, opzij -974 naar -376; de
+  rest van het verschil is de verwachte Huur EUR 1.666 (door jou ingevoerd op 17 nov, eerste termijn 25 dec). Tests in
+  `tests/wip/v534-export.spec.js` (C4-C8) en `v534.spec.js` (C7, C8); sabotages `tests/wip/v534-sabotage-c.json`.

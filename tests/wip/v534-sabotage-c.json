@@ -1,0 +1,6 @@
+{"specs": ["tests/wip/v534-export.spec.js"], "timeout": 400,
+ "sabotages": [
+  {"naam": "C4: kaart klapt niet in", "zoek": "    const GK=gedragKeuzeVan(p.k); if(GK) return `<div", "vervang": "    const GK=gedragKeuzeVan(p.k); if(false) return `<div"},
+  {"naam": "C6: keuze niet onder Al gekozen", "zoek": "try{ const R=gedragKeuzen(); for(const [k,GK] of Object.entries(R)) gekozenO.push(", "vervang": "try{ const R={}; for(const [k,GK] of Object.entries(R)) gekozenO.push("},
+  {"naam": "C7: doel-bron telt weer als spaargeld", "zoek": "D.filter(d=>d.bron==='noodfonds' || d.bron===OPN_AANVULLING)", "vervang": "D.filter(d=>true)"}
+ ]}
