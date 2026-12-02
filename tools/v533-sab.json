@@ -1,0 +1,36 @@
+{
+  "specs": ["tests/v533.spec.js"],
+  "timeout": 300,
+  "sabotages": [
+    {
+      "naam": "1: het effect valt terug op de staaf-projectie i.p.v. periodeBudgetKern (budget €2.991 i.p.v. €2.988)",
+      "zoek": "      if(ok){ budget=prev; pbKernOk=true; } } }catch(_){}",
+      "vervang": "      if(ok){ pbKernOk=true; } } }catch(_){}",
+      "specs": ["tests/v533.spec.js:93"]
+    },
+    {
+      "naam": "2: de absorptie van blok 2 weg (Uit eten staat dan twee keer op Kiezen)",
+      "zoek": "  const kiesTon=kiesOpen.filter(x=>!b2abs.absorbKies.has(x.id) && !(era && x.id==='oorz:cat:'+CONTANT_CAT+':budget'));",
+      "vervang": "  const kiesTon=kiesOpen.filter(x=>!(era && x.id==='oorz:cat:'+CONTANT_CAT+':budget'));",
+      "specs": ["tests/v533.spec.js:28"]
+    },
+    {
+      "naam": "3: de Contant-filter weg (Contant: budget naar €650 is in de era weer te kiezen)",
+      "zoek": "  const kiesTon=kiesOpen.filter(x=>!b2abs.absorbKies.has(x.id) && !(era && x.id==='oorz:cat:'+CONTANT_CAT+':budget'));",
+      "vervang": "  const kiesTon=kiesOpen.filter(x=>!b2abs.absorbKies.has(x.id));",
+      "specs": ["tests/v533.spec.js:127"]
+    },
+    {
+      "naam": "4: blok 3 markeert elke afspraak als dreigt mis (mis=true)",
+      "zoek": "    const nuWk=weken.findIndex(w=>w.start<=vandaag && vandaag<=w.eind), mis=spNu>proNu;",
+      "vervang": "    const nuWk=weken.findIndex(w=>w.start<=vandaag && vandaag<=w.eind), mis=true;",
+      "specs": ["tests/v533.spec.js:61"]
+    },
+    {
+      "naam": "5: blok 2 vuurt niet (drempel onbereikbaar hoog, geen gedrag-kaarten)",
+      "zoek": "const BLOK2_DREMPEL=50;",
+      "vervang": "const BLOK2_DREMPEL=99999;",
+      "specs": ["tests/v533.spec.js:28"]
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "specs": ["tests/v533-aanvulling.spec.js"],
+  "timeout": 300,
+  "env": { "MINDER_EXPORT_1202": "C:/Users/Vincent/Downloads/minder-backup-2026-12-02.json" },
+  "sabotages": [
+    {
+      "naam": "1: de \"nog niet gezien\"-regel opent weer de toevoeg-vorm (openVastVerwacht)",
+      "zoek": "openNietGezien('${esc(String(x.key)).replace(/'/g,\"\\\\'\")}','${esc(String(x.datum)).replace(/'/g,\"\\\\'\")}')",
+      "vervang": "openVastVerwacht('${esc(String(x.key)).replace(/'/g,\"\\\\'\")}')",
+      "specs": ["tests/v533-aanvulling.spec.js:22"]
+    },
+    {
+      "naam": "2: Gestopt haalt de verwachte vaste last niet weg (vvWeg valt weg)",
+      "zoek": "function nietGezienGestopt(){ const O=window._ng; if(!O) return; vvWeg(O.id); }",
+      "vervang": "function nietGezienGestopt(){ const O=window._ng; if(!O) return; }",
+      "specs": ["tests/v533-aanvulling.spec.js:63"]
+    },
+    {
+      "naam": "3: een opname zonder bron valt niet op Beschermen (de !b-tak weg)",
+      "zoek": "function lagenLaagVanBron(b){ return (!b || b==='noodfonds' || b===OPN_AANVULLING)?'beschermen':'doelen'; }",
+      "vervang": "function lagenLaagVanBron(b){ return (b==='noodfonds' || b===OPN_AANVULLING)?'beschermen':'doelen'; }",
+      "specs": ["tests/v533-aanvulling.spec.js:102"]
+    },
+    {
+      "naam": "4: een opname zonder bron krijgt geen \"Waar kwam dit uit?\"",
+      "zoek": "${esc(dag(o.date))}</b>${o.bron?",
+      "vervang": "${esc(dag(o.date))}</b>${(o.bron||1)?",
+      "specs": ["tests/v533-aanvulling.spec.js:102"]
+    }
+  ]
+}

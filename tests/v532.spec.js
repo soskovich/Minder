@@ -23,7 +23,7 @@ async function laad(page, d, dag) {
 }
 const clean = s => String(s == null ? '' : s).replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
 
-test('a · blok 1 "Laat je budget kloppen": vier correcties en het effect €2.991 / €3.140 / €149', async ({ page }) => {
+test('a · blok 1 "Laat je budget kloppen": vier correcties en het effect (periodeBudgetKern) €2.988 / €3.140 / €152', async ({ page }) => {
   const d = data(); if (!d) { test.skip(); return; }
   test.setTimeout(120000);
   await laad(page, d);
@@ -67,25 +67,27 @@ test('a · blok 1 "Laat je budget kloppen": vier correcties en het effect €2.9
   // vier correcties met de verwachte staven en deltas
   expect(r.rijen.length, 'vier correcties').toBe(4);
   const byStaaf = Object.fromEntries(r.rijen.map(x => [x.staaf, x.delta]));
+  // v533 (foutenlijst): de per-correctie deltas rekenen nu met periodeBudgetKern, dus Overig −€243 (staaf −€241) en Verzorging +€65 (staaf +66)
   expect(byStaaf.vast, 'oude huur').toBe(-300);
   expect(byStaaf.bzu, 'budget zonder uitgave').toBe(-185);
-  expect(byStaaf.onder, 'onder je potje (Overig)').toBe(-241);
-  expect(byStaaf.zonder, 'zonder potje (Verzorging)').toBe(66);
-  // onafhankelijke herberekening
+  expect(byStaaf.onder, 'onder je potje (Overig), periodeBudgetKern').toBe(-243);
+  expect(byStaaf.zonder, 'zonder potje (Verzorging), periodeBudgetKern').toBe(65);
+  // onafhankelijke herberekening van de OUDE staaf-projectie (€2.991), ter documentatie van het €3-verschil
   expect([r.dVast, r.dBzu, r.dOnder, r.dZonder], 'staaf-deltas los nagerekend').toEqual([-300, -185, -241, 66]);
-  expect(r.budgetHer, '€2.991 onafhankelijk nagerekend uit potjesbedragen + staaf-bases').toBe(2991);
-  // het effect op het scherm
+  expect(r.budgetHer, '€2.991 was de staaf-projectie; het effect gebruikt hem niet meer').toBe(2991);
+  // v533: het effect op het scherm rekent met periodeBudgetKern → €2.988 (de echte periodeBudget na toepassen)
   expect(r.eff, 'effectregel aanwezig').toBeTruthy();
-  expect(r.eff.budget, 'effect budget').toBe(2991);
+  expect(r.eff.budget, 'effect budget = periodeBudgetKern').toBe(2988);
   expect(r.eff.verwacht, 'effect verwacht').toBe(3140);
-  expect(r.eff.verschil, 'effect verschil').toBe(149);
-  expect(r.eff.tekst).toMatch(/budget €\s?2\.991/);
-  expect(r.eff.tekst).toMatch(/2\.991/);
+  expect(r.eff.verschil, 'effect verschil').toBe(152);
+  expect(r.eff.tekst).toMatch(/budget €\s?2\.988/);
+  expect(r.eff.tekst).toMatch(/2\.988/);
   expect(r.eff.tekst).toMatch(/3\.140/);
-  expect(r.eff.tekst).toMatch(/149 boven/);
-  // documentatie van het €3-projectieverschil: de staaf-projectie (€2.991) en de echte periodeBudget na toepassen (€2.988)
+  expect(r.eff.tekst).toMatch(/152 boven/);
+  // het effect vooraf is gelijk aan de echte periodeBudget na het toepassen van alle vier
   expect(r.pb0, 'periodeBudget vóór').toBe(3651);
-  expect(r.pbNa, 'echte periodeBudget na alle vier (periode-normalisatie, €3 onder de staaf-projectie)').toBe(2988);
+  expect(r.pbNa, 'echte periodeBudget na alle vier').toBe(2988);
+  expect(r.eff.budget, 'vooraf == achteraf').toBe(r.pbNa);
 });
 
 test('b · "oude huur" −€300 geldt direct voor de lopende periode; een verhoging niet', async ({ page }) => {

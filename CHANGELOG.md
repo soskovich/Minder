@@ -2081,3 +2081,56 @@ doorvraag en bijstelmoment (deel 4). Aan Terugblik, Kiezen blok 2/3 en het ritme
   noodfonds-bron (sp.geen = 0), dus daar is het de normale conflict-vraag; na het wissen van elke bron is het de zonderBron-variant.
   Tests `v532b.spec.js` (a, b), sabotages `tools/v532b-sab.json` (terugzetBronConflict weer op thisYM → a rood; de zonderBron-poort
   weg, early-return op heeftKeuze → b rood). Cache `minder-v532a`.
+
+- **v533 (kern): blok 2 "Je gedrag daarna" en blok 3 "Je afspraken deze periode" op Kiezen, Uit eten precies één keer, Contant €650
+  vervalt, en de foutenlijst-fix (het effect via periodeBudgetKern)** (`v533`, gevraagd door de gebruiker; keuze "kern nu, de rest
+  naar v534"). DE FOUTENLIJST (het effect onder blok 1 en de bedragen per correctie): `gripBudgetCorrecties()` rekent het effect en
+  elke per-correctie-delta nu met `periodeBudgetKern` (via `potSimuleer`), dezelfde berekening als het periodebudget, zodat wat vooraf
+  staat gelijk is aan wat na toepassen uitkomt. Tot v532 was het een staaf-projectie (`begBrug.Bud` plus de staaf-deltas), die €3
+  afweek van de echte `periodeBudget`: de periode-dag-normalisatie van de per-dag-potjes maakt Overig −€243 in plaats van −€241 en
+  Verzorging +€65 in plaats van +66. GEMETEN op 29 nov: effect-budget €2.988 (staaf €2.991), verschil €152 (3.140 − 2.988); vooraf
+  (potSimuleer + periodeBudgetKern) is per constructie gelijk aan achteraf (de echte `periodeBudget` na het toepassen van alle vier,
+  €2.988), want een correctie herschrijft de vastlegging via `budgetVoorMaand`. Buiten de era (geen periode, `periodeBudgetKern` geeft
+  null) blijft de staaf-projectie de terugval. BLOK 2 "JE GEDRAG DAARNA" (`gripGedragKern`, `gripGedragHtml`, kaart `#gripGedrag`,
+  alleen in de era): een kaart per potje dat deze periode ≥ €50 boven zijn potje eindigt (`begBrug.gBov`). Met een bevestigde
+  gedragsoorzaak (`OV.gedragBev`) toont de kaart de oorzaak en de opties vanzelf · regel · budget ("budget naar €113 (budget +€59,
+  geen euro minder uit)"); zonder bevestigde oorzaak "Wat zit hierachter? · vraag in <maand>" naar Begrijpen. De Uit eten-regels in
+  "Te kiezen" ("budget naar €113" en "bijstellen of grens") EN de Wacht-op-oorzaak-regel van deze potjes worden door blok 2 vervangen:
+  `gripGedragKern` levert de te absorberen ids (`absorbKies`, `absorbSym`) aan `gripCyclus`, zodat de "N keuzes open"-telling eerlijk
+  blijft en Uit eten PRECIES ÉÉN KEER op Kiezen staat (de gedrag-kaart in blok 2). "Vanzelf: apart zetten" legt een afspraak met
+  oorzaak 'apart' vast (`gripGedragApart`, `afspraakKlasse` leest 'apart' als vanzelf). CONTANT €650 VERVALT: "Contant: budget naar
+  €X" is in de era niet meer te kiezen (`gripCyclus` filtert `oorz:cat:<CONTANT_CAT>:budget`); Contant zit op zijn potje. BLOK 3 "JE
+  AFSPRAKEN DEZE PERIODE" (`gripAfsprakenPeriode`, `gripAfsprakenPeriodeHtml`, kaart `#gripAfsprakenPeriode`, alleen in de era): elke
+  lopende regel-afspraak met een categorie wordt deze periode gemeten. De meetlat is het potje van die categorie (`afspraakMeetlat`,
+  dezelfde die Begrijpen toont), ±potje × 7 / dagen per week. Per Mon-Sun-week een stip uit de boekingen (de cumulatieve uitgave tegen
+  het pro-rata-deel van de meetlat); de laatste stip is het einde van de periode. "op koers" zolang de cumulatieve uitgave tot nu
+  onder het pro-rata-deel blijft, anders "dreigt mis", en dan staat er één regel in "Wat nu opvalt" op Zien (`gripZienOpvaltItems`).
+  GEMETEN op 29 nov: de periode 24 nov – 23 dec, vijf stips (wk 1–4 + 23 dec), Uit eten meetlat €54 (±€13/week), tot nu €0, op koers.
+  BYTE-GELIJK (test i): Zien en Begrijpen zijn byte-voor-byte gelijk aan cc19137, behalve de "N keuzes open"-telling (3 na v533 tegen
+  6 op cc19137: Uit eten → blok 2, Contant vervalt) en "Wat nu opvalt" bij een afspraak die dreigt mis (op 29 nov afwezig). NAAR v534:
+  "Wat bij jou werkt" (de volgorde van de opties uit een gemeten per-periode-uitkomst), de Terugblik-herbouw, de vier overige
+  verplaatsingen en het weekritme — zie het rapport. Tests `v533.spec.js` (c, e, foutenlijst, contant, i) en `v532.spec.js` a
+  gemigreerd; sabotages `tools/v533-sab.json` (vijf, elk rood). Cache `minder-v533`.
+- **v533 (aanvulling, uit gebruik op 2 dec): "nog niet gezien" is één vraag, en een laag-tekort noemt zijn oorzaak** (`v533`, gevraagd
+  door de gebruiker). (1) ZIEN › "<post> nog niet gezien": een tik opent niet meer de toevoeg-vorm (`openVastVerwacht`) maar één vraag
+  (`openNietGezien(key, datum)`) met drie keuzes, niets voorgeselecteerd: Komt later (een datum kiezen → de verwachte vaste last schuift
+  naar die datum, `eerste`), Al betaald (een boeking kiezen met een zoekveld op naam/bedrag → `vvKoppel`, de termijn is betaald) of
+  Gestopt (`vvWeg`, de post vervalt). Elk antwoord past de post aan, dus het signaal verdwijnt. Voor een verwachte vaste last (sleutel
+  `vverw|<id>`); een woning of herkende vaste last valt terug op `openOnbetaald` (al betaald / nog niet / niet meer, v504). (2) LAGEN-TEGEL
+  EN -SHEET: een tekort bij een laag noemt altijd zijn oorzaak in één regel (`lagenOorzaakRegel`): "€1.189 uit je spaarrekening deze
+  periode · 4 opnames · 1 zonder bron", en een tik (`openLagenOpnames`) toont die opnames elk met zijn gekozen bron. Een opname zonder
+  bron draagt "Waar kwam dit uit?" → de bestaande bron-keuze (`openOpnameBron`: noodfonds / een doel / aanvulling); geen bedrag zonder
+  herkomst. De opnames worden per laag toegewezen (`lagenOpnamesVan`, `lagenLaagVanBron`): Beschermen krijgt de opnames uit het noodfonds,
+  de aanvullingen én de opnames ZONDER bron (die vallen nu op Beschermen); een doel krijgt de opnames met zijn eigen bron. HOE DE −€466
+  BIJ BESCHERMEN ONTSTAAT (gemeten op de back-up van 2 dec): plan €905, gestort €76 + aanvulling €363 = voorStort €439, dus tekort
+  €905 − €439 = €466 (de cel toont −€466). De oorzaak is €1.189 die deze periode uit je spaarrekening ging: 3 aanvullingen (€93 + €20 +
+  €250 = €363, bron "aanvulling") plus één opname van €826 op 30 nov ZONDER gekozen bron, die daardoor op Beschermen valt. Die €826
+  vraagt nu om een herkomst; kies je een doel, dan zakt eruitBesch met €826 naar €363 en telt hij bij de juiste laag. De tegel-sub noemt
+  de oorzaak bij één tekort-laag; bij meer tekort-lagen (hier ook Groeien, €100 nog niet belegd) houdt hij de namen en staat de oorzaak
+  per laag in het sheet. NIET in de era (geen periode): de oorzaak-regel en de opname-lijst verschijnen alleen in de era. "Reservering"
+  als opname-bron is geen huidige bron (de reserveren-laag wordt apart gevuld); de herkomst-keuze biedt noodfonds en je doelen, zoals de
+  bestaande picker. Tests `v533-aanvulling.spec.js` (1a, 1b, 2a, 2b; op de back-up van 2 dec, skipt zonder MINDER_EXPORT_1202); sabotages
+  `tools/v533-aanvulling-sab.json` (vier, elk rood). REGRESSIE-FIX in dezelfde ronde: `gripBudgetCorrecties()` simuleert periodeBudgetKern
+  nu door `SET.budgets` te swappen ZONDER `_dataGen` te bumpen (met een warm gelezen `rekVoorstel()` meegegeven), in plaats van
+  `potSimuleer` (dat bumpte 2x per aanroep en invalideerde tijdens de Kiezen-render de rekVoorstel-/render-memo's → v492 b, v506 e,
+  v512 f rood). Het effect blijft €2.988.
