@@ -16861,7 +16861,7 @@ function gripKiezenNieuw(C){
   let onr=''; try{ onr=onregKaart(); }catch(_){}
   let tzb=''; try{ tzb=terugzetBronKaart(); }catch(_){}   // v530 (DEEL 1): de vraag over waaruit een opname kwam
   let obv=''; try{ obv=opnameBronVraagKaart(); }catch(_){}   // v533b (item 2): de opname zonder bron als eigen vraag op Kiezen
-  return gripBudgetKloppenHtml()+gripGedragHtml(C)+gripAfsprakenPeriodeHtml()+over+onr+opnDubbelKaart()+opnameDubbelKaart()+tzb+obv+te+ligt+wacht+gripSalarisSoortHtml()+al; }   // v527 (B3): de vraag over een dubbel aangeleverde opname · v532 (deel 1 blok 1): "Laat je budget kloppen" · v533 (deel 1): blok 2 "Je gedrag" en blok 3 "Je afspraken deze periode"
+  return gripBudgetKloppenHtml()+gripGedragHtml(C)+gripAfsprakenPeriodeHtml()+over+onr+opnDubbelKaart()+opnameDubbelKaart()+(()=>{ try{ return stortingBestemmingKaart(); }catch(_){ return ''; } })()+tzb+obv+te+ligt+wacht+gripSalarisSoortHtml()+al; }   // v527 (B3): de vraag over een dubbel aangeleverde opname · v532 (deel 1 blok 1): "Laat je budget kloppen" · v533 (deel 1): blok 2 "Je gedrag" en blok 3 "Je afspraken deze periode"
 /* v430: "Klopte de oorzaak?" in de Terugblik: per keuze van vorige maand het symptoom voor en nu */
 function gripKlopteOorzaakHtml(){ const C=gripCyc(), TC=C.TC||[]; if(!TC.length) return '';
   /* v521c: een oorzaak die lijkt te kloppen is een regel in gewone taal: "<gekozen oorzaak> hielp: <symptoom> EUR X minder (<maand> → <maand>)" */
@@ -20231,6 +20231,45 @@ function opnameDubbelKies(id, keuze){ const V=opnameDubbelVragen().find(x=>x.id=
     keuzeKlaar(`${euro0(V.deelDoel)} uit ${V.doelNaam}, ${euro0(V.rest)} ${V.nfBron==='noodfonds'?'uit je noodfonds':'aanvulling'}`, herstel); return; }
   if(keuze==='nee'){ SET.uitDoel=SET.uitDoel||{}; for(const b of V.bestedingen) if(b.doel===V.doel) delete SET.uitDoel[b.t.id]; save();
     keuzeKlaar(`Markering "uit ${V.doelNaam}" weg van ${V.n} ${V.n===1?'besteding':'bestedingen'}`, herstel); return; } }
+/* ===== v535 (deel 4e): EEN LOSSE STORTING OP JE SPAARREKENING KRIJGT EEN BESTEMMING =====
+   GEMETEN 3 dec: EUR 86,47 van Main naar Instant Savings (de rest van de opname van 30 nov, EUR 826,12 uit Inrichting, waarvan EUR 739,65
+   besteed) telde bij Beschermen (+84) terwijl Doelen −86 stond: lagenGestort() zet elke storting op je spaarrekening bij de eerste laag
+   die niet vol is. Een storting die NIET uit de salarisverdeling komt (in het venster van de periode, na de dagen waarin de afgesproken
+   overboekingen landen: overboekLaatVanaf(salarisdag); geen overboeking tussen je eigen spaarrekeningen) krijgt EEN vraag "Waar gaat dit
+   heen?" met noodfonds / een doel / vrij, niets voorgeselecteerd. Past het bedrag (binnen STORT_HINT_MARGE) bij wat er van een eerdere
+   opname met een doel als bron niet besteed is (opnameKoppelingen), dan noemt Minder dat. De keuze (SET.stortingBestemming[id]) telt in
+   lagenGestort() bij die laag; zonder keuze blijft het zoals het was (Beschermen). */
+const STORT_HINT_MARGE=1;
+function losseStortingen(PW){ PW=PW||lagenPeriode(); if(!PW) return [];
+  let sav=new Set(); try{ sav=new Set(n26SavingsAccounts()); }catch(_){} if(!sav.size) return [];
+  let stortDag=null; try{ const C=salSplitCfg(); if(C) for(const t of telbareTx()){ if(!salSplitStorting(t,C)) continue; const d=String(t.date).slice(0,10); if(d>=PW.start && d<=PW.eind){ stortDag=d; break; } } }catch(_){}
+  /* zonder herkende salarisstorting (geen salarissplitsing) is de start van het venster de salarisdag: lagenPeriode begint daar */
+  const grens=overboekLaatVanaf(stortDag||PW.start), uit=[];
+  for(const t of telbareTx()){ if(!(t.amount>0) || t.pending || !sav.has(t.acc)) continue; const d=String(t.date).slice(0,10);
+    if(d<PW.start || d>PW.eind || d<=grens) continue;
+    if(spaarTussenEigen(t, sav)) continue;
+    uit.push({id:t.id, t, bedrag:Math.round(t.amount*100)/100, datum:d, keuze:(SET.stortingBestemming||{})[t.id]||null, hint:stortingHint(t)}); }
+  return uit; }
+/* het niet-bestede deel van een eerdere opname met een doel als bron, als het bedrag ervan (binnen EUR 1) deze storting is */
+function stortingHint(t){ let K=[]; try{ K=opnameKoppelingen(); }catch(_){ return null; } const d=String(t.date).slice(0,10), v=t.amount;
+  for(const k of K.slice().reverse()){ if(String(k.t.date).slice(0,10)>d) continue; const D=opnameDelen(k.t); const delen=D.length?D:[{bron:((SET.opnameBron||{})[k.t.id]||{}).bron, bedrag:k.bedrag}];
+    for(const dl of delen){ const b=dl.bron; if(!b || b==='noodfonds' || b===OPN_AANVULLING) continue; const g=(SET.goals||[]).find(x=>x&&x.id===b); if(!g) continue;
+      const rest=Math.round((dl.bedrag-(k.perDoel[b]||0))*100)/100; if(Math.abs(rest-v)<=STORT_HINT_MARGE) return {doel:b, naam:g.naam||'je doel', opname:k.t.id, datum:String(k.t.date).slice(0,10), rest}; } }
+  return null; }
+function stortingBestemmingZet(id, naar){ const S=losseStortingen().find(x=>x.id===id); if(!S) return;
+  if(!(naar==='noodfonds' || naar==='vrij' || (SET.goals||[]).some(g=>g&&g.id===naar))) return;
+  const herstel=setSnap(['stortingBestemming']); SET.stortingBestemming=Object.assign({}, SET.stortingBestemming||{}, {[id]:{naar, op:vandaagYMD()}}); save();
+  const nm=naar==='noodfonds'?'je noodfonds':naar==='vrij'?'vrij spaargeld':(((SET.goals||[]).find(g=>g.id===naar)||{}).naam||'je doel');
+  keuzeKlaar(`${euro0(S.bedrag)} op je spaarrekening gaat naar ${nm}`, herstel); }
+function stortingBestemmingKaart(){ const L=losseStortingen().filter(x=>!x.keuze); if(!L.length) return '';
+  const dag=d=>`${+String(d).slice(8,10)} ${MNAMES[+String(d).slice(5,7)-1]}`;
+  const blok=S=>{ const ids=esc(S.id), knop=(k,l)=>`<button class="btn sec" data-stortnaar="${esc(k)}" style="width:100%" onclick="stortingBestemmingZet('${ids}','${esc(k)}')">${esc(l)}</button>`;
+    const doelen=(SET.goals||[]).filter(g=>g && g.id);
+    return `<div data-stortvraag="${ids}" data-stortbedrag="${S.bedrag}" style="padding:9px 0;border-top:1px solid var(--line)">
+      <div class="small" style="line-height:1.5">${euro0(S.bedrag)} op je spaarrekening (${esc(dag(S.datum))}), niet uit je salarisverdeling. Waar gaat dit heen?</div>
+      ${S.hint?`<div class="small" data-storthint="${esc(S.hint.doel)}" style="color:var(--mut2);margin-top:2px">${euroC(S.bedrag)} = wat over was van je opname van ${esc(dag(S.hint.datum))} uit ${esc(S.hint.naam)}</div>`:''}
+      <div data-stortopties style="display:flex;flex-direction:column;gap:6px;margin-top:8px">${knop('noodfonds','Noodfonds')}${doelen.map(g=>knop(g.id, g.naam||'Doel')).join('')}${knop('vrij','Vrij spaargeld')}</div></div>`; };
+  return `<div class="card" id="gripStortBestemming" data-stortn="${L.length}"><div class="hlabel" style="margin:0 0 4px">Waar gaat dit heen?</div>${L.map(blok).join('')}</div>`; }
 function opnameDubbelKaart(){ let L=[]; try{ L=opnameDubbelVragen(); }catch(_){ return ''; } if(!L.length) return '';
   const dag=d=>`${+String(d).slice(8,10)} ${MNAMES[+String(d).slice(5,7)-1]}`;
   const blok=V=>{ const ids=esc(V.id); const deels=V.rest>0.004?`<button class="btn sec" data-opndubbelkies="deels" style="width:100%" onclick="opnameDubbelKies('${ids}','deels')">Deels: ${euro0(V.deelDoel)} uit ${esc(V.doelNaam)}, de rest ${V.nfBron==='noodfonds'?'uit je noodfonds':'aanvulling'}</button>`:'';
@@ -20827,11 +20866,14 @@ function lagenGestort(){
   let ra=null; try{ ra=resAccId(); }catch(_){} const gRes=ra?Math.round(lagenGestortOp(ra, PW)*100)/100:0;
   let gGroei=0; try{ for(const t of telbareTx()){ if(!(t.amount<0)) continue; const d=String(t.date).slice(0,10); if(d<PW.start||d>PW.eind) continue; if(bezitVan(t)) gGroei+=-t.amount; } }catch(_){} gGroei=Math.round(gGroei*100)/100;
   const gTerug=Math.max(Math.min(planTerug, gSav),0), surplusGestort=Math.max(Math.min(surplus, Math.max(gSav-gTerug,0)),0);
-  const gBesch=Math.round((Math.max(gSav-gTerug-surplusGestort,0)-eruitBesch)*100)/100;
+  /* v535 (deel 4e): een losse storting met een bestemming telt bij die laag en niet bij de eerste laag die niet vol is */
+  let lsDoel=0, lsUit=0; try{ for(const S of losseStortingen(PW)){ if(!S.keuze || S.keuze.naar==='noodfonds') continue; lsUit+=S.bedrag; if(S.keuze.naar!=='vrij') lsDoel+=S.bedrag; } }catch(_){}
+  lsDoel=Math.round(lsDoel*100)/100; lsUit=Math.round(lsUit*100)/100;
+  const gBesch=Math.round((Math.max(gSav-gTerug-surplusGestort,0)-eruitBesch-lsUit)*100)/100;
   /* onderhoud5 (punt 9b): erin is wat er bruto binnenkwam (de storting zelf; kwam er iets, dan is het moment voorbij), en bij Beschermen
      aanvulling: wat er na de storting als "Aanvulling, niet terugzetten" weer uit ging. Het oordeel van de laag kijkt naar de storting. */
-  const lagen=[{k:'beschermen', plan:planBesch, gestort:gBesch, sub:'noodfonds', erin:Math.round((gSav-gTerug)*100)/100, aanvulling:eruitAanv},
-    {k:'doelen', plan:planTerug, gestort:Math.round((gTerug-eruitDoelen+besteed)*100)/100, sub:planTerug>0?'terugzetten':'', erin:gTerug, besteed, besteedPer},
+  const lagen=[{k:'beschermen', plan:planBesch, gestort:gBesch, sub:'noodfonds', erin:Math.round((gSav-gTerug-lsUit)*100)/100, aanvulling:eruitAanv},
+    {k:'doelen', plan:planTerug, gestort:Math.round((gTerug-eruitDoelen+besteed+lsDoel)*100)/100, sub:planTerug>0?'terugzetten':'', erin:Math.round((gTerug+lsDoel)*100)/100, besteed, besteedPer},
     {k:'reserveren', plan:planRes, gestort:gRes, sub:'', erin:gRes},
     {k:'groeien', plan:groeiI.nu, gestort:gGroei, sub:groeiI.nuNamen.join(' · '), later:(gGroei<=0.004 && groeiI.nu>0), erin:gGroei}];   // v524: alleen de beleggingen waarvan de inleg in deze periode valt (perVanaf <= periode); het pensioen komt vanaf januari
   // Extra (surplus): standaard naar de eerste laag die niet vol is; jouw keuze (SET.lagenVolKeuze) stuurt het vanaf de volgende

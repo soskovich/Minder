@@ -139,7 +139,8 @@ genoemde versietag.)*
   met een meting; `gripGedragOptieVolgorde()` leest hem (gelijk of geen data: vanzelf eerst). Kalendermaanden van voor de era: een regel op
   Terugblik, voluit in het logboek (`logTerugBlok()`). `gripVerhuisd()`: spaargeld-keuze naar het Lagen-sheet, Verhoging verdelen naar
   Terugblik, Beleggen vóór fundament naar het Fundament-sheet. `lagenOpPlan()` (98% of minder dan EUR 10 eronder), "achter" bij Doelen noemt het
-  doel, `cleanMerch()` strip alleen een losse BEA/GEA/ECOM. Spec `v535.spec.js`, export `tests/wip/v535-export.spec.js`.
+  doel, `cleanMerch()` strip alleen een losse BEA/GEA/ECOM. Een losse storting op een spaarrekening
+  (buiten de salarisverdeling, `losseStortingen()`) krijgt een bestemming (`SET.stortingBestemming`, niets voorgeselecteerd) die `lagenGestort()` leest. Spec `v535.spec.js`, export `tests/wip/v535-export.spec.js`.
 - **v534: JE SPAARGELD SLUIT (SALDO SPAARREKENINGEN = BESCHERMEN + DOELEN + VRIJ, PLUS WAT NIET VERKLAARD IS), EEN EURO TELT EEN KEER, EN
   EEN KEUZE BLIJFT ZICHTBAAR** (`v534`, gevraagd door de gebruiker na de back-up van 2 dec; cache `minder-v534`). (A) `spaarSlot()` is de ENE som
   (uit `lagenData()`, met `nietVerklaard` en `nietGedekt`), `spaarSlotRegel()` staat op Plan onder Per laag (`data-spaarslot`, `data-spaarvrij`

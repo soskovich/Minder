@@ -172,3 +172,32 @@ test('f: deel 4 · Beschermen op plan binnen de marge, "achter" bij Doelen noemt
   const tx = await page.evaluate(() => { closeSheet(); openLagenKpi('doelen'); return document.getElementById('sheet').innerText; });   // de bestedingen uit Inrichting, met txNaam
   expect(tx).toContain('Beautystories'); expect(tx).not.toMatch(/\butystories/);
 });
+
+/* v535 (deel 4e): een storting op je spaarrekening buiten de salarisverdeling krijgt een bestemming. GECONSTRUEERD naar de meting van
+   3 dec: EUR 86,47 van Main naar Instant Savings, de rest van de opname van 30 nov (EUR 826,12 uit Inrichting, EUR 739,65 besteed). */
+test('g: de losse storting van EUR 86,47 vraagt een bestemming, noemt de opname van 30 nov, en telt na "Inrichting" bij Doelen', async ({ page }) => {
+  await S.boot(page, { dag: '2026-12-03' });
+  await page.evaluate(({ MAIN, SPAAR }) => {
+    const add = (acc, a, n) => { const t = { id: 'v535st' + acc.slice(-4) + (a < 0 ? 'u' : 'i'), date: '2026-12-03', amount: a, acc, name: n, desc: 'From Main to Instant Savings', typ: '', ref: '', src: 'csv', accName: '', refNums: [] }; categorize(t); TX.push(t); return t; };
+    add(MAIN, -86.47, 'Instant Savings'); window.__st = add(SPAAR, 86.47, 'Salarisrekening').id;
+    save(); try { buildAccMeta(); } catch (_) {} try { runMemoVergeten(); } catch (_) {} render();
+  }, { MAIN: S.MAIN, SPAAR: S.SPAAR });
+  const laag = () => page.evaluate(() => { const G = lagenGestort(); const v = (k) => G.lagen.find((l) => l.k === k).gestort; return { b: v('beschermen'), d: v('doelen') }; });
+  const voor = await laag();
+  const K = await page.evaluate(() => { go('maand'); closeSheet(); gripKiesTab('kiezen'); const e = document.querySelector(`[data-stortvraag="${window.__st}"]`);
+    return e ? { t: e.innerText, knoppen: [...e.querySelectorAll('[data-stortnaar]')].map((b) => [b.dataset.stortnaar, b.className, b.getAttribute('aria-pressed') || '']), hint: (e.querySelector('[data-storthint]') || {}).dataset } : null; });
+  expect(K).not.toBe(null);
+  expect(K.t).toMatch(/€86,47 = wat over was van je opname van 30 nov uit Inrichting/);
+  expect(K.knoppen.map((k) => k[0])).toEqual(expect.arrayContaining(['noodfonds', 'iw', 'vrij']));
+  for (const k of K.knoppen) expect([k[1], k[2]]).toEqual(['btn sec', '']);   // niets voorgeselecteerd
+  /* onafhankelijk: de opname van 30 nov uit Inrichting min de bestedingen uit Inrichting die eraan hangen */
+  const rest = await page.evaluate(() => { const o = TX.find((t) => t.id === window.__v534.a); const best = window.__v534.best.slice(0, 3).map((id) => TX.find((t) => t.id === id));
+    return Math.round((-o.amount + best.reduce((a, t) => a + t.amount, 0)) * 100) / 100; });
+  expect(rest).toBe(86.47);
+  await page.click(`[data-stortvraag] [data-stortnaar="iw"]`);
+  const na = await laag();
+  expect(Math.round((na.d - voor.d) * 100) / 100).toBe(86.47);
+  expect(Math.round((voor.b - na.b) * 100) / 100).toBe(86.47);
+  expect(await page.evaluate(() => document.querySelectorAll('[data-stortvraag]').length)).toBe(0);   // een keer gevraagd
+  expect(await page.evaluate(() => SET.stortingBestemming[window.__st].naar)).toBe('iw');
+});

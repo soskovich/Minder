@@ -1,0 +1,38 @@
+{
+ "specs": [
+  "tests/v535.spec.js"
+ ],
+ "timeout": 400,
+ "sabotages": [
+  {
+   "naam": "sluit 1–23 nov vanzelf af",
+   "zoek": "const U=P[P.length-1]; if(!U || terugAfgesloten(U)) return null;",
+   "vervang": "const U=P[P.length-1]; if(U && !terugAfgesloten(U)){ SET.maandAfsluiting=SET.maandAfsluiting||{}; SET.maandAfsluiting[U.key]={op:vandaagYMD()}; } return null;"
+  },
+  {
+   "naam": "tel niets uit spaargeld (nov) toch mee",
+   "zoek": "    if(T.length) return {s:'nee', t:`${T.length}×",
+   "vervang": "    if(T.length||R.length) return {s:'nee', t:`${T.length}×"
+  },
+  {
+   "naam": "instelling telt mee in Wat bij jou werkt",
+   "zoek": "if(!T[k.klasse] || !['ok','half','nee'].includes(k.s)) continue; const X=T[k.klasse];",
+   "vervang": "const kk=k.klasse==='instelling'?'regel':k.klasse; if(!T[kk] || !(['ok','half','nee'].includes(k.s) || kk!==k.klasse)) continue; const X=T[kk];"
+  },
+  {
+   "naam": "marge van op plan op 0",
+   "zoek": "const LAGEN_OPPLAN={deel:0.98, euro:10};",
+   "vervang": "const LAGEN_OPPLAN={deel:1, euro:0};"
+  },
+  {
+   "naam": "volgorde in blok 2 omgedraaid",
+   "zoek": "const rang=k=>k==='budget'?2:(k===eerst?0:1);",
+   "vervang": "const rang=k=>k==='budget'?2:(k===eerst?1:0);"
+  },
+  {
+   "naam": "storting weer naar de eerste laag",
+   "zoek": "if(!S.keuze || S.keuze.naar==='noodfonds') continue; lsUit+=S.bedrag;",
+   "vervang": "continue; lsUit+=S.bedrag;"
+  }
+ ]
+}

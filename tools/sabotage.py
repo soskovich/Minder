@@ -126,7 +126,9 @@ def run(plan_pad, config):
             schrijf(LOG, json.dumps({'schoon_sha': sha(schoon), 'sabotages': log}))
             try:
                 schrijf(BRON, schoon.replace(s['zoek'], s['vervang']) + '\n' + SABOTAGE_MARKER + '\n')
-                u, _ = draai(s.get('specs') or plan['specs'], config, plan.get('timeout', 300))
+                u, out = draai(s.get('specs') or plan['specs'], config, plan.get('timeout', 300))
+                if os.environ.get('SABOTAGE_TOON'):   # v535: welke test er rood werd, voor het rapport
+                    for regel in sorted(set(re.findall(r'^\s+\d+\) \[chromium\] › (.+?)\s*$', out or '', re.M))): print('   rood:', regel, flush=True)
             finally:
                 schrijf(BRON, schoon)
             uitslag.append((s['naam'], u)); print(uitslag[-1], flush=True)

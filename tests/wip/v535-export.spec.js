@@ -56,3 +56,17 @@ test('schermafdrukken op 390px (2 dec)', async ({ page }) => {
   await page.evaluate(() => { closeSheet(); openGripFundament(); }); await shot('6-fundament');
   console.log('schermafdrukken in', UIT);
 });
+
+/* deel 4e op de back-up van 3 dec (MINDER_EXPORT_3DEC): na "Inrichting" staat Doelen deze periode op EUR 725 en Beschermen op EUR 905. */
+test('deel 4e: de losse storting van EUR 86,47 naar Inrichting (3 dec)', async ({ page }) => {
+  const p = process.env.MINDER_EXPORT_3DEC; if (!p) { test.skip(); return; }
+  const d = JSON.parse(fs.readFileSync(p, 'utf8'));
+  await D.laad(page, d, '2026-12-03');
+  const r = await page.evaluate(() => { const L = losseStortingen(); const S = L.find((x) => Math.abs(x.bedrag - 86.47) < 0.01);
+    const voor = lagenGestort().lagen.map((l) => [l.k, l.gestort]); if (S) stortingBestemmingZet(S.id, S.hint ? S.hint.doel : null);
+    const G = lagenGestort(); return { S: S && { bedrag: S.bedrag, hint: S.hint }, voor, na: G.lagen.map((l) => [l.k, l.gestort, l.plan]) }; });
+  console.log(JSON.stringify(r));
+  expect(r.S && r.S.hint && r.S.hint.naam).toBe('Inrichting');
+  const na = Object.fromEntries(r.na.map(([k, g]) => [k, Math.round(g)]));
+  expect(na.doelen).toBe(725); expect(na.beschermen).toBe(905);
+});
