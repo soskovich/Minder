@@ -254,7 +254,7 @@ test.describe('d · Plan: een rij per doel en een tijdlijn', () => {
        passen is het PRIMAIRE antwoord: de lagen-hero ("Je geld in lagen") en de per-laag stand (#planLagenKaart). De oude
        eis "alle doelen boven de vouw" meet de oude compacte dashboard-vorm en is daarmee vervallen; geen horizontale
        overflow blijft. (Open punt voor de gebruiker: de doelenlijst staat nu onder de vouw.) */
-    test(`de hoogte op ${vp.width}px, en op 390x844 staat de per-laag stand boven de vouw`, async ({ page }) => {
+    test(`de hoogte op ${vp.width}px, zonder horizontale overloop`, async ({ page }) => {
       await O.boot(page);
       await page.setViewportSize(vp);
       await page.evaluate(() => go('vooruit'));
@@ -266,7 +266,7 @@ test.describe('d · Plan: een rij per doel en een tijdlijn', () => {
           vouw: window.innerHeight - (nav ? nav.getBoundingClientRect().height : 0), over: document.documentElement.scrollWidth > window.innerWidth }; });
       console.log(`plan ${vp.width}: kaart ${r.kaart}px, per-laag stand ${r.primBot}, laatste doel ${r.onder} van ${r.vouw}`);
       expect(r.over).toBe(false);
-      if (vp.width === 390) expect(r.primBot).toBeLessThanOrEqual(r.vouw);   // het primaire antwoord (lagen-hero + per-laag stand) past boven de vouw
+      /* v535 (deel 4d): de eis "per-laag stand boven de vouw op 390px" is vervallen, op keuze van de gebruiker; de hoogte wordt nog gelogd. */
     });
   }
 });

@@ -1,0 +1,174 @@
+/* v535: Grip · Terugblik, "Wat bij jou werkt" en de laatste verplaatsingen. Op v535-stand (GECONSTRUEERD naar de stand van 2 dec na het
+   handmatige herstel, met de keuzes van oktober en november zoals de gebruiker ze beschrijft). De metingen op de echte back-up staan in
+   tests/wip/v535-export.spec.js (MINDER_EXPORT).
+   a: geen lopende periode; EEN afsluitvraag voor november (1–23), niets voorgeselecteerd; na ja de periode met "eerst 10 minuten" ✗ en
+      "Niets meer uit je spaargeld" als "telt niet mee"; na later staat de vraag er bij de volgende start nog.
+   b: oktober staat alleen in het Logboek (een regel op Terugblik).
+   c: "Wat bij jou werkt" tegen een afleiding uit de boekingen zelf.
+   d: blok 2 volgt de telling.
+   e: de drie verplaatsingen.
+   f: deel 4 (marge op plan, het doel bij "achter", Beautystories). */
+const { test, expect } = require('./klok');
+const S = require('./v535-stand');
+const { kaalUit } = require('./bron-kaal');
+
+const terugblik = (page) => page.evaluate(() => { go('maand'); gripKiesTab('terugblik'); const el = document.querySelector('[data-terugblik]');
+  return { t: el ? el.innerText : '', vraag: [...document.querySelectorAll('[data-terugafsluitvraag]')].map((e) => ({ key: e.dataset.terugafsluitvraag, t: e.innerText,
+    knoppen: [...e.querySelectorAll('[data-terugafsluit]')].map((b) => b.className + '|' + (b.getAttribute('aria-pressed') || '')) })),
+    perioden: [...document.querySelectorAll('[data-terugperiode]')].map((e) => e.dataset.terugperiode),
+    rijen: [...document.querySelectorAll('[data-terugperiode] [data-terugkeuze]')].map((e) => ({ id: e.dataset.terugkeuze, s: e.dataset.terugstand, k: e.dataset.klasse, t: e.innerText })),
+    log: [...document.querySelectorAll('[data-teruglog]')].map((e) => e.dataset.teruglog), tussen: !!document.querySelector('[data-tussenstand]') }; });
+
+test('a: geen lopende periode, EEN afsluitvraag zonder selectie; ja toont november (1–23) met ✗ en "telt niet mee"; later laat de vraag staan', async ({ page }) => {
+  await S.boot(page);
+  let T = await terugblik(page);
+  expect(T.tussen).toBe(false);
+  expect(T.t).not.toMatch(/24 nov – 23 dec/);
+  expect(T.t).not.toMatch(/[Tt]ussenstand/);
+  expect(await page.evaluate(() => !!(SET.maandAfsluiting || {})['2026-11'])).toBe(false);   // niets vanzelf afgesloten
+  expect(T.vraag.length).toBe(1);
+  expect(T.vraag[0].key).toBe('2026-11');
+  expect(T.vraag[0].t).toMatch(/November \(1–23\) afsluiten\?/);
+  expect(T.vraag[0].knoppen).toEqual(['btn sec|', 'btn sec|']);
+  expect(T.perioden).toEqual([]);
+  /* later: weg voor nu, nog steeds niet afgesloten, en bij de volgende start weer daar */
+  await page.evaluate(() => terugAfsluitLater('2026-11'));
+  T = await terugblik(page); expect(T.vraag.length).toBe(0);
+  expect(await page.evaluate(() => !!(SET.maandAfsluiting || {})['2026-11'])).toBe(false);
+  await page.reload();
+  T = await terugblik(page); expect(T.vraag.map((v) => v.key)).toEqual(['2026-11']);
+  /* ja */
+  await S.boot(page);
+  await terugblik(page);
+  await page.evaluate(() => closeSheet());   // de afsluit-pop-up (bij het openen van Grip) staat er nog
+  await page.click('[data-terugafsluit="ja"]');
+  T = await terugblik(page);
+  expect(T.vraag.length).toBe(0);
+  expect(T.perioden).toEqual(['2026-11']);
+  const log = await page.evaluate(() => SET.afsluitLog);
+  expect(log.length).toBe(1); expect(log[0].key).toBe('2026-11'); expect(log[0].via).toBe('terugblik');
+  const tien = T.rijen.find((r) => r.id === 'a:af10m');
+  expect(tien.s).toBe('nee'); expect(tien.k).toBe('regel');
+  /* €208 en €55 onafhankelijk: de boekingen in Uit eten & café in november en het potje */
+  const ind = await page.evaluate(() => ({ uit: Math.round(TX.filter((t) => String(t.date).slice(0, 7) === '2026-11' && OVR[t.id] === 'uiteten').reduce((a, t) => a - t.amount, 0)), pot: Math.round(+SET.budgets.uiteten) }));
+  expect(ind.uit).toBe(208); expect(ind.pot).toBe(55);
+  expect(tien.t).toMatch(/✗/); expect(tien.t).toContain('€208'); expect(tien.t).toContain('€55');
+  const spaar = T.rijen.find((r) => r.id === 'k:2026-11:spaargeld');
+  expect(spaar.s).toBe('nietmee'); expect(spaar.t).toMatch(/telt niet mee: opnames uit Inrichting/);
+  /* het spaardoel is een aparte regel */
+  expect(await page.evaluate(() => !!document.querySelector('[data-terugperiode="2026-11"] [data-terugspaardoel]'))).toBe(true);
+  /* "Wat speelde er?" een keer bij de keuze die niet werkte, en het antwoord gaat naar het logboek */
+  expect(await page.evaluate(() => document.querySelectorAll('#gripInhoud [data-terugspeelde]').length)).toBe(1);
+  await page.evaluate(() => closeSheet());
+  await page.fill('[data-terugspeelveld="a:af10m"]', 'drukke week op het werk');
+  await page.click('[data-terugspeelde="a:af10m"] button');
+  expect(await page.evaluate(() => document.querySelectorAll('#gripInhoud [data-terugspeelde]').length)).toBe(0);
+  const lb = await page.evaluate(() => { go('logboek'); return document.getElementById('s-logboek').innerText; });
+  expect(lb).toContain('drukke week op het werk');
+});
+
+test('b: oktober staat alleen in het Logboek, met een regel op Terugblik', async ({ page }) => {
+  await S.boot(page);
+  const T = await terugblik(page);
+  expect(T.log.filter((m) => m === '2026-10').length).toBe(1);
+  expect(T.perioden).not.toContain('2026-10');
+  expect(T.rijen.some((r) => r.id.startsWith('k:2026-10') || r.id === 'a:afbuf')).toBe(false);
+  const L = await page.evaluate(() => { go('logboek'); const el = document.querySelector('[data-logterug="2026-10"]'); return el ? [...el.querySelectorAll('[data-terugkeuze]')].map((e) => [e.dataset.terugkeuze, e.dataset.terugstand]) : null; });
+  expect(L).toEqual(expect.arrayContaining([['k:2026-10:spaargeld', 'nee'], ['a:afbuf', 'ok']]));
+});
+
+test('c: "Wat bij jou werkt" telt zoals een afleiding uit de boekingen, met de namen en de twee zinnen', async ({ page }) => {
+  await S.boot(page);
+  /* onafhankelijk: per keuze uit de boekingen van de spaarrekening en het potje, met de bronregel (een doel als bron telt niet) */
+  const ind = await page.evaluate(({ SPAAR }) => {
+    const opn = (ym, na) => TX.filter((t) => t.acc === SPAAR && t.amount < 0 && String(t.date).slice(0, 7) === ym && String(t.date) > na);
+    const telt = (t) => { const b = (SET.opnameBron || {})[t.id]; const br = b && b.bron; return !br || br === 'noodfonds' || br === 'aanvulling' || (b.delen || []).some((d) => d.bron === 'noodfonds' || d.bron === 'aanvulling'); };
+    const buffer = opn('2026-10', '2026-10-29').filter(telt).length === 0;           // vanzelf
+    const oktGrens = opn('2026-10', '2026-10-20').filter(telt).length === 0;         // regel
+    const novGrensTelt = opn('2026-11', '2026-11-28').filter(telt).length;            // 0 telt: alleen verhuisopnames
+    const novGrensRuw = opn('2026-11', '2026-11-28').length;
+    const uit = TX.filter((t) => String(t.date).slice(0, 7) === '2026-11' && OVR[t.id] === 'uiteten').reduce((a, t) => a - t.amount, 0);
+    const tien = uit <= +SET.budgets.uiteten;                                         // regel
+    return { buffer, oktGrens, novGrensTelt, novGrensRuw, tien };
+  }, { SPAAR: S.SPAAR });
+  expect(ind).toEqual({ buffer: true, oktGrens: false, novGrensTelt: 0, novGrensRuw: 1, tien: false });
+  const verwacht = { vanzelf: { ok: 1, n: 1 }, regel: { ok: 0, n: 2 } };
+  const W = await page.evaluate(() => { const T = bijJouWerkt(); return { vanzelf: { ok: T.vanzelf.ok, n: T.vanzelf.n, ja: T.vanzelf.ja }, regel: { ok: T.regel.ok, n: T.regel.n, nee: T.regel.nee }, eerst: T.eerst }; });
+  expect({ vanzelf: { ok: W.vanzelf.ok, n: W.vanzelf.n }, regel: { ok: W.regel.ok, n: W.regel.n } }).toEqual(verwacht);
+  expect(W.vanzelf.ja).toEqual(['Buffer laten staan']);
+  expect(W.regel.nee.sort()).toEqual(['Niets meer uit je spaargeld', 'Uit eten & café bij spanning: eerst 10 minuten']);
+  const T = await terugblik(page);
+  expect(T.t).toMatch(/Vanzelf 1 van 1 gelukt/); expect(T.t).toMatch(/Regel 0 van 2 gelukt/);
+  expect(T.t).toContain('Kiezen zet vanzelf-opties eerst.');
+  expect(T.t).toContain('Nog weinig keuzes: dit wordt scherper met elke periode.');
+  /* een instelling telt niet: een potje-afspraak in oktober verandert de telling niet */
+  await page.evaluate(() => { SET.afspraken.push({ id: 'afpot', ts: 3, op: '2026-10-10', sinds: '2026-10', soort: 'potje', cat: 'uiteten', bedrag: 80, van: '2026-10', tot: '2026-10', wat: 'Potje Uit eten EUR 80' }); save(); });
+  const W2 = await page.evaluate(() => { const T = bijJouWerkt(); return [T.vanzelf.n, T.regel.n]; });
+  expect(W2).toEqual([1, 2]);
+});
+
+test('d: blok 2 zet de soort met het hoogste aandeel gelukt eerst, en anders vanzelf', async ({ page }) => {
+  await S.boot(page);
+  const volg = (eerst) => page.evaluate((e) => gripGedragOptieVolgorde([{ k: 'vanzelf' }, { k: 'regel' }, { k: 'budget' }], e).map((o) => o.k), eerst);
+  expect(await page.evaluate(() => bijJouWerkt().eerst)).toBe('vanzelf');
+  expect(await page.evaluate(() => gripGedragOptieVolgorde([{ k: 'regel' }, { k: 'budget' }, { k: 'vanzelf' }]).map((o) => o.k))).toEqual(['vanzelf', 'regel', 'budget']);
+  /* draai de uitkomst om: de buffer had tot 27 okt nodig (de opname van 28 okt valt erna), de grens van oktober begint na die opname */
+  await page.evaluate(() => { const a = SET.afspraken.find((x) => x.id === 'afbuf'); a.op = '2026-10-27';
+    SET.gripKeuze['2026-10'].spaargeld.lat = [{ soort: 'onttrekking', na: '2026-10-29' }]; SET.afspraken = SET.afspraken.filter((x) => x.id !== 'af10m'); save(); });
+  const T = await page.evaluate(() => { const T = bijJouWerkt(); return [T.vanzelf.ok, T.vanzelf.n, T.regel.ok, T.regel.n, T.eerst]; });
+  expect(T).toEqual([0, 1, 1, 1, 'regel']);
+  expect(await page.evaluate(() => gripGedragOptieVolgorde([{ k: 'vanzelf' }, { k: 'regel' }, { k: 'budget' }]).map((o) => o.k))).toEqual(['regel', 'vanzelf', 'budget']);
+  expect(await volg('vanzelf')).toEqual(['vanzelf', 'regel', 'budget']);
+  /* de kaart in blok 2 leest deze volgorde, en een gekozen kaart klapt in (geen opties, dus niets van plek) */
+  const src = await kaalUit(page, 'gripGedragHtml');
+  expect(src).toContain('gripGedragOptieVolgorde(opties)');
+  expect(src.indexOf('const GK=gedragKeuzeVan(p.k); if(GK) return')).toBeLessThan(src.indexOf('gripGedragOptieVolgorde(opties)'));
+  const zin = await terugblik(page);
+  expect(zin.t).toContain('Kiezen zet regel-opties eerst.');
+});
+
+test('e: de drie verplaatsingen staan niet meer op Kiezen en wel op hun nieuwe plek', async ({ page }) => {
+  await S.boot(page, { bron: 'aanvulling' });   // voor het herstel: er is geld uit je spaargeld, dus het patroon staat er
+  const r = await page.evaluate(() => { go('maand'); gripKiesTab('kiezen'); const t = document.getElementById('gripInhoud').innerText; const C = gripCyc();
+    return { t, ids: C.kies.map((x) => x.id).concat((C.wacht || []).map((x) => x.id), (C.gekozenO || []).map((x) => x.id)), pat: gripPatronen().map((p) => p.id), N: !!naJeSalarisData() }; });
+  expect(r.pat).toContain('spaargeld');
+  expect(r.N).toBe(true);
+  for (const id of r.ids) expect(id === 'pat:spaargeld' || id === 'inkomen:verdeel' || id === 'pat:beleggen' || /^beleg:|^fundament:/.test(id)).toBe(false);
+  expect(r.t).not.toContain('Niets meer uit je spaargeld');
+  expect(r.t).not.toContain('Verhoging verdelen');
+  expect(r.t).not.toContain('Beleggen vóór fundament');
+  /* Lagen: de regel bij Beschermen, met de bronregel (alleen noodfonds, aanvulling of zonder bron) */
+  const L = await page.evaluate(() => { openGripLagen(); const e = document.querySelector('[data-lagenspaargeld]'); return e ? { t: e.innerText, uit: +e.querySelector('[data-lagenspaarbron]').dataset.lagenspaarbron, x: gripSpaarOpnames(thisYM()).uit } : null; });
+  expect(L).not.toBe(null);
+  expect(L.t).toMatch(/Beschermen/); expect(L.t).toContain('Niets meer uit je spaargeld, of het terugzetten');
+  expect(L.uit).toBe(L.x);
+  /* Verhoging verdelen: in Terugblik bij de periode waarin hij gekozen is (hier oktober, een maand in het logboek) */
+  await page.evaluate(() => { const N = naJeSalarisData(); SET.inkomenVerdeeld = { [N.ym]: { bedrag: 100, op: '2026-11-10', van: 2200 } }; save(); terugAfsluitJa('2026-11'); });
+  const V = await page.evaluate(() => { gripKiesTab('terugblik'); return [...document.querySelectorAll('[data-terugperiode="2026-11"] [data-terugkeuze^="verdeel:"]')].map((e) => e.innerText); });
+  expect(V.length).toBe(1); expect(V[0]).toContain('Verhoging verdelen · €100/mnd');
+  /* Begrijpen houdt de ingang naar de keuze zelf */
+  expect(await kaalUit(page, 'gripVerhuisd')).toContain("'inkomen:verdeel'");
+  /* Fundament: de regel staat er zodra er een patroon of een vraag is; de functie leest het patroon en de belegvragen */
+  const fsrc = await kaalUit(page, 'renderGripFundament');
+  expect(fsrc).toContain('fundamentBeleggenRegel()');
+});
+
+test('f: deel 4 · Beschermen op plan binnen de marge, "achter" bij Doelen noemt het doel, Beautystories staat heel', async ({ page }) => {
+  await S.boot(page);
+  const m = await page.evaluate(() => [lagenOpPlan(902, 905), lagenOpPlan(888, 905), lagenOpPlan(880, 905), lagenOpPlan(-1, 5), lagenOpPlan(400, 1000)]);
+  expect(m).toEqual([true, true, false, false, false]);
+  /* Beschermen 902 van 905: zet de storting van Beschermen op 902 tegen een plan van 905 en lees het label en de stand */
+  const b = await page.evaluate(() => { const tl = { gestort: 902, plan: 905, voorbij: true }; return lagenGeenOpPlan(tl); });
+  expect(b).toBe(false);
+  const d = await page.evaluate(() => { go('vooruit'); render(); const e = document.querySelector('[data-lagenkpi="doelen"] [data-lagenkpilabel]'); const K = lagenKpi('doelen');
+    const tl = (lagenTegelData().lagen || []).find((l) => l.k === 'doelen') || {};
+    return { label: K.label, achter: (K.achterL || []).map((a) => a.naam), tekst: e ? e.innerText : null, st: `${euro0(tl.gestort)} van ${euro0(tl.plan)}` }; });
+  /* "achter" staat nooit zonder wat er achter ligt: het doel, of anders de storting met zijn bedrag */
+  if (d.label === 'achter') expect(d.tekst).toBe(d.achter.length ? `${d.achter.join(' en ')} achter` : `storting achter · ${d.st}`);
+  expect(d.tekst).not.toBe('achter');
+  const n = await page.evaluate(() => { const t = TX.find((x) => /Beautystories/i.test(x.name)); return [txNaam(t), cleanMerch('BEA, Betaalpas Albert Heijn'), cleanMerch('GEA Geldmaat'), cleanMerch('eCom, Betaalpas Bol')]; });
+  expect(n[0]).toBe('Beautystories');
+  expect(n[1]).toBe('Albert Heijn'); expect(n[2]).toBe('Geldmaat'); expect(n[3]).toBe('Bol');
+  const tx = await page.evaluate(() => { closeSheet(); openLagenKpi('doelen'); return document.getElementById('sheet').innerText; });   // de bestedingen uit Inrichting, met txNaam
+  expect(tx).toContain('Beautystories'); expect(tx).not.toMatch(/\butystories/);
+});
