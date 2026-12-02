@@ -219,3 +219,36 @@ test('h: een potje Abonnementen van EUR 14 haalt het signaal meteen weg, op elke
   expect(abo(r.b)).toEqual([]);
   for (const l of r.a.concat(r.b)) expect(/zonder potje/.test(l) && /over het potje/.test(l)).toBe(false);
 });
+
+/* v535 (deel 5a): "Te kiezen" is geen kaart meer. Wat erin stond staat op EEN plek: budget in blok 1 (met "Laten staan", een log),
+   gedrag in blok 2, contant tellen als EEN regel onder blok 3, volgorde en moment in Instellingen; "Wacht op oorzaak" staat er alleen
+   met inhoud. Op v535-stand op 3 dec staan er een uitgesloten incasso, gestopte posten, contant en een patroon open. */
+test('i: geen kaart "Te kiezen"; elk item op een plek, contant onder blok 3, volgorde en moment in Instellingen', async ({ page }) => {
+  await S.boot(page, { dag: '2026-12-03' });
+  const r = await page.evaluate(() => { go('maand'); closeSheet(); gripKiesTab('kiezen'); const C = gripCyc(), I = document.getElementById('gripInhoud');
+    const plek = (id) => { const e = I.querySelector(`[data-kies="${CSS.escape(id)}"]`); if (!e) return null; const k = e.closest('.card'); return k ? k.id : (e.hasAttribute('data-kiescontant') ? 'onder-blok3' : '?'); };
+    return { te: !!document.getElementById('gripTeKiezen'), kop: /TE KIEZEN/i.test(I.innerText.split('\n').filter((l) => /^te kiezen$/i.test(l.trim())).join('')),
+      items: C.kies.map((x) => [x.id, x.bron, x.soort, plek(x.id), I.querySelectorAll(`[data-kies="${CSS.escape(x.id)}"]`).length]),
+      wachtLeeg: !(C.wachtSym || []).length, wachtKaart: !!document.getElementById('gripWachtOorzaak'),
+      volgorde: !!I.querySelector('[data-kiesvolgorde]'), blok3: !!document.getElementById('gripAfsprakenPeriode') };
+  });
+  expect(r.te).toBe(false); expect(r.kop).toBe(false);
+  expect(r.items.length).toBeGreaterThan(3);   // invoer: er staat werk open
+  for (const [id, bron, soort, plek, n] of r.items) {
+    expect(n, id).toBe(1);
+    if (bron === 'letop' && soort === 'contant') expect(plek, id).toBe('onder-blok3');
+    else if (bron === 'patroon' || bron === 'oorzaak') expect(plek, id).toBe('gripGedragKiezen');
+    else expect(plek, id).toBe('gripBudgetKloppen');
+  }
+  expect(r.items.some((x) => x[1] === 'letop' && x[2] === 'uit')).toBe(true);
+  expect(r.items.some((x) => x[2] === 'contant')).toBe(true);
+  if (r.wachtLeeg) expect(r.wachtKaart).toBe(false);
+  expect(r.volgorde).toBe(false);
+  const set = await page.evaluate(() => { const h = setCoachWeergave(); return [/data-setkiesvolgorde/.test(h), /data-setkiesmoment/.test(h)]; });
+  expect(set).toEqual([true, true]);
+  /* Laten staan op het uitgesloten-incasso-item: weg uit Kiezen en uit de telling, met de dag in SET.budgetKlopAf */
+  const n0 = await page.evaluate(() => gripCyc().kies.length);
+  await page.click('[data-kies="lo:uit:"] [data-budklopaf]');
+  const na = await page.evaluate(() => ({ n: gripCyc().kies.length, el: !!document.querySelector('[data-kies="lo:uit:"]'), log: (SET.budgetKlopAf[thisYM()] || {})['kies:lo:uit:'] }));
+  expect(na).toEqual({ n: n0 - 1, el: false, log: '2026-12-03' });
+});
