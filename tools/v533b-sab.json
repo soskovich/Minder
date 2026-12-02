@@ -1,0 +1,40 @@
+{
+  "specs": ["tests/v533b.spec.js"],
+  "timeout": 300,
+  "env": {
+    "MINDER_EXPORT": "C:/Users/Vincent/Downloads/minder-backup-2026-11-29.json",
+    "MINDER_EXPORT_1202": "C:/Users/Vincent/Downloads/minder-backup-2026-12-02.json"
+  },
+  "sabotages": [
+    {
+      "naam": "item1a: de letop/pat-variant van een blok-2-potje wordt niet geabsorbeerd uit Te kiezen (absorbK-filter weg)",
+      "zoek": "!b2abs.absorbKies.has(x.id) && !(x.k && b2abs.absorbK.has(x.k)) && !(era",
+      "vervang": "!b2abs.absorbKies.has(x.id) && !(era",
+      "specs": ["tests/v533b.spec.js:63"]
+    },
+    {
+      "naam": "item1b: de terugcheck van een blok-2-potje wordt niet geabsorbeerd uit Mee (meeTC-filter weg)",
+      "zoek": "t.antwoord!=='ja' && !(t.k && C.absorbK && C.absorbK.has(t.k) && t.soort!=='salaris' && t.soort!=='opzij')",
+      "vervang": "t.antwoord!=='ja'",
+      "specs": ["tests/v533b.spec.js:63"]
+    },
+    {
+      "naam": "item3: de \"zonder potje\"-correctie wordt niet gelabeld met het periode-effect (relabel weg) → naam €66, delta €65",
+      "zoek": "c.naam=`${nm}: een eigen potje ${euro0(c.delta)}`; c.knop=`Potje ${nm} ${euro0(c.delta)}`; c.target=c.delta;",
+      "vervang": "",
+      "specs": ["tests/v533b.spec.js:99"]
+    },
+    {
+      "naam": "item2: de opname zonder bron krijgt geen eigen Kiezen-kaart (obv uit de assemblage)",
+      "zoek": "+opnDubbelKaart()+tzb+obv+te+",
+      "vervang": "+opnDubbelKaart()+tzb+te+",
+      "specs": ["tests/v533b.spec.js:110"]
+    },
+    {
+      "naam": "item4: de maandwissel draait weer op de kalender-1e i.p.v. de periodestart (rolloverYm → thisYM)",
+      "zoek": "function rolloverYm(){ try{ const P=eraEenheidNu(); if(P && P.ym) return String(P.ym); }catch(_){} return thisYM(); }",
+      "vervang": "function rolloverYm(){ return thisYM(); }",
+      "specs": ["tests/v533b.spec.js:150"]
+    }
+  ]
+}

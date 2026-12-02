@@ -2134,3 +2134,32 @@ doorvraag en bijstelmoment (deel 4). Aan Terugblik, Kiezen blok 2/3 en het ritme
   nu door `SET.budgets` te swappen ZONDER `_dataGen` te bumpen (met een warm gelezen `rekVoorstel()` meegegeven), in plaats van
   `potSimuleer` (dat bumpte 2x per aanroep en invalideerde tijdens de Kiezen-render de rekVoorstel-/render-memo's → v492 b, v506 e,
   v512 f rood). Het effect blijft €2.988.
+- **v533b (reparatie vóór push): vier correcties op Kiezen en het periodebudget** (`v533b`, gevraagd door de gebruiker, gemeten op de
+  back-ups van 29 nov en 2 dec; de 1-dec-staat die de gebruiker meldde zit in de 2-dec-back-up, zelfde salarisperiode 24 nov – 23 dec; cache
+  `minder-v533b`). (1) ELK SIGNAAL/ELKE KEUZE/TERUGCHECK OP EEN BLOK-2-POTJE WORDT DOOR BLOK 2 OPGENOMEN, welke vorm hij ook heeft (pat, sig,
+  letop "boven", herzien, oorzaak, meeTC). `gripGedragKern` levert naast `absorbKies`/`absorbSym` nu `absorbK` (de categorieën van blok 2);
+  `gripCyclus` filtert elke kies met `x.k ∈ absorbK` uit `kiesTon` (de pat/letop die tot v533 doorliep), en `gripKiezenNieuw` filtert de
+  meeTC-terugcheck op `t.k ∈ absorbK`. GEMETEN op 2 dec: Uit eten had naast de gedrag-kaart ook een letop onder Te kiezen en een terugcheck
+  "Was het iets anders?" onder Mee; nu staat Uit eten (en Vices, Kinderen) precies één keer op Kiezen, in blok 2. C.TC zelf houdt de
+  terugcheck (de Terugblik leest hem). (2) DE OPNAME ZONDER BRON IS EEN EIGEN KIEZEN-KAART (`opnameBronVraagKaart`, `#gripOpnameBron`): een
+  spaaropname van deze periode zonder gekozen bron (de €826 van 30 nov, "From Instant Savings to Main") trekt je Beschermen-laag omlaag en
+  Minder weet niet of dat klopt, dus komt hij in de Kiezen-flow — niet alleen in het Lagen-sheet. De kaart staat er alleen als "Wat klopt?"
+  (`terugzetBronKaart`) niet al de bron-per-opname vraagt; een tik opent dezelfde picker (`openOpnameBron`: noodfonds / een doel / aanvulling,
+  niets voorgekozen). Kies je Inrichting woning, dan valt de opname bij dat doel: `eruitBesch` zakt van €1.189 naar €363 en de kaart
+  verdwijnt. De "€740 bestedingen uit Inrichting"-context die de gebruiker op 1 dec zag is NIET overgenomen: Minder koppelt geen uitgaven
+  aan een doel, dus dat getal zou verzonnen zijn (de ene €740-regel op 2 dec is een overboeking, geen drie bestedingen). (3) DE "ZONDER
+  POTJE"-CORRECTIE NOEMT HET PERIODE-BUDGET-EFFECT, NIET HET POTJEBEDRAG: de naam "Verzorging: een eigen potje €66" stond naast een effect
+  van +€65 (de per-dag-normalisatie van een nieuw potje over de periode, `PERIODE_DELER`) — twee berekeningen in één regel. Na de
+  `periodeBudgetKern`-deltalus labelt `gripBudgetCorrecties` de zonder-potje-correctie opnieuw met zijn echte effect (`c.delta`): naam, knop
+  en placeholder tonen €65, gelijk aan de +€X eronder. Het potje blijft op geboekt+verwacht (het maandbedrag), dus het totaal "Na deze
+  correcties" blijft gelijk aan de echte `periodeBudget` na toepassen. Buiten de era is delta al de staaf-projectie (= target), dus daar
+  verandert niets. (4) EEN POTJE-WIJZIGING "VANAF <MAAND>" GELDT VANAF DE SALARISPERIODE DIE IN DIE MAAND BEGINT, niet mid-periode op de
+  kalender-1e. GEMETEN: een afspraak "Potje Huur €495 vanaf december" (van €371) sloeg op de 1e van december aan, waardoor het periodebudget
+  24 nov – 23 dec €124 steeg terwijl de periode nog liep. Oorzaak: `rolloverBudgets` schoof `budgetsNext` → `budgets` op de kalender-1e
+  (thisYM), en de vastlegging van `periodeBudget` (vingerafdruk op `budgetVoorMaand`) herrekende daardoor mid-periode. FIX: in de era draait
+  de maandwissel op de START van de salarisperiode (`rolloverYm` = `eraEenheidNu().ym`, met terugval op `thisYM` als de periode-afleiding
+  faalt, bv. boot vóór de categorisatie). `SET.budgets` blijft zo het live budget van de lopende periode (een "Laat je budget kloppen"-
+  correctie werkt gewoon door — bewezen: een correctie op 1 dec verandert het periodebudget wél), alleen de `budgetsNext`-schuif wacht tot de
+  periodewissel. GEMETEN op de pre-rollover-staat: periodebudget 24 nov – 23 dec gelijk op 30 nov en 1 dec (€3.528), en de €495 geldt vanaf de
+  periode die op 24 dec begint. Tests `v533b.spec.js` (item1 op 29 nov én 2 dec, item2/item3/item4 op 2 dec); sabotages `tools/v533b-sab.json`
+  (vijf: item1a letop-door, item1b terugcheck-door, item3 relabel-weg, item2 kaart-weg, item4 rollover-op-kalender; elk rood).
