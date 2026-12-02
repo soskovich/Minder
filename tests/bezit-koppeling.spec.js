@@ -17,13 +17,15 @@ const koppel = (page, asset) => page.evaluate(([id, a]) => { zetBezitKoppel(id, 
 /* v388: beleggen vóór je fundament is een PATROON in Begrijpen op Grip; de inleg staat er als signaal
    ([data-patsig="inleg"]), en een tik opent openBelegVraag(id). Tot v387 stond hij als regel onder Let op. */
 /* v428: de handeling bij een belegging zonder voorwaarden staat onder Te kiezen (beleg:<id>), met het signaal als reden. */
+/* v535 (deel 3): "Beleggen vóór fundament" staat niet meer op Kiezen maar in het sheet van de tegel Fundament (fundamentBeleggenRegel).
+   De regel per belegging is daar [data-fundamentbelegvraag]; Kiezen draagt hem niet meer (dat toetst v535.spec.js e). */
 const grip = (page) => page.evaluate(() => {
-  go('maand'); gripKiesTab('kiezen');
-  const rij = document.querySelector('#gripTeKiezen [data-kies="beleg:kayani"]');
-  const kaart = document.querySelector('#gripTeKiezen');
+  go('maand'); closeSheet(); openGripFundament();
+  const rij = document.querySelector('#sheet [data-fundamentbelegvraag="kayani"]');
+  const kaart = document.querySelector('#sheet [data-fundamentbeleggen]');
   return { aandacht: rij && kaart ? kaart.innerText : '', beslis: '', rij: !!rij, rijTekst: rij ? rij.innerText : '' };
 });
-const belegRij = (page) => page.locator('#gripTeKiezen [data-kies="beleg:kayani"]');
+const belegRij = (page) => page.locator('#sheet [data-fundamentbelegvraag="kayani"]');
 
 /* ===== a) de meting: wat er was voor deze ronde ===== */
 test.describe('a · de beleggingsinleg in de spaarquote, en geen koppeling', () => {
