@@ -165,7 +165,9 @@ test('v499 h: Kiezen noemt periodes en november (1–23)', async ({ page }) => {
   await S.boot(page, {});
   const r = await page.evaluate(() => {
     renderMaand(); gripKiesTab('kiezen');
-    const t = document.getElementById('gripInhoud').innerText, mee = document.querySelector('[data-meegemeten]');
+    /* v534 (C5): Mee uit vorige periode is een regel in Terugblik met de inhoud in een sheet (openGripMee) */
+    let t = document.getElementById('gripInhoud').innerText; gripKiesTab('terugblik'); t += '\n' + document.getElementById('gripInhoud').innerText; openGripMee(); t += '\n' + document.getElementById('gripMeeSheet').innerText;
+    const mee = document.querySelector('#gripMeeSheet [data-meegemeten]');
     const w = document.querySelector('[data-watoverregel]');
     const H = periodeHistorie(eraEenheidNu(), 12), u = H.find((x) => x.korteMaand), T = u ? gripTerugblik(u.ym, u) : null;
     return { t, mee: mee ? mee.getAttribute('data-meeeenheid') : null, wat: w ? w.innerText : null, novN: T ? T.n : null, novSd: T ? T.items.find((x) => x.id === 'spaardoel').s : null };

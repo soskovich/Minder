@@ -62,8 +62,10 @@ const maand = async (page) => { await page.evaluate(() => { closeSheet(); go('ma
   return page.evaluate(() => {
     let t = $('#s-maand').innerText;
     gripKiesTab('kiezen'); t += ' ' + $('#gripInhoud').innerText;   // v387: de afspraken staan op Kiezen
-    /* v428: de terugblikken (acceptatie, afspraak, voornemen) staan in Kiezen onder Mee uit vorige maand */
-    for (const k of [...document.querySelectorAll('#gripMee [data-letop]')].map((e) => e.dataset.letop)) {
+    /* v428: de terugblikken (acceptatie, afspraak, voornemen) staan onder Mee uit vorige maand; v534 (C5): dat is een regel in Terugblik met
+       de inhoud in een sheet (openGripMee) */
+    openGripMee(); t += ' ' + document.getElementById('gripMeeSheet').innerText; const ks = [...document.querySelectorAll('#gripMeeSheet [data-letop]')].map((e) => e.dataset.letop); closeSheet();
+    for (const k of ks) {
       if (!['accept', 'afspraaklus', 'voornemen'].includes(k)) continue;
       openGripLetOp(k); t += ' ' + document.getElementById('gripLetOpSheet').innerText; closeSheet(); }
     gripKiesTab('zien');
@@ -213,8 +215,8 @@ test.describe('d · een openstaand voornemen krijgt zijn terugblik precies een k
   test('na Gezien komt hij niet meer terug', async ({ page }) => {
     await boot(page, metVoornemen());
     expect(await maand(page)).toMatch(/Je voornemen van/i);
-    await page.evaluate(() => gripKiesTab('kiezen'));   // v428: Mee uit vorige maand staat op Kiezen
-    await page.locator('#gripMee [data-letop="voornemen"]').click();
+    await page.evaluate(() => { gripKiesTab('terugblik'); openGripMee(); });   // v534 (C5): Mee uit vorige maand is de sheet achter de regel in Terugblik
+    await page.locator('#gripMeeSheet [data-letop="voornemen"]').click();
     await page.locator('#gripLetOpSheet >> text=Gezien').first().click();
     await page.waitForTimeout(120);
     expect(await page.evaluate(() => !!document.getElementById('gripLetOpSheet') && $('#sheetBg').classList.contains('show'))).toBe(false);

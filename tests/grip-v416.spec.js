@@ -106,8 +106,9 @@ test.describe('C4 · elke keuze sluit de sheet, met ongedaan maken', () => {
   });
   test('herzien: naar het voorstel uit het maandbudget', async ({ page }) => {
     await S.boot(page); const voor = await velden(page);
-    const v = await page.evaluate(() => { openPotHerzien('vices'); window._ph.optie = 'a'; window._ph.bron = 'budget'; const v = potBovenLijst().find(x => x.k === 'vices').voorstel; potHerzienBevestig(); return v; });
-    await klaar(page, `Vices op €${v} · uit het maandbudget`, voor);
+    const v = await page.evaluate(() => { openPotHerzien('vices'); window._ph.optie = 'a'; window._ph.bron = 'budget'; const v = potBovenLijst().find(x => x.k === 'vices').voorstel; window._phVoor = SET.budgets.vices; potHerzienBevestig(); return { v, d: v - window._phVoor }; });
+    /* v534 (C4): de toast zegt in gewone taal wat "uit het maandbudget" doet: het totaal stijgt, geen ander potje zakt */
+    await klaar(page, `Vices op €${v.v} · uit het maandbudget: je totale budget gaat €${v.d} omhoog, geen ander potje gaat omlaag`, voor);
   });
   test('zonder potje: reservering in Plan', async ({ page }) => {
     await S.boot(page); const voor = await velden(page);

@@ -117,10 +117,13 @@ test('B3: een dubbel aangeleverde opname: zonder antwoord tellen beide (gelijk a
   await page.click('[data-opnja]');
   const s1 = await stand();
   expect(s1.pot).toBe(s0.pot - 250); expect(s1.pot).toBe(s1.U); expect(s1.weg).toBe(1); expect(s1.tx).toBe(2);
-  await page.click('[data-opnterug]');
+  /* v534 (C5): een beantwoorde vraag staat niet meer op Kiezen maar in Instellingen › Herkenning; daar draai je hem terug */
+  expect(await page.evaluate(() => { go('maand'); gripKiesTab('kiezen'); return document.querySelectorAll('#gripInhoud [data-opnterug]').length; })).toBe(0);
+  await page.evaluate(() => { go('set'); openSetSub('herkenning'); });
+  await page.click('#setOpnDubbel [data-opnterug]');
   const s2 = await stand();
   expect(s2.pot).toBe(s0.pot); expect(s2.keuze).toBe(null);
-  await kies(); await page.click('[data-opnnee]');
+  await kies(); await page.click('#gripInhoud [data-opnnee]');
   const s3 = await stand();
   expect(s3.pot).toBe(s0.pot); expect(s3.weg).toBe(0); expect(s3.keuze && s3.keuze.weg).toBe('');
 });

@@ -228,12 +228,14 @@ test.describe('c - de acceptatie kent een einde', () => {
       SET.maandAccept.doel.tot = thisYM(); save();   // de maand is er
       go('maand'); gripKiesTab('kiezen');
       /* v340: de terugblik is een regel onder "Let op" en de kaart staat in de sheet erachter. */
-      const rij = !!document.querySelector('#gripMee [data-letop="accept"]');
+      /* v534 (C5): Mee uit vorige maand staat in de sheet achter de regel in Terugblik; dezelfde bron (_gripMeeHtml) */
+      const meeD = () => (()=>{ try{ gripKiezenNieuw(gripCyclus()); }catch(_){} const d=document.createElement('div'); d.innerHTML=window._gripMeeHtml||''; return d; })();
+      const rij = !!meeD().querySelector('[data-letop="accept"]');
       openGripLetOp('accept');
       const met = (document.getElementById('gripLetOpSheet') || {}).innerText || '';
       maandAcceptSluit('doel');
       return { rij, met, sheetWeg: !$('#sheetBg').classList.contains('show'),
-        rijWeg: !document.querySelector('#gripMee [data-letop="accept"]'),
+        rijWeg: !meeD().querySelector('[data-letop="accept"]'),
         zonder: $('#s-maand').innerText, weg: !(SET.maandAccept || {}).doel };
     });
     expect(r.rij).toBe(true);

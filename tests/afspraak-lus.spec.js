@@ -40,9 +40,11 @@ function metAfspraak(af, m1Bedrag) {
 
 async function maand(page, payload) {
   await open(page, payload || seed());
-  await page.evaluate(() => { go('maand'); gripKiesTab('kiezen'); });   // v428: de terugblik staat in Kiezen onder "Mee uit vorige maand"
+  await page.evaluate(() => { go('maand'); gripKiesTab('terugblik'); });   // v534 (C5): "Mee uit vorige maand" is een regel in Terugblik, de inhoud staat in de sheet erachter
   await page.waitForSelector('#s-maand .card');
 }
+/* v534 (C5): de rijen van "Mee uit vorige maand" (de sheet achter de regel in Terugblik), gelezen uit dezelfde bron als die sheet */
+const mee = (page, sel) => page.evaluate((sel) => { try { gripKiezenNieuw(gripCyc()); } catch (_) {} const d = document.createElement('div'); d.innerHTML = window._gripMeeHtml || ''; return [...d.querySelectorAll(sel)].map((e) => ({ s: e.dataset.letop, t: e.textContent })); }, sel);
 /* v340: de afspraaklus is geen eigen kaart bovenaan Grip meer, maar een regel onder "Let op"
    ([data-letop="afspraaklus"]) met de kaart in een sheet (#gripLetOpSheet). `kaart` tikt die regel
    aan en leest de sheet; de chips en "Gezien" staan daar. Staat de regel er niet, dan is er geen
@@ -50,7 +52,7 @@ async function maand(page, payload) {
 const SHEET = '#gripLetOpSheet';
 const kaart = async (page) => {
   const open = await page.evaluate((sel) => !!document.querySelector(sel) && $('#sheetBg').classList.contains('show'), SHEET);
-  if (!open) await page.locator('#s-maand [data-letop="afspraaklus"]').click();
+  if (!open) { await page.evaluate(() => openGripMee()); await page.locator('#gripMeeSheet [data-letop="afspraaklus"]').click(); }
   return page.locator(SHEET).innerText();
 };
 
@@ -202,12 +204,12 @@ test.describe('e · één keer per maand', () => {
   test('"Gezien" laat de regel verdwijnen en onthoudt dat', async ({ page }) => {
     await maand(page, metAfspraak({ text: 'x', cat: 'boodschappen' }, 200));
     // v340: de regel staat onder "Let op", de kaart met "Gezien" in de sheet erachter
-    expect(await page.locator('#s-maand [data-letop="afspraaklus"]').count()).toBe(1);
+    expect((await mee(page, '[data-letop="afspraaklus"]')).length).toBe(1);
     expect(await kaart(page)).toMatch(/vorige maand sprak je af/i);
 
     await page.locator(SHEET + ' >> text=Gezien').click();
     await page.waitForFunction(() => !!SET.afspraakGezien);
-    expect(await page.locator('#s-maand [data-letop="afspraaklus"]').count()).toBe(0);
+    expect((await mee(page, '[data-letop="afspraaklus"]')).length).toBe(0);
     expect(await page.evaluate(() => $('#sheetBg').classList.contains('show'))).toBe(false);   // de sheet sluit als zijn kaart weg is
 
     const G = await page.evaluate(() => SET.afspraakGezien);
@@ -216,7 +218,7 @@ test.describe('e · één keer per maand', () => {
     // dezelfde vorm als coachRecall: dezelfde afspraak, dezelfde maand
     expect(G.ym).toBe(await page.evaluate(() => coYm(Date.now())));
     await page.evaluate(() => { load(); renderMaand(); });
-    expect(await page.locator('#s-maand [data-letop="afspraaklus"]').count()).toBe(0);
+    expect((await mee(page, '[data-letop="afspraaklus"]')).length).toBe(0);
   });
 
   test('een afspraak van deze maand laat de regel ook verdwijnen', async ({ page }) => {
@@ -239,12 +241,14 @@ test.describe('f · plaats en layout', () => {
      maandafsluiting' zijn vervallen. Wat blijft: de terugblik is een regel onder "Let op", en de
      terugblikken staan daar bovenaan, voor de signalen van nu. */
   /* v428: Let op bestaat niet meer; een terugblik op vorige maand staat in Kiezen onder "Mee uit vorige maand" (#gripMee) */
-  test('de regel staat in Kiezen onder Mee uit vorige maand, als eerste regel', async ({ page }) => {
+  test('de regel staat onder Mee uit vorige maand (v534: de sheet achter de regel in Terugblik), als eerste regel', async ({ page }) => {
     await maand(page, metAfspraak({ text: 'x', cat: 'boodschappen' }, 200));
     expect(await page.locator('#afsluitKaart').count()).toBe(0);
-    const soorten = await page.$$eval('#gripMee [data-letop]', (L) => L.map((e) => e.dataset.letop));
-    expect(soorten[0]).toBe('afspraaklus');
-    expect(await page.locator('#gripMee [data-letop="afspraaklus"]').innerText()).toMatch(/je afspraak van vorige maand/i);
+    const rijen = await mee(page, '[data-letop]');
+    expect(rijen[0].s).toBe('afspraaklus');
+    expect(rijen[0].t).toMatch(/je afspraak van vorige maand/i);
+    expect(await page.locator('#gripInhoud [data-terugmee]').innerText()).toMatch(/^Mee uit vorige maand: /);
+    expect(await page.locator('#gripInhoud [data-letop="afspraaklus"]').count()).toBe(0);
   });
 
   for (const w of [360, 390]) {

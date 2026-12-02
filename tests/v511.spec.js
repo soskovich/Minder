@@ -42,7 +42,10 @@ test('v511 b: "Op je salarisdag eerst €X opzij" toont het bedrag van het momen
   for (const d of DAGEN) { await bekijk(page, d);
     const r = await page.evaluate(() => { go('maand'); gripKiesTab('kiezen');
       const tekst = sel => [...document.querySelectorAll(sel)].map(e => e.innerText).filter(t => /Op je salarisdag eerst/.test(t)).map(t => (t.match(/Op je salarisdag eerst €[\d.]+ opzij/) || [''])[0]);
-      return { te: tekst('#gripTeKiezen [data-kies]'), al: tekst('#gripAlGekozen [data-kiesgekozen]'), mee: tekst('#gripMee [data-kiesmee]'), alle: (document.getElementById('gripInhoud').innerText.match(/Op je salarisdag eerst €[\d.]+ opzij/g) || []) }; });
+      /* v534 (C5): Mee uit vorige periode staat in de sheet achter de regel in Terugblik */
+      const te = tekst('#gripTeKiezen [data-kies]'), al = tekst('#gripAlGekozen [data-kiesgekozen]'), alle = (document.getElementById('gripInhoud').innerText.match(/Op je salarisdag eerst €[\d.]+ opzij/g) || []);
+      gripKiesTab('terugblik'); openGripMee(); const mee = tekst('#gripMeeSheet [data-kiesmee]'); alle.push(...(document.getElementById('gripMeeSheet').innerText.match(/Op je salarisdag eerst €[\d.]+ opzij/g) || [])); closeSheet();
+      return { te, al, mee, alle }; });
     /* een gemaakte keuze staat op een plek: in november bij Al gekozen, op 1 dec bij Mee uit vorige periode; nooit bij Te kiezen */
     expect(r.te, d + ': nooit bij Te kiezen').toEqual([]);
     expect(r.al.length + r.mee.length, d + ': op precies een plek').toBeGreaterThan(0);

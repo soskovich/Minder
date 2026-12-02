@@ -2216,3 +2216,9 @@ doorvraag en bijstelmoment (deel 4). Aan Terugblik, Kiezen blok 2/3 en het ritme
   (`spaarKetenIds()`). GEMETEN: Betaalrekening binnen 3.490 naar 1.500, voorstel Betaalrekening 4.350 naar 3.750, opzij -974 naar -376; de
   rest van het verschil is de verwachte Huur EUR 1.666 (door jou ingevoerd op 17 nov, eerste termijn 25 dec). Tests in
   `tests/wip/v534-export.spec.js` (C4-C8) en `v534.spec.js` (C7, C8); sabotages `tests/wip/v534-sabotage-c.json`.
+  NAZORG NA DE VOLLE SUITE (38 rood, waarvan 1 al rood op 47b1049: vrij-uitschieters d 390, 784 tegen 771 op main, nu 855 met de slotregel).
+  C3 nam te veel op: `gripKiesEigen()` laat "eenmalig · categorie klopt?" en de lek-ingang (de enige route naar coStart('lek')) op Te kiezen staan;
+  op de back-up staat Verzorging nog steeds een keer. Gemigreerd: de specs die Mee uit vorige maand op Kiezen lazen lezen de sheet achter de regel
+  in Terugblik (afspraak-lus, voornemen-en-moment, maand-drie-vormen, v428, v430, v499, v511, v521c), v527 B3 draait de beantwoorde vraag terug in
+  Instellingen, de bedragen-helpers (v516, v518) zetten Verhouding met je salaris op zijn oude plek terug voor de vergelijking met de goldens,
+  v525 f / v526 h / onderhoud3 a laten de slotregel buiten de telling, grip-v416 leest de nieuwe toasttekst.

@@ -13298,7 +13298,7 @@ function gripCyclus(SIG){
      als "potje of reservering" of "potje maken": blok 1 neemt hem op, zoals blok 2 Uit eten opneemt. GEMETEN: Verzorging stond in beide. */
   const b1k=(function(){ try{ const r=gripBudgetZonderRij(V); if(!r) return null; const af=((SET.budgetKlopAf||{})[thisYM()])||{}; return af['zonder:'+r.k]?null:r.k; }catch(_){ return null; } })();
   const kiesTon=kiesOpen.filter(x=>!b2abs.absorbKies.has(x.id) && !(x.k && b2abs.absorbK.has(x.k)) && !(era && x.id==='oorz:cat:'+CONTANT_CAT+':budget')
-    && !(b1k && gripKiesCat(x)===b1k));
+    && !(b1k && gripKiesCat(x)===b1k && !gripKiesEigen(x)));
   const wachtSymTon=wachtSym.filter(w=>!b2abs.absorbSym.has(w.sym));
   return {m, L, LZ, P, K, O, sym, kies:kiesTon, kiesWacht, wacht, wachtSym:wachtSymTon, gedrag:b2abs.pots, absorbK:b2abs.absorbK, OV, mee, gekozen, gekozenO, uitg, leeg, G3, N3, IV, TC};
 }
@@ -16517,6 +16517,10 @@ function gripBudgetZonderRij(V){ return ((V&&V.zonderStand&&V.zonderStand.rijen)
   .map(r=>({k:r.k, naam:r.naam||((CATS[r.k]||{}).name||r.k), bedrag:Math.round((+r.geboekt||0)+(+r.verwacht||0))})).sort((a,b)=>b.bedrag-a.bedrag)[0]||null; }
 /* de categorie waar een keuze op Te kiezen over gaat, in welke vorm ook: een Let op-keuze (k of x.key), een oorzaak-keuze
    (oorz:cat:<k>:...) of een signaal (sig:<maand>|<k>). v534 (C3): blok 1 neemt elke vorm van zijn zonder-potje-categorie op. */
+/* v534 (C3, nazorg): blok 1 neemt alleen de keuzes op die hetzelfde vragen (een potje of een reservering voor die categorie). Twee
+   vormen vragen iets anders en blijven op Te kiezen: "eenmalig · categorie klopt?" (een gegevensvraag over een boeking) en de
+   regel met de partij eronder die naar het gesprek leidt (de lek-ingang, de enige route naar coStart('lek'), v359/v402). */
+function gripKiesEigen(x){ const L=x&&x.x; if(!L) return false; return L.soort==='eenmalig' || /openGripLetOp\('lek'\)/.test(String(L.act||'')); }
 function gripKiesCat(x){ if(!x) return null; if(x.k) return x.k; if(x.x && x.x.key) return x.x.key;
   const m=/^oorz:cat:([^:]+):/.exec(String(x.id||'')); if(m) return m[1]; const g=/^sig:[^|]*\|(.+)$/.exec(String(x.id||'')); if(g) return g[1];
   const sm=/^sig:(.+)$/.exec(String(x.sym||'')); return sm?sm[1]:null; }

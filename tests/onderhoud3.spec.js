@@ -42,7 +42,8 @@ test.describe('punt 1 · Plan: elk getal één keer', () => {
       const b2 = root.querySelector('#planGestort'); if (b2) b2.remove();
       const kp = root.querySelector('[data-lagenkoptekst]'); if (kp) kp.remove();   // het totaal kan gelijk zijn aan een laag (een laag van 100%)
       root.querySelectorAll('[data-lagenkpi]').forEach((e) => e.remove());   // v530: de KPI-regel is een oordeel per laag (op plan/achter) en mag de stand noemen; hij telt niet als een tweede plek, net als blok 2
-      root.querySelectorAll('[data-doelenkop]').forEach((e) => e.remove());   // v530b (fix 3): de Doelen-kop toont "€vrij vrij van €gespaard" (DEEL 2), niet het laag-geld; dat vak mag de stand noemen, net als de KPI-regel
+      root.querySelectorAll('[data-doelenkop]').forEach((e) => e.remove());
+      root.querySelectorAll('[data-spaarslot]').forEach((e) => e.remove());   // v534 (deel A): de slotregel is de som (saldo = noodfonds + doelen + vrij) en noemt de lagen als termen, net als de KPI-regel; geen tweede plek   // v530b (fix 3): de Doelen-kop toont "€vrij vrij van €gespaard" (DEEL 2), niet het laag-geld; dat vak mag de stand noemen, net als de KPI-regel
       const tekst = root.innerText || root.textContent;
       const out = {};
       for (const k of ['beschermen', 'reserveren', 'doelen', 'groeien']) { const v = Math.round(L[k] || 0); if (!(v > 0)) continue; const e = euro0(v);

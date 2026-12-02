@@ -33,7 +33,11 @@ async function bedragen(page) {
     const bewaar = []; if (kopG && /· Vast /.test(kopG.innerText)) { const m = kopG.innerText.match(/· Vast [+−-]?€[\d.]+/); uit.insVastKop = m ? m[0] : null;
       bewaar.push([kopG, kopG.innerHTML]); kopG.innerHTML = kopG.innerHTML.replace(/ · Vast <b[^>]*>.*?<\/b>/, ''); if (oorz) { bewaar.push([oorz, oorz.innerHTML]); oorz.innerHTML = ''; } }
     uit.ins = lees('s-ins'); for (const [e, h] of bewaar) e.innerHTML = h;
-    go('maand'); for (const t of ['zien', 'begrijpen', 'kiezen', 'terugblik']) { try { gripKiesTab(t); } catch (_) {} uit['grip-' + t] = lees('s-maand'); }
+    go('maand'); for (const t of ['zien', 'begrijpen', 'kiezen', 'terugblik']) { try { gripKiesTab(t); } catch (_) {}
+      /* v534 (C5): Verhouding met je salaris staat sinds v534 in het Logboek en niet meer in Terugblik. De goldens zijn van daarvoor; hij komt
+         voor de vergelijking terug op zijn oude plek (voor "Nog niet bepaald", anders achteraan), uit dezelfde bron. Elk bedrag blijft getoetst. */
+      let vh = null; if (t === 'terugblik' && !document.querySelector('#gripInhoud #gripVerhouding')) { const H = (typeof verhoudingSalarisHtml === 'function') ? verhoudingSalarisHtml() : ''; if (H) { const w = document.createElement('div'); w.innerHTML = H; vh = w; const ob = document.querySelector('#gripInhoud [data-terugonbepaald]'); const host = ob ? ob.parentElement : null; if (host && host.parentElement) host.parentElement.insertBefore(w, host); else document.getElementById('gripInhoud').appendChild(w); } }
+      uit['grip-' + t] = lees('s-maand'); if (vh) vh.remove(); }
     go('vooruit'); renderVooruit(); uit.plan = lees('s-vooruit');
     /* Vermogen zonder de kaart die v518 weghaalt: op 3faf02b haalt de generator hem uit de DOM voor het lezen */
     go('vermogen'); renderVermogen(); const k = document.querySelector('#s-vermogen #maandKpiBlok'); uit.vermKaart = !!k;

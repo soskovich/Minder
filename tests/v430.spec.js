@@ -282,7 +282,7 @@ test.describe('v430 · fase 3', () => {
     expect(C.TC[0]).toMatchObject({ voor: 74, nu: 76, lijkt: false, stand: 'vraag' });   // gaat voor op de symptoomvragen: hij geldt alleen deze maand
     expect(Object.values(C.stand).filter(x => x === 'vraag').length).toBe(2);   // samen hooguit 3
     await tab(page, 'kiezen');
-    await expect(page.locator('#gripMee [data-terugcheck]')).toHaveCount(1);
+    expect(await page.evaluate(() => { gripKiesTab('terugblik'); openGripMee(); const n = document.querySelectorAll('#gripMeeSheet [data-terugcheck]').length; closeSheet(); return n; })).toBe(1);   // v534 (C5): Mee staat in de sheet achter de regel in Terugblik
     await tab(page, 'terugblik');
     await page.locator('#gripKlopteOorzaak [data-kloptnee]').click();
     const r = await page.evaluate(() => ({ oud: kennisGet('oorzaakoud|cat:vices'), nu: kennisGet('oorzaak|cat:vices') }));

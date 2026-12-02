@@ -93,7 +93,7 @@ test.describe('v521c', () => {
     await V.boot(page);
     await page.evaluate(() => { SET.kennis['oorzaak|cat:vices'] = { soort: 'oorzaak', partij: 'Vices', wat: 'gevoel', aard: 'gevoel', bron: 'jij', op: '2026-09-02' };
       afspraakMaak({ soort: 'gedrag', oorzaak: 'gevoel', key: 'oorz:cat:vices', cat: 'vices', wat: 'eerst 10 minuten', titel: 'Vices bij spanning: eerst 10 minuten', van: '2026-09', tot: '2026-09' }); save(); window._gripCyc = null; });
-    const niet = await page.evaluate(() => { go('maand'); gripKiesTab('kiezen'); const L = [...document.querySelectorAll('#gripMee [data-terugcheck]')]; return L.map((x) => x.textContent.replace(/\s+/g, ' ')); });
+    const niet = await page.evaluate(() => { go('maand'); gripKiesTab('terugblik'); openGripMee(); /* v534 (C5): Mee staat in de sheet achter de regel in Terugblik */ const L = [...document.querySelectorAll('#gripMeeSheet [data-terugcheck]')]; return L.map((x) => x.textContent.replace(/\s+/g, ' ')); });
     expect(niet.length).toBe(1);
     expect(niet[0]).toContain('Was het iets anders?');
   });
