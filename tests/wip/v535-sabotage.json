@@ -33,6 +33,11 @@
    "naam": "storting weer naar de eerste laag",
    "zoek": "if(!S.keuze || S.keuze.naar==='noodfonds') continue; lsUit+=S.bedrag;",
    "vervang": "continue; lsUit+=S.bedrag;"
+  },
+  {
+   "naam": "5c: lek vuurt weer bij over-budget",
+   "zoek": "  if(L.kind==='over-budget') return null;",
+   "vervang": ""
   }
  ]
 }

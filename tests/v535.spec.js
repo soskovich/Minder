@@ -201,3 +201,21 @@ test('g: de losse storting van EUR 86,47 vraagt een bestemming, noemt de opname 
   expect(await page.evaluate(() => document.querySelectorAll('[data-stortvraag]').length)).toBe(0);   // een keer gevraagd
   expect(await page.evaluate(() => SET.stortingBestemming[window.__st].naar)).toBe('iw');
 });
+
+/* v535 (deel 5c): een potje voor Abonnementen haalt het signaal meteen weg, op elke tab, en geen tekst zegt tegelijk "zonder potje" en
+   "over het potje". GECONSTRUEERD naar de melding van 3 dec: Netflix EUR 14 op 26 nov en iCloud EUR 5 op 2 dec, zonder potje; daarna
+   potje Abonnementen EUR 14. */
+test('h: een potje Abonnementen van EUR 14 haalt het signaal meteen weg, op elke tab van Grip', async ({ page }) => {
+  await S.boot(page, { dag: '2026-12-03' });
+  const r = await page.evaluate(({ BET }) => {
+    const add = (d, a, n) => { const t = { id: 'v535ab' + d + a, date: d, amount: -a, acc: BET, name: n, desc: n, typ: '', ref: '', src: 'csv', accName: '', refNums: [] }; categorize(t); TX.push(t); OVR[t.id] = 'abonnement'; };
+    add('2026-11-26', 14, 'Netflix'); add('2026-12-02', 5, 'Icloud'); delete SET.budgets.abonnement; save(); render();
+    const alle = () => { go('maand'); closeSheet(); const o = []; for (const t of ['zien', 'begrijpen', 'kiezen', 'terugblik']) { gripKiesTab(t); o.push(...document.getElementById('gripInhoud').innerText.split('\n')); } return o; };
+    const a = alle(); setCatBudget('abonnement', '14'); const b = alle(); return { a, b, pot: SET.budgets.abonnement };
+  }, { BET: S.BET });
+  const abo = (L) => L.filter((l) => /^(Potje )?Abonnementen\b/.test(l.trim()));
+  expect(abo(r.a).length).toBeGreaterThan(0);            // invoer: zonder potje staat er een Abonnementen-signaal
+  expect(+r.pot).toBe(14);
+  expect(abo(r.b)).toEqual([]);
+  for (const l of r.a.concat(r.b)) expect(/zonder potje/.test(l) && /over het potje/.test(l)).toBe(false);
+});

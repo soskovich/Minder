@@ -6471,6 +6471,10 @@ function projVarEstimate(){
   return Math.round(keep[Math.floor(keep.length/2)]);
 }
 // grootste lek, gestructureerd (voor de coach-dialoog): échte impuls vs noodzaak-zonder-potje vs over-budget
+/* v535 (deel 5c): een potje dat je net instelde maar dat pas vanaf de volgende maand (budgetsNext) of later (budgetPlan) geldt, is geen
+   "zonder potje" meer: de wijziging werkt het signaal direct bij. */
+function potjeGepland(k){ if(!k) return false; if(+((SET.budgetsNext||{})[k])>0) return true;
+  const P=SET.budgetPlan||{}; for(const ym of Object.keys(P)) if(+((P[ym]||{})[k])>0) return true; return false; }
 function noPotLeak(m){   // grootste NETTO uitgave per winkel zonder potje, gesplitst in impuls vs vaste behoefte (gedeeld door coachLeak/coachSandwich/coachWeekRisk)
   /* v509: m kan een range {start,eind} zijn (de lopende salarisperiode, coachLeak in de era). Dan lezen we de boekingen van dat
      venster (eenheidTx); of een categorie een potje heeft is venster-onafhankelijk en leest het budget van de lopende maand. */
@@ -6481,7 +6485,7 @@ function noPotLeak(m){   // grootste NETTO uitgave per winkel zonder potje, gesp
   const list=win?eenheidTx({start:win.start, eind:win.eind}):txOfMonth(m);
   for(const x of list){
     if(!(isUitgave(x, BU) && !isFixed(x))) continue;   // v405: de ene definitie van uitgave
-    if(+EB[catOf(x)]>0) continue;                        // categorie heeft al een potje → valt onder budget-logica
+    if(+EB[catOf(x)]>0 || potjeGepland(catOf(x))) continue;   // categorie heeft al een potje (v535: ook een potje vanaf de volgende maand of later) → valt onder budget-logica
     if(geenNormTx(x)) continue;                          // v234 (v453: ook het label eenmalig): een uitgave die je niet kon vermijden is geen impuls en geen lek
     const nm=titleCase(cleanMerch(x.name)||x.name||'een aankoop');
     const e=(byM[nm]=byM[nm]||{name:nm,net:0,k:catOf(x),rec:isRecurringMerchant(x.name)});
@@ -16906,6 +16910,8 @@ function renderMaand(){
   /* v512 (punt 6): EEN BEREKENING PER STAND, GEDEELD DOOR DE VIER TABS. Een tabwissel (gripKiesTab) verandert geen gegeven, dus hij leest
      de cyclus van de vorige render zolang de stand gelijk is (_dataGen, de dag en de voorbeeldweergave); elke andere render rekent hem
      opnieuw. Zo rekent een tabwissel geen gripCyclus en geen rekVoorstelRuw (test f). */
+  /* v535 (deel 5c): de cyclus wordt bij een tabwissel hergebruikt; de sleutel draagt ook de potjes, zodat een potje-wijziging (ook met een
+     boekhoud-save die _dataGen niet ophoogt) het signaal direct bijwerkt en nooit een oude cyclus uit de cache komt. */
   const ck=_dataGen+'|'+vandaagYMD()+'|'+voorbeeldSleutel(), wissel=!!window._gripTabWissel; window._gripTabWissel=false;
   const C=(wissel && window._gripCyc && window._gripCycK===ck)?window._gripCyc:perfK('gripCyclus', gripCyclus); window._gripCyc=C; window._gripCycK=ck;
   try{ if(salRegelZaai()) save(); }catch(_){} try{ salTekortBewaar(); }catch(_){}   // v435: voor het tekenen, zodat Zien de waarschuwing van vandaag meteen toont
@@ -28854,6 +28860,12 @@ function lekSignaal(m, exclude){
   let L=null; try{ L=coachLeak(m); }catch(_){ return null; }
   if(!L || !L.cat || !CATS[L.cat]) return null;
   if(exclude && exclude.has(L.cat)) return null;
+  /* v535 (deel 5c): EEN OVERSCHRIJDING VAN EEN POTJE IS GEEN LEK. GEMETEN op 3 dec: met een potje Abonnementen van EUR 14 zei Let op
+     "Abonnementen EUR 5 zonder potje · ging deze maand over het potje heen". coachLeak() meet over de salarisperiode (EUR 14 + EUR 5 > EUR 14:
+     over-budget), de uitsluiting (budgetFlaggedCats) en het bedrag (catSpendMap) over de kalendermaand (EUR 5), en de naam zei bij elke soort
+     "zonder potje". Een overschrijding hoort bij het valt-op-signaal (valtOpSignals, met DREMPEL_EUR); deze regel gaat alleen over geld
+     zonder potje, dus "zonder potje" en "over het potje" staan nooit meer samen. */
+  if(L.kind==='over-budget') return null;
   const bedrag=Math.round(+L.amount||0); if(!(bedrag>0)) return null;
   const cat=CATS[L.cat].name;
   /* Per smaak een eigen vaststelling. 'over-budget' bereikt deze regel niet zolang de exclude-set
