@@ -1,0 +1,18 @@
+{
+  "specs": ["tests/v532b.spec.js"],
+  "timeout": 300,
+  "sabotages": [
+    {
+      "naam": "a: terugzetBronConflict weer op thisYM i.p.v. de lopende periode",
+      "zoek": "function terugzetPeriodeYm(){ try{ const P=eraEenheidNu(); if(P && P.ym) return P.ym; }catch(_){} return thisYM(); }",
+      "vervang": "function terugzetPeriodeYm(){ return thisYM(); }",
+      "specs": ["tests/v532b.spec.js:19"]
+    },
+    {
+      "naam": "b: geen vraag bij een opname zonder bron (de zonderBron-poort weg, early-return op heeftKeuze)",
+      "zoek": "  if(!sp.heeftKeuze && !(sp.geen>0.5)) return null;",
+      "vervang": "  if(!sp.heeftKeuze) return null;",
+      "specs": ["tests/v532b.spec.js:50"]
+    }
+  ]
+}

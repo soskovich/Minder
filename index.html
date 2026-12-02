@@ -18239,18 +18239,29 @@ function terugzetBronVolgtOpname(P, B, ym){
   for(const it of items){ if(rest<=0) break; if(uit.some(u=>u.id===it.id)) continue; const af=Math.min(Math.max(Math.round(+it.gespaard||0),0),rest); if(af<=0) continue; uit.push({id:it.id, type:it.type, naam:it.naam, af}); rest-=af; }
   return uit.length?uit:terugzetBron(P, B);
 }
+/* v532b: DE LOPENDE PERIODE, NIET thisYM. Het terugzet-record (SET.terugzet[ym]) is gekeyd op de salaris-maand van de periode waarin
+   de keuze viel; de conflict-vraag hoort bij de LOPENDE salarisperiode, niet bij de kalendermaand van vandaag. GEMETEN op de back-up van
+   29 nov: op 29 nov vallen periode en thisYM samen ('2026-11', de vraag staat), maar op 1 dec is thisYM '2026-12' terwijl de lopende
+   periode (24 nov – 23 dec) nog '2026-11' is; terugzetBronConflict(thisYM) keek dan naar record['2026-12'] (geen) en de vraag verdween,
+   terwijl de tegenspraak (record Inrichting €2.174 tegen opnames noodfonds) nog staat. eraEenheidNu().ym is op beide dagen '2026-11'. */
+function terugzetPeriodeYm(){ try{ const P=eraEenheidNu(); if(P && P.ym) return P.ym; }catch(_){} return thisYM(); }
 /* De tegenspraak: het terugzet-record noemt een DOEL als bron, terwijl de opnames van die periode (opnameBron) dat doel niet
    dragen. Alleen de lopende periode, alleen een record met een keuze, en niet meer zodra je de vraag beantwoordde. */
 function terugzetBronConflict(ym){
-  ym=ym||thisYM(); const r=terugzetRecs()[ym];
+  ym=ym||terugzetPeriodeYm(); const r=terugzetRecs()[ym];
   if(!r || !r.keuze || r.keuze==='niet' || !(+r.bedrag>0)) return null;
   if((SET.terugzetBronGekozen||{})[ym]) return null;
   const goalBron=(r.bron||[]).filter(b=>b.type==='goal' && (+b.af>0)); if(!goalBron.length) return null;
   const sp=opnameBronSplit(ym);
-  if(!sp.heeftKeuze) return null;   // geen opname met een expliciete bron: niets om tegen te leggen
-  const tegen=goalBron.filter(b=>((sp.perDoel[b.id]||0) < (+b.af)-0.5)); if(!tegen.length) return null;
+  const tegen=goalBron.filter(b=>((sp.perDoel[b.id]||0) < (+b.af)-0.5)); if(!tegen.length) return null;   // elk doel is door een opname-bron gedekt: geen tegenspraak
+  /* v532b: DE VRAAG BIJ EEN OPNAME ZONDER BRON. Tot v532b zweeg Minder zodra er geen opname met een EXPLICIETE bron was (!sp.heeftKeuze):
+     dan viel het terugzetten terug op de spaarOverItems-volgorde, en een record dat een doel claimt bleef stil staan. Nu stelt Minder ook
+     dan de vraag, als er een spaaropname zonder gekozen bron is (sp.geen > 0): het record claimt een doel dat de opnames niet dragen, en de
+     app weet niet of dat klopt. Zonder opname (heeftKeuze false én geen 0) is er niets om tegen te leggen. */
+  if(!sp.heeftKeuze && !(sp.geen>0.5)) return null;
+  const zonderBron=!sp.heeftKeuze;   // geen opname met een expliciete noodfonds-bron; wel een opname zonder gekozen bron
   return {ym, bedrag:Math.round(+r.bedrag), deel:Math.round((r.delen||[])[0]||0), goalNaam:opsomming(goalBron.map(b=>b.naam||'doel')),
-    goalIds:goalBron.map(b=>b.id), opnameNf:sp.noodfonds>=sp.totDoel, split:sp, r}; }
+    goalIds:goalBron.map(b=>b.id), opnameNf:sp.noodfonds>=sp.totDoel, zonderBron, split:sp, r}; }
 /* De drie keuzes schrijven het record om (of laten het staan) en leggen het antwoord vast met het oude record in de log. */
 function terugzetBronKies(ym, keuze){
   if(!['noodfonds','nietterug','doel'].includes(keuze)) return;
@@ -18280,8 +18291,12 @@ function terugzetBronKaart(){
   let K=null; try{ K=terugzetBronConflict(); }catch(_){ return ''; } if(!K) return '';
   const Mn=MFULL[+K.ym.slice(5,7)-1];
   const opt=(k, lab, sub)=>`<div class="row" data-tzbronkeuze="${k}" role="button" style="gap:8px;align-items:flex-start;padding:7px 0;border-top:1px solid var(--line);cursor:pointer" onclick="terugzetBronKies('${esc(K.ym)}','${k}')"><span style="width:16px;height:16px;border-radius:50%;border:1.5px solid var(--bar);flex-shrink:0;margin-top:1px"></span><span style="flex:1;min-width:0"><span class="small" style="display:block;font-weight:600">${esc(lab)}</span>${sub?`<span class="small" style="display:block;color:var(--mut);line-height:1.4">${esc(sub)}</span>`:''}</span></div>`;
-  return `<div class="card" id="gripTerugzetBron" data-tzbron="${K.bedrag}" data-tzbronym="${esc(K.ym)}" data-tzbrondeel="${K.deel}"><div class="hlabel" style="margin:0 0 4px">Wat klopt?</div>
-    <div class="small" style="line-height:1.5">De opname van ${euro0(K.bedrag)} in ${esc(Mn)} kwam volgens jou uit je ${K.opnameNf?'noodfonds':'spaargeld'}. Minder zet hem terug naar ${esc(K.goalNaam)} (${euro0(K.deel)} per periode).</div>
+  const spiegel=K.zonderBron
+    ? `Je koos nog geen bron voor de opname van ${euro0(K.bedrag)} in ${Mn}. Minder zet hem terug naar ${K.goalNaam} (${euro0(K.deel)} per periode). Waar kwam hij vandaan?`
+    : `De opname van ${euro0(K.bedrag)} in ${Mn} kwam volgens jou uit je ${K.opnameNf?'noodfonds':'spaargeld'}. Minder zet hem terug naar ${K.goalNaam} (${euro0(K.deel)} per periode).`;
+  return `<div class="card" id="gripTerugzetBron" data-tzbron="${K.bedrag}" data-tzbronym="${esc(K.ym)}" data-tzbrondeel="${K.deel}" data-tzbronzonder="${K.zonderBron?1:0}"><div class="hlabel" style="margin:0 0 4px">Wat klopt?</div>
+    <div class="small" style="line-height:1.5">${esc(spiegel)}</div>
+    ${K.zonderBron?`<div class="small" data-tzbronkies role="button" style="margin:4px 0 0;color:var(--teal);font-weight:700;cursor:pointer" onclick="openOpnameBron()">Kies de bron per opname ›</div>`:''}
     <div class="small muted" data-tzbronfeit style="margin:4px 0 2px;line-height:1.45">${euro0(K.deel)} al teruggezet naar ${esc(K.goalNaam)} · wordt Beschermen als je voor het noodfonds kiest.</div>
     ${opt('noodfonds','Uit het noodfonds, zet terug naar het noodfonds','')}
     ${opt('nietterug','Uit het noodfonds, niet terugzetten','Het noodfonds draagt het; '+K.goalNaam+' houdt zijn geld.')}

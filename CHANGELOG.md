@@ -2068,3 +2068,16 @@ doorvraag en bijstelmoment (deel 4). Aan Terugblik, Kiezen blok 2/3 en het ritme
   periodebudget-daling van €300 met logregel plus de verhoging die de lopende periode niet raakt, de soort per afspraak met de
   €35-vraag zonder voorselectie (onbekend tot antwoord), en de meetlat €208 tegen €54. Sabotages: "correctie pas volgende
   periode" (→ a en b rood) en "regel weer n.v.t." (→ e rood), elk rood gezet en teruggedraaid. Cache `minder-v532`.
+
+- **v532b: de "Wat klopt?"-vraag leest de LOPENDE periode, en een opname zonder bron stelt óók de vraag** (`v532b`, gevraagd door
+  de gebruiker vóór v533; op de back-up van 1 dec na te rekenen). (1) `terugzetBronConflict(ym)` leest standaard de lopende
+  salarisperiode (`terugzetPeriodeYm()`: `eraEenheidNu().ym`, anders `thisYM()`) in plaats van `thisYM()`. GEMETEN: op 1 dec is
+  `thisYM()` '2026-12' maar de lopende periode nog '2026-11' (salaris 24 nov), dus met `thisYM()` gaf `terugzetBronConflict()` false
+  en verdween de "Wat klopt?"-kaart; met de periode-ym (`eraEenheidNu().ym`) blijft hij staan. Het record zelf staat onder '2026-11'.
+  (2) Een spaaropname zonder gekozen bron (`opnameBronSplit(ym).geen > 0`) stelt óók de vraag: `terugzetBronConflict()` valt niet meer
+  vroeg terug bij `!sp.heeftKeuze`, maar geeft `zonderBron=true`. De kaart toont dan "Je koos nog geen bron voor de opname ..." met
+  "Kies de bron per opname ›" (`openOpnameBron()`, `data-tzbronkies`, `data-tzbronzonder`). Tot v532b verscheen de vraag alleen bij
+  een conflict (een bron die volgens jou niet klopt), niet bij een ontbrekende bron. Op de back-up van 29 nov dragen de opnames een
+  noodfonds-bron (sp.geen = 0), dus daar is het de normale conflict-vraag; na het wissen van elke bron is het de zonderBron-variant.
+  Tests `v532b.spec.js` (a, b), sabotages `tools/v532b-sab.json` (terugzetBronConflict weer op thisYM → a rood; de zonderBron-poort
+  weg, early-return op heeftKeuze → b rood). Cache `minder-v532a`.
