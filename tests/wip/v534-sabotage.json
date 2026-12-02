@@ -1,0 +1,8 @@
+{"specs": ["tests/v534.spec.js"], "timeout": 300,
+ "sabotages": [
+  {"naam": "1: vrij weer onzichtbaar", "zoek": "    ${S.vrij>=0.5?`<div class=\"small\" data-spaarvrij", "vervang": "    ${false?`<div class=\"small\" data-spaarvrij"},
+  {"naam": "2: Doelen-kop weer het onbegrensde doelbedrag", "zoek": "doelenKop=`<span data-doelenkop=\"${L.doelen}\">${euro0(L.doelen)} <span", "vervang": "doelenKop=`<span data-doelenkop=\"${DK.vrij}\">${euro0(DK.vrij)} <span"},
+  {"naam": "3: aanvulling zonder dubbel-vraag", "zoek": "    if(!(nfDeel>0.5)) continue;", "vervang": "    continue;"},
+  {"naam": "4: splitsen telt de delen niet op", "zoek": "  if(!D.length || som!==tot) return false;", "vervang": "  if(!D.length) return false;"},
+  {"naam": "5: op plan bij een negatief bedrag", "zoek": "  if(K.label==='op plan' && lagenGeenOpPlan(tl)) K.label='achter';", "vervang": ""}
+ ]}

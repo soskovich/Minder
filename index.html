@@ -12180,7 +12180,7 @@ function lagenTegelData(){
     else if(voorStort>=plan-0.5) stand='gehaald';
     else { const voorbij=l.k==='groeien'?!!(GM && vd>=GM.moment):(erin>0.5 || !OM.komt); stand=voorbij?'tekort':'nognie'; }
     const naAanv=stand==='gehaald' && aanv>0.004 && gestort<plan-0.5;
-    return {k:l.k, naam:LAAG_NAAM[l.k], sub:l.sub||'', plan, gestort, verschil, stand, aanvulling:aanv, voorStort, naAanv, tekort:stand==='tekort'?Math.round((plan-voorStort)*100)/100:0}; });
+    return {k:l.k, naam:LAAG_NAAM[l.k], sub:l.sub||'', plan, gestort, verschil, stand, aanvulling:aanv, voorStort, naAanv, erin, besteed:+l.besteed||0, besteedPer:l.besteedPer||{}, voorbij:l.k==='groeien'?!!(GM && vd>=GM.moment):(erin>0.5 || !OM.komt), tekort:stand==='tekort'?Math.round((plan-voorStort)*100)/100:0}; });
   const geteld=lagen.filter(l=>l.stand==='gehaald' || l.stand==='tekort'), gehaald=geteld.filter(l=>l.stand==='gehaald'), mist=geteld.filter(l=>l.stand==='tekort');
   const ontbreekt=Math.round(mist.reduce((a,l)=>a+l.tekort,0));
   /* v526b (punt 1): wat er deze periode echt opzij ging, INCLUSIEF het surplus dat op je spaarrekening landde (lagenGestort() telt
@@ -12286,7 +12286,8 @@ function renderGripLagen(){
     if(l.naAanv) return '<span style="color:var(--mut2)">–</span>';   // onderhoud5 (punt 9b): geen tekortkleur; "na aanvulling" staat onder de naam (in de kolom liep hij op 390px over het plan heen)
     return `<span style="color:var(--teal);font-weight:700">✓${l.verschil>0.5?` +${euro0(l.verschil)}`:''}</span>`; };
   const sub=l=>l.k==='groeien'&&l.stand==='nognie'&&T.GM&&T.GM.laatste?`afschrijving ${dagKort(T.GM.laatste)}${l.sub?' · '+l.sub:''}`:l.sub;
-  const naAanvH=l=>l.naAanv?`<span class="small" data-naaanvulling="${l.gestort}" style="display:block;color:var(--mut);font-weight:700">${euro0(l.voorStort)} gestort · na aanvulling ${euro0(l.gestort)}</span>`:'';
+  const besteedH=l=>lagenBesteedRegels(l).map(b=>`<span class="small" data-lagenbesteed="${esc(b.id)}" data-lagenbesteedbedrag="${b.bedrag}" style="display:block;color:var(--mut);font-weight:700">besteed uit ${esc(b.naam)} ${euro0(b.bedrag)} · geen tekort</span>`).join('');   // v534 (deel C2)
+  const naAanvH=l=>besteedH(l)+(l.naAanv?`<span class="small" data-naaanvulling="${l.gestort}" style="display:block;color:var(--mut);font-weight:700">${euro0(l.voorStort)} gestort · na aanvulling ${euro0(l.gestort)}</span>`:'');
   const oorzaakH=l=>{ if(l.stand!=='tekort') return ''; const r=lagenOorzaakRegel(T.G, l.k); return r?`<span class="small" data-lagenoorzaak="${l.k}" role="button" onclick="openLagenOpnames('${esc(l.k)}')" style="display:block;color:var(--amber);cursor:pointer;line-height:1.35">${esc(r)} <span style="font-weight:700">›</span></span>`:''; };   // v533 (aanvulling 2): bij een tekort de opnames die de laag omlaag trekken, met een tik naar de lijst (niet op een gehaalde laag)
   const rij=l=>`<div class="row" data-lagenrij="${l.k}" data-plan="${l.plan}" data-gestort="${l.gestort}" data-stand="${l.stand}" style="gap:8px;align-items:baseline;padding:7px 0;border-top:1px solid var(--line)"><span style="flex:1;min-width:0"><b style="font-weight:700">${l.naam}</b>${sub(l)?`<span class="small muted" style="display:block">${esc(sub(l))}</span>`:''}${naAanvH(l)}${oorzaakH(l)}</span><span class="small" style="white-space:nowrap;color:var(--mut)">plan ${euro0(l.plan)}</span><span style="white-space:nowrap;font-weight:700;font-variant-numeric:tabular-nums;min-width:52px;text-align:right">${(l.stand==='nognie'&&!(l.gestort>0.5))?'–':euro0(l.naAanv?l.voorStort:l.gestort)}</span><span style="white-space:nowrap;min-width:60px;text-align:right">${cel(l)}</span></div>`;
   const RK=lagenResKeuzeOpen(T), R=T.lagen.find(l=>l.k==='reserveren'), Kz=lagenKeuzeRes(PW);
@@ -12323,10 +12324,11 @@ function openGripLagen(){ renderGripLagen(); showSheetBg(); }
 function lagenLaagVanBron(b){ return (!b || b==='noodfonds' || b===OPN_AANVULLING)?'beschermen':'doelen'; }
 function lagenOpnamesVan(G, k){ G=G||(function(){ try{ return lagenGestort(); }catch(_){ return null; } })(); if(!G) return {opnames:[], eruit:0, n:0, zonderBron:0};
   const lijst=[]; let eruit=0, zb=0;
-  for(const t of (G.opnames||[])){ const b=opnameBronVan(t); if(lagenLaagVanBron(b)!==k) continue;
-    const bedrag=Math.round(-t.amount*100)/100; eruit+=bedrag; if(!b) zb++;
+  for(const t of (G.opnames||[])){ const D=opnameDelen(t); const delen=D.length?D:[{bron:null, bedrag:Math.round(-t.amount*100)/100}];   // v534: per deel
+    for(const dl of delen){ const b=dl.bron; if(lagenLaagVanBron(b)!==k) continue;
+    const bedrag=dl.bedrag; eruit+=bedrag; if(!b) zb++;
     const naam=b==='noodfonds'?'noodfonds':b===OPN_AANVULLING?'aanvulling':b?((SET.goals||[]).find(g=>g&&g.id===b)||{}).naam||'een doel':null;
-    lijst.push({id:t.id, date:String(t.date).slice(0,10), bedrag, bron:b||null, bronNaam:naam}); }
+    lijst.push({id:t.id, date:String(t.date).slice(0,10), bedrag, bron:b||null, bronNaam:naam}); } }
   return {opnames:lijst, eruit:Math.round(eruit*100)/100, n:lijst.length, zonderBron:zb}; }
 function lagenOorzaakRegel(G, k){ const O=lagenOpnamesVan(G, k); if(!(O.eruit>0.5)) return null;
   return `${euro0(O.eruit)} uit je spaarrekening deze periode · ${O.n} ${O.n===1?'opname':'opnames'}${O.zonderBron?` · ${O.zonderBron} zonder bron`:''}`; }
@@ -13288,7 +13290,11 @@ function gripCyclus(SIG){
   /* v533b (item 1): elke keuze OF terugcheck op een potje dat in blok 2 staat wordt door blok 2 opgenomen, welke vorm hij ook heeft
      (pat, sig, letop "boven", herzien, oorzaak). absorbK draagt de categorieën van blok 2; een kies met die k valt hier weg, en de
      meeTC-terugcheck valt in gripKiezenNieuw weg (op t.k). Zo staat Uit eten precies één keer op Kiezen: de gedrag-kaart in blok 2. */
-  const kiesTon=kiesOpen.filter(x=>!b2abs.absorbKies.has(x.id) && !(x.k && b2abs.absorbK.has(x.k)) && !(era && x.id==='oorz:cat:'+CONTANT_CAT+':budget'));
+  /* v534 (deel C3): de categorie zonder potje die blok 1 ("Laat je budget kloppen") als correctie draagt, staat niet nog eens onder Te kiezen
+     als "potje of reservering" of "potje maken": blok 1 neemt hem op, zoals blok 2 Uit eten opneemt. GEMETEN: Verzorging stond in beide. */
+  const b1k=(function(){ try{ const r=gripBudgetZonderRij(V); if(!r) return null; const af=((SET.budgetKlopAf||{})[thisYM()])||{}; return af['zonder:'+r.k]?null:r.k; }catch(_){ return null; } })();
+  const kiesTon=kiesOpen.filter(x=>!b2abs.absorbKies.has(x.id) && !(x.k && b2abs.absorbK.has(x.k)) && !(era && x.id==='oorz:cat:'+CONTANT_CAT+':budget')
+    && !(b1k && gripKiesCat(x)===b1k));
   const wachtSymTon=wachtSym.filter(w=>!b2abs.absorbSym.has(w.sym));
   return {m, L, LZ, P, K, O, sym, kies:kiesTon, kiesWacht, wacht, wachtSym:wachtSymTon, gedrag:b2abs.pots, absorbK:b2abs.absorbK, OV, mee, gekozen, gekozenO, uitg, leeg, G3, N3, IV, TC};
 }
@@ -16496,6 +16502,15 @@ const SALV_AFWIJK=25;   // v480 punt 2: drempel waarboven "Al gekozen" meldt dat
    verhoging van een potje (een nieuwe norm) is iets anders en geldt pas vanaf de volgende periode (potPlanZet op de volgende maand,
    SET.budgetsNext). Elke correctie staat met datum in de budget-wijzigingenlog (budgetVoorWijz → SET.budgetWijzLog, met klop:1). Het
    effect van alle open correcties samen is een staaf-projectie: begBrug.Bud plus de staaf-deltas, tegen de onveranderde forecast. */
+/* de categorie zonder potje die blok 1 als correctie "een eigen potje" voorstelt: een bron, met twee lezers (gripBudgetCorrecties en de
+   absorptie in gripCyclus, v534 deel C3) */
+function gripBudgetZonderRij(V){ return ((V&&V.zonderStand&&V.zonderStand.rijen)||[]).filter(r=>r.telt && Math.round((+r.geboekt||0)+(+r.verwacht||0))>0)
+  .map(r=>({k:r.k, naam:r.naam||((CATS[r.k]||{}).name||r.k), bedrag:Math.round((+r.geboekt||0)+(+r.verwacht||0))})).sort((a,b)=>b.bedrag-a.bedrag)[0]||null; }
+/* de categorie waar een keuze op Te kiezen over gaat, in welke vorm ook: een Let op-keuze (k of x.key), een oorzaak-keuze
+   (oorz:cat:<k>:...) of een signaal (sig:<maand>|<k>). v534 (C3): blok 1 neemt elke vorm van zijn zonder-potje-categorie op. */
+function gripKiesCat(x){ if(!x) return null; if(x.k) return x.k; if(x.x && x.x.key) return x.x.key;
+  const m=/^oorz:cat:([^:]+):/.exec(String(x.id||'')); if(m) return m[1]; const g=/^sig:[^|]*\|(.+)$/.exec(String(x.id||'')); if(g) return g[1];
+  const sm=/^sig:(.+)$/.exec(String(x.sym||'')); return sm?sm[1]:null; }
 function gripBudgetCorrecties(V){
   V=V||(function(){ try{ return maandVooruit(); }catch(_){ return null; } })();
   const B=(function(){ try{ return begBrug(V); }catch(_){ return null; } })(); if(!B) return null;
@@ -16517,8 +16532,7 @@ function gripBudgetCorrecties(V){
     C.push({id, staaf:'onder', k:t.k, naam:`${t.naam} naar ${euro0(target)}`, sub:`${t.nr}e keer te ruim · je gaf hier ${euro0(ob.v)} uit · je kunt ook zelf een bedrag invullen`,
       delta:target-Math.round(ob.b), target, eigen:true, min:Math.round(ob.v), max:Math.round(ob.b), actie:[{k:t.k, target}], knop:`${t.naam} naar ${euro0(target)}`}); }
   // 4. staaf zonder potje: de grootste categorie zonder potje → een eigen potje (of een reservering in Plan, of laten staan)
-  { const rij=((V&&V.zonderStand&&V.zonderStand.rijen)||[]).filter(r=>r.telt && Math.round((+r.geboekt||0)+(+r.verwacht||0))>0)
-      .map(r=>({k:r.k, naam:r.naam||((CATS[r.k]||{}).name||r.k), bedrag:Math.round((+r.geboekt||0)+(+r.verwacht||0))})).sort((a,b)=>b.bedrag-a.bedrag)[0];
+  { const rij=gripBudgetZonderRij(V);
     if(rij && !af['zonder:'+rij.k]){ const id='zonder:'+rij.k, target=rij.bedrag;
       C.push({id, staaf:'zonder', k:rij.k, naam:`${rij.naam}: een eigen potje ${euro0(target)}`, sub:'zonder potje · een eigen potje, een reservering in Plan, of laten staan',
         delta:target, target, nieuw:true, res:true, actie:[{k:rij.k, target}], knop:`Potje ${rij.naam} ${euro0(target)}`}); } }
@@ -16746,7 +16760,7 @@ function gripKiezenNieuw(C){
   let onr=''; try{ onr=onregKaart(); }catch(_){}
   let tzb=''; try{ tzb=terugzetBronKaart(); }catch(_){}   // v530 (DEEL 1): de vraag over waaruit een opname kwam
   let obv=''; try{ obv=opnameBronVraagKaart(); }catch(_){}   // v533b (item 2): de opname zonder bron als eigen vraag op Kiezen
-  return gripBudgetKloppenHtml()+gripGedragHtml(C)+gripAfsprakenPeriodeHtml()+mee+over+onr+opnDubbelKaart()+tzb+obv+te+ligt+wacht+gripSalarisSoortHtml()+al; }   // v527 (B3): de vraag over een dubbel aangeleverde opname · v532 (deel 1 blok 1): "Laat je budget kloppen" · v533 (deel 1): blok 2 "Je gedrag" en blok 3 "Je afspraken deze periode"
+  return gripBudgetKloppenHtml()+gripGedragHtml(C)+gripAfsprakenPeriodeHtml()+mee+over+onr+opnDubbelKaart()+opnameDubbelKaart()+tzb+obv+te+ligt+wacht+gripSalarisSoortHtml()+al; }   // v527 (B3): de vraag over een dubbel aangeleverde opname · v532 (deel 1 blok 1): "Laat je budget kloppen" · v533 (deel 1): blok 2 "Je gedrag" en blok 3 "Je afspraken deze periode"
 /* v430: "Klopte de oorzaak?" in de Terugblik: per keuze van vorige maand het symptoom voor en nu */
 function gripKlopteOorzaakHtml(){ const C=gripCyc(), TC=C.TC||[]; if(!TC.length) return '';
   /* v521c: een oorzaak die lijkt te kloppen is een regel in gewone taal: "<gekozen oorzaak> hielp: <symptoom> EUR X minder (<maand> → <maand>)" */
@@ -18438,10 +18452,10 @@ function terugzetHerstel(ym){
 function opnameBronSplit(ym){
   ym=ym||thisYM(); let noodfonds=0, aanv=0, geen=0; const perDoel={};
   try{ const sav=new Set(n26SavingsAccounts()); if(sav.size){ for(const t of txOfMonth(ym)){ if(!isSpaarOpname(t, sav, true)) continue;
-    const v=-t.amount, b=opnameBronVan(t);   // ALLEEN een expliciete keuze telt; geen keuze (null) blijft "geen" en stuurt het terugzet-record niet
+    const D=opnameDelen(t); for(const dl of (D.length?D:[{bron:null, bedrag:-t.amount}])){ const v=dl.bedrag, b=dl.bron;   // ALLEEN een expliciete keuze telt; geen keuze (null) blijft "geen" en stuurt het terugzet-record niet; v534: per deel
     if(b && b!=='noodfonds' && b!==OPN_AANVULLING) perDoel[b]=Math.round(((perDoel[b]||0)+v)*100)/100;
     else if(b==='noodfonds') noodfonds=Math.round((noodfonds+v)*100)/100;
-    else if(b===OPN_AANVULLING) aanv=Math.round((aanv+v)*100)/100; else geen=Math.round((geen+v)*100)/100; } } }catch(_){}
+    else if(b===OPN_AANVULLING) aanv=Math.round((aanv+v)*100)/100; else geen=Math.round((geen+v)*100)/100; } } } }catch(_){}
   const totDoel=Math.round(Object.values(perDoel).reduce((a,x)=>a+x,0)*100)/100;
   return {noodfonds, aanv, geen, perDoel, totDoel, heeftKeuze:(noodfonds>0.5 || totDoel>0.5)}; }
 function terugzetBronVolgtOpname(P, B, ym){
@@ -19881,13 +19895,31 @@ function planZonderAfKeuze(P){
 function opnameLijst(ym){ ym=ym||thisYM(); let sav; try{ sav=new Set(n26SavingsAccounts()); }catch(_){ return []; } if(!sav.size) return [];
   return (txOfMonth(ym)||[]).filter(t=>isSpaarOpname(t, sav, false)).sort((a,b)=>a.date<b.date?-1:1); }   // onderhoud5 (punt 1): de ene definitie, dus ook geen overboeking tussen je eigen spaarrekeningen
 function opnameBronVan(t){ const e=(SET.opnameBron||{})[t&&t.id]; return (e&&e.bron)?e.bron:null; }
+/* v534 (deel B3): EEN OPNAME IN DELEN. SET.opnameBron[id]={bron, delen:[{bron, bedrag}, ...]}: de delen tellen samen precies op tot
+   het opnamebedrag (setOpnameDelen weigert anders), en bron is die van het grootste deel (de samenvatting die opnameBronVan geeft). Een
+   bestaand record ({bron} of {bron, af}) is één deel met het hele bedrag. Elke lezer die een BEDRAG per bron nodig heeft (nfAfRijen,
+   opnameBronNaarDoel, lagenGestort, lagenOpnamesVan, opnameBronSplit) leest opnameDelen; wie alleen wil weten OF er een bron is leest
+   opnameBronVan. */
+function opnameDelen(t){ if(!t) return []; const e=(SET.opnameBron||{})[t.id]; if(!e) return [];
+  if(Array.isArray(e.delen) && e.delen.length) return e.delen.filter(d=>d && d.bron && (+d.bedrag||0)>0).map(d=>({bron:d.bron, bedrag:Math.round(+d.bedrag*100)/100}));
+  return e.bron?[{bron:e.bron, bedrag:Math.round(-t.amount*100)/100}]:[]; }
+function setOpnameDelen(id, delen){ const t=(TX||[]).find(x=>x&&x.id===id); if(!t) return false;
+  const D=(delen||[]).filter(d=>d && d.bron && (+d.bedrag||0)>0).map(d=>({bron:String(d.bron), bedrag:Math.round(+d.bedrag*100)/100}));
+  const som=D.reduce((a,d)=>a+Math.round(d.bedrag*100),0), tot=Math.round(-t.amount*100);
+  if(!D.length || som!==tot) return false;   // de delen tellen precies op tot het opnamebedrag, anders geen opslag
+  if(D.length===1){ setOpnameBron(id, D[0].bron); return true; }
+  const groot=D.slice().sort((a,b)=>b.bedrag-a.bedrag)[0];
+  SET.opnameBron=SET.opnameBron||{}; const aanv=D.filter(d=>d.bron===OPN_AANVULLING).reduce((a,d)=>a+d.bedrag,0);
+  SET.opnameBron[id]=Object.assign({bron:groot.bron, delen:D}, aanv>0?{af:Math.round(aanv*100)/100}:{});
+  try{ nfAanvulSync(); }catch(_){} save();
+  try{ if(document.getElementById('opnameBron')) openOpnameBron(); }catch(_){} return true; }
 /* onderhoud4 (derde aanvulling): BRON "AANVULLING, NIET TERUGZETTEN". De opname vulde je rekeningen aan en hoeft niet terug: hij telt
    niet in "nog terug" en niet in de terugzet-rekensom, en verlaagt Beschermen. De keuze verlaagt je toegewezen noodfonds
    (SET.nfToegewezen) met het bedrag, zoals "niet terugzetten" de toewijzing van de bron verlaagt (spaarOverZet); het verlaagde bedrag
    staat in het record (af), zodat een andere keuze het precies terugzet. */
 const OPN_AANVULLING='aanvulling';
 function opnameAanvulling(t){ return opnameBronVan(t)===OPN_AANVULLING; }
-function opnameBronNaarDoel(ym){ const o={}; let L=[]; try{ L=opnameLijstPerioden(); }catch(_){ L=opnameLijst(ym); } for(const t of L){   /* onderhoud3 (punt 2): dezelfde opnames als de sheet (lopende + vorige salarisperiode), anders telt een keuze van 12 nov op 2 dec niet meer */ const b=opnameBronVan(t); if(b && b!=='noodfonds' && b!==OPN_AANVULLING) o[b]=Math.round(((o[b]||0)+(-t.amount))*100)/100; } return o; }
+function opnameBronNaarDoel(ym){ const o={}; let L=[]; try{ L=opnameLijstPerioden(); }catch(_){ L=opnameLijst(ym); } for(const t of L){   /* onderhoud3 (punt 2): dezelfde opnames als de sheet (lopende + vorige salarisperiode), anders telt een keuze van 12 nov op 2 dec niet meer */ for(const d of opnameDelen(t)){ const b=d.bron; if(b && b!=='noodfonds' && b!==OPN_AANVULLING) o[b]=Math.round(((o[b]||0)+d.bedrag)*100)/100; } } return o; }   // v534: per deel
 /* onderhoud5 (punt 2 en 3): WAT ER VAN JE NOODFONDS AF GAAT WORDT OPNIEUW UITGEREKEND, NIET OPGETELD. Tot hier zette
    setOpnameBron() bij een aanvulling af = min(bedrag, het noodfonds op dat moment), dus de volgorde van kiezen telde: kies je eerst
    de grote, dan was het noodfonds op 0 en kregen de kleine af 0, en zette je de grote terug, dan bleven de kleine op 0 (gemeten op
@@ -19899,8 +19931,9 @@ function opnameBronNaarDoel(ym){ const o={}; let L=[]; try{ L=opnameLijstPeriode
    gaat niet onder 0: wat het niet kan dragen (nfAfTekort) staat in het bron-sheet en komt via de saldotoets (planTekort) uit je doelen.
    Zonder herkende spaarrekening of zonder boekingen rekent hij niets (dan zou alles terugvallen op de basis). */
 function nfAfRijen(sav){ const uit=[]; if(!sav || !sav.size) return uit; const byId=new Map((TX||[]).map(t=>[t&&t.id,t]));
-  for(const [id,e] of Object.entries(SET.opnameBron||{})){ if(!e || e.bron!==OPN_AANVULLING) continue; const t=byId.get(id); if(!t || !isSpaarOpname(t, sav, false)) continue;
-    const c=Math.round(-t.amount*100); if(c>0) uit.push({id, soort:'aanvulling', c}); }
+  for(const [id,e] of Object.entries(SET.opnameBron||{})){ if(!e) continue; const t=byId.get(id); if(!t || !isSpaarOpname(t, sav, false)) continue;
+    const c=opnameDelen(t).filter(d=>d.bron===OPN_AANVULLING).reduce((a,d)=>a+Math.round(d.bedrag*100),0);   // v534: alleen het aanvulling-deel van een gesplitste opname
+    if(c>0) uit.push({id, soort:'aanvulling', c}); }
   for(const [id,e] of Object.entries(SET.verschuiving||{})){ if(!e || !(e.keuze==='nee' || e.keuze==='3' || e.keuze==='6')) continue; const t=byId.get(id);
     if(!t || !(t.amount<0) || !sav.has(t.acc) || verschuivingVan(t)!=='reserveren') continue; const c=Math.round(-t.amount*100); if(c>0) uit.push({id, soort:'verschuiving', c, keuze:e.keuze}); }
   return uit; }
@@ -19923,6 +19956,97 @@ function setOpnameBron(id, bron){ SET.opnameBron=SET.opnameBron||{};
   else SET.opnameBron[id]={bron};
   try{ nfAanvulSync(); }catch(_){} save();
   try{ if(document.getElementById('opnameBron')) openOpnameBron(); }catch(_){} }
+/* ===== v534 (deel B): EEN EURO TELT ÉÉN KEER =====
+   GEMETEN op de back-up van 2 dec: de opnames van 30 nov (EUR 826,12) en 2 dec (EUR 1.000) van Instant Savings stonden op bron
+   "aanvulling", dus het noodfonds ging EUR 1.826 omlaag, terwijl de betalingen die ze financierden (Leen Bakker, Beautystories,
+   Klarna en Hr A Belkasmi, samen EUR 1.739,65) ook als besteding uit Inrichting stonden (SET.uitDoel). Dezelfde EUR 1.739,65 ging
+   twee keer af, en het verschil zat onzichtbaar in "vrij". DE KETEN: de opname landt op een eigen rekening (de bijschrijving van
+   hetzelfde bedrag, binnen OPN_KETEN_DAGEN), en van daaruit gaat geld door naar een andere eigen rekening (Main naar ABN, een
+   afschrijving met een even grote bijschrijving binnen een dag). De bestedingen uit een doel op die rekeningen in dezelfde of de
+   OPN_KETEN_DAGEN dagen erna horen bij die opname, op datum, elke besteding een keer, tot het bedrag van de opname (een besteding
+   die niet meer past wordt overgeslagen, dus de EUR 1.000 van 2 dec hoort bij de opname van 2 dec en niet bij die van 30 nov).
+   Een opname met bron aanvulling of noodfonds terwijl die bestedingen samen >= OPN_DUBBEL_DEEL van de opname zijn, telt dubbel:
+   dan staat er een vraag in Kiezen. Niets wordt vanzelf gezet. */
+const OPN_KETEN_DAGEN=3, OPN_DUBBEL_DEEL=0.5;
+/* de naam van de bank, niet txNaam(): die haalt een BEA-voorvoegsel weg en maakt van "Beautystories" "utystories" (gemeten, foutenlijst v534) */
+function opnTxNaam(t){ return String((t&&t.name)||'').trim()||txNaam(t); }
+function opnameKeten(t, T, sav){ T=T||telbareTx(); if(!sav){ try{ sav=new Set(n26SavingsAccounts()); }catch(_){ sav=new Set(); } }
+  const dt=x=>String(x.date).slice(0,10), d=dt(t), tot=rekDag(d, OPN_KETEN_DAGEN), A=Math.round(-t.amount*100), eig=new Set(OWN||[]);
+  const land=T.find(x=>x.amount>0 && x.acc!==t.acc && !sav.has(x.acc) && (!eig.size || eig.has(x.acc)) && Math.round(x.amount*100)===A && dt(x)>=d && dt(x)<=tot);
+  const aankomst=new Map(); if(!land) return {land:null, rek:new Set(), aankomst};
+  /* per rekening waar het geld van deze opname aankwam: de dag en het bedrag. Doorgeboekt geld (Main naar ABN) volgt alleen als het niet
+     meer is dan wat er van deze opname aankwam: EUR 740 van Main naar ABN kan niet uit een opname van EUR 93 komen. */
+  aankomst.set(land.acc, {date:dt(land), bedrag:A/100}); const rij=[land.acc], gebruikt=new Set();
+  while(rij.length){ const acc=rij.shift(), van=aankomst.get(acc);
+    for(const y of T){ if(y.acc!==acc || !(y.amount<0) || dt(y)<van.date || dt(y)>tot || Math.round(-y.amount*100)>Math.round(van.bedrag*100)+50) continue;
+      const z=T.find(z=>z.amount>0 && z.acc!==acc && !sav.has(z.acc) && !aankomst.has(z.acc) && !gebruikt.has(z) && (!eig.size || eig.has(z.acc)) && Math.round(z.amount*100)===-Math.round(y.amount*100) && dt(z)>=dt(y) && dt(z)<=rekDag(dt(y),1));
+      if(z){ gebruikt.add(z); aankomst.set(z.acc, {date:dt(z), bedrag:Math.round(z.amount*100)/100}); rij.push(z.acc); } } }
+  return {land, rek:new Set(aankomst.keys()), aankomst}; }
+let _opnKoppelMemo=null;
+/* een besteding uit een doel hoort bij het geld dat het LAATST op zijn rekening aankwam (binnen OPN_KETEN_DAGEN ervoor), en elke aankomst
+   draagt hooguit zijn eigen bedrag (op datum, een besteding die niet meer past wordt overgeslagen). */
+function opnameKoppelingen(){ let vk=''; try{ vk=voorbeeldSleutel(); }catch(_){}
+  const key=_dataGen+'|'+vandaagYMD()+'|'+vk+'|'+(TX||[]).length+'|'+JSON.stringify(SET.uitDoel||{}).length;
+  if(_opnKoppelMemo && _opnKoppelMemo.k===key) return _opnKoppelMemo.v;
+  let L=[]; try{ L=opnameLijstPerioden(); }catch(_){}
+  const T=telbareTx(); let sav; try{ sav=new Set(n26SavingsAccounts()); }catch(_){ sav=new Set(); }
+  const dt=x=>String(x.date).slice(0,10);
+  const uit=L.slice().sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0).map(t=>({t, bedrag:Math.round(-t.amount*100)/100, keten:opnameKeten(t, T, sav), bestedingen:[], som:0, perDoel:{}, rest:{}}));
+  for(const K of uit) for(const [acc,a] of K.keten.aankomst) K.rest[acc]=Math.round(a.bedrag*100);
+  const best=T.filter(x=>uitDoelBedrag(x)>0).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
+  for(const x of best){ const dx=dt(x), v=uitDoelBedrag(x);
+    const kand=uit.filter(K=>{ const a=K.keten.aankomst.get(x.acc); return a && a.date<=dx && rekDag(a.date, OPN_KETEN_DAGEN)>=dx; })
+      .sort((p,q)=>{ const ap=p.keten.aankomst.get(x.acc).date, aq=q.keten.aankomst.get(x.acc).date; return ap<aq?1:ap>aq?-1:0; });
+    const K=kand[0]; if(!K || Math.round(v*100)>K.rest[x.acc]+50) continue;
+    K.rest[x.acc]-=Math.round(v*100); K.bestedingen.push({t:x, bedrag:v, doel:uitDoelVan(x)}); K.som+=v; }
+  for(const K of uit){ K.som=Math.round(K.som*100)/100; for(const b of K.bestedingen) K.perDoel[b.doel]=Math.round(((K.perDoel[b.doel]||0)+b.bedrag)*100)/100; }
+  _opnKoppelMemo={k:key, v:uit}; return uit; }
+/* B1: de dubbel-vraag. Per opname het deel van de bestedingen uit doel X dat NIET al gedekt is door een deel van de opname met bron X,
+   tegen het deel van de opname dat op aanvulling of noodfonds staat: dat is wat er twee keer af gaat. */
+function opnameDubbelVragen(){ const uit=[];
+  for(const K of opnameKoppelingen()){ if(!(K.som>=OPN_DUBBEL_DEEL*K.bedrag-0.005) || !(K.som>0.5)) continue;
+    const D=opnameDelen(K.t), nfDeel=D.filter(d=>d.bron===OPN_AANVULLING || d.bron==='noodfonds').reduce((a,d)=>a+d.bedrag,0);
+    if(!(nfDeel>0.5)) continue;
+    const doelen=Object.keys(K.perDoel).sort((a,b)=>K.perDoel[b]-K.perDoel[a]), doel=doelen[0];
+    const gedekt=D.filter(d=>d.bron===doel).reduce((a,d)=>a+d.bedrag,0), open=Math.round((K.perDoel[doel]-gedekt)*100)/100;
+    const dubbel=Math.round(Math.min(nfDeel, open)*100)/100; if(!(dubbel>0.5)) continue;
+    const g=(SET.goals||[]).find(x=>x&&x.id===doel); const nfBron=(D.find(d=>d.bron===OPN_AANVULLING||d.bron==='noodfonds')||{}).bron||OPN_AANVULLING;
+    uit.push({id:K.t.id, t:K.t, bedrag:K.bedrag, som:K.som, n:K.bestedingen.length, bestedingen:K.bestedingen, doel, doelNaam:g?g.naam||'je doel':'je doel', dubbel, nfBron,
+      deelDoel:Math.round(K.perDoel[doel]*100)/100, rest:Math.round((K.bedrag-K.perDoel[doel])*100)/100}); }
+  return uit; }
+function opnameDubbelKies(id, keuze){ const V=opnameDubbelVragen().find(x=>x.id===id); if(!V) return;
+  const herstel=setSnap(['opnameBron','uitDoel','nfToegewezen','nfAfgetrokken']);
+  if(keuze==='ja'){ setOpnameBron(id, V.doel); keuzeKlaar(`${euro0(V.bedrag)} kwam uit ${V.doelNaam}`, herstel); return; }
+  if(keuze==='deels'){ if(!(V.rest>0.004)) return; if(!setOpnameDelen(id, [{bron:V.doel, bedrag:V.deelDoel}, {bron:V.nfBron, bedrag:V.rest}])) return;
+    keuzeKlaar(`${euro0(V.deelDoel)} uit ${V.doelNaam}, ${euro0(V.rest)} ${V.nfBron==='noodfonds'?'uit je noodfonds':'aanvulling'}`, herstel); return; }
+  if(keuze==='nee'){ SET.uitDoel=SET.uitDoel||{}; for(const b of V.bestedingen) if(b.doel===V.doel) delete SET.uitDoel[b.t.id]; save();
+    keuzeKlaar(`Markering "uit ${V.doelNaam}" weg van ${V.n} ${V.n===1?'besteding':'bestedingen'}`, herstel); return; } }
+function opnameDubbelKaart(){ let L=[]; try{ L=opnameDubbelVragen(); }catch(_){ return ''; } if(!L.length) return '';
+  const dag=d=>`${+String(d).slice(8,10)} ${MNAMES[+String(d).slice(5,7)-1]}`;
+  const blok=V=>{ const ids=esc(V.id); const deels=V.rest>0.004?`<button class="btn sec" data-opndubbelkies="deels" style="width:100%" onclick="opnameDubbelKies('${ids}','deels')">Deels: ${euro0(V.deelDoel)} uit ${esc(V.doelNaam)}, de rest ${V.nfBron==='noodfonds'?'uit je noodfonds':'aanvulling'}</button>`:'';
+    return `<div data-opndubbeldoel="${ids}" data-opndubbelbedrag="${V.bedrag}" data-opndubbelsom="${V.som}" style="padding:9px 0;border-top:1px solid var(--line)">
+      <div class="small" style="line-height:1.5">${euro0(V.bedrag)} van je spaarrekening (${esc(dag(V.t.date))}), en ${euro0(V.som)} ging naar ${V.n} ${V.n===1?'besteding':'bestedingen'} uit ${esc(V.doelNaam)}. Dit telt nu dubbel. Kwam deze opname uit ${esc(V.doelNaam)}?</div>
+      <div class="small" style="color:var(--mut2);font-size:var(--fs-xs);margin-top:2px">${V.bestedingen.map(b=>`${esc(opnTxNaam(b.t))} ${euro0(b.bedrag)}`).join(' · ')}</div>
+      <div data-opndubbelopties style="display:flex;flex-direction:column;gap:6px;margin-top:8px"><button class="btn sec" data-opndubbelkies="ja" style="width:100%" onclick="opnameDubbelKies('${ids}','ja')">Ja, uit ${esc(V.doelNaam)}</button>${deels}<button class="btn sec" data-opndubbelkies="nee" style="width:100%" onclick="opnameDubbelKies('${ids}','nee')">Nee, haal de markering "uit ${esc(V.doelNaam)}" weg van die bestedingen</button></div></div>`; };
+  return `<div class="card" id="gripOpnDubbelDoel" data-opndubbeln="${L.length}"><div class="hlabel" style="margin:0 0 4px">Dit telt dubbel</div>${L.map(blok).join('')}</div>`; }
+/* B2: KOPPELEN BIJ HET MARKEREN. Een besteding uit een doel waarvan het geld via je rekeningen van een opname van je spaarrekening
+   kwam (dezelfde keten), terwijl die opname nog niet uit dat doel staat: "Kwam dit geld van je opname van <datum> (EUR X)?" Ja zet de
+   bron, Nee onthoudt dat (SET.uitDoelKoppelNee[besteding]=opname). Niets voorgekozen. */
+function uitDoelKoppelVraag(t){ if(!t || !(uitDoelBedrag(t)>0)) return null; const doel=uitDoelVan(t); const nee=(SET.uitDoelKoppelNee||{})[t.id];
+  let K=null; try{ K=opnameKoppelingen().find(k=>k.bestedingen.some(b=>b.t.id===t.id)); }catch(_){}
+  if(!K){ try{ const dt=x=>String(x.date).slice(0,10), d=dt(t); const T=telbareTx(); let sav; try{ sav=new Set(n26SavingsAccounts()); }catch(_){ sav=new Set(); }
+    K=opnameKoppelingen().find(k=>dt(k.t)<=d && rekDag(dt(k.t), OPN_KETEN_DAGEN)>=d && k.keten.rek.has(t.acc)); }catch(_){} }
+  if(!K || nee===K.t.id) return null;
+  if(opnameDelen(K.t).some(d=>d.bron===doel)) return null;
+  return {opname:K.t, bedrag:K.bedrag, doel}; }
+function uitDoelKoppelBlok(t){ const V=uitDoelKoppelVraag(t); if(!V) return '';
+  const dag=d=>`${+String(d).slice(8,10)} ${MNAMES[+String(d).slice(5,7)-1]}`, ids=esc(t.id), oid=esc(V.opname.id);
+  return `<div data-uitdoelkoppel="${oid}" style="padding:4px 0 10px"><div class="small" style="line-height:1.45">Kwam dit geld van je opname van ${esc(dag(V.opname.date))} (${euro0(V.bedrag)})?</div>
+    <div class="row" style="gap:8px;margin-top:6px"><button class="btn sec" data-uitdoelkoppelkies="ja" style="flex:1" onclick="uitDoelKoppelZet('${ids}','${oid}',true)">Ja</button><button class="btn sec" data-uitdoelkoppelkies="nee" style="flex:1" onclick="uitDoelKoppelZet('${ids}','${oid}',false)">Nee</button></div></div>`; }
+function uitDoelKoppelZet(txId, opnId, ja){ const t=(TX||[]).find(x=>x&&x.id===txId); if(!t) return;
+  if(ja){ const doel=uitDoelVan(t); if(doel) setOpnameBron(opnId, doel); }
+  else { SET.uitDoelKoppelNee=Object.assign({}, SET.uitDoelKoppelNee||{}, {[txId]:opnId}); save(); }
+  try{ render(); }catch(_){} try{ openSheet(txId); }catch(_){} }
 /* onderhoud5 (punt 1): een bron-keuze op een boeking die geen opname is (een overboeking tussen je eigen spaarrekeningen, of een
    verschuiving naar je reserveringsrekening) wordt bij het laden weggehaald; nfAanvulSync zet een aanvulling daarop vanzelf terug.
    Wat er weg ging staat in SET.onderhoud5.weg, zodat het te zien is. Daarna de herberekening van punt 2 en 3. Een keer per laden. */
@@ -20037,8 +20161,16 @@ function lagenData(){
   beschermen=Math.round(beschermen*100)/100; doelen=Math.round(doelen*100)/100;
   const vrij=saldoMiss?0:Math.round(Math.max(saldo-beschermen-doelen,0)*100)/100;
   const kop=Math.round((saldo+res+groeien)*100)/100;
+  /* v534 (deel A): DE SLOTREGEL. saldo spaarrekeningen = Beschermen + Doelen + vrij + niet verklaard, op deze ene plek gerekend. Niet
+     verklaard is wat er overblijft als Beschermen en Doelen samen meer zijn dan er staat (vrij kan niet onder nul). Per bestemming het
+     deel dat het saldo niet draagt (planTekort: nog terug plus zonder geld), zodat een doel dat zijn gespaarde bedrag niet kan dragen
+     dat ZEGT in plaats van stil begrensd te worden ("Inrichting EUR 1.260 · EUR 86 niet gedekt door je saldo"). */
+  const nietVerklaard=saldoMiss?0:Math.round((saldo-beschermen-doelen-vrij)*100)/100;
+  const nietGedekt=[]; try{ const TK=SE&&SE.TK; if(TK && TK.saldo) for(const p of (P||[])){ if(!(p.type==='goal'||p.type==='noodfonds') || p.nfOnbekend) continue;
+    const v=Math.round(((TK.nog[p.id]||0)+(TK.zg[p.id]||0))*100)/100; if(v>0.004){ const geld=Math.max(+((SE.per[p.id]||{}).geld)||0,0);
+      nietGedekt.push({id:p.id, type:p.type, naam:p.type==='noodfonds'?'Noodfonds':(p.naam||'Doel'), bedrag:v, geld:Math.round(geld*100)/100, niveau:Math.round((geld+v)*100)/100}); } } }catch(_){}
   return {saldo, saldoMiss, geenSpaar, res, resMiss, groeien, belItems, beschermen, beschermenDoel, beschermenOnbekend,
-    reserveren:res, doelen, doelenDoel, vrij, kop, P, SE};
+    reserveren:res, doelen, doelenDoel, vrij, nietVerklaard, nietGedekt, kop, P, SE};
 }
 /* ===== v530 (DEEL 3): DE STAND PER LAAG PER PERIODE, BEWAARD. Bij de eerste keer dat de app opent NA het einde van een
    salarisperiode legt Minder één momentopname vast in SET.lagenStand['P:'+start]. Los van "periode afsluiten": ook wie niet
@@ -20186,6 +20318,34 @@ function lagenGroeienSub(L, PW){ const n=(L.belItems||[]).length, I=lagenGroeien
   let s=`${n} belegging${n===1?'':'en'}`; if(I.nu>0) s+=` · inleg ${euro0(I.nu)} per periode`;
   const lm=Object.keys(I.later).sort()[0]; if(lm){ const tot=I.nu+Object.values(I.later).reduce((a,b)=>a+b,0); s+=`, ${euro0(tot)} vanaf ${MNAMES[+lm.slice(5,7)-1]} ${lm.slice(0,4)}`; }
   return s; }
+/* v534 (deel A): DE SLOTREGEL OP PLAN, uit lagenData() en nergens anders. Groen als het sluit (niet verklaard binnen EUR 1), anders
+   oranje "EUR X niet verklaard" met een tik naar de oorzaak. Vrij spaargeld staat er altijd als het niet nul is, met een tik naar waar
+   het vandaan komt (de opnames en de bestedingen erachter). */
+function spaarSlot(L){ L=L||lagenData(); const nv=+L.nietVerklaard||0;
+  return {saldo:L.saldo, beschermen:L.beschermen, doelen:L.doelen, vrij:L.vrij, nietVerklaard:nv, sluit:Math.abs(nv)<1, saldoMiss:L.saldoMiss,
+    som:Math.round((L.beschermen+L.doelen+L.vrij+nv)*100)/100}; }
+function spaarSlotRegel(L){ L=L||lagenData(); if(L.saldoMiss || L.geenSpaar) return ''; const S=spaarSlot(L);
+  const kl=S.sluit?'var(--green)':'var(--amber)';
+  return `<div data-spaarslot data-spaarslotsaldo="${S.saldo}" data-spaarslotbeschermen="${S.beschermen}" data-spaarslotdoelen="${S.doelen}" data-spaarslotvrij="${S.vrij}" data-spaarslotnv="${S.nietVerklaard}" data-spaarslotsluit="${S.sluit?1:0}" style="padding:6px 0 8px">
+    <div class="small" style="line-height:1.45"><span style="color:${kl};font-weight:800">${S.sluit?'✓':'!'}</span> Spaarrekeningen ${euroC(S.saldo)} = noodfonds ${euro0(S.beschermen)} + doelen ${euro0(S.doelen)} + vrij ${euro0(S.vrij)}${S.sluit?'':` <span data-spaarslotnietverklaard role="button" onclick="openSpaarSlot()" style="color:var(--amber);font-weight:700;cursor:pointer">· ${euro0(Math.abs(S.nietVerklaard))} niet verklaard ›</span>`}</div>
+    ${S.vrij>=0.5?`<div class="small" data-spaarvrij="${S.vrij}" role="button" onclick="openSpaarSlot()" style="margin-top:3px;color:var(--mut);cursor:pointer">${euro0(S.vrij)} vrij · niet aan een laag toegewezen <span style="color:var(--teal);font-weight:700">›</span></div>`:''}</div>`; }
+function openSpaarSlot(){ const L=lagenData(), S=spaarSlot(L);
+  const rij=(l,v,attr)=>`<div class="row small" ${attr||''} style="gap:8px;padding:6px 0;border-top:1px solid var(--line)"><span style="flex:1;min-width:0">${l}</span><b style="white-space:nowrap">${v}</b></div>`;
+  const dag=d=>`${+String(d).slice(8,10)} ${MNAMES[+String(d).slice(5,7)-1]}`;
+  const lb=k=>!k?'nog geen bron':k==='noodfonds'?'noodfonds':k===OPN_AANVULLING?'aanvulling':'uit '+(((SET.goals||[]).find(g=>g&&g.id===k)||{}).naam||'een doel');
+  let KP=[]; try{ KP=opnameKoppelingen(); }catch(_){} let DV=[]; try{ DV=opnameDubbelVragen(); }catch(_){}
+  const opn=KP.map(K=>{ const D=opnameDelen(K.t), dv=DV.find(x=>x.id===K.t.id);
+    return `<div data-spaarslotopname="${esc(K.t.id)}" style="padding:6px 0;border-top:1px solid var(--line)"><div class="row small" style="gap:8px"><span style="flex:1;min-width:0">${esc(dag(K.t.date))} · ${esc(txNaam(K.t))} · ${esc(D.length?D.map(d=>D.length>1?`${euroC(d.bedrag)} ${lb(d.bron)}`:lb(d.bron)).join(' + '):lb(null))}</span><b style="white-space:nowrap">${euroC(K.bedrag)}</b></div>
+      ${K.som>0.5?`<div class="small" style="color:var(--mut2)">${euro0(K.som)} hiervan: ${K.bestedingen.map(b=>`${esc(opnTxNaam(b.t))} ${euro0(b.bedrag)}`).join(' · ')}</div>`:''}
+      ${dv?`<div class="small" data-spaarslotdubbel="${esc(K.t.id)}" style="color:var(--amber)">${euro0(dv.dubbel)} telt dubbel: van je ${dv.nfBron==='noodfonds'?'noodfonds':'noodfonds (aanvulling)'} én als besteding uit ${esc(dv.doelNaam)}. De vraag staat in Kiezen.</div>`:''}</div>`; }).join('');
+  const ng=(L.nietGedekt||[]).map(x=>rij(`${esc(x.naam)} · niet gedekt door je saldo`, euroC(x.bedrag), `data-spaarslotng="${esc(x.id)}"`)).join('');
+  $('#sheet').innerHTML=`<div class="grab"></div><div id="spaarSlotSheet" data-spaarslotsluit="${S.sluit?1:0}">
+    <div style="font-weight:800;font-size:var(--fs-lg)">Je spaarrekeningen</div>
+    <div class="small muted" style="margin:3px 0 6px;line-height:1.45">Wat er staat, verdeeld over je lagen. Elke euro telt één keer.</div>
+    ${rij('Saldo spaarrekeningen', euroC(S.saldo))}${rij('Noodfonds', euroC(S.beschermen))}${rij('Doelen', euroC(S.doelen))}${rij('Vrij · niet aan een laag toegewezen', euroC(S.vrij), 'data-spaarslotsheetvrij')}
+    ${S.sluit?'':rij('Niet verklaard', euroC(S.nietVerklaard), 'data-spaarslotsheetnv')}${ng}
+    ${KP.length?`<div class="small" style="font-weight:700;margin:12px 0 2px">Waar het vandaan komt: je opnames</div>${opn}`:''}
+    ${sheetVoet('<button class="btn sec" onclick="closeSheet()">Sluiten</button>','')}</div>`; showSheetBg(); }
 function planLagenKaart(L, TL){
   L=L||lagenData(); const PW=lagenPeriode();
   const rij=(k, val, doel, sub, extra, onclick, valHtml)=>`<div class="laag" data-laag="${k}" ${onclick?`role="button" onclick="${onclick}"`:''} style="padding:9px 0;border-top:1px solid var(--line);cursor:${onclick?'pointer':'default'}">
@@ -20195,12 +20355,16 @@ function planLagenKaart(L, TL){
   /* v530b (fix 3): de Doelen-kop wordt "EUR vrij van EUR gespaard" (vrij = gespaard - besteed - toegezegd, DEEL 2), in plaats van
      "EUR geld / EUR doelbedrag". Het eerste getal is dus VRIJ, niet het laag-bedrag (L.doelen) en niet het doelbedrag; de KPI-regel
      toont alleen per doel dat achter ligt (en anders alleen "op plan"). */
-  let doelenKop=null; try{ const DK=lagenKpi('doelen', L); doelenKop=`<span data-doelenkop>${euro0(DK.vrij)} <span class="small" style="font-weight:500;color:var(--mut)">vrij van ${euro0(DK.gespaard)}</span></span>`; }catch(_){}
+  /* v534 (deel A4): de Doelen-kop is het bedrag van de laag (L.doelen, dezelfde som als de slotregel), niet het onbegrensde
+     doel-niveau; kan een doel zijn gespaarde bedrag niet dragen, dan staat dat eronder als eigen regel. */
+  let doelenKop=null; try{ const DK=lagenKpi('doelen', L); doelenKop=`<span data-doelenkop="${L.doelen}">${euro0(L.doelen)} <span class="small" style="font-weight:500;color:var(--mut)">vrij van ${euro0(DK.gespaard)}</span></span>`; }catch(_){}
+  const ngH=k=>(L.nietGedekt||[]).filter(x=>k==='doelen'?x.type==='goal':x.type==='noodfonds').filter(x=>x.bedrag>=0.5).map(x=>`<div class="small" data-nietgedekt="${esc(x.id)}" data-nietgedektbedrag="${x.bedrag}" role="button" onclick="event.stopPropagation();openSpaarSlot()" style="padding-left:18px;margin-top:3px;color:var(--warn);cursor:pointer">${esc(x.naam)} ${euro0(x.niveau)} · ${euro0(x.bedrag)} niet gedekt door je saldo <span style="font-weight:700">›</span></div>`).join('');
   return `<div class="card" id="planLagenKaart" style="padding:2px 14px 8px">
     <div class="small" style="font-size:var(--fs-xs);font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);padding:11px 0 1px">Per laag · stand</div>
-    ${rij('beschermen', L.beschermen, L.beschermenDoel||null, lagenBeschermenSub(L, TL), lagenKpiRegel('beschermen', L, null, PW), 'openLaagBeschermen()')}
+    ${spaarSlotRegel(L)}
+    ${rij('beschermen', L.beschermen, L.beschermenDoel||null, lagenBeschermenSub(L, TL), ngH('beschermen')+lagenKpiRegel('beschermen', L, null, PW), 'openLaagBeschermen()')}
     ${rij('reserveren', L.reserveren, null, lagenReserverenSub(), lagenReserverenFlag(PW)+lagenKpiRegel('reserveren', L, null, PW), 'openReserveringen()')}
-    ${rij('doelen', L.doelen, null, lagenDoelenSub(L), lagenKpiRegel('doelen', L, null, PW), 'openLaagDoelen()', doelenKop)}
+    ${rij('doelen', L.doelen, null, lagenDoelenSub(L), ngH('doelen')+lagenKpiRegel('doelen', L, null, PW), 'openLaagDoelen()', doelenKop)}
     ${rij('groeien', L.groeien, null, lagenGroeienSub(L, PW), lagenKpiRegel('groeien', L, null, PW), 'openGroeien()')}
   </div>`;
 }
@@ -20209,7 +20373,17 @@ function planLagenKaart(L, TL){
    pad. Elke regel is te tikken en opent een sheet met de invoergetallen en de boekingen erachter (geen getal zonder herkomst).
    De vol-flag "alles vol <maand>" (lagenDoelenVolFlag) verviel: die telt toegezegd niet mee. */
 const LAGENKPI_KLEUR={'op plan':'var(--green)', 'achter':'var(--warn)', 'niet gestort':'var(--warn)', 'nog niet':'var(--mut2)'};
-function lagenKpi(k, L, T){
+/* v534 (deel C1): een laag met gestort < 0, of gestort < plan terwijl het moment van storten voorbij is, krijgt nooit het label "op plan".
+   GEMETEN op 2 dec: "op plan" naast "deze periode -EUR 924 van EUR 905" (Beschermen), omdat het oordeel de storting VOOR de aanvulling
+   las (voorStort). Het bedrag dat er staat en het label spreken elkaar dan tegen. */
+function lagenGeenOpPlan(tl){ if(!tl) return false; const g=+tl.gestort||0, p=+tl.plan||0; return g< -0.004 || (g<p-0.5 && !!tl.voorbij); }
+function lagenBesteedRegels(tl){ const B=(tl&&tl.besteedPer)||{}; return Object.keys(B).filter(id=>B[id]>0.5).map(id=>{ const g=(SET.goals||[]).find(x=>x&&x.id===id); return {id, naam:g?g.naam||'je doel':'je doel', bedrag:B[id]}; }); }
+function lagenKpi(k, L, T){ const K=lagenKpiKern(k, L, T); if(!K) return K;
+  let tl={}; try{ tl=((T||lagenTegelData()||{}).lagen||[]).find(l=>l.k===k)||{}; }catch(_){}
+  if(K.label==='op plan' && lagenGeenOpPlan(tl)) K.label='achter';
+  if(k==='doelen'){ K.besteed=lagenBesteedRegels(tl); }
+  return K; }
+function lagenKpiKern(k, L, T){
   L=L||lagenData(); if(!T){ try{ T=lagenTegelData(); }catch(_){} }
   const tl=((T&&T.lagen)||[]).find(l=>l.k===k)||{};
   const deze={gestort:Math.round((+tl.gestort||0)*100)/100, plan:Math.round(+tl.plan||0)};
@@ -20266,7 +20440,8 @@ function lagenKpiRegel(k, L, T, PW){
   if(k==='doelen'){
     /* v530b: de kop ("EUR vrij van EUR gespaard") staat op de laag-kop zelf (planLagenKaart); de KPI-regel toont per doel dat
        achter ligt een eigen regel, en anders alleen het label "op plan". Niet "vrij van EUR doelbedrag". */
-    body=K.achterL.map(a=>`<div class="small" data-lagenkpiachter="${esc(a.id)}" style="color:var(--warn);margin-top:2px">${esc(a.naam)} ${euro0(a.achter)} achter · streefdatum ${esc(doelDatumLabel(a.streefdatum,true))}</div>`).join('');
+    body=K.achterL.map(a=>`<div class="small" data-lagenkpiachter="${esc(a.id)}" style="color:var(--warn);margin-top:2px">${esc(a.naam)} ${euro0(a.achter)} achter · streefdatum ${esc(doelDatumLabel(a.streefdatum,true))}</div>`).join('')
+      +(K.besteed||[]).map(b=>`<div class="small" data-lagenbesteed="${esc(b.id)}" data-lagenbesteedbedrag="${b.bedrag}" style="color:var(--mut);margin-top:2px">besteed uit ${esc(b.naam)} ${euro0(b.bedrag)} · deze periode, geen tekort</div>`).join('');   // v534 (deel C2)
   } else {
     const pre=k==='beschermen'?'Noodfonds · ':'';   // v530b: de maat staat alleen hier, met de laag ervoor
     body=`<span data-lagenkpitekst>${pre}${esc(K.tekst)}</span><div class="small" data-lagenkpideze="${K.deze.gestort}" data-lagenkpiplan="${K.deze.plan}" style="color:var(--mut);margin-top:1px">deze periode ${euro0(K.deze.gestort)} van ${euro0(K.deze.plan)}</div>`;
@@ -20420,8 +20595,15 @@ function lagenGestort(){
   gSav=Math.round(gSav*100)/100;
   const opnames=telbareTx().filter(t=>inV(t) && isSpaarOpname(t, sav, false)).sort((a,b)=>a.date<b.date?-1:1);
   let eruit=0, eruitBesch=0, eruitDoelen=0, eruitAanv=0; const eruitPer={};
-  for(const t of opnames){ const v=-t.amount, b=opnameBronVan(t); eruit+=v; if(b && b!=='noodfonds' && b!==OPN_AANVULLING){ eruitDoelen+=v; eruitPer[b]=(eruitPer[b]||0)+v; } else { eruitBesch+=v; if(b===OPN_AANVULLING) eruitAanv+=v; } }
+  for(const t of opnames){ const v=-t.amount; eruit+=v; const D=opnameDelen(t); const delen=D.length?D:[{bron:null, bedrag:v}];   // v534: per deel van een gesplitste opname
+    for(const d of delen){ const b=d.bron, w=d.bedrag; if(b && b!=='noodfonds' && b!==OPN_AANVULLING){ eruitDoelen+=w; eruitPer[b]=(eruitPer[b]||0)+w; } else { eruitBesch+=w; if(b===OPN_AANVULLING) eruitAanv+=w; } } }
   eruit=Math.round(eruit*100)/100; eruitBesch=Math.round(eruitBesch*100)/100; eruitDoelen=Math.round(eruitDoelen*100)/100; eruitAanv=Math.round(eruitAanv*100)/100;
+  /* v534 (deel C2): GELD DAT DEZE PERIODE UIT EEN DOEL IS BESTEED (een opname met bron dat doel, en bestedingen uit dat doel in het venster)
+     is een eigen regel en geen tekort tegen het plan: per doel min(opname uit dat doel, bestedingen uit dat doel). GEMETEN op 2 dec na het
+     herstel: Doelen -EUR 1.101 van EUR 725 (725 - 1.826) terwijl EUR 1.739,65 daarvan naar Klarna, Leen Bakker, Beautystories en Hr A
+     Belkasmi ging; nu besteed EUR 1.739,65 en gestort 725 - 86,47. */
+  const besteedPer={}; let besteed=0; try{ const bp={}; for(const t of telbareTx()){ if(!inV(t)) continue; const v=uitDoelBedrag(t); if(!(v>0)) continue; const dl=uitDoelVan(t); bp[dl]=(bp[dl]||0)+v; }
+    for(const b of Object.keys(eruitPer)){ const v=Math.round(Math.min(eruitPer[b], bp[b]||0)*100)/100; if(v>0.004){ besteedPer[b]=v; besteed+=v; } } }catch(_){} besteed=Math.round(besteed*100)/100;
   let ra=null; try{ ra=resAccId(); }catch(_){} const gRes=ra?Math.round(lagenGestortOp(ra, PW)*100)/100:0;
   let gGroei=0; try{ for(const t of telbareTx()){ if(!(t.amount<0)) continue; const d=String(t.date).slice(0,10); if(d<PW.start||d>PW.eind) continue; if(bezitVan(t)) gGroei+=-t.amount; } }catch(_){} gGroei=Math.round(gGroei*100)/100;
   const gTerug=Math.max(Math.min(planTerug, gSav),0), surplusGestort=Math.max(Math.min(surplus, Math.max(gSav-gTerug,0)),0);
@@ -20429,7 +20611,7 @@ function lagenGestort(){
   /* onderhoud5 (punt 9b): erin is wat er bruto binnenkwam (de storting zelf; kwam er iets, dan is het moment voorbij), en bij Beschermen
      aanvulling: wat er na de storting als "Aanvulling, niet terugzetten" weer uit ging. Het oordeel van de laag kijkt naar de storting. */
   const lagen=[{k:'beschermen', plan:planBesch, gestort:gBesch, sub:'noodfonds', erin:Math.round((gSav-gTerug)*100)/100, aanvulling:eruitAanv},
-    {k:'doelen', plan:planTerug, gestort:Math.round((gTerug-eruitDoelen)*100)/100, sub:planTerug>0?'terugzetten':'', erin:gTerug},
+    {k:'doelen', plan:planTerug, gestort:Math.round((gTerug-eruitDoelen+besteed)*100)/100, sub:planTerug>0?'terugzetten':'', erin:gTerug, besteed, besteedPer},
     {k:'reserveren', plan:planRes, gestort:gRes, sub:'', erin:gRes},
     {k:'groeien', plan:groeiI.nu, gestort:gGroei, sub:groeiI.nuNamen.join(' · '), later:(gGroei<=0.004 && groeiI.nu>0), erin:gGroei}];   // v524: alleen de beleggingen waarvan de inleg in deze periode valt (perVanaf <= periode); het pensioen komt vanaf januari
   // Extra (surplus): standaard naar de eerste laag die niet vol is; jouw keuze (SET.lagenVolKeuze) stuurt het vanaf de volgende
@@ -20444,7 +20626,7 @@ function lagenGestort(){
   else { const d=eersteNietVol(); extraNaar=d.k; extraNaarId=d.id||null; extraNaarNaam=d.naam||null; }   // geen antwoord of 'volgende'
   const extraGekozen=(volKeuze==='laten' || (volKeuze && volKeuze!=='volgende' && extraNaarId===volKeuze))?volKeuze:null;   // alleen een EXPLICIETE doel/laten-keuze verandert de weergave
   const netto=Math.round((gSav-eruit)*100)/100, meer=Math.round((netto - planOpzij)*100)/100;
-  return {PW, SV, stort, surplus, surplusGestort, vast, marge, lagen, meer, gSav, eruit, eruitBesch, eruitDoelen, eruitAanv, opnames, netto, planOpzij, planTerug, gTerug,
+  return {PW, SV, stort, surplus, surplusGestort, vast, marge, lagen, meer, gSav, eruit, eruitBesch, eruitDoelen, eruitAanv, opnames, netto, planOpzij, planTerug, gTerug, besteed, besteedPer,
     extra:{bedrag:surplus, verg:stort?Math.round(+stort.verg||0):0, eenmalig:stort?Math.round(+stort.eenmalig||0):0, naar:extraNaar, naarId:extraNaarId, naarNaam:extraNaarNaam, laten:extraLaten, gekozen:extraGekozen, overTeMaken:extraLaten?0:Math.max(Math.round((surplus-surplusGestort)*100)/100,0)},
     gestortBinnen:!!stort};
 }
@@ -21656,6 +21838,9 @@ function openOpnameBron(){
     const vast=cur?`<div class="row small" data-opnvastgelegd="${esc(cur)}" style="gap:8px;margin-top:2px;align-items:center"><span style="flex:1;min-width:0">Vastgelegd: <b>${esc(lab(cur))}</b></span><button class="btn sec" data-opnwis style="width:auto;padding:4px 10px" onclick="setOpnameBron('${esc(t.id)}','')">Keuze wissen</button></div>`:'';
     return `<div data-opnamerij="${esc(t.id)}" data-keuze="${esc(cur||'')}" style="padding:10px 0;border-top:1px solid var(--line)">
       <div class="row small" style="gap:8px;font-weight:700"><span style="flex:1;min-width:0">${esc(dag(t.date))} · ${esc(txNaam(t))}</span><b style="white-space:nowrap">${euro0(-t.amount)}</b></div>
+      ${(()=>{ /* v534 (deel B4): het deel van deze opname dat via je rekeningen naar een besteding uit een doel ging */ let K=null; try{ K=opnameKoppelingen().find(k=>k.t.id===t.id); }catch(_){} if(!K || !(K.som>0.5)) return '';
+        return Object.keys(K.perDoel).map(id=>{ const g=(SET.goals||[]).find(x=>x&&x.id===id); return `<div class="small" data-opnbesteding="${esc(id)}" data-opnbestedingbedrag="${K.perDoel[id]}" style="margin-top:4px;color:var(--mut)">${euro0(K.perDoel[id])} hiervan: besteding uit ${esc(g?g.naam||'je doel':'je doel')}</div>`; }).join(''); })()}
+      ${(()=>{ const D=opnameDelen(t); if(D.length<2) return ''; const lb=k=>k==='noodfonds'?'noodfonds':k===OPN_AANVULLING?'aanvulling':((SET.goals||[]).find(g=>g&&g.id===k)||{}).naam||'een doel'; return `<div class="small" data-opndelen="${D.length}" style="margin-top:4px">Gesplitst: ${D.map(d=>`${euroC(d.bedrag)} ${esc(lb(d.bron))}`).join(' + ')}</div>`; })()}
       <div style="margin-top:6px;display:flex;flex-wrap:wrap">${chip('noodfonds','Uit Noodfonds', voorstel==='noodfonds')}${doelen.map(d=>chip(d.id,'Uit '+d.naam, voorstel===d.id)).join('')}${chip(OPN_AANVULLING,'Aanvulling, niet terugzetten', false)}</div>${vast}</div>`; };
   let tek=0; try{ tek=nfAfTekort(); }catch(_){}
   const tekRij=tek>0.004?(()=>{ let br=[]; try{ br=terugzetBron(P, Math.round(tek)).filter(b=>b.type!=='noodfonds'); }catch(_){}
@@ -31106,7 +31291,7 @@ function openSheet(id){
     ${catVoorstelBlok(t)}
     <label class="row" style="padding:10px 0;gap:8px;cursor:pointer;border-top:1px solid var(--line);margin-top:8px"><input type="checkbox" id="mkrule"><span class="small">Voortaan <b>alle "${esc((cleanMerch(t.name)||t.name||'').slice(0,24))}"</b> automatisch zo categoriseren</span></label>
     ${CATS[cur].type==='expense'?`<label class="row" data-eenmaligrij style="padding:10px 0;gap:8px;cursor:pointer;border-top:1px solid var(--line)"><input type="checkbox" data-eenmaligtoggle ${(SET.eenmaligOk||{})[id]?'checked':''} onchange="eenmaligZet('${id}')"><span class="small"><b>Eenmalig</b> · telt niet in je potje en niet in je patroon</span></label>`:''}
-    ${kennisBlok(t)}${salSplitsing(t)?salSplitBlok(t):onregelmatigBlok(t)}${holdingBlok(t)}${uitReserveringBlok(t)}${uitDoelBlok(t)}${bezitBlok(t)}${bezitKostenBlok(t)}${schuldBlok(t)}
+    ${kennisBlok(t)}${salSplitsing(t)?salSplitBlok(t):onregelmatigBlok(t)}${holdingBlok(t)}${uitReserveringBlok(t)}${uitDoelBlok(t)}${(()=>{ try{ return uitDoelKoppelBlok(t); }catch(_){ return ""; } })()}${bezitBlok(t)}${bezitKostenBlok(t)}${schuldBlok(t)}
     ${contantStortBlok(t)}${loanBlokHTML(t)}${leaseBlokHTML(t)}${txNotitieBlok(t)}
     <div id="catKeuzeDeel">${catKeuzeHTML(t,'')}</div>`;
   showSheetBg();
