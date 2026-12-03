@@ -31,7 +31,8 @@ test.describe('lek-regel · categorie en bedrag', () => {
     expect(t.split('\n')[1]).toBe('potje maken · Restaurant Lona · 4× in 4 mnd (jul, aug, sep, okt)');   // v398: het bewijs staat in de regel
     expect(await regel(page, 'lekcat')).toBeNull();   // geen tweede regel over dezelfde boekingen
     expect(await regel(page, 'lek')).toBeNull();
-    expect(await page.evaluate(() => { gripKiesTab('kiezen'); return [...document.querySelectorAll('#gripInhoud [data-letop="zonderpot"]')].map(e => e.getAttribute('onclick')); }))
+    /* v535b (punt 1): de handeling staat op Zien onder "Kloppen mijn gegevens?", niet op Kiezen */
+    expect(await page.evaluate(() => { go('maand'); gripKiesTab('kiezen'); const k = document.querySelectorAll('#gripInhoud [data-letop="zonderpot"]').length; gripKiesTab('zien'); return k ? ['op Kiezen'] : [...document.querySelectorAll('#gripGegevens [data-gegevenskies^="lo:zonderpot:"]')].map(e => e.getAttribute('onclick')); }))
       .toEqual(["openGripLetOp('lek')"]);
   });
   test('met twee winkels in de categorie is het bedrag de categorie, en de sheet zegt hetzelfde', async ({ page }) => {
@@ -41,7 +42,7 @@ test.describe('lek-regel · categorie en bedrag', () => {
     expect(r.som).toBe(105);
     const t = await regel(page, 'zonderpot');
     expect(t.split('\n')[0]).toBe('Uit eten & café zonder potje · 3 van 3 mnd');   // v402: het bedrag staat in de sheet
-    await page.evaluate(() => { gripKiesTab('kiezen'); document.querySelector('#gripInhoud [data-letop="zonderpot"]').click(); });
+    await page.evaluate(() => { go('maand'); gripKiesTab('zien'); document.querySelector('#gripGegevens [data-gegevenskies^="lo:zonderpot:"]').click(); });
     const sh = page.locator('#gripLetOpSheet[data-soort="lek"]');
     await expect(sh).toContainText('Uit eten & café · €105 zonder potje');
     await expect(sh.locator('[data-lekwinkel]')).toHaveText('waarvan Restaurant Lona €75');

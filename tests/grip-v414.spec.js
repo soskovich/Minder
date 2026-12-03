@@ -65,8 +65,9 @@ test.describe('2 · naam en vraag vooraan, en het vraagteken blijft staan', () =
          staat het feit onder Signalen, in Kiezen de keuze; beide breken af en kappen niets af, dus de vraag staat er altijd. */
       const r = await page.evaluate(() => { go('maand');
         const sig = [...document.querySelectorAll('#gripSignalen [data-signaal^="lo:verlopen:"]')].map(e => ({ t: e.innerText, af: e.scrollWidth > e.clientWidth + 1 }));
-        gripKiesTab('kiezen'); const row = document.querySelector('#gripInhoud [data-letop="verlopen"]'); if (!row) return null;
-        const n = row.querySelector('span > span');
+        /* v535b (punt 1): de vraag staat op Zien onder "Kloppen mijn gegevens?" */
+        const row = document.querySelector('#gripGegevens [data-gegevenskies^="lo:verlopen:"]'); if (!row) return null;
+        const n = row.querySelector('span > span') || row;
         return { sig, tekst: row.innerText, af: row.scrollWidth > row.clientWidth + 1, naamAf: n.scrollWidth > n.clientWidth + 1, sw: document.documentElement.scrollWidth }; });
       expect(r).not.toBeNull();
       expect(r.sig.length).toBe(1);

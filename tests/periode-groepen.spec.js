@@ -28,8 +28,9 @@ for (const dag of ['2026-11-26', '2026-12-01']) {
       await S.boot(page, dag); await lek(page, dag);
       const r = await page.evaluate(() => { const m = thisYM(); const L = coachLeak(m); const n = {};
         for (const s of ['dash', 'ins', 'vooruit', 'tx']) { go(s); n[s] = ((document.querySelector('#s-' + s) || {}).innerHTML || '').split("coStart('lek'").length - 1; }
-        go('maand'); gripKiesTab('kiezen'); n.grip = ((document.querySelector('#s-maand') || {}).innerHTML || '').split("coStart('lek'").length - 1;
-        const r0 = document.querySelector('#s-maand [data-letop="lek"], #s-maand [data-letop="lekcat"]'); if (r0) r0.click(); n.sheet = ((document.querySelector('#sheet') || {}).innerHTML || '').split("coStart('lek'").length - 1;
+        /* v535b (punt 1): de lek-regel staat op Zien onder "Kloppen mijn gegevens?"; de ingang naar het gesprek zit in de sheet erachter */
+        go('maand'); gripKiesTab('zien'); n.grip = ((document.querySelector('#s-maand') || {}).innerHTML || '').split("coStart('lek'").length - 1;
+        const r0 = document.querySelector('#s-maand [data-gegevenskies^="lo:lek:"], #s-maand [data-gegevenskies^="lo:lekcat:"], #s-maand [data-gegevenskies^="lo:zonderpot:"]'); if (r0) r0.click(); n.sheet = ((document.querySelector('#sheet') || {}).innerHTML || '').split("coStart('lek'").length - 1;
         return { era: eraActief(), lek: L && L.name, n }; });
       expect(r.era).toBe(true);
       expect(r.lek, 'invoer: in de periode is er een lek').toMatch(/mediamarkt/i);

@@ -172,7 +172,7 @@ test.describe('punt 4 · Kiezen meet eerst', () => {
     expect(await page.locator('#eenmaligVerdeeld [data-eenmaligdeel]').innerText()).toContain('Deels, verdeel de rest €306');
     expect(await page.locator('#eenmaligVerdeeld .btn:not(.sec)').count(), 'niets voorgeselecteerd').toBe(0);
     await page.locator('#eenmaligVerdeeld [data-eenmaligdeel]').click();
-    const na = await page.evaluate((id) => { closeSheet(); const B = onregBinnen().find((x) => x.id === id); const k = gripCyclus().kies.find((x) => String(x.id) === 'inkomen:eenmalig:' + id);
+    const na = await page.evaluate((id) => { closeSheet(); const B = onregBinnen().find((x) => x.id === id); const k = (gripCyclus().kiesAlle || gripCyclus().kies).find((x) => String(x.id) === 'inkomen:eenmalig:' + id);
       return { A: SET.eenmaligVerdeeld[id], bedrag: B ? B.bedrag : null, naam: k ? k.naam : null }; }, B.id);
     expect(na.A.deel).toBe(true); expect(na.A.gespaard).toBe(1884); expect(na.A.rest).toBe(306);
     expect(na.bedrag).toBe(306); expect(na.naam).toBe('Eenmalig €306 verdelen');
@@ -197,7 +197,7 @@ test.describe('punt 4 · Kiezen meet eerst', () => {
     await S501.boot(page, { vast: true });
     const r = await page.evaluate(() => { const G = vastGestegenData(); const sp = G.posten.find((p) => /sportcity/i.test(p.naam)); const V = vastVervangVoorstel(sp);
       const GP = vastGestoptePosten(sp.key), anders = GP.filter((x) => x.cat !== sp.cat).length;
-      const k = gripCyclus().kies.find((x) => x.id === 'vastpost:' + sp.key); return { key: sp.key, cat: sp.cat, V: V ? V.naam : null, Vcat: V ? V.cat : null, n: GP.length, anders, kies: k ? k.naam : null }; });
+      const k = (gripCyclus().kiesAlle || gripCyclus().kies).find((x) => x.id === 'vastpost:' + sp.key); return { key: sp.key, cat: sp.cat, V: V ? V.naam : null, Vcat: V ? V.cat : null, n: GP.length, anders, kies: k ? k.naam : null }; });
     expect(r.n, 'invoer: gestopte posten om uit te kiezen').toBeGreaterThanOrEqual(2);
     expect(r.Vcat).toBe(r.cat);
     expect(r.kies).toBe(`SportCity: nieuw +€80/mnd · vervangt dit ${r.V}?`);
