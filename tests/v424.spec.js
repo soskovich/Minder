@@ -78,7 +78,8 @@ test.describe('v424', () => {
     expect(await page.evaluate(t => gripTerugblik(thisYM()).eenmalig.map(B => B.t.id).includes(t), G120)).toBe(false);
     expect(await page.evaluate(t => { const d = document.createElement('div'); d.innerHTML = gripTerugblikHtml(); return !!d.querySelector(`[data-terugbenoem="${t}"]`); }, G120)).toBe(false);
     const kies = () => page.evaluate(() => { const d = document.createElement('div'); d.innerHTML = gripKiezenHtml(); document.body.appendChild(d); return [...d.querySelectorAll('[data-kiesbenoem]')].map(e => e.innerText.replace(/\s+/g, ' ').trim()); });
-    expect(await kies()).toEqual(['↻ Boete of wegslepen komt terug · reservering? Gemeente Utrecht · €120 op 3 okt · voorstel, door jou bevestigd · voorstel €120 per jaar geen reservering ›']);
+    /* v535 (deel 5a): de rij staat in blok 1 als correctie: Bekijk en kies, Laten staan, en "geen reservering" blijft */
+    expect(await kies()).toEqual(['Boete of wegslepen komt terug · reservering? Gemeente Utrecht · €120 op 3 okt · voorstel, door jou bevestigd · voorstel €120 per jaar Bekijk en kies Laten staan geen reservering']);
     await page.evaluate(() => benoemResVoorstel(benoemTerugVoorstellen()[0].key));
     expect(await page.evaluate(() => ['rNaam', 'rBedrag', 'rMaand'].map(i => document.getElementById(i).value))).toEqual(['Boete of wegslepen (Gemeente Utrecht)', '120', '2027-10']);
     await page.evaluate(() => saveReservering(''));

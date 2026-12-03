@@ -44,7 +44,7 @@ test('v508 b: op 15 nov lezen Zien, opzij, de Doelen-tegel en de Terugblik hetze
       O: [O.start, O.eind, O.doel, O.overgang], over: slim && +slim.dataset.dagenover, slim: slim && slim.innerText, zienTxt, kies, opzijLabel: (document.querySelector('[data-zienopzijlabel]') || {}).innerText }; });
   const V = ['2026-11-01', '2026-11-23'];
   expect(r.O).toEqual([...V, null, true]);
-  expect(r.z).toEqual(V); expect(r.o).toEqual(V); expect(r.m).toEqual(V); expect(r.tb).toEqual(V);
+  expect(r.z).toEqual(V); expect(r.o).toEqual(V); expect(r.m).toEqual(V); expect(r.tb).toBe(null);   // v535 (deel 1): Terugblik toont geen tussenstand van de lopende periode
   expect(r.over).toBe(8); expect(r.slim).toContain('november (1–23)');
   expect(r.zienTxt.toLowerCase()).toContain('hoe sta je ervoor · november (1–23)');
   expect(r.zienTxt).toMatch(/overgangsmaand/);

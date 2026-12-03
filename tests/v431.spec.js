@@ -105,9 +105,10 @@ test.describe('v431 · 3 salaris opgedeeld', () => {
   test('3c. onder Kiezen staat bij de betaalrekening een handeling, niet de naam van het symptoom', async ({ page }) => {
     await K.boot(page, { opnames: OPN });
     const r = await page.evaluate(() => { const C = gripCyclusLees(), s = C.sym.find(z => z.id === 'pat:spaargeld'); return { naam: s.naam, kies: C.kies.concat(C.wacht).filter(k => k.sym === 'pat:spaargeld').map(k => k.naam) }; });
-    expect(r.kies.length).toBeGreaterThan(0);
-    for (const k of r.kies) expect(k).not.toBe(r.naam);
-    expect(r.kies).toContain('Niets meer uit je spaargeld, of het terugzetten');
+    /* v535 (deel 3): de keuze bij de betaalrekening staat in het Lagen-sheet bij Beschermen, niet meer op Kiezen; ook daar een handeling */
+    expect(r.kies).toEqual([]);
+    const l = await page.evaluate(() => { const d = document.createElement('div'); d.innerHTML = lagenSpaargeldRegel(); return d.innerText; });
+    expect(l).toContain('Niets meer uit je spaargeld, of het terugzetten'); expect(l).not.toContain(r.naam);
   });
 });
 

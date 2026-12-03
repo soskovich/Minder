@@ -30,7 +30,12 @@ const METEN = () => {
   if (i >= 0) { const l = lijnen[i], vorige = lijnen[i - 1] || '', sym = (l.match(/^[✓½✗·?]/) || vorige.match(/^[✓½✗·?]$/) || [''])[0];
     const det = /gestort|niet gemeten|geen doel/.test(l) ? l : (lijnen[i + 1] || '');
     o.terug = { status: sym, bedragen: eur(det), nietGemeten: /niet gemeten/.test(det), geenDoel: /geen doel/.test(det) }; }
-  else o.terug = null;
+  else {
+    /* v535 (deel 1): Terugblik toont alleen periodes die JIJ afsloot, dus de spaardoelregel van de laatst gemeten eenheid staat er niet meer
+       vanzelf. De meting leest dan dezelfde bron die de oude Terugblik las (gripTerugblikGemeten, het item spaardoel), zonder iets af te sluiten. */
+    let it = null; try { const T = gripTerugblikGemeten(); it = T && (T.items || []).find(x => x.id === 'spaardoel'); } catch (_) {}
+    const teken = { ok: '✓', half: '½', nee: '✗', geschoven: '↔', bewust: 'i', onbekend: '?', loopt: '…', overgang: '·' };
+    o.terug = it ? { status: teken[it.s] || '', bedragen: eur(it.sub), nietGemeten: /niet gemeten/.test(it.sub), geenDoel: /geen doel/.test(it.sub) } : null; }
   gripKiesTab('zien');
   /* v529 (deel 1): de kaart "Hoe sta je ervoor" (#gripZienStand) is van Zien af; in de periode leest deze meting de bron direct
      (periodeBudget: vast / potjes / contant), dezelfde splitsing die de tabel toonde. Buiten de periode nog de oude tabel. */

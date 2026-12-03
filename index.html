@@ -13337,7 +13337,7 @@ function gripCyclus(SIG){
     && !(b1k && gripKiesCat(x)===b1k && !gripKiesEigen(x)) && !gripVerhuisd(x.id) && !(((SET.budgetKlopAf||{})[thisYM()]||{})['kies:'+x.id])
     && !(x.bron==='patroon' && !x.bevestigd));   // v535 (deel 5d): een patroon zonder bevestigde oorzaak is een vraag en geen keuze; die vraag hoort in blok 2 bij het potje. BEWUST INERT: een patroon zonder oorzaakmeting (spaargeld, beleggen) is sinds deel 3 verhuisd; dit vangt een nieuwe soort, de sabotage erop blijft groen
   const wachtSymTon=wachtSym.map(w=>Object.assign({}, w, {kies:w.kies.filter(x=>!gripVerhuisd(x.id))})).filter(w=>!b2abs.absorbSym.has(w.sym) && w.kies.length);
-  return {m, L, LZ, P, K, O, sym, kies:kiesTon, kiesWacht:kiesWacht.filter(x=>!gripVerhuisd(x.id)), wacht:wacht.filter(x=>!gripVerhuisd(x.id)), wachtSym:wachtSymTon, gedrag:b2abs.pots, absorbK:b2abs.absorbK, OV, mee, gekozen:gekozen.filter(x=>!gripVerhuisd(x.id)), gekozenO:gekozenO.filter(x=>!gripVerhuisd(x.id)), uitg, leeg, G3, N3, IV, TC};
+  return {m, L, LZ, P, K, O, sym, kies:kiesTon, kiesWacht:kiesWacht.filter(x=>!gripVerhuisd(x.id)), wacht:wacht.filter(x=>!gripVerhuisd(x.id)), wachtSym:wachtSymTon, gedrag:b2abs.pots, absorbK:b2abs.absorbK, OV, mee, gekozen:gekozen.filter(x=>!gripVerhuisd(x.id)), gekozenO:gekozenO.filter(x=>!gripVerhuisd(x.id)), gekozenElders:gekozenO.filter(x=>gripVerhuisd(x.id)), uitg, leeg, G3, N3, IV, TC};
 }
 /* blok 21 en de tests: dezelfde cyclus zonder te schrijven (valtOpSignals() maakt records aan en zet `getoond`) */
 function gripCyclusLees(){ const s0=save, log=JSON.stringify(SET.valtOpLog||null); save=function(){};
@@ -15983,7 +15983,8 @@ function symOpen(s, C){ const id=s.id, hoort=x=>x.sym===id || x.id===id;
 /* wat je koos, in een regel ("alles geaccepteerd", "verhoging verdelen", de titel van je keuze, of de bevestigde oorzaak) */
 function symKeuzeTekst(s, C){ const id=s.id, lc=t=>t?String(t).charAt(0).toLowerCase()+String(t).slice(1):t;
   if(id==='vast:gestegen' && s.G){ const st=s.G.stijg||[], acc=st.filter(x=>x.geaccepteerd).length; return acc===st.length?'alles geaccepteerd':`${acc} van ${st.length} geaccepteerd`; }
-  const go=(C.gekozenO||[]).filter(o=>o.sym===id); if(go.length) return go.map(o=>lc(String(o.naam).split(' · ')[0])).join(', ');
+  const go=[...(C.gekozenO||[]), ...(C.gekozenElders||[])].filter(o=>o.sym===id); if(go.length)   // v535 (deel 3): een keuze die van Kiezen verhuisde (Verhoging verdelen naar Terugblik) blijft wat je koos
+   return go.map(o=>lc(String(o.naam).split(' · ')[0])).join(', ');
   const g=(C.gekozen||[]).find(x=>x.id===id); if(g) return lc((g.k&&g.k.titel)||'gekozen');
   if(id==='inkomen:na' && C.IV && C.IV.antwoord){ const a=INKOMEN_ANTW.find(x=>x[0]===C.IV.antwoord); return a?lc(a[1]):'beantwoord'; }
   const X=((C.OV||{}).A||{})[id];
@@ -16668,7 +16669,7 @@ function gripBudgetKiesRij(x){ const wacht=!!x.wachtGetal;
   return `<div class="row" data-kies="${esc(x.id)}" data-budkloprij="kies:${esc(x.id)}"${x.bron==='sym'?' data-kiessym':''}${x.bron==='herzien'?` data-kiesherzien="${esc(x.x.k)}"`:''}${x.bron==='actie'?` data-kiesactie="${esc(x.a.soort)}"`:''}${x.bron==='benoem'?` data-kiesbenoem="${esc(x.x.key)}"`:''}${x.bron==='letop'?` data-letop="${esc(x.soort)}"`:''}${wacht?` data-kieswacht="${esc(x.id)}" aria-disabled="true"`:''} style="gap:10px;align-items:flex-start;padding:9px 0;border-top:1px solid var(--line)${wacht?';opacity:.55':';cursor:pointer'}"${wacht||!x.act?'':` onclick="${x.act}"`}>
     <span style="flex:1;min-width:0"><span style="display:block;font-weight:700">${esc(x.naam)}</span>${sub?`<span class="small" style="display:block;color:var(--mut2);line-height:1.4">${esc(sub)}</span>`:''}
       ${wacht?'':`<div class="row" style="gap:8px;margin-top:6px;flex-wrap:wrap"><button class="btn sec" data-budklopkies style="flex:1;min-width:150px">Bekijk en kies</button></div>
-      <div class="small" data-budklopaf role="button" style="margin-top:4px;color:var(--mut2);text-decoration:underline;cursor:pointer" onclick="event.stopPropagation();gripBudgetKlopAf('kies:${esc(x.id)}')">Laten staan</div>`}</span>
+      <div class="small" data-budklopaf role="button" style="margin-top:4px;color:var(--mut2);text-decoration:underline;cursor:pointer" onclick="event.stopPropagation();gripBudgetKlopAf('kies:${esc(x.id)}')">Laten staan</div>${x.bron==='benoem'?`<div class="small" data-kiesbenoemgeen role="button" style="margin-top:2px;color:var(--mut2);text-decoration:underline;cursor:pointer" onclick="event.stopPropagation();benoemGeenRes('${esc(x.x.key).replace(/'/g,"\\'")}')">geen reservering</div>`:''}`}</span>
     ${x.bedrag?`<span class="small" data-kiesbedrag style="font-weight:700;white-space:nowrap">${x.bedrag}</span>`:''}</div>`; }
 function gripBudgetKloppenHtml(extra){
   let V=null; try{ V=maandVooruit(); }catch(_){}
@@ -17605,7 +17606,11 @@ function gripTerugblikHtml(){
 }
 /* v535: in het logboek per kalendermaand van voor de era de keuzes zoals Terugblik ze telt, en de antwoorden op "Wat speelde er?". */
 function logTerugBlok(){ const E=terugEenheden(), M=E.filter(u=>!u.periode).slice(-6).reverse();
-  const per=M.map(u=>{ const K=terugKeuzes(u, E); if(!K.length) return ''; return `<div data-logterug="${esc(u.ym)}" style="margin-top:8px"><div class="small" style="font-weight:700">${esc(ymFull(u.ym))}</div>${K.map(k=>terugKeuzeRij(k, u)).join('')}</div>`; }).join('');
+  /* v535: "voluit": per maand de keuzes en het spaardoel van die maand (dezelfde regel als een afgesloten periode op Terugblik, gripSpaardoel) */
+  const per=M.map(u=>{ const K=terugKeuzes(u, E); let sd=null; try{ sd=gripSpaardoel(u.ym, u); }catch(_){}   // met de eenheid, zoals de Terugblik van voor v535: zonder Plan-snapshot meet hij de eenheid tegen je verdeling
+    if(!K.length && !sd) return '';
+    const sdH=sd?`<div class="small" data-logspaardoel="${esc(u.ym)}"${sd.netto!=null?` data-spaarnetto="${sd.netto}"`:''} style="padding:6px 0;color:var(--mut2);line-height:1.4">Spaardoel · ${esc(sd.t||'niet gemeten')}</div>`:'';
+    return `<div data-logterug="${esc(u.ym)}" style="margin-top:8px"><div class="small" style="font-weight:700">${esc(ymFull(u.ym))}</div>${K.map(k=>terugKeuzeRij(k, u)).join('')}${sdH}</div>`; }).join('');
   const A=Object.entries(SET.terugSpeelde||{}).filter(([,x])=>x && x.tekst).map(([id,x])=>`<div class="small" data-logspeelde="${esc(id)}" style="padding:6px 0;border-top:1px solid var(--line);line-height:1.45"><b>${esc(x.label||'')}</b> · ${esc(x.tekst)} <span style="color:var(--mut2)">· ${esc(dagKort(x.op))}</span></div>`).join('');
   if(!per && !A) return '';
   return `<div class="card" data-logterugblik>${per?`<div class="hlabel" style="margin:0 0 4px">Terugblik per maand</div>${per}`:''}${A?`<div class="hlabel" style="margin:${per?'12px':'0'} 0 4px">Wat speelde er</div>${A}`:''}</div>`; }

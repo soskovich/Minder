@@ -121,7 +121,7 @@ test.describe('v526', () => {
       return { k0, lk, fk, open, k1, gek: gek ? gek.lagengekozen : null, nog, k2, saved: (SET.lagenKeuze || {})[lagenPeriode().perStart] };
     });
     expect(r.k0.filter((x) => x === 'lagen:res').length).toBe(1);
-    expect(r.k0.filter((x) => x === 'fundament:saxo').length).toBe(1);
+    expect(r.k0.filter((x) => x === 'fundament:saxo').length).toBe(0);   // v535 (deel 3): Beleggen vóór fundament staat in het Fundament-sheet (fk hieronder), niet op Kiezen
     expect(r.lk.map((x) => x.k)).toEqual(['zelf', 'volgende', 'overslaan']);
     expect(new Set(r.lk.map((x) => x.st)).size).toBe(1);   // geen knop anders gekleurd: niets voorgekozen
     expect(r.lk.every((x) => !x.aan)).toBe(true);
@@ -145,10 +145,12 @@ test.describe('v526', () => {
     await S.boot(page, '2026-11-27');
     const bel = await page.evaluate(() => { const t = { id: 'v526saxo', date: '2026-11-26', amount: -100, acc: [...OWN][0], name: 'Saxo Bank', desc: 'SAXO BANK INLEG', typ: '', ref: '', src: 'csv', accName: '', refNums: [] };
       categorize(t); TX.push(t); OVR[t.id] = 'sparen'; save(); zetBezitKoppel(t.id, 'saxo'); save(); try { runMemoVergeten(); } catch (_) {}
-      const k = gripCyclus().kies.map((x) => x.id); return { bv: belegVragen().map((v) => v.asset.id), saxo: k.filter((x) => /saxo|beleggen/.test(x)) }; });
+      const k = gripCyclus().kies.map((x) => x.id); const f = document.createElement('div'); f.innerHTML = fundamentBeleggenRegel(); return { bv: belegVragen().map((v) => v.asset.id), saxo: k.filter((x) => /saxo|beleggen/.test(x)), fund: f.innerText }; });
     expect(bel.bv).toEqual(['saxo']);   // invoer: belegVragen ziet de inleg
     /* het patroon "Beleggen vóór fundament" en zijn keuze per belegging stonden er al (v388/v428); er komt geen derde bij */
-    expect(bel.saxo).toEqual(['pat:beleggen', 'beleg:saxo']);
+    /* v535 (deel 3): Beleggen vóór fundament staat in het Fundament-sheet; op Kiezen staat er voor Saxo niets meer, in het sheet een regel */
+    expect(bel.saxo).toEqual([]);
+    expect(bel.fund).toMatch(/\S/);
   });
 
   test('g: de twee regels onder de tegels zijn weg', async ({ page }) => {

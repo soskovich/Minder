@@ -64,13 +64,14 @@ test('v499 c: het spaardoel per periode tegen de verdeling', async ({ page }) =>
   await page.setViewportSize({ width: 390, height: 844 });
   await S.boot(page, DEC);
   const r = await page.evaluate(() => {
-    renderMaand(); gripKiesTab('terugblik');
+    /* v535 (deel 1): Terugblik toont alleen afgesloten periodes; de periode 24 nov – 23 dec wordt eerst afgesloten (de knop, niets vanzelf) */
+    renderMaand(); gripKiesTab('terugblik'); const b = document.querySelector('[onclick*="terugAfsluitJa"]'); if (b) b.click(); gripKiesTab('terugblik');
     const t = document.getElementById('gripInhoud').innerText;
-    const el = document.querySelector('[data-terugmaand][data-terugeenheid]');
+    const el = document.querySelector('[data-terugafgesloten][data-terugeenheid]');
     return { t: t.slice(0, 1500), eenheid: el ? el.getAttribute('data-terugeenheid') : null, doel: SET.salVerdeling.opzij };
   });
   expect(r.eenheid).toBe('24 nov – 23 dec');
-  expect(r.t).toMatch(/Spaardoel 24 nov – 23 dec/);
+  expect(r.t).toMatch(/24 nov – 23 dec · afgesloten[\s\S]*Spaardoel · gestort/);
   expect(r.t).toMatch(/netto €500 van €3\.000 volgens je verdeling/);   // doel = opzij volgens je verdeling, niet de Plan-snapshot
   expect(r.t).toMatch(/Plan €2\.200\/mnd/);                           // het Plan-doel staat ernaast en is geen meetlat
   expect(r.t).not.toMatch(/Spaardoel (november|december)\b(?! \(1)/);

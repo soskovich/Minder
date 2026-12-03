@@ -134,8 +134,9 @@ test.describe('v500', () => {
       const vh = document.querySelector('[data-verhoudingmaand="2026-10"] [data-verhoudingopzij]');
       const vhAndere = document.querySelector('[data-verhoudingmaand="2026-10"] [data-verhoudingandere]');
       const vhRest = document.querySelector('[data-verhoudingmaand="2026-10"] [data-verhoudingrest]');
-      const sp = [...document.querySelectorAll('[data-terugrij="spaardoel"]')].find(e => /oktober/i.test(e.innerText));
-      const spNetto = sp ? +sp.querySelector('[data-spaarnetto]').dataset.spaarnetto : null;
+      /* v535 (deel 1): oktober is een kalendermaand van voor de era en staat voluit in het logboek, met zijn spaardoel */
+      const lw = document.createElement('div'); lw.innerHTML = logTerugBlok(); const sp = lw.querySelector('[data-logspaardoel="2026-10"]');
+      const spNetto = sp ? +sp.dataset.spaarnetto : null;
       const D = salarisData(2), rr = D.R.find(x => x.ym === '2026-10'), SB = salarisBalk(D, rr);
       const O = opzijEenheid(maandEenheid('2026-10'));
       return { af: kop, salaris, vast: deel('vast'), potjes: deel('potjes'), buiten: deel('buiten'), opzij: deel('opzij'), andere: deel('andere'), rest: deel('rest'), opzijSub,
