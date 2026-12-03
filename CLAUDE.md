@@ -139,7 +139,7 @@ genoemde versietag.)*
   `C.plek` dragen de hele lijst. "Ook aan je budget" is vervallen. Stilstaand geld trekt een losse storting met een bestemming af
   (`stilstaandDelen().los`). "Wat bij jou werkt" en "Mee uit vorige" tellen alleen afgesloten eenheden (`terugTelt()`) met de ENE score
   (`terugScore()`); "Afgehandeld" staat in het Logboek; "Klopte de oorzaak?" alleen voor een afgesloten eenheid (`terugCheckAfgesloten()`).
-  "Buffer laten staan" meet van de dag na de afspraak tot de dag voor het eerstvolgende salaris en noemt elke opname. Specs `v535b.spec.js`,
+  "Buffer laten staan" meet van de dag na de afspraak tot de dag voor het eerstvolgende salaris en noemt elke opname. Een opname voor de verhuizing (`SET.opnameVerhuis`, jouw antwoord, een keer gezaaid bij SKF: november 1–23, bron noodfonds, `verhuisZaai()`) is geen breuk; het feit noemt hem. Specs `v535b.spec.js`,
   `v535b-export.spec.js` (MINDER_EXPORT_29NOV, MINDER_EXPORT_2DEC), sabotages `tests/wip/v535b-sabotage.json`.
 - **v535: TERUGBLIK TOONT ALLEEN AFGESLOTEN PERIODES, MET PER KEUZE WAT ER GEBEURDE, EN "WAT BIJ JOU WERKT" BEPAALT DE VOLGORDE IN BLOK 2**
   (`v535`, gevraagd door de gebruiker; cache `minder-v535`). `terugEenheden()` (uit `historiePerioden()`) is de lijst; een lopende periode staat

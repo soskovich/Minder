@@ -135,3 +135,40 @@ test('r: "Buffer laten staan" meet tot je volgende salaris en noemt elke opname'
   expect(r.opn.map((x) => [x.date, x.bedrag])).toEqual([['2026-11-05', 1620], ['2026-11-10', 1554.8]]);
   expect(r.feit).toBe('2× geld uit je spaargeld na 29 oktober tot je salaris van 24 november: 5 november €1.620, 10 november €1.555');
 });
+
+test('r2: de opnames voor de verhuizing (november 1–23, bron noodfonds) breken "Buffer laten staan" niet', async ({ page }) => {
+  await S.boot(page, { dag: '2026-12-02' });
+  const r = await page.evaluate(({ SPAAR }) => {
+    /* een opname van je spaarrekening in november 1–23 met een DOEL als bron is geen verhuiskandidaat (alleen het noodfonds) */
+    const d = { id: 'v535bdoel', date: '2026-11-15', amount: -200, acc: SPAAR, name: 'Overboeking', desc: 'Overboeking naar eigen rekening', typ: '', ref: '', src: 'csv', accName: '', refNums: [] };
+    categorize(d); TX.push(d); SET.opnameBron = SET.opnameBron || {}; SET.opnameBron[d.id] = { bron: 'iw' }; save(); try { runMemoVergeten(); } catch (_) {}
+    const doelOpname = isSpaarOpname(d, new Set(n26SavingsAccounts()), false);
+    const kand = verhuisKandidaten().map((t) => [t.date, Math.round(-t.amount * 100) / 100]);
+    const zonder = afspraakStand(afsprakenLijst().find((x) => x.id === 'afbuf')).status;
+    /* het zaad vuurt alleen bij de salarisbron SKF; de fixture heeft een andere, dus het blijft hier leeg. De vlag van de boot gaat eerst
+       weg: bij de boot stonden de bronnen van de fixture er nog niet, dus een zaad zonder SKF-eis had daar per constructie niets gevonden */
+    if (SET.kennis425) delete SET.kennis425.verhuis535b; SET.opnameVerhuis = {};
+    const zaad = verhuisZaai(), leeg = Object.keys(SET.opnameVerhuis || {}).length;
+    opnameVerhuisZet(verhuisKandidaten().map((t) => t.id), 'test'); save(); try { runMemoVergeten(); } catch (_) {}
+    const S = afspraakStand(afsprakenLijst().find((x) => x.id === 'afbuf'));
+    const T = bijJouWerkt();
+    return { doelOpname, kand, zonder, zaad, leeg, status: S.status, feit: S.feit, opn: S.opnames, verhuis: (S.verhuis || []).map((x) => x.date), vanzelf: [T.vanzelf.ok, T.vanzelf.n] }; }, { SPAAR: S.SPAAR });
+  expect(r.doelOpname, 'invoer: de opname met een doel als bron is een spaaropname').toBe(true);
+  /* onafhankelijk: de stand draagt twee opnames van je spaarrekening in november 1–23, beide met het noodfonds als bron */
+  expect(r.kand).toEqual([['2026-11-05', 1620], ['2026-11-10', 1554.8]]);
+  expect(r.zonder).toBe('nietgezien');
+  expect(r.zaad).toBe(false); expect(r.leeg).toBe(0);
+  expect(r.status).toBe('gezien'); expect(r.opn).toEqual([]);
+  expect(r.verhuis).toEqual(['2026-11-05', '2026-11-10']);
+  expect(r.feit).toBe('geen geld uit je spaargeld nodig na 29 oktober tot je salaris van 24 november · telt niet mee: de verhuizing (5 november €1.620, 10 november €1.555)');
+  expect(r.vanzelf).toEqual([1, 1]);
+});
+
+test('r3: een andere opname in het venster blijft een breuk, ook naast de verhuizing', async ({ page }) => {
+  await S.boot(page, { dag: '2026-12-02' });
+  const r = await page.evaluate(() => {
+    const L = verhuisKandidaten(); opnameVerhuisZet([L[0].id], 'test'); save(); try { runMemoVergeten(); } catch (_) {}
+    const S = afspraakStand(afsprakenLijst().find((x) => x.id === 'afbuf')); return { status: S.status, opn: S.opnames.map((x) => x.date), feit: S.feit }; });
+  expect(r.status).toBe('nietgezien'); expect(r.opn).toEqual(['2026-11-10']);
+  expect(r.feit).toContain('telt niet mee: de verhuizing (5 november €1.620)');
+});

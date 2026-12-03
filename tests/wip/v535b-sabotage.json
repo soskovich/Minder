@@ -55,6 +55,26 @@
    "naam": "j: vaste lasten gestegen niet meer bij de staaf",
    "zoek": "    +begVastGestegenHtml();",
    "vervang": "    ;"
+  },
+  {
+   "naam": "k: de buffermeting telt de verhuizing toch als breuk",
+   "zoek": "const V=T.filter(opnameVerhuizing); T=T.filter(t=>!opnameVerhuizing(t));",
+   "vervang": "const V=[];"
+  },
+  {
+   "naam": "l: verhuiskandidaten zonder de noodfonds-eis",
+   "zoek": "return D.length>0 && D.every(x=>x.bron==='noodfonds'); }); }",
+   "vervang": "return true; }); }"
+  },
+  {
+   "naam": "m: het zaad vuurt zonder salarisbron SKF",
+   "zoek": "if(!(B && /\\bSKF\\b/i.test(`${B.naam} ${B.key}`))) return false;\n  opnameVerhuisZet",
+   "vervang": "opnameVerhuisZet"
+  },
+  {
+   "naam": "n: de verhuizing valt uit het feit",
+   "zoek": "const vT=V.length?` · telt niet mee: de verhuizing (${lijst(V)})`:'';",
+   "vervang": "const vT='';"
   }
  ]
 }

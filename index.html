@@ -9471,9 +9471,13 @@ function afspraakStand(a){
       const vd=vandaagYMD(), eind=volg?ymdVan(new Date(new Date(volg+'T00:00:00').getTime()-864e5)):vd, tot=eind<vd?eind:vd;
       for(let m=String(a.op).slice(0,7); m<=tot.slice(0,7); m=nextYM(m)){ try{ T=T.concat((gripSpaarOpnames(m).uitTx||[]).filter(t=>String(t.date)>String(a.op) && String(t.date)<=tot)); }catch(_){} }
       const klaarW=!!(volg && volg<=vd), tot2=volg?` tot je salaris van ${afDag(volg)}`:'';
-      if(T.length) return {status:'nietgezien', feit:`${T.length}× geld uit je spaargeld na ${afDag(a.op)}${tot2}: ${T.map(t=>`${afDag(t.date)} ${euro0(-t.amount)}`).join(', ')}`, af:klaarW, opnames:T.map(t=>({id:t.id, date:t.date, bedrag:Math.round(-t.amount*100)/100}))};
-      if(klaarW) return {status:'gezien', feit:`geen geld uit je spaargeld nodig na ${afDag(a.op)}${tot2}`, af:true, opnames:[]};
-      return {status:'loopt', feit:`sinds ${afDag(a.op)} niets uit je spaargeld`, af:false, opnames:[]}; }
+      /* v535b (aanvulling): een opname voor de verhuizing (opnameVerhuizing) is geen breuk; het feit noemt hem wel */
+      const V=T.filter(opnameVerhuizing); T=T.filter(t=>!opnameVerhuizing(t));
+      const lijst=L=>L.map(t=>`${afDag(t.date)} ${euro0(-t.amount)}`).join(', '), pm=L=>L.map(t=>({id:t.id, date:t.date, bedrag:Math.round(-t.amount*100)/100}));
+      const vT=V.length?` · telt niet mee: de verhuizing (${lijst(V)})`:'';
+      if(T.length) return {status:'nietgezien', feit:`${T.length}× geld uit je spaargeld na ${afDag(a.op)}${tot2}: ${lijst(T)}${vT}`, af:klaarW, opnames:pm(T), verhuis:pm(V)};
+      if(klaarW) return {status:'gezien', feit:`geen geld uit je spaargeld nodig na ${afDag(a.op)}${tot2}${vT}`, af:true, opnames:[], verhuis:pm(V)};
+      return {status:'loopt', feit:`sinds ${afDag(a.op)} niets uit je spaargeld${vT}`, af:false, opnames:[], verhuis:pm(V)}; }
     if(afspraakKlasse(a)==='regel' && a.cat && CATS[a.cat]){ const lat=afspraakMeetlat(a);
       if(lat!=null){ const sp=afspraakRegelUit(a), cn2=CATS[a.cat].name;
         if(sp>lat) return {status:'nietgezien', feit:`${cn2} ${euro0(sp)} van ${euro0(lat)} in ${afMnd(a.tot)}`, af:klaar, meetlat:lat, uit:sp};
@@ -17080,6 +17084,23 @@ function gripSpaarOpnames(ym){ const sav=new Set(n26SavingsAccounts()), uitTx=[]
   if(sav.size) for(const t of txOfMonth(ym)){ if(!isSpaarOpname(t, sav, false)) continue; const D=opnameDelen(t);
     const v=D.length?D.filter(d=>d.bron==='noodfonds' || d.bron===OPN_AANVULLING).reduce((a,d)=>a+d.bedrag,0):-t.amount; if(!(v>0.004)) continue; uit+=v; uitTx.push(t); }
   return {uitTx, uit:Math.round(uit), uitExact:Math.round(uit*100)/100}; }
+/* v535b (aanvulling, gevraagd door de gebruiker): DE OPNAMES VOOR DE VERHUIZING (borg en huur, november 1–23, bron noodfonds) TELLEN
+   NIET ALS BREUK van "Buffer laten staan", net zoals de verhuisopnames uit Inrichting bij "Niets meer uit je spaargeld" (v534 C7). Of
+   een opname de verhuizing was, staat nergens in de boekingen: het is jouw antwoord (keuze C). Het staat per opname in
+   SET.opnameVerhuis[id]={op, door, grond, zaad}, een keer gezaaid (SET.kennis425.verhuis535b, alleen bij de salarisbron SKF) voor de
+   opnames van je spaarrekening van 1 t/m 23 november 2026 waarvan elk deel het noodfonds als bron heeft. Alleen de buffermeting leest het;
+   de opnames blijven in elke som en het feit van de meting noemt ze. */
+const VERHUIS_VAN='2026-11-01', VERHUIS_TOT='2026-11-23';
+function opnameVerhuizing(t){ return !!(t && (SET.opnameVerhuis||{})[t.id]); }
+function verhuisKandidaten(){ let sav=new Set(); try{ sav=new Set(n26SavingsAccounts()); }catch(_){} if(!sav.size) return [];
+  return telbareTx().filter(t=>{ const d=String(t.date).slice(0,10); if(d<VERHUIS_VAN || d>VERHUIS_TOT || !isSpaarOpname(t, sav, false)) return false;
+    const D=opnameDelen(t); return D.length>0 && D.every(x=>x.bron==='noodfonds'); }); }
+function opnameVerhuisZet(ids, zaad){ SET.opnameVerhuis=SET.opnameVerhuis||{}; let n=0;
+  for(const id of ids){ if(SET.opnameVerhuis[id]) continue; SET.opnameVerhuis[id]={op:vandaagYMD(), door:'jij', grond:'jouw antwoord: de opnames in november voor borg en huur waren de verhuizing (keuze C)', zaad:zaad||''}; n++; }
+  return n; }
+function verhuisZaai(){ const Z=SET.kennis425=SET.kennis425||{}; if(Z.verhuis535b) return false;
+  let B=null; try{ B=salBron(); }catch(_){} if(!(B && /\bSKF\b/i.test(`${B.naam} ${B.key}`))) return false;
+  opnameVerhuisZet(verhuisKandidaten().map(t=>t.id), 'verhuis535b'); Z.verhuis535b=vandaagYMD(); return true; }
 /* onderhoud5 (punt 6): WAAR GING HET GELD VAN EEN OPNAME HEEN. De eigen bijschrijving van hetzelfde bedrag op een rekening die geen
    spaarrekening is, binnen VERSCHUIF_DAGEN dagen (de tegenkant, zoals bij lagenOpnameNaar). Landde het op je salarisrekening en ging
    het daar binnen dezelfde dagen met hetzelfde bedrag weer af naar een eigen rekening, dan is die rekening de bestemming. Zonder
@@ -42686,7 +42707,7 @@ document.addEventListener('drop',async e=>{
 });
 
 /* ---------- start ---------- */
-load(); try{applyTheme();}catch(_){} try{requestPersist();}catch(_){} rolloverBudgets(); try{ if(maandBudgetDeInleg()) save(); }catch(_){} try{ if(viaRegelMigreer()) save(); }catch(_){} try{ if(maandBudget437()) save(); }catch(_){} try{ if(!(SET.maandBudget||{})[thisYM()] && maandBudgetLogs(thisYM()).length && maandBudgetZorg(thisYM())) save(); }catch(_){} if(TX.length){ TX.forEach(categorize); applyOwnAccounts(); buildAccMeta(); } try{migrateSavingsAcc();}catch(_){} try{migrateAcctNames();}catch(_){} try{migrateNfToegewezen();}catch(_){} try{ if(onderhoud5Migreer()) save(); }catch(_){} try{planVerdelingOvergang();}catch(_){} try{eigenAutoMeldingCheck();}catch(_){} try{ if(salRegelZaai()) save(); }catch(_){} try{grendelStartVastleggen();}catch(_){} try{valtOpAfsluiten();}catch(_){} try{ if(lagenStandSnapshotMisschien()) save(); }catch(_){} try{controlesBijStart();}catch(_){} render(); // hercategoriseer met actuele regels
+load(); try{applyTheme();}catch(_){} try{requestPersist();}catch(_){} rolloverBudgets(); try{ if(maandBudgetDeInleg()) save(); }catch(_){} try{ if(viaRegelMigreer()) save(); }catch(_){} try{ if(maandBudget437()) save(); }catch(_){} try{ if(!(SET.maandBudget||{})[thisYM()] && maandBudgetLogs(thisYM()).length && maandBudgetZorg(thisYM())) save(); }catch(_){} if(TX.length){ TX.forEach(categorize); applyOwnAccounts(); buildAccMeta(); } try{migrateSavingsAcc();}catch(_){} try{migrateAcctNames();}catch(_){} try{migrateNfToegewezen();}catch(_){} try{ if(onderhoud5Migreer()) save(); }catch(_){} try{ if(verhuisZaai()) save(); }catch(_){} try{planVerdelingOvergang();}catch(_){} try{eigenAutoMeldingCheck();}catch(_){} try{ if(salRegelZaai()) save(); }catch(_){} try{grendelStartVastleggen();}catch(_){} try{valtOpAfsluiten();}catch(_){} try{ if(lagenStandSnapshotMisschien()) save(); }catch(_){} try{controlesBijStart();}catch(_){} render(); // hercategoriseer met actuele regels
 // blijf na een refresh op de actieve pagina (niet terug naar Home), behalve bij terugkeer van de bank-consent
 try{ const _v=localStorage.getItem('minder_view'); if(_v && TX.length && document.getElementById('s-'+_v) && !new URLSearchParams(location.search).get('code')) go(_v); }catch(_){}
 // v340: de maandafsluiting als pop-up bij het openen, hooguit een keer per dag (go('maand') doet het zelf)

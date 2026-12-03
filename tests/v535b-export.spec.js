@@ -80,8 +80,10 @@ test('d (2026-12-02): oktober heeft één score op elke plek', async ({ page }) 
     const m = (document.querySelector('[data-teruglog="2026-10"]') || {}).dataset || {}, mee = (document.querySelector('[data-terugmee]') || {}).dataset || {};
     const t = document.getElementById('gripInhoud').innerText; openGripMee(); const sh = (document.getElementById('gripMeeSheet') || {}).innerText || ''; closeSheet();
     const a = afsprakenLijst().find((x) => /buffer/i.test(x.titel || '') && /laten staan/i.test(x.titel || '')); const S = a ? afspraakStand(a) : null;
-    return { m: m.eenheidscore, mee: mee.eenheidscore, meeE: mee.terugmeeeenheid, t, sh, buffer: a ? { titel: a.titel, op: a.op, status: S.status, feit: S.feit } : null }; });
+    return { m: m.eenheidscore, mee: mee.eenheidscore, meeE: mee.terugmeeeenheid, t, sh, buffer: a ? { titel: a.titel, op: a.op, status: S.status, feit: S.feit, opn: (S.opnames || []).length, verhuis: (S.verhuis || []).map((x) => x.date) } : null, zaad: (SET.kennis425 || {}).verhuis535b || null }; });
   console.log('OKTOBER', r.m, r.mee, r.meeE); console.log('BUFFER LATEN STAAN', JSON.stringify(r.buffer));
   expect(r.m).toBeTruthy(); if (r.meeE === '2026-10') expect(r.mee).toBe(r.m);
   expect(r.t).not.toMatch(/\d,5 van \d/); expect(r.sh).not.toMatch(/\d,5 van \d/);
+  /* v535b (aanvulling): de opnames voor de verhuizing (5 en 10 nov, bron noodfonds) breken de buffer niet; zonder andere opnames is hij ✓ */
+  if (r.buffer) { expect(r.zaad).toBeTruthy(); expect(r.buffer.verhuis).toEqual(['2026-11-05', '2026-11-10']); expect(r.buffer.opn).toBe(0); expect(r.buffer.status).toBe('gezien'); }
 });
