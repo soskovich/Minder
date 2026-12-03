@@ -1,0 +1,14 @@
+{
+ "specs": ["tests/v535b.spec.js"],
+ "timeout": 600,
+ "sabotages": [
+  {"naam": "a: de wacht-poort weg (stilstaand rekent ook met open vragen)", "zoek": "    const W=stilstaandWacht(); if(W) return {wacht:true,", "vervang": "    const W=null; if(W) return {wacht:true,"},
+  {"naam": "b: alleen de dubbel-vragen poorten, een opname zonder bron niet", "zoek": "  try{ zb=opnameLijstPerioden().filter(t=>!opnameBronVan(t)); }catch(_){}", "vervang": "  try{ zb=[]; }catch(_){}"},
+  {"naam": "c: alleen opnames zonder bron poorten, de dubbel-vragen niet", "zoek": "  try{ db=opnameDubbelVragen(); }catch(_){}", "vervang": "  try{ db=[]; }catch(_){}"},
+  {"naam": "d: stilstaandSurplus leest de wacht-stand als nul", "zoek": "if(!D || D.wacht) return null; return Math.max(D.stil,0); }", "vervang": "if(!D) return null; return Math.max(D.stil||9999,0); }"},
+  {"naam": "e: terugdraaien wist de markering niet", "zoek": "  delete M[id]; save(); return true; }", "vervang": "  save(); return true; }"},
+  {"naam": "f: terugdraaien schrijft geen log", "zoek": "  SET.opnameVerhuisLog=SET.opnameVerhuisLog||[]; SET.opnameVerhuisLog.push(", "vervang": "  SET.opnameVerhuisLog=SET.opnameVerhuisLog||[]; void("},
+  {"naam": "g: de terugdraai-regel staat niet in het bron-sheet", "zoek": "      ${opnameVerhuisRij(t)}\n", "vervang": "\n"},
+  {"naam": "h: de markering telt ook buiten het venster (de verhuizing als breuk-uitzondering voor elke opname)", "zoek": "const V=T.filter(opnameVerhuizing); T=T.filter(t=>!opnameVerhuizing(t));", "vervang": "const V=T.filter(opnameVerhuizing).concat(Object.keys(SET.opnameVerhuis||{}).map(id=>TX.find(x=>x.id===id)).filter(Boolean)); T=T.filter(t=>!opnameVerhuizing(t));"}
+ ]
+}

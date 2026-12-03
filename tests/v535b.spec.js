@@ -8,7 +8,9 @@
    p: Terugblik zonder "Afgehandeld" (dat staat in het Logboek), zonder het blok van een niet afgesloten periode; "Klopte de oorzaak?" alleen
       voor een afgesloten periode.
    q: stilstaand geld: een losse storting met een bestemming is bestemd; zonder bestemming vuurt het signaal wel.
-   r: "Buffer laten staan" meet tot je volgende salaris en noemt elke opname. */
+   r: "Buffer laten staan" meet tot je volgende salaris en noemt elke opname.
+   v535c s: geen stilstaand geld zolang een opname geen bron heeft of een dubbel-vraag openstaat.
+   v535c t: de verhuismarkering is terug te draaien in het bron-sheet; r4: de markering verandert niets aan een venster waar hij niet in valt. */
 const { test, expect } = require('./klok');
 const S = require('./v535-stand');
 
@@ -171,4 +173,68 @@ test('r3: een andere opname in het venster blijft een breuk, ook naast de verhui
     const S = afspraakStand(afsprakenLijst().find((x) => x.id === 'afbuf')); return { status: S.status, opn: S.opnames.map((x) => x.date), feit: S.feit }; });
   expect(r.status).toBe('nietgezien'); expect(r.opn).toEqual(['2026-11-10']);
   expect(r.feit).toContain('telt niet mee: de verhuizing (5 november €1.620)');
+});
+
+test('s (v535c): geen stilstaand geld zolang een opname geen bron heeft of een dubbel-vraag openstaat', async ({ page }) => {
+  await S.boot(page, { dag: '2026-12-03' });
+  const r = await page.evaluate(({ MAIN, SPAAR }) => {
+    SET.debts = [{ id: 'lease', naam: 'Auto Lease', type: 'financiallease', start: 20000, rest: 12000, restOp: '2026-11-01', perMaand: 537, rente: 10.5 }];
+    const ver = () => { save(); try { buildAccMeta(); } catch (_) {} try { runMemoVergeten(); } catch (_) {} };
+    const rente = () => scoreNotifs({ negeerSnooze: true }).some((x) => String(x.key).startsWith('rente-'));
+    const st = () => { const D = stilstaandDelen(); return { wacht: !!D.wacht, stil: D.stil, reden: D.reden || '', zb: (D.zonderBron || []).map((x) => x.date), sig: !!mentalAccountingSignal(), rente: rente() }; };
+    /* A: de stand van 2 dec op het toestel: de opnames van 30 nov en 2 dec staan op het noodfonds en de vraag "kwam dit uit Inrichting?" staat open */
+    const twee = opnameLijstPerioden().filter((t) => opnameBronVan(t) === 'iw');
+    for (const t of twee) SET.opnameBron[t.id] = { bron: 'noodfonds' }; ver();
+    const vragen = opnameDubbelVragen().map((v) => [String(v.t.date), v.doelNaam]), A = st();
+    /* B: beide bronnen Inrichting */
+    for (const v of opnameDubbelVragen()) opnameDubbelKies(v.id, 'ja'); closeSheet(); ver(); const B = st();
+    /* C: een losse storting zonder bestemming: het signaal werkt weer */
+    const add = (acc, a, n) => { const t = { id: 'v535cs' + acc.slice(-4) + (a < 0 ? 'u' : 'i'), date: '2026-12-03', amount: a, acc, name: n, desc: 'From Main to Instant Savings', typ: '', ref: '', src: 'csv', accName: '', refNums: [] }; categorize(t); TX.push(t); return t; };
+    add(MAIN, -3428, 'Instant Savings'); add(SPAAR, 3428, 'Salarisrekening'); SET.manualBal[SPAAR] = Math.round((+SET.manualBal[SPAAR] + 3428) * 100) / 100; ver(); const C = st();
+    /* D: dezelfde stand, maar de opname van 2 dec heeft geen bron meer */
+    const t2 = twee.find((t) => String(t.date) === '2026-12-02'); delete SET.opnameBron[t2.id]; ver(); const D = st();
+    return { vragen, A, B, C, D, n: twee.length }; }, { MAIN: S.MAIN, SPAAR: S.SPAAR });
+  expect(r.n, 'invoer: twee opnames met Inrichting als bron').toBe(2);
+  expect(r.vragen).toEqual([['2026-11-30', 'Inrichting'], ['2026-12-02', 'Inrichting']]);
+  expect(r.A.wacht).toBe(true); expect(r.A.stil).toBe(null); expect(r.A.reden).toContain('2 vragen over een dubbele opname'); expect(r.A.sig).toBe(false); expect(r.A.rente).toBe(false);
+  expect(r.B.wacht).toBe(false); expect(r.B.stil).toBeLessThanOrEqual(0); expect(r.B.sig).toBe(false); expect(r.B.rente).toBe(false);
+  expect(r.C.wacht).toBe(false); expect(r.C.stil, 'invoer: met de storting staat er geld stil').toBeGreaterThan(50); expect(r.C.sig).toBe(true);
+  expect(r.D.wacht).toBe(true); expect(r.D.zb).toEqual(['2026-12-02']); expect(r.D.reden).toContain('1 opname heeft nog geen bron'); expect(r.D.sig).toBe(false); expect(r.D.rente).toBe(false);
+});
+
+test('t (v535c): de verhuismarkering is terug te draaien in het bron-sheet, en dat staat in een log', async ({ page }) => {
+  await S.boot(page, { dag: '2026-12-02' });
+  const r = await page.evaluate(() => {
+    opnameVerhuisZet(verhuisKandidaten().map((t) => t.id), 'test'); save(); try { runMemoVergeten(); } catch (_) {}
+    const status = () => afspraakStand(afsprakenLijst().find((x) => x.id === 'afbuf')).status;
+    const voor = status(); openOpnameBron(); const sh = document.getElementById('opnameBron');
+    const rijen = [...sh.querySelectorAll('[data-opnverhuis]')].map((e) => [e.dataset.opnverhuis, e.innerText.trim()]);
+    const eerste = verhuisKandidaten()[0]; sh.querySelector(`[data-opnverhuis="${eerste.id}"] [data-opnverhuisterug]`).click();
+    const na = { status: status(), nog: [...document.querySelectorAll('#opnameBron [data-opnverhuis]')].map((e) => e.dataset.opnverhuis), zaad: (SET.kennis425 || {}).verhuis535b || null };
+    const log = (SET.opnameVerhuisLog || []).map((x) => [x.id, x.actie, x.datum, x.bedrag]);
+    if (SET.kennis425) delete SET.kennis425.verhuis535b; const opnieuw = verhuisZaai();   // zonder SKF zaait hij niet; de markering komt niet vanzelf terug
+    return { voor, rijen, eerste: eerste.id, tweede: verhuisKandidaten()[1].id, na, log, opnieuw, marks: Object.keys(SET.opnameVerhuis || {}) }; });
+  expect(r.voor).toBe('gezien');
+  expect(r.rijen.map((x) => x[0])).toEqual([r.eerste, r.tweede]);
+  for (const x of r.rijen) expect(x[1]).toBe('telt niet mee: verhuizing · terugdraaien');
+  expect(r.na.status).toBe('nietgezien'); expect(r.na.nog).toEqual([r.tweede]);
+  expect(r.log).toEqual([[r.eerste, 'terug', '2026-11-05', 1620]]);
+  expect(r.opnieuw).toBe(false); expect(r.marks).toEqual([r.tweede]);
+});
+
+test('r4 (v535c): de verhuismarkering verandert niets aan een venster waar hij niet in valt (de afspraak van 16 okt)', async ({ page }) => {
+  await S.boot(page, { dag: '2026-12-02' });
+  const r = await page.evaluate(({ SPAAR }) => {
+    const b = afsprakenLijst().find((x) => x.id === 'afbuf'), a = Object.assign({}, b, { id: 'afbuf16', op: '2026-10-16', van: '2026-10', tot: '2026-10' });
+    SET.afspraken.push(a);
+    for (const [d, v] of [['2026-10-17', 300], ['2026-10-21', 100], ['2026-10-23', 100]]) { const t = { id: 'v535cr4' + d, date: d, amount: -v, acc: SPAAR, name: 'Overboeking', desc: 'Overboeking naar eigen rekening', typ: '', ref: '', src: 'csv', accName: '', refNums: [] }; categorize(t); TX.push(t); }
+    save(); try { runMemoVergeten(); } catch (_) {}
+    const meet = () => { const S = afspraakStand(SET.afspraken.find((x) => x.id === 'afbuf16')); return { status: S.status, feit: S.feit, opn: S.opnames.map((x) => [x.date, x.bedrag]), verhuis: S.verhuis }; };
+    const voor = meet(); opnameVerhuisZet(verhuisKandidaten().map((t) => t.id), 'test'); save(); try { runMemoVergeten(); } catch (_) {}
+    return { voor, na: meet(), marks: Object.keys(SET.opnameVerhuis).length }; }, { SPAAR: S.SPAAR });
+  expect(r.marks, 'invoer: de verhuisopnames zijn gemarkeerd').toBe(2);
+  expect(r.na.status).toBe('nietgezien');
+  expect(r.na.opn).toEqual([['2026-10-17', 300], ['2026-10-21', 100], ['2026-10-23', 100]]);
+  expect(r.na.verhuis).toEqual([]);
+  expect(r.na).toEqual(r.voor);
 });

@@ -6031,7 +6031,19 @@ function noodbuffer(){ try{ return Math.max(+noodfondsModel().doel||0,0); }catch
    een bedrag (planMap gespaard) en de reserveringen (het saldo van je reserveringsrekening, als die in het spaarsaldo meetelt). Tot v501
    was het spaarsaldo min het noodfondsdoel, dus geld voor Kosten Koper of een reservering heette stilstaand. Is de uitkomst nul of
    lager, dan is er geen signaal; anders noemt het signaal het bedrag en de som erachter. */
-function stilstaandDelen(){ try{ const s=totalSaved(); if(s.missing) return null; const saldo=Math.round(s.sum);
+/* v535c (punt 2): GEEN STILSTAAND GELD ZOLANG EEN OPNAME GEEN BRON HEEFT OF EEN DUBBEL-VRAAG OPENSTAAT. Waar het geld van je spaarrekening
+   heen ging (een doel, je noodfonds) beslist wat er nog zonder bestemming staat; zolang jij dat niet zei, weet Minder het niet en rekent het
+   geen stilstaand bedrag (v59/v73/v173). GEMELD op 2 dec: EUR 1.428 stilstaand en het signaal "Stilstaand geld naast rente" terwijl de
+   vragen over EUR 826 en EUR 1.000 (opnameDubbelVragen, v534 B) nog open stonden. De opnames zijn die van het bron-sheet (opnameLijstPerioden). */
+function stilstaandWacht(){ let zb=[], db=[];
+  try{ zb=opnameLijstPerioden().filter(t=>!opnameBronVan(t)); }catch(_){}
+  try{ db=opnameDubbelVragen(); }catch(_){}
+  if(!zb.length && !db.length) return null;
+  const r=[]; if(zb.length) r.push(`${zb.length} ${zb.length===1?'opname heeft':'opnames hebben'} nog geen bron`); if(db.length) r.push(`${db.length} ${db.length===1?'vraag':'vragen'} over een dubbele opname ${db.length===1?'staat':'staan'} open`);
+  return {zonderBron:zb.map(t=>({id:t.id, date:t.date, bedrag:Math.round(-t.amount*100)/100})), dubbel:db.map(V=>({id:V.id, bedrag:V.bedrag, doel:V.doelNaam})), reden:r.join(' en ')}; }
+function stilstaandDelen(){ try{ const s=totalSaved(); if(s.missing) return null;
+    const W=stilstaandWacht(); if(W) return {wacht:true, stil:null, reden:W.reden, zonderBron:W.zonderBron, dubbel:W.dubbel, som:`geen stilstaand geld berekend: ${W.reden}`};
+    const saldo=Math.round(s.sum);
     let nf=0, doelen=0; try{ const PM=planMap(); for(const p of Object.values(PM||{})){ if(!p) continue; const g=Math.max(Math.min(+p.gespaard||0, (+p.doel||0)>0?+p.doel:Infinity),0); if(p.type==='noodfonds') nf+=g; else if((+p.doel||0)>0) doelen+=g; } }catch(_){}
     let res=0; try{ const ra=resAccId(); if(ra && n26SavingsAccounts().includes(ra)) res=Math.max(resSaldo()||0,0); }catch(_){}
     /* v506 (punt 3): DE PLAN-INLEG VAN DE PERIODE IS BESTEMD. Wat er volgens Plan deze periode naar het noodfonds of een doel gaat (de
@@ -6052,7 +6064,7 @@ function stilstaandDelen(){ try{ const s=totalSaved(); if(s.missing) return null
     let los=0; try{ for(const L of losseStortingen()) if(L.keuze && L.keuze.naar && L.keuze.naar!=='vrij') los+=+L.bedrag||0; }catch(_){}
     const stil0=saldo-nf-doelen-inleg-res, losAf=Math.round(Math.min(Math.max(los,0), Math.max(stil0,0))), stil=stil0-losAf;
     return {saldo, nf, doelen, inleg, planInleg:Math.round(planInleg), opzij, res, los:losAf, stil, som:`spaarsaldo ${euro0(saldo)} − noodfonds ${euro0(nf)} − doelen ${euro0(doelen)} − plan-inleg deze periode ${euro0(inleg)} − reserveringen ${euro0(res)}${losAf?` − losse storting met een bestemming ${euro0(losAf)}`:''}`}; }catch(_){ return null; } }
-function stilstaandSurplus(){ const D=stilstaandDelen(); if(!D) return null; return Math.max(D.stil,0); }
+function stilstaandSurplus(){ const D=stilstaandDelen(); if(!D || D.wacht) return null; return Math.max(D.stil,0); }
 function duursteSchuld(){ const ds=(SET.debts||[]).filter(d=>(schuldRestNu(d)>0)&&(+d.rente>0)); if(!ds.length) return null; ds.sort((a,b)=>(+b.rente)-(+a.rente)); return ds[0]; }
 function mentalAccountingSignal(){
   const C=MECHANISM_SPEC.mentalAccounting.condities;
@@ -17098,6 +17110,14 @@ function verhuisKandidaten(){ let sav=new Set(); try{ sav=new Set(n26SavingsAcco
 function opnameVerhuisZet(ids, zaad){ SET.opnameVerhuis=SET.opnameVerhuis||{}; let n=0;
   for(const id of ids){ if(SET.opnameVerhuis[id]) continue; SET.opnameVerhuis[id]={op:vandaagYMD(), door:'jij', grond:'jouw antwoord: de opnames in november voor borg en huur waren de verhuizing (keuze C)', zaad:zaad||''}; n++; }
   return n; }
+/* v535c (punt 1): DE MARKERING IS TERUG TE DRAAIEN in het bron-sheet ("telt niet mee: verhuizing · terugdraaien"). Terugdraaien haalt
+   SET.opnameVerhuis[id] weg en schrijft een regel in SET.opnameVerhuisLog; het zaad (SET.kennis425.verhuis535b) blijft staan, dus de
+   markering komt niet vanzelf terug. De opname telt daarna weer als breuk in het venster waar hij in valt. */
+function opnameVerhuisTerug(id){ const M=SET.opnameVerhuis||{}; if(!M[id]) return false; const t=(TX||[]).find(x=>x&&x.id===id);
+  SET.opnameVerhuisLog=SET.opnameVerhuisLog||[]; SET.opnameVerhuisLog.push({id, op:vandaagYMD(), actie:'terug', door:'jij', datum:t?t.date:null, bedrag:t?Math.round(-t.amount*100)/100:null, was:M[id]});
+  delete M[id]; save(); return true; }
+function opnameVerhuisRij(t){ if(!opnameVerhuizing(t)) return '';
+  return `<div class="small" data-opnverhuis="${esc(t.id)}" style="margin-top:4px;color:var(--mut)">telt niet mee: verhuizing · <span role="button" data-opnverhuisterug style="color:var(--teal);font-weight:700;cursor:pointer" onclick="opnameVerhuisTerug('${esc(t.id)}');openOpnameBron()">terugdraaien</span></div>`; }
 function verhuisZaai(){ const Z=SET.kennis425=SET.kennis425||{}; if(Z.verhuis535b) return false;
   let B=null; try{ B=salBron(); }catch(_){} if(!(B && /\bSKF\b/i.test(`${B.naam} ${B.key}`))) return false;
   opnameVerhuisZet(verhuisKandidaten().map(t=>t.id), 'verhuis535b'); Z.verhuis535b=vandaagYMD(); return true; }
@@ -22255,6 +22275,7 @@ function openOpnameBron(){
       ${(()=>{ /* v534 (deel B4): het deel van deze opname dat via je rekeningen naar een besteding uit een doel ging */ let K=null; try{ K=opnameKoppelingen().find(k=>k.t.id===t.id); }catch(_){} if(!K || !(K.som>0.5)) return '';
         return Object.keys(K.perDoel).map(id=>{ const g=(SET.goals||[]).find(x=>x&&x.id===id); return `<div class="small" data-opnbesteding="${esc(id)}" data-opnbestedingbedrag="${K.perDoel[id]}" style="margin-top:4px;color:var(--mut)">${euro0(K.perDoel[id])} hiervan: besteding uit ${esc(g?g.naam||'je doel':'je doel')}</div>`; }).join(''); })()}
       ${(()=>{ const D=opnameDelen(t); if(D.length<2) return ''; const lb=k=>k==='noodfonds'?'noodfonds':k===OPN_AANVULLING?'aanvulling':((SET.goals||[]).find(g=>g&&g.id===k)||{}).naam||'een doel'; return `<div class="small" data-opndelen="${D.length}" style="margin-top:4px">Gesplitst: ${D.map(d=>`${euroC(d.bedrag)} ${esc(lb(d.bron))}`).join(' + ')}</div>`; })()}
+      ${opnameVerhuisRij(t)}
       <div style="margin-top:6px;display:flex;flex-wrap:wrap">${chip('noodfonds','Uit Noodfonds', voorstel==='noodfonds')}${doelen.map(d=>chip(d.id,'Uit '+d.naam, voorstel===d.id)).join('')}${chip(OPN_AANVULLING,'Aanvulling, niet terugzetten', false)}</div>${vast}</div>`; };
   let tek=0; try{ tek=nfAfTekort(); }catch(_){}
   const tekRij=tek>0.004?(()=>{ let br=[]; try{ br=terugzetBron(P, Math.round(tek)).filter(b=>b.type!=='noodfonds'); }catch(_){}
@@ -22263,6 +22284,8 @@ function openOpnameBron(){
     <div style="font-weight:800;font-size:var(--fs-lg)">Eruit gehaald in ${esc(mn)}</div>
     <div class="small muted" style="margin:3px 0 6px;line-height:1.45">Waar kwam het vandaan? Per opname kies je zelf de bron. Er staat één voorstel, maar niets is aangevinkt — Minder verplaatst niets vanzelf.</div>
     ${tekRij}${opn.length?opn.map(rij).join(''):'<div class="small muted" style="padding:10px 0">Deze en de vorige salarisperiode haalde je niets uit je spaargeld.</div>'}
+    ${(()=>{ const ids=new Set(opn.map(t=>t.id)), V=(TX||[]).filter(t=>t && opnameVerhuizing(t) && !ids.has(t.id)).sort((a,b)=>a.date<b.date?-1:1); if(!V.length) return '';
+      return `<div data-opnverhuisblok="${V.length}" style="margin-top:12px"><div class="small" style="font-weight:700">Eerder: de verhuizing</div>${V.map(t=>`<div style="padding:8px 0;border-top:1px solid var(--line)"><div class="row small" style="gap:8px"><span style="flex:1;min-width:0">${esc(dag(t.date))} · ${esc(txNaam(t))}</span><b style="white-space:nowrap">${euro0(-t.amount)}</b></div>${opnameVerhuisRij(t)}</div>`).join('')}</div>`; })()}
     ${sheetVoet('<button class="btn sec" onclick="closeSheet()">Sluiten</button>','')}</div>`; showSheetBg();
 }
 function openTerugOpbouw(){
