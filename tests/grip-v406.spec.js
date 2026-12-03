@@ -93,18 +93,27 @@ test.describe('A2/A3 · volgorde en eenmalig', () => {
     /* het lek gaat hier over dezelfde categorie en heeft geen eigen partij-regel: de tik opent zijn sheet (categorie wijzigen,
        potje maken, het gesprek), zodat de ingang naar de coach blijft (v359) */
     expect(await page.evaluate(() => (lekSignaal(thisYM(), budgetFlaggedCats(thisYM())) || {}).cat)).toBe('zorg');
-    const r = await page.evaluate(() => { window._gripTab = 'zien'; go('maand'); gripKiesTab('kiezen'); renderMaand(); const L = document.querySelector('#gripInhoud');
-      if (L.querySelector('[data-letopnog]')) gripKiesTab('kiezen'); const rij = [...document.querySelectorAll('[data-letop="eenmalig"]')][0]; return rij ? rij.innerText : ''; });
-    expect(r.split('›').length - 1).toBe(1);   // alleen de › in "categorie klopt? ›", geen losse pijl
+    /* v535b (punt 1): een eenmalige uitgave zonder potje is een vraag over je gegevens: hij staat op Zien onder "Kloppen mijn gegevens?" met
+       de handeling van Let op (openEenmalig), en niet op Kiezen */
+    const r = await page.evaluate(() => { window._gripTab = 'zien'; go('maand'); gripKiesTab('zien');
+      const rij = document.querySelector('#gripGegevens [data-gegevenskies="lo:eenmalig:zorg"]');
+      gripKiesTab('kiezen'); return { act: rij && rij.getAttribute('onclick'), kies: document.querySelectorAll('#gripInhoud [data-letop="eenmalig"]').length, plek: gripCyc().plek['lo:eenmalig:zorg'] }; });
+    expect(r.plek).toBe('gegevens'); expect(r.act).toBe("openEenmalig('zorg')"); expect(r.kies).toBe(0);
   });
   /* v428: Let op is geen kaart meer en heeft geen maximum; Te kiezen toont elke handeling, in de volgorde van Let op */
-  test('Te kiezen toont elke handeling uit Let op, zonder "nog n", in de volgorde van Let op', async ({ page }) => {
+  /* v535b (punt 1): elke handeling uit Let op heeft EEN plek: Kiezen (een gedragskeuze), Zien bij "Kloppen mijn gegevens?", of weg (met de plek
+     die het overneemt); geen "nog n" */
+  test('elke handeling uit Let op heeft een plek, zonder "nog n", in de volgorde van Let op', async ({ page }) => {
     await S.boot(page); const L = await letop(page);
-    const r = await page.evaluate(() => { go('maand'); gripKiesTab('kiezen'); const K = document.querySelector('#gripInhoud');
-      return { nog: document.querySelectorAll('[data-letopnog]').length, eerste: [...K.querySelectorAll('[data-letop]')].map(e => e.dataset.letop),
-        kies: gripCyc().kies.filter(k => k.bron === 'letop' && k.x).map(k => k.x.soort) }; });
-    expect(r.nog).toBe(0); expect(r.eerste.length).toBeGreaterThanOrEqual(2); expect(r.eerste).toEqual(r.kies);
-    expect(r.eerste).toEqual(L.map(x => x.soort).filter(s => r.eerste.includes(s)));
+    const r = await page.evaluate(() => { go('maand'); const C = gripCyc(); gripKiesTab('zien'); const geg = [...document.querySelectorAll('#gripGegevens [data-gegevenskies]')].map(e => e.dataset.gegevenskies);
+      gripKiesTab('kiezen'); const K = document.querySelector('#gripInhoud');
+      const lo = (C.kiesAlle || []).filter(k => k.bron === 'letop' && k.x);
+      return { nog: document.querySelectorAll('[data-letopnog]').length, kiesDom: [...K.querySelectorAll('[data-kies][data-letop]')].map(e => e.dataset.kies),
+        lo: lo.map(k => ({ id: k.id, soort: k.x.soort, plek: C.plek[k.id] })), geg }; });
+    expect(r.nog).toBe(0); expect(r.lo.length).toBeGreaterThanOrEqual(2);
+    for (const x of r.lo) { expect(['kiezen', 'gegevens', 'weg', 'terugblik', 'begrijpen'], x.id).toContain(x.plek);
+      if (x.plek === 'gegevens') expect(r.geg, x.id).toContain(x.id); if (x.plek === 'kiezen') expect(r.kiesDom, x.id).toContain(x.id); else expect(r.kiesDom, x.id).not.toContain(x.id); }
+    const volg = r.lo.map(x => x.soort); expect(volg).toEqual(L.map(x => x.soort).filter(s => volg.includes(s)));
   });
 });
 

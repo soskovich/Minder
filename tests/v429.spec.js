@@ -235,10 +235,12 @@ test.describe('v429 · 3. testweek', () => {
 test.describe('v429 · 4. Kiezen: alleen keuzes met een oorzaak', () => {
   test('zonder oorzaak wacht een gedragskeuze (sinds v535 geen kaart: de vraag hoort in blok 2); gegevenskeuzes blijven onder Te kiezen; N telt alleen Te kiezen', async ({ page }) => {
     await V.boot(page);
-    const C = await page.evaluate(() => { const C = gripCyclusLees(); return { te: C.kies.map(x => x.id), wacht: C.wacht.map(x => x.id), wsym: C.wachtSym.map(w => w.sym) }; });
+    const C = await page.evaluate(() => { const C = gripCyclusLees(); return { te: C.kies.map(x => x.id), geg: C.gegevens.map(x => x.id), wacht: C.wacht.map(x => x.id), wsym: C.wachtSym.map(w => w.sym) }; });
     expect(C.wacht).toEqual(expect.arrayContaining(['pat:pot:vices', 'pat:pot:uiteten']));
     expect(C.te).not.toContain('pat:pot:vices');
-    expect(C.te).toEqual(expect.arrayContaining(['lo:zonderpot:e_kinderen', 'lo:eenmalig:zorg']));   // potje maken, eenmalig: gegevens
+    /* v535b (punt 1): potje maken en eenmalig zijn vragen over je gegevens: Zien, Kloppen mijn gegevens?, niet Kiezen */
+    expect(C.geg).toEqual(expect.arrayContaining(['lo:zonderpot:e_kinderen', 'lo:eenmalig:zorg']));
+    expect(C.te).not.toContain('lo:zonderpot:e_kinderen');
     await tab(page, 'kiezen');
     const n = await page.evaluate(() => ({ te: document.querySelectorAll('#gripInhoud [data-kies]:not([data-kiessym]):not([data-kieswacht])').length, kop: document.querySelectorAll('#gripInhoud [data-kies]:not([data-kiessym]):not([data-kieswacht])').length, w: document.querySelectorAll('#gripWachtOorzaak [data-wachtoorzaak]').length }));
     expect(n.te).toBe(C.te.length); expect(n.kop).toBe(C.te.length);

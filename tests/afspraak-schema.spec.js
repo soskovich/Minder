@@ -161,10 +161,16 @@ test.describe('d · de wissel van de buffer voor beleggen', () => {
       save(); go('maand');
       renderMaand();   // v512b: de wissel is een feit zonder keuze, dus niet open en niet in Signalen
       const sig = gripSignaalStand(gripCyclusLees()).af.map((x) => x.s.id);
+      /* v535b (punt 1): een potje zonder bedrag is een vraag over je gegevens en staat op Zien onder "Kloppen mijn gegevens?", niet op Kiezen */
+      const C = gripCyclusLees(); gripKiesTab('zien');
+      const geg = [...document.querySelectorAll('#gripGegevens [data-gegevenskies]')].map((e) => e.dataset.gegevenskies);
       gripKiesTab('kiezen');
-      return { ks, kaart: [...document.querySelectorAll('#gripInhoud [data-letop]')].map((e) => e.dataset.letop), sig }; });
+      return { ks, kaart: [...document.querySelectorAll('#gripInhoud [data-letop]')].map((e) => e.dataset.letop), sig, geg, plek: Object.entries(C.plek).filter(([i]) => /potopen/.test(i)).map(([, v]) => v) }; });
     expect(r.ks.length).toBe(2);   // de invoer draagt het geval
-    expect(r.kaart.filter((s) => s === 'potopen').length).toBe(2);
+    /* per categorie een vraag: huur draagt hier al een eenmalig-vraag (lo:eenmalig:huur), dus overig blijft over als potje zonder bedrag */
+    expect(r.plek.length).toBeGreaterThan(0); expect(r.plek.every((p) => p === 'gegevens')).toBe(true);
+    expect(r.geg.filter((s) => /potopen/.test(s)).length).toBe(r.plek.length);
+    expect(r.kaart).not.toContain('potopen');
     expect(r.kaart).not.toContain('belegwissel');
     expect(r.sig.some((s) => s.startsWith('lo:belegwissel'))).toBe(true);
     await expect(page.locator('[data-letopnog]')).toHaveCount(0);

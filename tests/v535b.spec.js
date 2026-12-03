@@ -1,0 +1,137 @@
+/* v535b: reparatie vóór push. Op v535-stand (GECONSTRUEERD naar de stand van 2 dec; de echte back-ups van 29 nov en 2 dec staan alleen bij de
+   gebruiker, en tests/v532.spec.js en tests/wip/v535-export.spec.js meten daarop met MINDER_EXPORT).
+   l: blok 1 draagt alleen correcties uit de staven (van/naar en effect); geen "Ook aan je budget"; geen item uit punt 1 op Kiezen.
+   m: elk item uit punt 1 op zijn plek: gegevens op Zien, Vaste lasten gestegen bij de staaf, Na je salaris op Terugblik, de keuze over je
+      spaargeld in het Lagen-sheet met het patroon en de bronregel.
+   n: "Wat bij jou werkt" telt alleen afgesloten periodes: november (1–23) telt pas na "Ja, afsluiten", met de namen.
+   o: oktober heeft één score op elke plek.
+   p: Terugblik zonder "Afgehandeld" (dat staat in het Logboek), zonder het blok van een niet afgesloten periode; "Klopte de oorzaak?" alleen
+      voor een afgesloten periode.
+   q: stilstaand geld: een losse storting met een bestemming is bestemd; zonder bestemming vuurt het signaal wel.
+   r: "Buffer laten staan" meet tot je volgende salaris en noemt elke opname. */
+const { test, expect } = require('./klok');
+const S = require('./v535-stand');
+
+const kiezen = (page) => page.evaluate(() => { go('maand'); closeSheet(); gripKiesTab('kiezen'); const I = document.getElementById('gripInhoud');
+  return { ids: [...I.querySelectorAll('.card')].map((k) => k.id || '(zonder id)'), kies: [...I.querySelectorAll('[data-kies]')].map((e) => e.dataset.kies),
+    rijen: [...I.querySelectorAll('#gripBudgetKloppen [data-budkloprij]')].map((e) => ({ id: e.dataset.budkloprij, staaf: e.dataset.staaf || null, kies: e.hasAttribute('data-kies') })),
+    ook: I.querySelectorAll('[data-budklopook]').length, t: I.innerText }; });
+
+for (const dag of ['2026-11-29', '2026-12-02']) test(`l (${dag}): blok 1 is alleen correcties; geen item uit punt 1 staat nog op Kiezen`, async ({ page }) => {
+  await S.boot(page, { dag });
+  const K = await kiezen(page);
+  const G = await page.evaluate(() => (gripBudgetCorrecties() || { correcties: [] }).correcties.map((c) => c.id));
+  expect(K.ook).toBe(0); expect(K.t).not.toMatch(/Ook aan je budget/);
+  expect(K.rijen.map((r) => r.id)).toEqual(G);   // precies de correcties, in hun volgorde
+  for (const r of K.rijen) { expect(r.staaf, r.id).toBeTruthy(); expect(r.kies, r.id).toBe(false); }
+  expect(K.ids.includes('gripBudgetKloppen')).toBe(G.length > 0);
+  /* de items van punt 1 (de ids zoals gripCyclus ze maakt): nergens op Kiezen */
+  const punt1 = /^(herz:|lo:zonderpot:|lo:lekcat:|lo:uit:|lo:str:|pat:spaargeld$|pat:beleggen$|fundament:|beleg:|vastpost:|vast:gestegen$|inkomen:|salm2:herzien$)/;
+  expect(K.kies.filter((id) => punt1.test(id))).toEqual([]);
+  /* en de kaarten op Kiezen: blok 1 (alleen met een correctie), blok 2, blok 3, Al gekozen; geen Te kiezen, geen Wacht op oorzaak */
+  for (const id of K.ids) expect(['gripBudgetKloppen', 'gripGedrag', 'gripAfsprakenPeriode', 'gripAlGekozen', 'gripSalVerdeelKies', 'gripOpnDubbel', 'gripOpnDubbelDoel', 'gripStortingBestemming', 'gripSalarisSoort']).toContain(id);
+});
+
+test('m: elk item uit punt 1 op zijn eigen plek', async ({ page }) => {
+  await S.boot(page, { dag: '2026-12-02' });
+  const r = await page.evaluate(() => { go('maand'); closeSheet(); const C = gripCyc();
+    gripKiesTab('zien'); const geg = [...document.querySelectorAll('#gripGegevens [data-gegevenskies]')].map((e) => e.dataset.gegevenskies);
+    gripKiesTab('begrijpen'); const vast = document.getElementById('gripBegWaarom') || document.createElement('div');
+    gripKiesTab('terugblik'); const terug = { na: !!document.querySelector('#gripTerugSalaris [data-terugnasalaris]') };
+    const lagen = document.createElement('div'); lagen.innerHTML = lagenSpaargeldRegel();
+    return { plek: C.plek, geg, gegC: C.gegevens.map((x) => x.id), vast: !!vast.querySelector('[data-begvastgestegen]'), G3: !!(C.G3 && C.G3.stijg.length), terug, inkNa: C.sym.some((s) => s.id === 'inkomen:na'),
+      lagen: lagen.textContent, pat: (gripPatronen().find((p) => p.id === 'spaargeld') || {}).naam || null }; });
+  expect(r.geg.sort()).toEqual(r.gegC.sort());
+  expect(r.geg.length).toBeGreaterThan(3);
+  expect(r.plek['lo:uit:']).toBe('weg');
+  expect(r.vast).toBe(r.G3);
+  expect(r.terug.na).toBe(r.inkNa); expect(r.inkNa, 'invoer: Na je salaris').toBe(true);
+  if (r.pat) { expect(r.lagen).toContain(r.pat); expect(r.lagen).toContain('een opname met een doel als bron telt niet'); }
+});
+
+test('m2: een nieuwe vaste last (Nikki) staat als feit bij de staaf vaste lasten op Begrijpen, en niet op Kiezen', async ({ page }) => {
+  await S.boot(page, { dag: '2026-12-02' });
+  const r = await page.evaluate((BET) => {
+    for (const d of ['2026-09-03', '2026-10-03', '2026-11-03']) { const t = { id: 'v535bn' + d, date: d, amount: -47, acc: BET, name: 'NIKKI', desc: 'NIKKI incasso', typ: '', ref: '', src: 'csv', accName: '', refNums: [] }; categorize(t); TX.push(t); }
+    SET.fixOvrM = Object.assign({}, SET.fixOvrM || {}); SET.fixOvrM[recurKey(TX[TX.length - 1])] = 'fixed';
+    save(); try { runMemoVergeten(); } catch (_) {} go('maand'); closeSheet(); const C = gripCyc();
+    gripKiesTab('begrijpen'); const v = document.getElementById('gripBegWaarom');
+    const post = v && v.querySelector('[data-begvastpost="NIKKI"]');
+    gripKiesTab('kiezen'); const kies = [...document.querySelectorAll('#gripInhoud [data-kies]')].map((e) => e.dataset.kies);
+    return { G3: (C.G3 && C.G3.stijg || []).length, plek: C.plek['vastpost:NIKKI'], staaf: !!(v && v.querySelector('[data-begvastgestegen]')), post: post && post.getAttribute('onclick'), kies }; }, S.BET);
+  expect(r.G3, 'invoer: een stijging').toBeGreaterThan(0);
+  expect(r.plek).toBe('begrijpen');
+  expect(r.staaf).toBe(true); expect(r.post).toBe("openVastPostKeuze('NIKKI')");
+  expect(r.kies.filter((k) => /^vast/.test(k))).toEqual([]);
+});
+
+test('n: "Wat bij jou werkt" verandert niet tot november (1–23) is afgesloten', async ({ page }) => {
+  await S.boot(page, { dag: '2026-12-02' });
+  const lees = () => page.evaluate(() => { const T = bijJouWerkt(); return { vanzelf: [T.vanzelf.ok, T.vanzelf.n, T.vanzelf.ja, T.vanzelf.nee], regel: [T.regel.ok, T.regel.n, T.regel.ja, T.regel.nee.slice().sort()] }; });
+  /* onafhankelijk afgeleid (de stand, tests/v535-stand.js): oktober draagt "Buffer laten staan" (vanzelf) en "Niets meer uit je spaargeld"
+     (regel), beide ✗; november (1–23) draagt "Uit eten & café bij spanning: eerst 10 minuten" (regel, €208 tegen een potje van €55: ✗) en
+     "Niets meer uit je spaargeld" (alleen een verhuisopname uit Inrichting erna: telt niet mee) */
+  const voor = await lees();
+  expect(voor).toEqual({ vanzelf: [0, 1, [], ['Buffer laten staan']], regel: [0, 1, [], ['Niets meer uit je spaargeld']] });
+  /* een nieuwe uitgave in november verandert niets zolang november niet is afgesloten */
+  await page.evaluate(({ BET }) => { const t = { id: 'v535bn1', date: '2026-11-21', amount: -40, acc: BET, name: 'Restaurant Lona', desc: 'BEA Restaurant Lona', typ: '', ref: '', src: 'csv', accName: '', refNums: [] }; categorize(t); TX.push(t); OVR[t.id] = 'uiteten'; save(); try { runMemoVergeten(); } catch (_) {} }, { BET: S.BET });
+  expect(await lees()).toEqual(voor);
+  await page.evaluate(() => { go('maand'); closeSheet(); gripKiesTab('terugblik'); });
+  await page.click('[data-terugafsluit="ja"]');
+  const na = await lees();
+  expect(na).toEqual({ vanzelf: [0, 1, [], ['Buffer laten staan']], regel: [0, 2, [], ['Niets meer uit je spaargeld', 'Uit eten & café bij spanning: eerst 10 minuten']] });
+});
+
+test('o: oktober heeft één score op elke plek', async ({ page }) => {
+  await S.boot(page, { dag: '2026-12-02' });
+  const r = await page.evaluate(() => { go('maand'); closeSheet(); gripKiesTab('terugblik');
+    const maand = (document.querySelector('[data-teruglog="2026-10"]') || {}).dataset || {}, mee = (document.querySelector('[data-terugmee]') || {}).dataset || {};
+    const t = document.getElementById('gripInhoud').innerText; openGripMee(); const sheet = (document.getElementById('gripMeeSheet') || {}).innerText || ''; closeSheet();
+    return { maand: maand.eenheidscore, mee: mee.eenheidscore, meeEenheid: mee.terugmeeeenheid, t, sheet }; });
+  expect(r.maand).toBe('0/2'); expect(r.mee).toBe('0/2'); expect(r.meeEenheid).toBe('2026-10');
+  expect(r.t).not.toMatch(/0,5 van/); expect(r.sheet).not.toMatch(/0,5 van/);
+  expect(r.t).toMatch(/Oktober\s*0 van 2 gelukt/); expect(r.t).toMatch(/Mee uit vorige periode: oktober 0 van 2 gelukt/);
+});
+
+test('p: Terugblik toont alleen afgesloten; Afgehandeld staat in het Logboek; Klopte de oorzaak? alleen voor een afgesloten periode', async ({ page }) => {
+  await S.boot(page, { dag: '2026-12-02' });
+  const r = await page.evaluate(() => { go('maand'); closeSheet(); gripKiesTab('terugblik'); const I = document.getElementById('gripInhoud');
+    const nov = terugEenheden().find((u) => u.label && /november/i.test(u.label) && u.periode);
+    const t = { a: { van: '2026-11', op: '2026-11-05' }, prev: '2026-11' };
+    return { afg: !!I.querySelector('#gripAfgehandeld'), nietAf: /nog niet afgesloten/i.test(I.innerText) || !!I.querySelector('#gripTerugAfgesloten:not([data-terugafgesloten^="2026-10"])') && /nog niet afgesloten/i.test(I.querySelector('#gripTerugAfgesloten').innerText), novKey: nov && nov.key, tcNov: terugCheckAfgesloten(t), tcOkt: terugCheckAfgesloten({ a: { van: '2026-10', op: '2026-10-29' } }),
+      logAfg: (() => { go('logboek'); const h = gripAfgehandeldTerugHtml(); return { h: !!h, in: !h || !!document.querySelector('#s-logboek #gripAfgehandeld') }; })() }; });
+  expect(r.afg).toBe(false); expect(r.nietAf).toBe(false);
+  expect(r.tcNov).toBe(false); expect(r.tcOkt).toBe(true);
+  expect(r.logAfg.in).toBe(true);
+  await page.evaluate((k) => { terugAfsluitJa(k); }, r.novKey);
+  expect(await page.evaluate(() => terugCheckAfgesloten({ a: { van: '2026-11', op: '2026-11-05' }, prev: '2026-11' }))).toBe(true);
+});
+
+test('q: stilstaand geld · een losse storting met een bestemming is bestemd, zonder bestemming vuurt het signaal', async ({ page }) => {
+  await S.boot(page, { dag: '2026-12-03' });
+  const r = await page.evaluate(({ MAIN, SPAAR }) => {
+    SET.debts = [{ id: 'lease', naam: 'Auto Lease', type: 'financiallease', start: 20000, rest: 12000, restOp: '2026-11-01', perMaand: 537, rente: 10.5 }];
+    const add = (acc, a, n) => { const t = { id: 'v535bq' + acc.slice(-4) + (a < 0 ? 'u' : 'i'), date: '2026-12-03', amount: a, acc, name: n, desc: 'From Main to Instant Savings', typ: '', ref: '', src: 'csv', accName: '', refNums: [] }; categorize(t); TX.push(t); return t; };
+    add(MAIN, -3428, 'Instant Savings'); const st = add(SPAAR, 3428, 'Salarisrekening');
+    SET.manualBal[SPAAR] = Math.round((+SET.manualBal[SPAAR] + 3428) * 100) / 100;
+    save(); try { buildAccMeta(); } catch (_) {} try { runMemoVergeten(); } catch (_) {}
+    const rente = () => scoreNotifs({ negeerSnooze: true }).some((x) => String(x.key).startsWith('rente-'));
+    const voor = { stil: stilstaandDelen().stil, sig: !!mentalAccountingSignal(), rente: rente() };
+    stortingBestemmingZet(st.id, 'iw'); try { runMemoVergeten(); } catch (_) {}
+    const D = stilstaandDelen();
+    return { voor, na: { stil: D.stil, los: D.los, som: D.som, sig: !!mentalAccountingSignal(), rente: rente() } };
+  }, { MAIN: S.MAIN, SPAAR: S.SPAAR });
+  expect(r.voor.stil, 'invoer: zonder bestemming staat er geld stil').toBeGreaterThan(50);
+  expect(r.voor.sig).toBe(true);
+  expect(r.na.stil).toBe(0); expect(r.na.los).toBe(r.voor.stil);
+  expect(r.na.sig).toBe(false); expect(r.na.rente).toBe(false);
+  expect(r.na.som).toContain('losse storting met een bestemming');
+});
+
+test('r: "Buffer laten staan" meet tot je volgende salaris en noemt elke opname', async ({ page }) => {
+  await S.boot(page, { dag: '2026-12-02' });
+  const r = await page.evaluate(() => { const a = afsprakenLijst().find((x) => x.id === 'afbuf'); const S = afspraakStand(a); return { status: S.status, feit: S.feit, opn: S.opnames }; });
+  expect(r.status).toBe('nietgezien');
+  expect(r.opn.map((x) => [x.date, x.bedrag])).toEqual([['2026-11-05', 1620], ['2026-11-10', 1554.8]]);
+  expect(r.feit).toBe('2× geld uit je spaargeld na 29 oktober tot je salaris van 24 november: 5 november €1.620, 10 november €1.555');
+});

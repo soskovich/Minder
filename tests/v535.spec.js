@@ -74,37 +74,41 @@ test('b: oktober staat alleen in het Logboek, met een regel op Terugblik', async
   expect(T.perioden).not.toContain('2026-10');
   expect(T.rijen.some((r) => r.id.startsWith('k:2026-10') || r.id === 'a:afbuf')).toBe(false);
   const L = await page.evaluate(() => { go('logboek'); const el = document.querySelector('[data-logterug="2026-10"]'); return el ? [...el.querySelectorAll('[data-terugkeuze]')].map((e) => [e.dataset.terugkeuze, e.dataset.terugstand]) : null; });
-  expect(L).toEqual(expect.arrayContaining([['k:2026-10:spaargeld', 'nee'], ['a:afbuf', 'ok']]));
+  /* v535b (punt 2): "Buffer laten staan" meet over het venster van de belofte (tot je volgende salaris); de opnames uit je noodfonds van 5 en
+     10 nov vallen daarin, dus ✗ */
+  expect(L).toEqual(expect.arrayContaining([['k:2026-10:spaargeld', 'nee'], ['a:afbuf', 'nee']]));
 });
 
 test('c: "Wat bij jou werkt" telt zoals een afleiding uit de boekingen, met de namen en de twee zinnen', async ({ page }) => {
   await S.boot(page);
-  /* onafhankelijk: per keuze uit de boekingen van de spaarrekening en het potje, met de bronregel (een doel als bron telt niet) */
-  const ind = await page.evaluate(({ SPAAR }) => {
-    const opn = (ym, na) => TX.filter((t) => t.acc === SPAAR && t.amount < 0 && String(t.date).slice(0, 7) === ym && String(t.date) > na);
+  /* onafhankelijk: per keuze uit de boekingen van de spaarrekening en het potje, met de bronregel (een doel als bron telt niet). v535b: de
+     buffer meet tot de dag voor het eerstvolgende salaris na de afspraak (de eerste inkomen-bijschrijving op de salarisrekening na 29 okt). */
+  const ind = await page.evaluate(({ SPAAR, MAIN }) => {
     const telt = (t) => { const b = (SET.opnameBron || {})[t.id]; const br = b && b.bron; return !br || br === 'noodfonds' || br === 'aanvulling' || (b.delen || []).some((d) => d.bron === 'noodfonds' || d.bron === 'aanvulling'); };
-    const buffer = opn('2026-10', '2026-10-29').filter(telt).length === 0;           // vanzelf
-    const oktGrens = opn('2026-10', '2026-10-20').filter(telt).length === 0;         // regel
-    const novGrensTelt = opn('2026-11', '2026-11-28').filter(telt).length;            // 0 telt: alleen verhuisopnames
-    const novGrensRuw = opn('2026-11', '2026-11-28').length;
+    const opnTot = (na, tot) => TX.filter((t) => t.acc === SPAAR && t.amount < 0 && String(t.date) > na && String(t.date) <= tot && !/Buffer Rust|Reserveringen/.test(t.desc || ''));
+    const sal = TX.filter((t) => t.acc === MAIN && Math.round(t.amount) === 5216 && String(t.date) > '2026-10-29').map((t) => t.date).sort()[0];   // het salaris van EUR 5.216 (de stand)
+    const dagVoor = (d) => { const x = new Date(d + 'T00:00:00'); x.setDate(x.getDate() - 1); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); };
+    const bufOpn = opnTot('2026-10-29', dagVoor(sal)).filter(telt).map((t) => [t.date, -t.amount]);
+    const oktGrens = opnTot('2026-10-20', '2026-10-31').filter(telt).length === 0;    // regel
+    const novGrensTelt = opnTot('2026-11-28', '2026-11-30').filter(telt).length;      // 0 telt: alleen verhuisopnames
+    const novGrensRuw = opnTot('2026-11-28', '2026-11-30').length;
     const uit = TX.filter((t) => String(t.date).slice(0, 7) === '2026-11' && OVR[t.id] === 'uiteten').reduce((a, t) => a - t.amount, 0);
     const tien = uit <= +SET.budgets.uiteten;                                         // regel
-    return { buffer, oktGrens, novGrensTelt, novGrensRuw, tien };
-  }, { SPAAR: S.SPAAR });
-  expect(ind).toEqual({ buffer: true, oktGrens: false, novGrensTelt: 0, novGrensRuw: 1, tien: false });
-  const verwacht = { vanzelf: { ok: 1, n: 1 }, regel: { ok: 0, n: 2 } };
-  const W = await page.evaluate(() => { const T = bijJouWerkt(); return { vanzelf: { ok: T.vanzelf.ok, n: T.vanzelf.n, ja: T.vanzelf.ja }, regel: { ok: T.regel.ok, n: T.regel.n, nee: T.regel.nee }, eerst: T.eerst }; });
-  expect({ vanzelf: { ok: W.vanzelf.ok, n: W.vanzelf.n }, regel: { ok: W.regel.ok, n: W.regel.n } }).toEqual(verwacht);
-  expect(W.vanzelf.ja).toEqual(['Buffer laten staan']);
-  expect(W.regel.nee.sort()).toEqual(['Niets meer uit je spaargeld', 'Uit eten & café bij spanning: eerst 10 minuten']);
+    return { sal, bufOpn, oktGrens, novGrensTelt, novGrensRuw, tien };
+  }, { SPAAR: S.SPAAR, MAIN: S.MAIN });
+  expect(ind).toEqual({ sal: '2026-11-24', bufOpn: [['2026-11-05', 1620], ['2026-11-10', 1554.8]], oktGrens: false, novGrensTelt: 0, novGrensRuw: 1, tien: false });
+  /* v535b (punt 2): november (1–23) is nog niet afgesloten, dus telt alleen oktober: Buffer laten staan ✗ (vanzelf) en Niets meer uit je
+     spaargeld ✗ (regel) */
+  const W = await page.evaluate(() => { const T = bijJouWerkt(); return { vanzelf: { ok: T.vanzelf.ok, n: T.vanzelf.n, nee: T.vanzelf.nee }, regel: { ok: T.regel.ok, n: T.regel.n, nee: T.regel.nee }, eerst: T.eerst }; });
+  expect(W).toEqual({ vanzelf: { ok: 0, n: 1, nee: ['Buffer laten staan'] }, regel: { ok: 0, n: 1, nee: ['Niets meer uit je spaargeld'] }, eerst: 'vanzelf' });
   const T = await terugblik(page);
-  expect(T.t).toMatch(/Vanzelf 1 van 1 gelukt/); expect(T.t).toMatch(/Regel 0 van 2 gelukt/);
+  expect(T.t).toMatch(/Vanzelf 0 van 1 gelukt/); expect(T.t).toMatch(/Regel 0 van 1 gelukt/);
   expect(T.t).toContain('Kiezen zet vanzelf-opties eerst.');
   expect(T.t).toContain('Nog weinig keuzes: dit wordt scherper met elke periode.');
   /* een instelling telt niet: een potje-afspraak in oktober verandert de telling niet */
   await page.evaluate(() => { SET.afspraken.push({ id: 'afpot', ts: 3, op: '2026-10-10', sinds: '2026-10', soort: 'potje', cat: 'uiteten', bedrag: 80, van: '2026-10', tot: '2026-10', wat: 'Potje Uit eten EUR 80' }); save(); });
   const W2 = await page.evaluate(() => { const T = bijJouWerkt(); return [T.vanzelf.n, T.regel.n]; });
-  expect(W2).toEqual([1, 2]);
+  expect(W2).toEqual([1, 1]);
 });
 
 test('d: blok 2 zet de soort met het hoogste aandeel gelukt eerst, en anders vanzelf', async ({ page }) => {
@@ -227,49 +231,57 @@ test('i: geen kaart "Te kiezen"; elk item op een plek, contant onder blok 3, vol
   await S.boot(page, { dag: '2026-12-03' });
   const r = await page.evaluate(() => { go('maand'); closeSheet(); gripKiesTab('kiezen'); const C = gripCyc(), I = document.getElementById('gripInhoud');
     const plek = (id) => { const e = I.querySelector(`[data-kies="${CSS.escape(id)}"]`); if (!e) return null; const k = e.closest('.card'); return k ? k.id : (e.hasAttribute('data-kiescontant') ? 'onder-blok3' : '?'); };
+    const opK = (id) => I.querySelectorAll(`[data-kies="${CSS.escape(id)}"]`).length;
+    const kies = C.kies.map((x) => [x.id, x.bron, x.soort, plek(x.id), opK(x.id)]), geg = C.gegevens.map((x) => [x.id, opK(x.id)]),
+      weg = C.kiesAlle.filter((x) => C.plek[x.id] !== 'kiezen' && C.plek[x.id] !== 'gegevens').map((x) => [x.id, C.plek[x.id], opK(x.id)]);
+    gripKiesTab('zien'); const Z = document.getElementById('gripInhoud'); const opZ = geg.map(([id]) => [id, Z.querySelectorAll(`#gripGegevens [data-gegevenskies="${CSS.escape(id)}"]`).length]);
+    gripKiesTab('kiezen');
     return { te: !!document.getElementById('gripTeKiezen'), kop: /TE KIEZEN/i.test(I.innerText.split('\n').filter((l) => /^te kiezen$/i.test(l.trim())).join('')),
-      items: C.kies.map((x) => [x.id, x.bron, x.soort, plek(x.id), I.querySelectorAll(`[data-kies="${CSS.escape(x.id)}"]`).length]),
-      wachtLeeg: !(C.wachtSym || []).length, wachtKaart: !!document.getElementById('gripWachtOorzaak'),
-      volgorde: !!I.querySelector('[data-kiesvolgorde]'), blok3: !!document.getElementById('gripAfsprakenPeriode') };
+      kies, geg, opZ, weg, wachtKaart: !!document.getElementById('gripWachtOorzaak'),
+      volgorde: !!document.querySelector('#gripInhoud [data-kiesvolgorde]'), ook: document.querySelectorAll('[data-budklopook]').length };
   });
-  expect(r.te).toBe(false); expect(r.kop).toBe(false);
-  expect(r.items.length).toBeGreaterThan(3);   // invoer: er staat werk open
-  for (const [id, bron, soort, plek, n] of r.items) {
+  expect(r.te).toBe(false); expect(r.kop).toBe(false); expect(r.ook).toBe(0);
+  expect(r.kies.length).toBeGreaterThan(1); expect(r.geg.length).toBeGreaterThan(3);   // invoer: er staat werk open, op beide plekken
+  for (const [id, bron, soort, plek, n] of r.kies) {
     expect(n, id).toBe(1);
     if (id === 'lo:contant:') expect(plek, id).toBe('onder-blok3');
-    else if (bron === 'patroon' || bron === 'oorzaak') expect(plek, id).toBe('gripGedrag');   // v535 (deel 5d): in blok 2 zelf
-    else expect(plek, id).toBe('gripBudgetKloppen');
+    else expect([bron, plek], id).toEqual([bron, 'gripGedrag']);   // v535 (deel 5d): in blok 2 zelf; v535b: verder niets op Kiezen
   }
-  expect(r.items.some((x) => x[1] === 'letop' && x[2] === 'uit')).toBe(true);
-  expect(r.items.some((x) => x[2] === 'contant')).toBe(true);
+  /* v535b (punt 1): een vraag over je gegevens staat op Zien en niet op Kiezen; wat elders hoort of vervalt staat op geen van beide */
+  for (const [id, n] of r.geg) expect(n, id).toBe(0);
+  for (const [id, n] of r.opZ) expect(n, id).toBe(1);
+  for (const [id, pl, n] of r.weg) expect(n, id + ' ' + pl).toBe(0);
+  expect(r.weg.some((x) => x[0] === 'lo:uit:' && x[1] === 'weg')).toBe(true);
   expect(r.wachtKaart).toBe(false);   // v535 (deel 5d): nooit een kaart "Wacht op oorzaak"
   expect(r.volgorde).toBe(false);
   const set = await page.evaluate(() => { const h = setCoachWeergave(); return [/data-setkiesvolgorde/.test(h), /data-setkiesmoment/.test(h)]; });
   expect(set).toEqual([true, true]);
-  /* Laten staan op het uitgesloten-incasso-item: weg uit Kiezen en uit de telling, met de dag in SET.budgetKlopAf */
-  const n0 = await page.evaluate(() => gripCyc().kies.length);
-  await page.click('[data-kies="lo:uit:"] [data-budklopaf]');
-  const na = await page.evaluate(() => ({ n: gripCyc().kies.length, el: !!document.querySelector('[data-kies="lo:uit:"]'), log: (SET.budgetKlopAf[thisYM()] || {})['kies:lo:uit:'] }));
-  expect(na).toEqual({ n: n0 - 1, el: false, log: '2026-12-03' });
 });
 
-/* v535 (deel 5b): Begrijpen › "Andere patronen" toont alleen signalen met een bedrag in een staaf van de brug; een signaal zonder staaf
-   (gestopte posten, uitgesloten incasso, contant, na je salaris) staat op Kiezen. Elk signaal staat EEN keer op Grip. */
+/* v535 (deel 5b) en v535b (punt 1): Begrijpen › "Andere patronen" toont alleen signalen met een bedrag in een staaf van de brug. Een signaal
+   zonder staaf staat op zijn eigen plek (Kiezen voor contant, Zien › Kloppen mijn gegevens? voor een vraag over je gegevens, Terugblik voor
+   Na je salaris, de staaf vaste lasten voor Vaste lasten gestegen) of vervalt (een uitgesloten incasso). Elk signaal staat hooguit EEN keer. */
 test('j: "Andere patronen" alleen met een staaf; elk signaal op precies een plek van Grip', async ({ page }) => {
   await S.boot(page, { dag: '2026-12-03' });
   const r = await page.evaluate(() => { go('maand'); closeSheet(); const C = gripCyc(); const V = maandVooruit();
     const staaf = new Set((V.potjes || []).concat(V.vastePotjes || []).map((x) => x.k));   // onafhankelijk: de potjes van de forecast
-    const tel = {}; const neem = (tab, sel, attr) => { gripKiesTab(tab); if (tab === 'begrijpen') { const k = document.querySelector('[data-anderepatronenkop]'); if (k && !window._begAndere) k.click(); }
-      for (const e of document.querySelectorAll('#gripInhoud ' + sel)) { const id = e.getAttribute(attr); (tel[id] = tel[id] || []).push(tab); } };
-    neem('begrijpen', '[data-anderepatroon]', 'data-anderepatroon'); neem('kiezen', '#gripBudgetKloppen [data-kies], [data-kiescontant]', 'data-kies');   // de signaalplekken; blok 2 draagt de keuze bij een signaal met staaf
+    const tel = {}; const zet = (id, tab) => (tel[id] = tel[id] || []).push(tab);
+    const neem = (tab, sel, attr, vast) => { gripKiesTab(tab); if (tab === 'begrijpen') { const k = document.querySelector('[data-anderepatronenkop]'); if (k && !window._begAndere) k.click(); }
+      for (const e of document.querySelectorAll('#gripInhoud ' + sel)) zet(vast || e.getAttribute(attr), tab); };
+    neem('begrijpen', '[data-anderepatroon]', 'data-anderepatroon'); neem('begrijpen', '[data-begvastgestegen]', null, 'vast:gestegen');
+    neem('kiezen', '[data-kiescontant]', 'data-kies'); neem('zien', '#gripGegevens [data-gegevenskies]', 'data-gegevenskies');
+    neem('terugblik', '[data-terugnasalaris]', null, 'inkomen:na');
     return { sym: C.sym.map((s) => [s.id, !!(s.k && staaf.has(s.k))]), tel }; });
   expect(r.sym.some((x) => x[1])).toBe(true); expect(r.sym.some((x) => !x[1])).toBe(true);   // invoer: beide soorten
   for (const [id, metStaaf] of r.sym) {
     const plekken = r.tel[id] || [];
+    if (id === 'lo:uit:') { expect(plekken, id).toEqual([]); continue; }   // v535b: vervalt
     expect(plekken.length, id).toBe(1);
-    expect(plekken[0], id).toBe(metStaaf ? 'begrijpen' : 'kiezen');
+    if (metStaaf) expect(plekken[0], id).toBe('begrijpen');
   }
-  for (const id of ['lo:uit:', 'lo:contant:', 'inkomen:na']) expect((r.tel[id] || [])[0], id).toBe('kiezen');
+  expect((r.tel['lo:contant:'] || [])[0]).toBe('kiezen');
+  expect((r.tel['inkomen:na'] || [])[0]).toBe('terugblik');
+  expect((r.tel['lo:verlopen:SHURGARD NL'] || [])[0]).toBe('zien');
 });
 
 /* v535 (deel 5d/5e): Kiezen bestaat uit blok 2, blok 3 en "Al gekozen", plus blok 1 alleen zolang er een correctie open staat. Geen

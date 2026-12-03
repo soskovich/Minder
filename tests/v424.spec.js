@@ -77,9 +77,10 @@ test.describe('v424', () => {
     /* komt terug staat niet onder "eenmalig, telt niet als gedrag" */
     expect(await page.evaluate(t => gripTerugblik(thisYM()).eenmalig.map(B => B.t.id).includes(t), G120)).toBe(false);
     expect(await page.evaluate(t => { const d = document.createElement('div'); d.innerHTML = gripTerugblikHtml(); return !!d.querySelector(`[data-terugbenoem="${t}"]`); }, G120)).toBe(false);
-    const kies = () => page.evaluate(() => { const d = document.createElement('div'); d.innerHTML = gripKiezenHtml(); document.body.appendChild(d); return [...d.querySelectorAll('[data-kiesbenoem]')].map(e => e.innerText.replace(/\s+/g, ' ').trim()); });
-    /* v535 (deel 5a): de rij staat in blok 1 als correctie: Bekijk en kies, Laten staan, en "geen reservering" blijft */
-    expect(await kies()).toEqual(['Boete of wegslepen komt terug · reservering? Gemeente Utrecht · €120 op 3 okt · voorstel, door jou bevestigd · voorstel €120 per jaar Bekijk en kies Laten staan geen reservering']);
+    const kies = () => page.evaluate(() => { const d = document.createElement('div'); d.innerHTML = gripGegevensKaart(gripCyclus()); document.body.appendChild(d); const r = [...d.querySelectorAll('[data-gegevenskies^="benoem:"]')].map(e => e.innerText.replace(/\s+/g, ' ').trim()); d.remove(); return r; });
+    /* v535b (punt 1): "komt terug · reservering?" is een vraag over je gegevens: Zien, Kloppen mijn gegevens?, met "geen reservering" erbij. Niet op Kiezen. */
+    expect(await kies()).toEqual(['Boete of wegslepen komt terug · reservering? Gemeente Utrecht · €120 op 3 okt · voorstel, door jou bevestigd · voorstel €120 per jaar geen reservering ›']);
+    expect(await page.evaluate(() => { const d = document.createElement('div'); d.innerHTML = gripKiezenHtml(); return d.querySelectorAll('[data-kiesbenoem],[data-kies^="benoem:"]').length; })).toBe(0);
     await page.evaluate(() => benoemResVoorstel(benoemTerugVoorstellen()[0].key));
     expect(await page.evaluate(() => ['rNaam', 'rBedrag', 'rMaand'].map(i => document.getElementById(i).value))).toEqual(['Boete of wegslepen (Gemeente Utrecht)', '120', '2027-10']);
     await page.evaluate(() => saveReservering(''));

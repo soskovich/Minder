@@ -110,17 +110,19 @@ test.describe('v526', () => {
   test('f: de keuzes staan in de sheets en bij Kiezen, niets voorgekozen, een keer per periode, geen dubbele vraag', async ({ page }) => {
     await S.boot(page, '2026-11-27');
     const r = await page.evaluate(() => {
-      const kies = () => gripCyclus().kies.map((x) => x.id);
-      const k0 = kies();
+      const kies = () => gripCyclus().kiesAlle.filter((x) => gripCyclus().plek[x.id] === 'kiezen').map((x) => x.id);
+      const k0 = kies(), C0 = gripCyclus(), alle0 = [C0.kiesAlle.filter((x) => x.id === 'lagen:res').length, C0.plek['lagen:res'], C0.gegevens.some((x) => x.id === 'lagen:res')];
       openGripLagen(); const lk = [...document.querySelectorAll('#gripLagenSheet [data-lagenkeuze]')].map((b) => ({ k: b.dataset.lagenkeuze, st: getComputedStyle(b).borderColor, aan: b.getAttribute('aria-pressed') || b.dataset.aan || '' }));
       closeSheet(); openGripFundament(); const fk = [...document.querySelectorAll('#gripFundamentSheet [data-fundamentkeuze]')].map((b) => ({ k: b.dataset.fundamentkeuze, a: b.dataset.asset, st: getComputedStyle(b).borderColor, aan: b.getAttribute('aria-pressed') || b.dataset.aan || '' }));
       const open = [...document.querySelectorAll('#gripFundamentSheet [data-fundamentopen]')].map((e) => e.dataset.fundamentopen);
       closeSheet();
       lagenResKies('zelf'); const k1 = kies(); openGripLagen(); const gek = (document.querySelector('[data-lagengekozen]') || {}).dataset; const nog = document.querySelectorAll('[data-lagenkeuze]').length; closeSheet();
       fundamentKies('saxo', 'door'); const k2 = kies();
-      return { k0, lk, fk, open, k1, gek: gek ? gek.lagengekozen : null, nog, k2, saved: (SET.lagenKeuze || {})[lagenPeriode().perStart] };
+      return { k0, alle0, lk, fk, open, k1, gek: gek ? gek.lagengekozen : null, nog, k2, saved: (SET.lagenKeuze || {})[lagenPeriode().perStart] };
     });
-    expect(r.k0.filter((x) => x === 'lagen:res').length).toBe(1);
+    /* v535b (punt 1): de keuze over Reserveren staat in het Lagen-sheet (lk hieronder), niet op Kiezen en niet op Zien */
+    expect(r.k0.filter((x) => x === 'lagen:res').length).toBe(0);
+    expect(r.alle0).toEqual([1, 'weg', false]);
     expect(r.k0.filter((x) => x === 'fundament:saxo').length).toBe(0);   // v535 (deel 3): Beleggen vóór fundament staat in het Fundament-sheet (fk hieronder), niet op Kiezen
     expect(r.lk.map((x) => x.k)).toEqual(['zelf', 'volgende', 'overslaan']);
     expect(new Set(r.lk.map((x) => x.st)).size).toBe(1);   // geen knop anders gekleurd: niets voorgekozen
@@ -133,7 +135,7 @@ test.describe('v526', () => {
     expect(r.saved.res.keuze).toBe('zelf');
     expect(r.k2).not.toContain('fundament:saxo');
     /* een keer per periode: na de keuze komt hij in dezelfde periode niet terug, wel in de volgende */
-    const vlg = await page.evaluate(() => { const ps = lagenPeriode().perStart; SET.lagenKeuze = { '2026-10-24': SET.lagenKeuze[ps] }; save(); try { runMemoVergeten(); } catch (_) {} return gripCyclus().kies.map((x) => x.id).includes('lagen:res'); });
+    const vlg = await page.evaluate(() => { const ps = lagenPeriode().perStart; SET.lagenKeuze = { '2026-10-24': SET.lagenKeuze[ps] }; save(); try { runMemoVergeten(); } catch (_) {} return gripCyclus().kiesAlle.map((x) => x.id).includes('lagen:res'); });
     expect(vlg).toBe(true);
     /* geen dubbele vraag: gaat de surplus-vraag van v524 (lagenOverVraag) al over Reserveren, dan geen tweede; en een belegging met een
        keuze uit belegVragen (beleg:<id>) krijgt geen fundament-keuze ernaast */

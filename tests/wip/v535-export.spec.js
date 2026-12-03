@@ -32,8 +32,8 @@ test('deel 0: eenheden, afsluitingen, keuzes per eenheid en de telling (2 dec)',
   console.log('KIEZEN', JSON.stringify(r.kiezen));
   /* de verwachtingen uit de opdracht */
   expect(r.eenheden.find((u) => u.key === '2026-11').afgesloten).toBe(false);
-  expect(r.telling.vanzelf.slice(0, 2)).toEqual([1, 1]);
-  expect(r.telling.regel.slice(0, 2)).toEqual([0, 2]);
+  /* v535b (punt 2): november (1–23) is nog niet afgesloten, dus telt hij niet; tests/v535b-export.spec.js c leidt de namen los af */
+  expect([...r.telling.vanzelf[2], ...r.telling.vanzelf[3], ...r.telling.regel[2], ...r.telling.regel[3]].some((n) => /10 minuten/.test(n))).toBe(false);
   const nov = r.rijen.find((x) => x.key === '2026-11' && /spaargeld/i.test(x.naam));
   expect(nov && nov.uitkomst).toBe('nietmee');
   const tien = r.rijen.find((x) => /10 minuten/.test(x.naam));

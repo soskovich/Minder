@@ -108,7 +108,9 @@ test.describe('v431 · 3 salaris opgedeeld', () => {
     /* v535 (deel 3): de keuze bij de betaalrekening staat in het Lagen-sheet bij Beschermen, niet meer op Kiezen; ook daar een handeling */
     expect(r.kies).toEqual([]);
     const l = await page.evaluate(() => { const d = document.createElement('div'); d.innerHTML = lagenSpaargeldRegel(); return d.innerText; });
-    expect(l).toContain('Niets meer uit je spaargeld, of het terugzetten'); expect(l).not.toContain(r.naam);
+    /* v535b (punt 1): de titel is de handeling; het patroon ("Betaalrekening op na ~X dagen") staat er als feit onder, met de bronregel */
+    expect(l).toContain('Niets meer uit je spaargeld, of het terugzetten' + r.naam); expect(l).toContain(r.naam);
+    expect(l).toContain('een opname met een doel als bron telt niet');
   });
 });
 

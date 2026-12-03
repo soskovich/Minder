@@ -78,12 +78,13 @@ test.describe('v501', () => {
     const r = await page.evaluate(() => {
       const L = salSplitStortingen(45).filter(x => x.eenmalig >= SALSPLIT_MELD_MIN && String(x.datum).slice(0, 7) === thisYM());
       const EV = L.length ? eenmaligAlVerdeeld(L[0]) : null; const C = gripCyclus();
-      const k = C.kies.find(x => String(x.id).startsWith('inkomen:eenmalig:'));
-      return { n: L.length, een: L.length ? L[0].eenmalig : null, EV, kies: k ? { naam: k.naam, reden: k.reden, act: k.act } : null };
+      const k = C.kiesAlle.find(x => String(x.id).startsWith('inkomen:eenmalig:'));
+      return { n: L.length, een: L.length ? L[0].eenmalig : null, EV, kies: k ? { naam: k.naam, reden: k.reden, act: k.act, plek: C.plek[k.id] } : null };
     });
     expect(r.n, 'invoer: een storting met een eenmalig deel in deze maand').toBe(1); expect(r.een).toBe(2190);
     expect(r.EV.naar).toBeGreaterThanOrEqual(r.EV.afspraak + 2190); expect(r.EV.dekt).toBe('heel');
     expect(r.kies.naam).toBe('Eenmalig €2.190 lijkt al verdeeld');
+    expect(r.kies.plek, 'v535b: een vraag over je gegevens, op Zien').toBe('gegevens');
     expect(r.kies.reden).toMatch(/€[\d.]+ naar je spaarrekening sinds 24 nov \(je afspraak €3\.000\) · klopt \/ niet/);
     expect(r.kies.act).toMatch(/^openEenmaligVerdeeld\(/); expect(r.kies.naam).not.toMatch(/verdelen$/);
     /* de sheet: niets voorgekozen; "klopt" haalt de keuze weg, en dat is de enige schrijver */
@@ -93,14 +94,14 @@ test.describe('v501', () => {
     expect(await page.locator('#eenmaligVerdeeld .btn:not(.sec)').count(), 'niets voorgeselecteerd').toBe(0);
     expect(await page.evaluate(() => !!(SET.eenmaligVerdeeld && Object.keys(SET.eenmaligVerdeeld).length))).toBe(false);
     await page.locator('#eenmaligVerdeeld [data-eenmaligklopt]').click();
-    const na = await page.evaluate(() => ({ weg: !gripCyclus().kies.some(x => String(x.id).startsWith('inkomen:eenmalig:')), opgeslagen: Object.values(SET.eenmaligVerdeeld || {}).map(x => x.klopt) }));
+    const na = await page.evaluate(() => ({ weg: !gripCyclus().kiesAlle.some(x => String(x.id).startsWith('inkomen:eenmalig:')), opgeslagen: Object.values(SET.eenmaligVerdeeld || {}).map(x => x.klopt) }));
     expect(na.weg).toBe(true); expect(na.opgeslagen).toEqual([true]);
   });
 
   test('d. Health Club → SportCity: alleen het verschil telt', async ({ page }) => {
     await S.boot(page, { vast: true });
     const voor = await page.evaluate(() => { const G = vastGestegenData(); const sp = G.posten.find(p => /sportcity/i.test(p.naam)), hc = vastGestoptePosten(sp && sp.key).find(p => /sportschool oost/i.test(p.naam));
-      const k = gripCyclus().kies.find(x => x.id === 'vastpost:' + (sp || {}).key); return { sp: sp && { status: sp.status, verschil: sp.verschil, mN: sp.mN }, hc: hc && { status: hc.status, maand: hc.maand }, kies: k ? k.naam : null, key: sp && sp.key, hcKey: hc && hc.key }; });
+      const C = gripCyclus(), k = C.kiesAlle.find(x => x.id === 'vastpost:' + (sp || {}).key); if (k && C.plek[k.id] !== 'begrijpen') throw new Error('v535b: vastpost hoort bij de staaf vaste lasten op Begrijpen'); return { sp: sp && { status: sp.status, verschil: sp.verschil, mN: sp.mN }, hc: hc && { status: hc.status, maand: hc.maand }, kies: k ? k.naam : null, key: sp && sp.key, hcKey: hc && hc.key }; });
     expect(voor.sp).toEqual({ status: 'nieuw', verschil: 80, mN: 80 });
     /* de oude post is al maanden stil en staat daarom niet meer in vastGestegenData (v413: oud), wel in de gestopte posten */
     expect(voor.hc).toEqual({ status: 'verlopen', maand: 40 });
@@ -208,7 +209,7 @@ test.describe('v501', () => {
     await page.locator('[data-salmoment2]').click();
     expect(await page.evaluate(() => document.querySelectorAll('[data-salmoment2] [data-m2rek]').length)).toBe(2);
     /* Kiezen: twee geziene periodes op rij met meer dan €100 afwijking; niet bij één, niet met een gat */
-    const kies = await page.evaluate((MAIN) => { const t = G => { SET.salM2Gezien = G; save(); return gripCyclus().kies.some(x => x.id === 'salm2:herzien'); };
+    const kies = await page.evaluate((MAIN) => { const t = G => { SET.salM2Gezien = G; save(); const C = gripCyclus(), k = C.kiesAlle.find(x => x.id === 'salm2:herzien'); if (k && C.plek[k.id] !== (salDagOpen() ? 'kiezen' : 'terugblik')) throw new Error('v535b: plek van salm2'); return !!k; };
       const g = (afw) => ({ op: '2026-11-26', afw: { [MAIN]: afw } });
       return { een: t({ '2026-10': g(300) }), rij: t({ '2026-09': g(-150), '2026-10': g(300) }), klein: t({ '2026-09': g(50), '2026-10': g(300) }), gat: t({ '2026-08': g(300), '2026-10': g(300) }) }; }, S.MAIN);
     expect(kies).toEqual({ een: false, rij: true, klein: false, gat: false });

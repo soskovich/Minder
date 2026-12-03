@@ -34,7 +34,7 @@ test('a · blok 1 "Laat je budget kloppen": vier correcties en het effect (perio
     const inh = document.getElementById('gripInhoud');
     const blok = inh.querySelector('#gripBudgetKloppen');
     const rijen = [...inh.querySelectorAll('[data-budkloprij]')].map(e => ({ id: e.getAttribute('data-budkloprij'), staaf: e.getAttribute('data-staaf'), delta: +e.getAttribute('data-delta') }));
-    const eff = inh.querySelector('[data-budklopeffect]');
+    const eff = inh.querySelector('[data-budklopeffect]'), ook = inh.querySelectorAll('[data-budklopook], #gripBudgetKloppen [data-kies]').length;
     // ---- onafhankelijke herberekening van €2.991 uit de potjesbedragen en de staaf-bases ----
     // (niet uit gripBudgetCorrecties().budget): begBrug.Bud + de staaf-deltas.
     const V = maandVooruit(), B = begBrug(V);
@@ -60,12 +60,17 @@ test('a · blok 1 "Laat je budget kloppen": vier correcties en het effect (perio
     let pbNa = null; try { pbNa = R(periodeBudget().totaal); } catch (_) {}
     const x = JSON.parse(snap); SET.budgets = x.b; SET.budgetsNext = x.bn; SET.periodeBudgetVast = x.pbv; SET.budgetWijzLog = x.wl; _dataGen++; try { runMemoVergeten(); } catch (_) {} window._rekV = null;
     const pb0 = R(periodeBudget().totaal);
-    return { blokAanwezig: !!blok, rijen, dVast, dBzu, dOnder, dZonder, budgetHer, pb0, pbNa,
+    return { blokAanwezig: !!blok, rijen, ook, dVast, dBzu, dOnder, dZonder, budgetHer, pb0, pbNa,
       eff: eff ? { budget: +eff.getAttribute('data-budklopbudget'), verwacht: +eff.getAttribute('data-budklopverwacht'), verschil: +eff.getAttribute('data-budklopverschil'), tekst: clean(eff.innerText) } : null };
   });
   expect(r.blokAanwezig, 'blok "Laat je budget kloppen" aanwezig').toBe(true);
   // vier correcties met de verwachte staven en deltas
-  expect(r.rijen.length, 'vier correcties').toBe(4);
+  /* v535b (punt 1): blok 1 draagt ALLEEN de correcties uit de staven; "Ook aan je budget" en elk item uit de keuzelijst staan er niet meer.
+     Streng: elke rij is een correctie met een staaf, geen enkele rij is een keuze (data-kies), en er is geen "Ook aan je budget". */
+  expect(r.rijen.length, 'vier correcties en niets anders').toBe(4);
+  for (const x of r.rijen) expect(x.staaf, x.id).toBeTruthy();
+  expect(r.rijen.map((x) => x.id).filter((id) => String(id).startsWith('kies:'))).toEqual([]);
+  expect(r.ook, 'geen "Ook aan je budget"').toBe(0);
   const byStaaf = Object.fromEntries(r.rijen.map(x => [x.staaf, x.delta]));
   // v533 (foutenlijst): de per-correctie deltas rekenen nu met periodeBudgetKern, dus Overig −€243 (staaf −€241) en Verzorging +€65 (staaf +66)
   expect(byStaaf.vast, 'oude huur').toBe(-300);

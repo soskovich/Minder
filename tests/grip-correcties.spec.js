@@ -32,8 +32,13 @@ test.describe('3 · terugblik zonder gemeten maand', () => {
       const t = { id: 'stsep', date: '2026-09-20', amount: 1000, acc: 'NL01SPAR0000002222', name: 'Inleg', desc: 'OVERBOEKING VAN MAIN', typ: '', ref: '', src: 'csv', accName: '', refNums: [] }; categorize(t); TX.push(t); save(); gripKiesTab('terugblik'); });
     expect(await page.locator('[data-terugscore], [data-tussenstand]').count()).toBe(0);
     expect(await tekst(page, '[data-teruglog="2026-09"]')).toContain('in je logboek');
-    expect(await tekst(page, '#gripInhoud')).toContain('Mee uit vorige maand: september 1 van 1');
-    expect(await tekst(page, '#gripInhoud')).toContain('gestort €1.000 · eruit €0');
+    /* v535b (punt 2): EEN score per eenheid, uit de keuzes (terugScore); het spaardoel is geen keuze en staat voluit in het logboek. De
+       Mee-regel en de maandregel noemen dezelfde score, en een niet afgesloten maand staat niet als blok op Terugblik. */
+    const sc = await page.evaluate(() => ({ maand: document.querySelector('[data-teruglog="2026-09"]').dataset.eenheidscore, mee: (document.querySelector('[data-terugmee]') || { dataset: {} }).dataset.eenheidscore || null }));
+    if (sc.mee) expect(sc.mee).toBe(sc.maand);
+    expect(await page.locator('#gripTerugAfgesloten').count()).toBe(0);
+    await page.evaluate(() => go('logboek'));
+    expect(await tekst(page, '#s-logboek')).toContain('gestort €1.000 · eruit €0');
   });
 });
 

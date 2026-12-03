@@ -98,26 +98,22 @@ test.describe('7 en 9 · de regels in Kiezen', () => {
   });
 });
 
-test.describe('10 · te ruim begroot vanaf de 2e maand in Kiezen', () => {
-  test('de eerste maand niet, de tweede maand bovenaan als "Huur herzien", en weg na laten staan', async ({ page }) => {
+test.describe('10 · te ruim begroot vanaf de 2e maand', () => {
+  /* v535b (punt 1): "<potje> herzien" staat niet meer op Kiezen; een potje dat voor de tweede keer te ruim staat is een correctie van
+     blok 1 (de staaf onder je potje, v532), en het herzien-item zelf dubbelde die. Het item krijgt plek 'weg' en Kiezen toont het niet. */
+  test('de tweede maand: het herzien-item heeft geen plek op Kiezen', async ({ page }) => {
     await grip(page); await tab(page, 'kiezen');
-    expect(await page.locator('[data-kiesherzien]').count()).toBe(0);
-    expect(await page.evaluate(() => SET.teRuimMaand['2026-10'])).toEqual(['huur', 'vervoer']);   // Grip bewaart wat deze maand te ruim is (v392: ook het variabele deel van Vervoer)
+    expect(await page.evaluate(() => SET.teRuimMaand['2026-10'])).toEqual(['huur', 'vervoer']);
     await page.evaluate(() => { SET.teRuimMaand['2026-09'] = ['huur']; save(); renderMaand(); });
-    const r = await page.evaluate(() => { const rows = [...document.querySelectorAll('#gripInhoud [data-kiesherzien], #gripInhoud [data-kiesrij]')];
-      return { eerste: rows[0].dataset.kiesherzien, tekst: rows[0].innerText.replace(/\s+/g, ' ') }; });
-    expect(r.eerste).toBe('huur');
-    expect(r.tekst).toContain('Huur herzien'); expect(r.tekst).toContain('2e keer'); expect(r.tekst).toContain('€558 te ruim');
-    expect(await page.evaluate(() => String(document.querySelectorAll('#gripInhoud [data-kies]:not([data-kiessym]):not([data-kieswacht])').length))).toBe(String(await page.evaluate(() => gripCyc().kies.length)));   // v428: Te kiezen telt elke open keuze, herzien ook
-    await page.click('[data-kiesherzien="huur"]');
-    expect(await page.locator('#teRuimSheet').count()).toBe(1);
-    await page.evaluate(() => { teRuimLaten('huur'); closeSheet(); renderMaand(); });
-    expect(await page.locator('[data-kiesherzien]').count()).toBe(0);
+    const r = await page.evaluate(() => { const C = gripCyc(); const h = (C.kiesAlle || []).filter((x) => x.bron === 'herzien');
+      return { ids: h.map((x) => x.id), plek: h.map((x) => C.plek[x.id]), kies: (C.kies || []).filter((x) => x.bron === 'herzien').length }; });
+    expect(r.ids.length, 'invoer: een herzien-item').toBeGreaterThan(0);
+    expect(r.plek.every((p) => p === 'weg')).toBe(true); expect(r.kies).toBe(0);
+    expect(await page.locator('#gripInhoud [data-kiesherzien]').count()).toBe(0);
   });
-  test('v392: het variabele deel van een gemengd potje staat als "variabel deel te ruim" in Kiezen', async ({ page }) => {
+  test('v392: ook het variabele deel van een gemengd potje staat niet op Kiezen', async ({ page }) => {
     await grip(page);
     await page.evaluate(() => { SET.teRuimMaand['2026-09'] = ['vervoer']; save(); gripKiesTab('kiezen'); });
-    const t = await tekst(page, '[data-kiesherzien="vervoer"]');
-    expect(t.replace(/\s+/g, ' ')).toContain('variabel deel te ruim'); expect(t).toContain('€390 te ruim');
+    expect(await page.locator('#gripInhoud [data-kiesherzien="vervoer"]').count()).toBe(0);
   });
 });

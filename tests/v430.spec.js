@@ -224,8 +224,11 @@ test.describe('v430 · fase 3', () => {
     await V.boot(page);
     const C = await cyc(page);
     expect(C.sym).toContain('vast:gestegen');
-    const nikki = C.kies.find(k => k[0] === 'vastpost:NIKKI');
-    expect(nikki[2]).toBe('Nikki: nieuw +€47 · accepteren of nakijken');
+    /* v535b (punt 1): vaste lasten gestegen is een feit bij de staaf vaste lasten op Begrijpen, niet een keuze op Kiezen; per post een regel die
+       de sheet van die post opent */
+    expect(C.kies.find(k => k[0] === 'vastpost:NIKKI')).toBeFalsy();
+    const nikki = await page.evaluate(() => { const d = document.createElement('div'); d.innerHTML = begVastGestegenHtml(); document.body.appendChild(d); const e = d.querySelector('[data-begvastpost="NIKKI"]'); const r = e ? { t: e.innerText.replace(/\s+/g, ' ').trim(), tik: e.getAttribute('onclick') } : null; d.remove(); return r; });
+    expect(nikki).toEqual({ t: 'Nikki · nieuw +€47/mnd ›', tik: "openVastPostKeuze('NIKKI')" });
     await page.evaluate(() => { gripKiesTab('begrijpen'); gripNaarSymptoom('vast:gestegen'); });
     await expect(page.locator('[data-vastoorzaak]')).toContainText('Er hoort geen vraag bij');
     expect(await page.locator('[data-vastpostrij]').count()).toBeGreaterThanOrEqual(3);

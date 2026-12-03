@@ -1,0 +1,60 @@
+{
+ "specs": [
+  "tests/v535b.spec.js",
+  "tests/v535.spec.js",
+  "tests/v428.spec.js"
+ ],
+ "timeout": 900,
+ "sabotages": [
+  {
+   "naam": "a: \"Ook aan je budget\" komt terug in blok 1",
+   "zoek": "  return gripBudgetKloppenHtml()+salK+",
+   "vervang": "  return gripBudgetKloppenHtml()+((C.gegevens||[]).length?`<div class=\"card\" id=\"gripBudgetKloppen\"><div data-budklopook>Ook aan je budget${C.gegevens.map(x=>`<div data-kies=\"${esc(x.id)}\" data-budkloprij=\"kies:${esc(x.id)}\">${esc(x.naam)}</div>`).join('')}</div></div>`:'')+salK+"
+  },
+  {
+   "naam": "b: november telt mee voor afsluiten",
+   "zoek": "function terugTelt(U){ return !U.periode || terugAfgesloten(U); }",
+   "vervang": "function terugTelt(U){ return true; }"
+  },
+  {
+   "naam": "c: Stilstaand geld komt terug (de losse storting met bestemming telt niet)",
+   "zoek": "stil=stil0-losAf;",
+   "vervang": "stil=stil0;"
+  },
+  {
+   "naam": "d: de uitgesloten incasso weer op Kiezen/Zien",
+   "zoek": "if(x.bron==='letop' && (x.soort==='uit' || x.soort==='str')) return 'weg';",
+   "vervang": "if(x.bron==='letop' && x.soort==='str') return 'weg';"
+  },
+  {
+   "naam": "e: Mee uit vorige leest ook een niet afgesloten eenheid",
+   "zoek": "const L=E.filter(terugTelt).filter(u=>terugScore(u, E).n>0);",
+   "vervang": "const L=E.filter(u=>terugScore(u, E).n>0);"
+  },
+  {
+   "naam": "f: Buffer laten staan weer over de kalendermaand",
+   "zoek": ".filter(t=>String(t.date)>String(a.op) && String(t.date)<=tot)); }catch(_){} }",
+   "vervang": ".filter(t=>String(t.date)>String(a.op) && String(t.date).slice(0,7)<=String(a.tot))); }catch(_){} }"
+  },
+  {
+   "naam": "g: het blok van een niet afgesloten periode komt terug",
+   "zoek": "    if(!af) return '';   // v535b (punt 2)",
+   "vervang": "    // v535b (punt 2)"
+  },
+  {
+   "naam": "h: Klopte de oorzaak ook voor een niet afgesloten periode",
+   "zoek": "return !!(u && (!u.periode || terugAfgesloten(u))); }",
+   "vervang": "return true; }"
+  },
+  {
+   "naam": "i: een gegevensvraag terug op Kiezen",
+   "zoek": "  return 'gegevens'; }",
+   "vervang": "  return 'kiezen'; }"
+  },
+  {
+   "naam": "j: vaste lasten gestegen niet meer bij de staaf",
+   "zoek": "    +begVastGestegenHtml();",
+   "vervang": "    ;"
+  }
+ ]
+}

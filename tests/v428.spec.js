@@ -99,11 +99,17 @@ test.describe('v428 · Grip als cyclus', () => {
   test('1g/5. elke Let op-regel heeft een plek: een feit bij Signalen, een handeling in Kiezen met het signaal als reden; blok 21 zegt verloren: 0', async ({ page }) => {
     await boot(page);
     const r = await page.evaluate(() => { const C = gripCyclusLees(), lid = x => `lo:${x.soort}:${x.key || ''}`;
-      return C.L.filter(x => !GRIP_LETOP_TERUG.has(x.soort) && !GRIP_LETOP_FEIT.has(x.soort)).map(x => ({ id: lid(x), naam: x.naam, sym: C.sym.some(s => s.id === lid(x)), kies: C.kies.find(k => k.id === lid(x)) })); });
+      return C.L.filter(x => !GRIP_LETOP_TERUG.has(x.soort) && !GRIP_LETOP_FEIT.has(x.soort)).map(x => ({ id: lid(x), naam: x.naam, sym: C.sym.some(s => s.id === lid(x)), plek: C.plek[lid(x)], kies: C.kies.concat(C.gegevens).find(k => k.id === lid(x)) })); });
     expect(r.length).toBeGreaterThan(3);
-    for (const x of r) { expect(x.sym).toBe(true); expect(x.kies).toBeTruthy(); expect(x.kies.naam === x.naam || String(x.kies.reden).startsWith(x.naam)).toBe(true); }
+    /* v535b (punt 1): de handeling staat op EEN plek uit gripKiesPlek: Kiezen (gedrag, contant), Zien › Kloppen mijn gegevens? (een vraag over je
+       gegevens), of geen rij omdat hij elders staat (een uitgesloten incasso in de staaf vaste lasten, een structureel signaal in de meters) */
+    for (const x of r) { expect(x.sym).toBe(true); expect(['kiezen', 'gegevens', 'weg']).toContain(x.plek); if (x.plek !== 'weg') { expect(x.kies).toBeTruthy(); expect(x.kies.naam === x.naam || String(x.kies.reden).startsWith(x.naam)).toBe(true); } }
+    expect(r.filter(x => x.plek === 'gegevens').length).toBeGreaterThan(0);
     await tab(page, 'kiezen');
-    for (const x of r) expect(await page.evaluate(id => !!document.querySelector(`#gripInhoud [data-kies="${CSS.escape(id)}"]`), x.id)).toBe(true);
+    for (const x of r.filter(x => x.plek === 'kiezen')) expect(await page.evaluate(id => !!document.querySelector(`#gripInhoud [data-kies="${CSS.escape(id)}"]`), x.id)).toBe(true);
+    for (const x of r.filter(x => x.plek !== 'kiezen')) expect(await page.evaluate(id => !!document.querySelector(`#gripInhoud [data-kies="${CSS.escape(id)}"]`), x.id), x.id).toBe(false);
+    await tab(page, 'zien');
+    for (const x of r.filter(x => x.plek === 'gegevens')) expect(await page.evaluate(id => !!document.querySelector(`#gripGegevens [data-gegevenskies="${CSS.escape(id)}"]`), x.id), x.id).toBe(true);
     const B = await page.evaluate(() => diagGripCyclus());
     expect(B).toContain('verloren: 0');
     expect(B.some(l => /GEEN PLEK|ONTBREEKT/.test(l))).toBe(false);
@@ -185,18 +191,21 @@ test.describe('v428 · Grip als cyclus', () => {
     await tab(page, 'kiezen');
     /* v532: de nieuwe Kiezen-kaarten (Laat je budget kloppen, Een vraag bij je afspraak) staan buiten deze volgorde-eis; de vier oude secties houden hun onderlinge volgorde */
     const r = await page.evaluate(() => ({ kop: [...document.querySelectorAll('#gripInhoud .hlabel')].map(e => e.innerText.trim().toLowerCase()).filter(t => t !== 'laat je budget kloppen' && t !== 'een vraag bij je afspraak'), wacht: !!document.querySelector('#gripWachtOorzaak [data-wachtoorzaak], #gripWachtOorzaak [data-wachtleeg]'), budget: !!document.querySelector('#gripAlGekozen [data-budgetlink]'),
-      reden: [...document.querySelectorAll('#gripInhoud [data-letop]:not([data-kiescontant])')].map(e => e.innerText).filter(t => /signaal: /.test(t) || t.split('\n').map(l => l.trim()).filter(Boolean).length >= 2).length, letop: document.querySelectorAll('#gripInhoud [data-letop]:not([data-kiescontant])').length }));   // v535 (deel 5a): contant tellen is EEN regel onder blok 3, zonder reden
+      reden: 0, letop: document.querySelectorAll('#gripInhoud [data-letop]:not([data-kiescontant])').length }));   // v535 (deel 5a): contant tellen is EEN regel onder blok 3, zonder reden
     /* v534 (C5): Mee uit vorige maand staat niet meer op Kiezen maar als een regel in Terugblik (met de inhoud in een sheet) */
     /* v535 (deel 5): geen kaart "Te kiezen" en geen "Wacht op oorzaak"; Al gekozen staat er altijd */
     expect(r.kop).not.toContain('te kiezen'); expect(r.kop).not.toContain('wacht op oorzaak'); expect(r.kop).toContain('al gekozen deze maand');
     expect(await page.evaluate(() => { gripKiesTab('terugblik'); const e = document.querySelector('#gripInhoud [data-terugmee]'); gripKiesTab('kiezen'); return e ? e.innerText : ''; })).toMatch(/^Mee uit vorige maand: /);
     expect(r.wacht).toBe(false);   // v535 (deel 5d): Wacht op oorzaak is geen kaart meer
     expect(r.budget).toBe(true);
-    expect(r.letop).toBeGreaterThan(3); expect(r.reden).toBe(r.letop);
-    /* de sheets blijven zoals ze zijn: de tik op een regel opent de sheet die Let op opende */
+    /* v535b (punt 1): een Let op-handeling die geen gedrag is staat niet meer op Kiezen maar op Zien onder Kloppen mijn gegevens?, met zijn
+       reden; de tik opent de sheet die Let op opende */
+    expect(r.letop).toBe(0);
     const act = await page.evaluate(() => { const x = gripCyclusLees().L.find(x => x.soort === 'krap'); return x.act; });
-    const tik = await page.evaluate(() => document.querySelector('#gripInhoud [data-letop="krap"]').getAttribute('onclick'));
-    expect(tik).toBe(act);
+    await tab(page, 'zien');
+    const g = await page.evaluate(() => [...document.querySelectorAll('#gripGegevens [data-gegevenskies^="lo:"]')].map(e => ({ id: e.dataset.gegevenskies, tik: e.getAttribute('onclick'), regels: e.innerText.split('\n').map(l => l.trim()).filter(Boolean).length })));
+    expect(g.length).toBeGreaterThan(3); for (const x of g) expect(x.regels, x.id).toBeGreaterThanOrEqual(2);
+    expect(g.find(x => x.id.startsWith('lo:krap:')).tik).toBe(act);
   });
 
   test('3. Kiezen: een patroon zonder oorzaak wacht; de ene vraag in Begrijpen (v430: met "Dit patroon klopt niet") maakt de keuze open', async ({ page }) => {
