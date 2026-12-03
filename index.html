@@ -16332,9 +16332,16 @@ function gripBegrijpenWaarom(V){ const B=begBrug(V);
     <div class="small" id="begHint" style="padding:8px 0 0;border-top:1px solid var(--line);color:var(--mut2)">Tik op een staaf om te zien wat erachter zit.</div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px">${vak('door je budget', B.doorBudget, B.restRegels.map(x=>x.naam).concat(B.bzuP.map(x=>x.naam)).join(', ')||'geen')}${vak('door je uitgaven', B.doorUitgaven, `op je patroon tot ${esc(dagKort(eind))}`)}</div></div>`; }
 /* de regels zonder staaf (Betaalrekening op, Contant, Beleggen, vaste lasten gestegen, na je salaris) staan tot v530 ingeklapt onderaan */
-function gripAnderePatronen(C){ const sym=(C&&C.sym)||[]; const met=new Set();   // de potjes die al in een staaf staan
-  let V=null; try{ V=maandVooruit(); }catch(_){} if(V&&!V.onbekend){ for(const x of (V.potjes||[])) met.add(x.k); }
-  const rest=sym.filter(s=>!(s.k && met.has(s.k)));
+/* v535 (deel 5b): EEN SIGNAAL STAAT OP EEN PLEK. Heeft hij een bedrag in een staaf van de brug (zijn potje staat bij de potjes van de
+   forecast), dan staat hij op Begrijpen onder "Andere patronen"; anders niet op Begrijpen, maar op Kiezen: als keuze (blok 1, blok 2, of
+   contant onder blok 3) of, zonder keuze, als rij in blok 1 (gripSymZonderStaaf). Tot v535 stond hier juist alles ZONDER staaf. */
+function gripStaafKeys(){ const met=new Set(); let V=null; try{ V=maandVooruit(); }catch(_){}
+  if(V&&!V.onbekend){ for(const x of (V.potjes||[])) met.add(x.k); for(const x of (V.vastePotjes||[])) met.add(x.k); } return met; }
+function gripSymMetStaaf(C){ const met=gripStaafKeys(); return ((C&&C.sym)||[]).filter(s=>s.k && met.has(s.k)); }
+function gripSymZonderStaaf(C){ const met=gripStaafKeys(), kies=new Set(((C&&C.kies)||[]).map(x=>x.id)), af=((SET.budgetKlopAf||{})[thisYM()])||{};
+  return ((C&&C.sym)||[]).filter(s=>!(s.k && met.has(s.k)) && !kies.has(s.id) && !af['kies:'+s.id])
+    .map(s=>({id:s.id, bron:'sym', naam:s.naam, reden:s.sub||'', act:`gripNaarSymptoom('${String(s.id).replace(/'/g,"\\'")}')`})); }
+function gripAnderePatronen(C){ const rest=gripSymMetStaaf(C);
   if(!rest.length) return '';
   return `<div class="card" id="gripAnderePatronen" data-anderepatronen="${rest.length}"><div class="row" data-anderepatronenkop role="button" style="justify-content:space-between;cursor:pointer" onclick="begAndereToggle()"><span class="hlabel" style="margin:0">Andere patronen</span><span class="small" style="color:var(--teal);font-weight:700">${rest.length} <span data-andereteken>${window._begAndere?'▾':'▸'}</span></span></div>
     <div data-anderepatronenlijst${window._begAndere?'':' hidden'}>${rest.map(s=>`<div class="row" data-anderepatroon="${esc(s.id)}" role="button" style="gap:8px;padding:7px 0;border-top:1px solid var(--line);cursor:pointer" onclick="gripNaarSymptoom('${esc(s.id).replace(/'/g,"\\'")}')"><span class="small" style="flex:1;min-width:0">${esc(s.naam)}</span>${gripPijl}</div>`).join('')}</div></div>`; }
@@ -16885,7 +16892,7 @@ function gripKiezenNieuw(C){
   let onr=''; try{ onr=onregKaart(); }catch(_){}
   let tzb=''; try{ tzb=terugzetBronKaart(); }catch(_){}   // v530 (DEEL 1): de vraag over waaruit een opname kwam
   let obv=''; try{ obv=opnameBronVraagKaart(); }catch(_){}   // v533b (item 2): de opname zonder bron als eigen vraag op Kiezen
-  return gripBudgetKloppenHtml(KV.budget.concat(C.kiesWacht||[]))+gripGedragHtml(C)+te2+gripAfsprakenPeriodeHtml()+kas+over+onr+opnDubbelKaart()+opnameDubbelKaart()+(()=>{ try{ return stortingBestemmingKaart(); }catch(_){ return ''; } })()+tzb+obv+ligt+wacht+gripSalarisSoortHtml()+al; }   // v527 (B3): de vraag over een dubbel aangeleverde opname · v532 (deel 1 blok 1): "Laat je budget kloppen" · v533 (deel 1): blok 2 "Je gedrag" en blok 3 "Je afspraken deze periode"
+  return gripBudgetKloppenHtml(KV.budget.concat(gripSymZonderStaaf(C), C.kiesWacht||[]))+gripGedragHtml(C)+te2+gripAfsprakenPeriodeHtml()+kas+over+onr+opnDubbelKaart()+opnameDubbelKaart()+(()=>{ try{ return stortingBestemmingKaart(); }catch(_){ return ''; } })()+tzb+obv+ligt+wacht+gripSalarisSoortHtml()+al; }   // v527 (B3): de vraag over een dubbel aangeleverde opname · v532 (deel 1 blok 1): "Laat je budget kloppen" · v533 (deel 1): blok 2 "Je gedrag" en blok 3 "Je afspraken deze periode"
 /* v430: "Klopte de oorzaak?" in de Terugblik: per keuze van vorige maand het symptoom voor en nu */
 function gripKlopteOorzaakHtml(){ const C=gripCyc(), TC=C.TC||[]; if(!TC.length) return '';
   /* v521c: een oorzaak die lijkt te kloppen is een regel in gewone taal: "<gekozen oorzaak> hielp: <symptoom> EUR X minder (<maand> → <maand>)" */

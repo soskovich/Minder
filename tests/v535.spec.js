@@ -252,3 +252,22 @@ test('i: geen kaart "Te kiezen"; elk item op een plek, contant onder blok 3, vol
   const na = await page.evaluate(() => ({ n: gripCyc().kies.length, el: !!document.querySelector('[data-kies="lo:uit:"]'), log: (SET.budgetKlopAf[thisYM()] || {})['kies:lo:uit:'] }));
   expect(na).toEqual({ n: n0 - 1, el: false, log: '2026-12-03' });
 });
+
+/* v535 (deel 5b): Begrijpen › "Andere patronen" toont alleen signalen met een bedrag in een staaf van de brug; een signaal zonder staaf
+   (gestopte posten, uitgesloten incasso, contant, na je salaris) staat op Kiezen. Elk signaal staat EEN keer op Grip. */
+test('j: "Andere patronen" alleen met een staaf; elk signaal op precies een plek van Grip', async ({ page }) => {
+  await S.boot(page, { dag: '2026-12-03' });
+  const r = await page.evaluate(() => { go('maand'); closeSheet(); const C = gripCyc(); const V = maandVooruit();
+    const staaf = new Set((V.potjes || []).concat(V.vastePotjes || []).map((x) => x.k));   // onafhankelijk: de potjes van de forecast
+    const tel = {}; const neem = (tab, sel, attr) => { gripKiesTab(tab); if (tab === 'begrijpen') { const k = document.querySelector('[data-anderepatronenkop]'); if (k && !window._begAndere) k.click(); }
+      for (const e of document.querySelectorAll('#gripInhoud ' + sel)) { const id = e.getAttribute(attr); (tel[id] = tel[id] || []).push(tab); } };
+    neem('begrijpen', '[data-anderepatroon]', 'data-anderepatroon'); neem('kiezen', '#gripBudgetKloppen [data-kies], [data-kiescontant]', 'data-kies');   // de signaalplekken; blok 2 draagt de keuze bij een signaal met staaf
+    return { sym: C.sym.map((s) => [s.id, !!(s.k && staaf.has(s.k))]), tel }; });
+  expect(r.sym.some((x) => x[1])).toBe(true); expect(r.sym.some((x) => !x[1])).toBe(true);   // invoer: beide soorten
+  for (const [id, metStaaf] of r.sym) {
+    const plekken = r.tel[id] || [];
+    expect(plekken.length, id).toBe(1);
+    expect(plekken[0], id).toBe(metStaaf ? 'begrijpen' : 'kiezen');
+  }
+  for (const id of ['lo:uit:', 'lo:contant:', 'inkomen:na']) expect((r.tel[id] || [])[0], id).toBe('kiezen');
+});

@@ -2,7 +2,7 @@
  "specs": [
   "tests/v535.spec.js"
  ],
- "timeout": 400,
+ "timeout": 500,
  "sabotages": [
   {
    "naam": "sluit 1–23 nov vanzelf af",
@@ -38,6 +38,16 @@
    "naam": "5c: lek vuurt weer bij over-budget",
    "zoek": "  if(L.kind==='over-budget') return null;",
    "vervang": ""
+  },
+  {
+   "naam": "5a: contant weer bij blok 1",
+   "zoek": "if(x.bron==='letop' && x.soort==='contant') R.contant.push(x); else if",
+   "vervang": "if(false) R.contant.push(x); else if"
+  },
+  {
+   "naam": "5b: Andere patronen weer zonder staaf",
+   "zoek": "function gripAnderePatronen(C){ const rest=gripSymMetStaaf(C);",
+   "vervang": "function gripAnderePatronen(C){ const rest=gripSymZonderStaaf(C);"
   }
  ]
 }
