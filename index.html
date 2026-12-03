@@ -16161,7 +16161,9 @@ function gripZienOpvaltItems(C){ const items=[];
       const el=Math.round((new Date(vandaagYMD()+'T00:00:00')-new Date(P.start+'T00:00:00'))/864e5);
       if(el>=S.p.dag) items.push({soort:'spaargeld', naam:esc(S.naam), sub:'', act:`gripNaarSymptoom('${esc(S.id).replace(/'/g,"\\'")}')`, chev:'waarom ›'}); } }catch(_){}
   /* v533 (blok 3): een afspraak deze periode die dreigt mis te gaan (de cumulatieve uitgave boven het pro-rata-deel van zijn meetlat) */
-  try{ const A=gripAfsprakenPeriode(); if(A) for(const x of A.afspraken) if(x.mis) items.push({soort:'afspraakmis', k:x.cat, naam:`${esc(x.naam)} dreigt mis`, sub:`${euro0(x.spNu)} van ${euro0(x.proNu)} tot nu · ${esc(x.cn)} ≤ ${euro0(x.lat)} per periode`, act:`gripKiesTab('kiezen')`, chev:'›'}); }catch(_){}
+  /* v536 (deel 2): het bijstelmoment (week 1 en 2 mis) is EEN regel per afspraak; de "dreigt mis" van dezelfde afspraak staat er dan niet naast */
+  let bijIds=new Set(); try{ for(const x of weekmBijstel()){ bijIds.add(x.a.id); items.push({soort:'bijstel', k:x.cat, naam:`${esc(x.naam)} twee weken mis`, sub:`wk 1 ${euro0(x.stips[0].sp)} van ${euro0(x.stips[0].wl)} · wk 2 ${euro0(x.stips[1].sp)} van ${euro0(x.stips[1].wl)} · een andere vorm in Kiezen`, act:`gripKiesTab('kiezen')`, chev:'›'}); } }catch(_){}
+  try{ const A=gripAfsprakenPeriode(); if(A) for(const x of A.afspraken) if(x.mis && !bijIds.has(x.a.id)) items.push({soort:'afspraakmis', k:x.cat, naam:`${esc(x.naam)} dreigt mis`, sub:`${euro0(x.spNu)} van ${euro0(x.proNu)} tot nu · ${esc(x.cn)} ≤ ${euro0(x.lat)} per periode`, act:`gripKiesTab('kiezen')`, chev:'›'}); }catch(_){}
   return items; }
 function gripZienWatNuOpvalt(C){ const items=gripZienOpvaltItems(C);
   const rij=x=>`<div class="row" data-opvalt="${esc(x.k||x.key||x.soort)}" data-opvaltsoort="${esc(x.soort)}" role="button" style="gap:8px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--line);cursor:pointer" onclick="${x.act}"><span class="small" style="flex:1;min-width:0"><span style="display:block;font-weight:700">${x.naam}</span>${x.sub?`<span style="display:block;color:var(--mut2);font-size:var(--fs-xs);line-height:1.35">${x.sub}</span>`:''}</span><span class="small" style="color:var(--teal);font-weight:700;white-space:nowrap">${esc(x.chev)}</span></div>`;
@@ -16178,7 +16180,7 @@ function gripZienAlsJeZoDoorgaat(){ let B=null, M=null; try{ B=begBrug(maandVoor
     ${S?`<div class="row" data-zdsaldo="${S.eind}" data-zdonder="${S.onder}" role="button" style="gap:8px;align-items:baseline;padding:8px 0;border-top:1px solid var(--line);cursor:pointer" onclick="openGripPatroon()"><span class="small" style="flex:1;min-width:0;font-weight:700">Totaal saldo op ${esc(dagKort(P.eind))}<span style="display:block;color:var(--mut2);font-size:var(--fs-xs);font-weight:500;line-height:1.35">≈ ${euro0(S.eind)} · al je rekeningen en contant, zonder je salaris · ondergrens ${euro0(S.onder)}</span></span><span class="small" style="color:var(--teal);font-weight:700;white-space:nowrap">›</span></div>`:''}</div>`; }
 function gripZienHtml(C, V){
   let era=false; try{ era=!!(V && V.periode); }catch(_){}
-  if(era) return gripZienMetaRegel(C)+periodeStartKaart()+salVerdelingMeldingHtml()+salNietBinnenHtml()+salVoorstelKaartHtml()+gripZienWatNuOpvalt(C)+gripZienAlsJeZoDoorgaat()+gripGegevensKaart(C);
+  if(era) return gripZienMetaRegel(C)+(()=>{ try{ return weekmZienRegel(); }catch(_){ return ''; } })()+periodeStartKaart()+salVerdelingMeldingHtml()+salNietBinnenHtml()+salVoorstelKaartHtml()+gripZienWatNuOpvalt(C)+gripZienAlsJeZoDoorgaat()+gripGegevensKaart(C);
   return gripSlimRegel(C)+periodeStartKaart()+salVerdelingMeldingHtml()+salNietBinnenHtml()+salVoorstelKaartHtml()+salVolgendRegelHtml()+gripZienTabel()+gripOpenstaandKaart()+gripSignalenKaart(C)+gripGegevensKaart(C);
 }
 /* ===== BEGRIJPEN ===== */
@@ -16780,33 +16782,153 @@ function gripPeriodeWeken(start, eind){
     if(dow===6 || d.getTime()===E.getTime()){ weken.push({start:ymdVan(ws), eind:ymdVan(d)}); const nx=new Date(d); nx.setDate(nx.getDate()+1); ws=nx; }
     d.setDate(d.getDate()+1); }
   return weken; }
-function gripAfsprakenPeriode(){
-  let P=null; try{ P=eraEenheidNu(); }catch(_){} if(!P || P.soort!=='periode') return null;
-  const lop=afsprakenLopend().filter(a=>a.soort==='gedrag' && afspraakKlasse(a)==='regel' && a.cat && CATS[a.cat]);
+function gripAfsprakenPeriode(P0){   // v536: met een periode als argument (de afsluiting van een periode die al voorbij is)
+  let P=P0||null; if(!P) try{ P=eraEenheidNu(); }catch(_){} if(!P || P.soort!=='periode') return null;
+  const lop=weekmAfspraken(P);
   if(!lop.length) return null;
   const start=P.start, eind=P.eind, dagen=P.dagen||30, vandaag=vandaagYMD(), totD=eind<vandaag?eind:vandaag;
   const weken=gripPeriodeWeken(start, eind);
   const sumCat=(a,b,cat)=>{ let s=0; try{ for(const t of eenheidTx({start:a, eind:b})) if(t.amount<0 && !t.pending && catOf(t)===cat) s-=t.amount; }catch(_){} return Math.round(s); };
   const uit=lop.map(a=>{ const lat=Math.round(afspraakMeetlat(a)||0), cn=CATS[a.cat].name;
     const perWeek=Math.max(Math.round(lat*7/Math.max(dagen,1)),0);
-    const stips=weken.map((w,i)=>{ const begonnen=w.start<=totD, we=w.eind<totD?w.eind:totD;
-      const el=begonnen?Math.min(Math.max(Math.round((new Date(we+'T00:00:00')-new Date(start+'T00:00:00'))/864e5)+1,0),dagen):0;
-      const pro=Math.round(lat*el/Math.max(dagen,1)), sp=begonnen?sumCat(start, we, a.cat):0;
-      const nu=w.start<=vandaag && vandaag<=w.eind, laatste=i===weken.length-1;
-      return {label:laatste?dagKort(w.eind):`wk ${i+1}`, start:w.start, eind:w.eind, s:begonnen?(sp>pro?'over':'ok'):'', nu, sp, pro, begonnen}; });
+    /* v536 (deel 1): PER WEEK GEMETEN, tegen de meetlat van die week (potje x dagen van de week / dagen van de periode). Een week die nog
+       loopt heeft geen oordeel ("nog niet"); de laatste week is af op de laatste dag van de periode. */
+    const stips=weken.map((w,i)=>{ const laatste=i===weken.length-1, d=weekmDagen(w), wl=Math.round(lat*d/Math.max(dagen,1));
+      const af=w.eind<vandaag || (laatste && vandaag>=w.eind), begonnen=w.start<=vandaag, we=w.eind<totD?w.eind:totD;
+      const sp=begonnen?sumCat(w.start, we, a.cat):0, nu=w.start<=vandaag && vandaag<=w.eind;
+      return {i, week:i+1, label:laatste?dagKort(w.eind):`wk ${i+1}`, start:w.start, eind:w.eind, dagen:d, wl, s:af?(sp>wl?'over':'ok'):'', af, nu, sp, pro:wl, begonnen}; });
     const elNu=Math.min(Math.max(Math.round((new Date(totD+'T00:00:00')-new Date(start+'T00:00:00'))/864e5)+1,0),dagen), proNu=Math.round(lat*elNu/Math.max(dagen,1)), spNu=sumCat(start, totD, a.cat);
     const nuWk=weken.findIndex(w=>w.start<=vandaag && vandaag<=w.eind), mis=spNu>proNu;
-    return {a, cat:a.cat, cn, naam:a.titel||cn, wat:a.wat||'', lat, perWeek, stips, spNu, proNu, mis, nuWkLabel:nuWk>=0&&nuWk<weken.length-1?`wk ${nuWk+1}`:dagKort(eind)}; });
+    return {a, cat:a.cat, cn, naam:a.titel||cn, wat:a.wat||'', klasse:afspraakKlasse(a), lat, perWeek, stips, spNu, proNu, mis, nuWk, nuWkLabel:nuWk>=0&&nuWk<weken.length-1?`wk ${nuWk+1}`:dagKort(eind)}; });
   return {P, start, eind, dagen, weken, afspraken:uit}; }
+/* ===== v536: HET RITME VAN EEN PERIODE (weekmeting, doorvraag, bijstelmoment, halverwege, afsluiten) =====
+   DE AFSPRAKEN VAN EEN PERIODE: een gedrag-afspraak met een categorie (en dus een meetlat op zijn potje), regel of vanzelf, niet herzien,
+   die nog liep toen de periode begon (tot >= de maand van de start). GEMETEN (deel 0): afsprakenLopend() leest de KALENDERmaand, dus
+   "eerst 10 minuten" (tot november) viel op 1 dec uit blok 3 terwijl de periode tot 23 dec loopt; een keuze eindigt aan het einde van de
+   periode. Een vanzelf-afspraak krijgt een stipje en geen vraag. */
+function weekmAfspraken(P){ if(!P) return []; const sm=String(P.start).slice(0,7);
+  return afsprakenLijst().filter(a=>a && a.soort==='gedrag' && a.cat && CATS[a.cat] && !afspraakHerzienVan(a) && ['regel','vanzelf'].includes(afspraakKlasse(a))
+    && String(a.tot||'')>=sm && String(a.op||'')<=String(P.eind) && afspraakMeetlat(a)!=null); }
+function weekmDagen(w){ return Math.round((new Date(w.eind+'T00:00:00')-new Date(w.start+'T00:00:00'))/864e5)+1; }
+function weekmLog(x){ SET.weekMetingLog=SET.weekMetingLog||[]; SET.weekMetingLog.push(Object.assign({op:vandaagYMD(), ts:Date.now()}, x)); }
+function weekmLees(P, id, wk){ return ((((SET.weekMeting||{})[P.start]||{})[id]||{})[wk])||null; }
+/* De vraag van een regel-afspraak, uit de afspraak zelf ("eerst 10 minuten" -> "Heb je de 10 minuten gebruikt?"). */
+function weekmVraagTekst(a){ if(a.vraag) return a.vraag; const t=`${a.titel||''} ${a.wat||''}`, m=t.match(/(\d+)\s*minuten/i);
+  return m?`Heb je de ${m[1]} minuten gebruikt?`:'Heb je je regel gebruikt?'; }
+/* De situatie waarvoor de regel geldt ("bij spanning"), voor de doorvraag. */
+function weekmSituatie(a){ if(a.situatie) return a.situatie; const t=`${a.titel||''} ${a.wat||''}`, m=t.match(/\bbij\s+([a-zà-ÿ][a-zà-ÿ\s-]{1,30}?)(?=\s*[:,.]|\s+wacht|\s+eerst|$)/i);
+  return m?m[1].trim():'aanleiding om je regel te gebruiken'; }
+/* De stand van de weekvraag van week w (1-based) voor een regel-afspraak: antwoord, open (tot het einde van de week erna), of niet
+   beantwoord (daarna; NOOIT "nee"). De laatste week van de periode krijgt geen vraag: daar is de afsluiting. */
+function weekmVraagStand(A, x, st){ const P=A.P, vd=vandaagYMD(), W=A.weken, i=st.i;
+  if(x.klasse!=='regel' || !st.af || i>=W.length-1) return null;
+  const ans=weekmLees(P, x.a.id, st.week); if(ans && ans.antwoord) return Object.assign({stand:'beantwoord'}, ans);
+  return vd<=W[i+1].eind?{stand:'open'}:{stand:'nietbeantwoord'}; }
+/* De doorvraag: "niet nodig" terwijl je die week boven de meetlat uitgaf. Een keer; zonder antwoord blijft hij open tot de week erna voorbij is. */
+function weekmDoorvraag(A, x, st, V){ if(!V || V.stand!=='beantwoord' || V.antwoord!=='nietnodig' || !(st.sp>st.wl)) return null;
+  if(V.doorvraag && V.doorvraag.antwoord) return {stand:'beantwoord', antwoord:V.doorvraag.antwoord};
+  const W=A.weken; return vandaagYMD()<=W[Math.min(st.i+1, W.length-1)].eind?{stand:'open'}:{stand:'nietbeantwoord'}; }
+/* Alle open vragen van de weekmeting (weekvragen, doorvragen, contant): een bron voor blok 3 en de regel op Zien. */
+function weekmOpen(A){ if(A===undefined){ try{ A=gripAfsprakenPeriode(); }catch(_){ A=null; } } const uit=[];
+  if(A) for(const x of A.afspraken) for(const st of x.stips){ const V=weekmVraagStand(A, x, st); if(!V) continue;
+    if(V.stand==='open') uit.push({soort:'week', x, st});
+    const D=weekmDoorvraag(A, x, st, V); if(D && D.stand==='open') uit.push({soort:'door', x, st}); }
+  const K=weekmKasVraag(); if(K) uit.push({soort:'kas', K});
+  return uit; }
+function weekmAntw(id, wk, antw){ if(!['ja','nee','nietnodig'].includes(antw)) return; const A=gripAfsprakenPeriode(); if(!A) return;
+  const x=A.afspraken.find(y=>y.a.id===id), st=x&&x.stips.find(s=>s.week===+wk); if(!x || !st) return;
+  const V=weekmVraagStand(A, x, st); if(!V || V.stand==='nietbeantwoord') return;
+  SET.weekMeting=SET.weekMeting||{}; const R=((SET.weekMeting[A.P.start]=SET.weekMeting[A.P.start]||{})[id]=SET.weekMeting[A.P.start][id]||{});
+  const oud=R[wk]; R[wk]={antwoord:antw, op:vandaagYMD(), sp:st.sp, wl:st.wl};
+  weekmLog({soort:'week', periode:A.P.start, afspraak:id, week:+wk, vraag:weekmVraagTekst(x.a), antwoord:antw, sp:st.sp, wl:st.wl, vorig:oud?oud.antwoord:null});
+  save(); try{ renderMaand(); }catch(_){} }
+function weekmDoorAntw(id, wk, antw){ if(!['ja','nee'].includes(antw)) return; const A=gripAfsprakenPeriode(); if(!A) return;
+  const x=A.afspraken.find(y=>y.a.id===id), st=x&&x.stips.find(s=>s.week===+wk); if(!x || !st) return;
+  const V=weekmVraagStand(A, x, st), D=weekmDoorvraag(A, x, st, V); if(!D || D.stand!=='open') return;
+  SET.weekMeting[A.P.start][id][wk].doorvraag={antwoord:antw, op:vandaagYMD()};
+  weekmLog({soort:'doorvraag', periode:A.P.start, afspraak:id, week:+wk, vraag:`Er ging ${euro0(st.sp)} naar ${x.cn}. Was er geen ${weekmSituatie(x.a)}?`, antwoord:antw});
+  save(); try{ renderMaand(); }catch(_){} }
+/* CONTANT IN DE WEEKMETING (deel 1.6): vanaf de maandag van een nieuwe week in de periode (niet in de eerste, die begint op je
+   salarisdag), met een potje Contant of een telling, en zolang je deze week nog niet telde of antwoordde. Het antwoord is een
+   kastelling (contantOpslaan), dezelfde als het telscherm; het veld is leeg (niets voorgekozen). */
+function weekmKasVraag(){ let P=null; try{ P=eraEenheidNu(); }catch(_){} if(!P || P.soort!=='periode') return null;
+  let pot=false; try{ pot=contantPotje(); }catch(_){} let T=null; try{ T=contantTelling(); }catch(_){} if(!pot && !T) return null;
+  const vd=vandaagYMD(), W=gripPeriodeWeken(P.start, P.eind), i=W.findIndex(w=>w.start<=vd && vd<=w.eind); if(i<1) return null;
+  const w=W[i]; if(T && String(T.datum)>=w.start) return null;
+  const ans=((((SET.weekMeting||{})[P.start]||{}).__kas||{})[i+1]); if(ans) return null;
+  return {P, week:i+1, w}; }
+function weekmKasZet(){ const K=weekmKasVraag(); if(!K) return; const el=document.getElementById('weekKasInput'); const ruw=String(el?el.value:'').trim();
+  if(ruw===''){ toast('Vul in hoeveel contant je nog hebt'); return; }
+  const v=Math.max(numIn(ruw),0); contantOpslaan(ruw, 'weekmeting');
+  SET.weekMeting=SET.weekMeting||{}; ((SET.weekMeting[K.P.start]=SET.weekMeting[K.P.start]||{}).__kas=SET.weekMeting[K.P.start].__kas||{})[K.week]={stand:v, op:vandaagYMD()};
+  weekmLog({soort:'kas', periode:K.P.start, week:K.week, vraag:'Hoeveel contant heb je nog?', antwoord:v});
+  save(); try{ renderMaand(); }catch(_){} }
+function weekmKasHtml(x){ const K=weekmKasVraag(); if(!K) return '';   // x: het Let op-item van contant (de oude regel), voor zijn id en soort
+  return `<div${x?` data-kies="${esc(x.id)}" data-letop="${esc(x.soort)}"`:''} data-kiescontant data-weekkas="${K.week}" style="margin:-4px 2px 12px;padding:9px 12px;border-radius:12px;background:var(--card2)">
+    <div class="small" style="font-weight:700">Weekmeting ${esc(dagKort(K.w.start))} · Hoeveel contant heb je nog?</div>
+    <div class="row" style="gap:8px;margin-top:6px;align-items:center"><span class="small">€</span><input id="weekKasInput" data-weekkasveld type="text" inputmode="decimal" value="" placeholder="in je zak" style="flex:1;min-width:0"><button class="btn sec" data-weekkasbewaar onclick="weekmKasZet()">Vastleggen</button></div>
+    <div class="small" style="margin-top:4px;color:var(--mut2);font-size:var(--fs-xs)">Je antwoord is een telling, zoals bij "Tel wat je in je zak hebt".</div></div>`; }
+/* De regel op Zien: alleen zolang er een vraag open staat. */
+function weekmZienRegel(){ let n=0; try{ n=weekmOpen().length; }catch(_){} if(!n) return '';
+  return `<div class="row" id="gripWeekmRegel" data-weekmetingregel="${n}" role="button" style="gap:8px;align-items:center;padding:9px 12px;margin:0 0 10px;border-radius:12px;background:var(--card2);cursor:pointer" onclick="gripKiesTab('kiezen')"><span class="small" style="flex:1;font-weight:700">Weekmeting: ${n} ${n===1?'vraag':'vragen'}</span><span style="color:var(--teal);font-weight:700">›</span></div>`; }
+/* ===== v536 (deel 2): HET BIJSTELMOMENT. Week 1 en week 2 allebei mis (de meting uit je boekingen, niet je antwoord): een regel in "Wat
+   nu opvalt" en een aanbod in blok 2. Een keer per periode per afspraak; na een keuze of "laten staan" niet meer. */
+function weekmBijstel(A){ if(A===undefined){ try{ A=gripAfsprakenPeriode(); }catch(_){ A=null; } } if(!A) return [];
+  const B=(SET.bijstelMoment||{})[A.P.start]||{};
+  return A.afspraken.filter(x=>x.stips.length>=2 && x.stips[0].s==='over' && x.stips[1].s==='over' && !B[x.a.id]); }
+/* De andere vorm: eerst de soort die volgens "Wat bij jou werkt" bij jou werkt, niet de vorm die je nu hebt. */
+function weekmBijstelVorm(x){ let eerst='vanzelf'; try{ eerst=bijJouWerkt().eerst; }catch(_){}
+  const k=x.cat, kq=esc(k).replace(/'/g,"\\'"); let med=null; try{ const s=(gripCyc().sym||[]).find(z=>z.k===k); const X=s&&gripCyc().OV&&gripCyc().OV.A?gripCyc().OV.A[s.id]:null; if(X && X.budgetMediaan!=null) med=Math.round(X.budgetMediaan); }catch(_){}
+  const opties=[{k:'vanzelf', lab:`Vanzelf: ${CATS[k]?CATS[k].name:k}-geld apart zetten`, act:`gripGedragApart('${kq}')`},
+    {k:'regel', lab:'Een regel voor jezelf', act:`gripKiesTab('begrijpen')`}].filter(o=>o.k!==x.klasse);
+  if(med!=null) opties.push({k:'budget', lab:`budget naar ${euro0(med)}`, act:`gripGedragBudget('${kq}', ${med}, 1)`});
+  gripGedragOptieVolgorde(opties, eerst); return opties[0]||null; }
+function weekmBijstelKies(id, keuze){ const A=gripAfsprakenPeriode(); if(!A) return; const x=A.afspraken.find(y=>y.a.id===id); if(!x) return;
+  SET.bijstelMoment=SET.bijstelMoment||{}; (SET.bijstelMoment[A.P.start]=SET.bijstelMoment[A.P.start]||{})[id]={keuze, op:vandaagYMD()};
+  weekmLog({soort:'bijstel', periode:A.P.start, afspraak:id, keuze});
+  save(); if(keuze==='laten'){ try{ renderMaand(); }catch(_){} return; }
+  const O=weekmBijstelVorm(x); try{ renderMaand(); }catch(_){} if(O) try{ (new Function(O.act))(); }catch(_){} }
+function weekmBijstelHtml(){ let L=[]; try{ L=weekmBijstel(); }catch(_){} if(!L.length) return '';
+  return L.map(x=>{ const O=weekmBijstelVorm(x), iq=esc(x.a.id).replace(/'/g,"\\'");
+    return `<div class="kz" data-bijstel="${esc(x.a.id)}" data-bijstelvorm="${O?O.k:''}" style="padding:9px 0;border-top:1px solid var(--line)">
+      <div class="row" style="justify-content:space-between;gap:8px"><span style="font-weight:700">${esc(x.naam)} · twee weken mis</span><span class="small" style="color:var(--amber);font-weight:700;white-space:nowrap">bijstelmoment</span></div>
+      <div class="small" style="line-height:1.45;margin-top:4px">wk 1 ${euro0(x.stips[0].sp)} van ${euro0(x.stips[0].wl)} · wk 2 ${euro0(x.stips[1].sp)} van ${euro0(x.stips[1].wl)}. Een andere vorm, eerst de soort die bij jou werkt. Een keer deze periode.</div>
+      <div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap">${O?`<button class="btn sec" data-bijstelkies="${O.k}" style="flex:1;min-width:140px" onclick="weekmBijstelKies('${iq}','${O.k}')">${esc(O.lab)}</button>`:''}<button class="btn sec" data-bijstelkies="laten" style="flex:1;min-width:120px" onclick="weekmBijstelKies('${iq}','laten')">Laten staan</button></div></div>`; }).join(''); }
+/* ===== v536 (deel 3): HALVERWEGE. Vanaf week 3: het verwachte eind van het potje (maandVooruit, eindR; dezelfde rekenwijze als "Als je
+   zo doorgaat" op Zien) tegen de meetlat. */
+function weekmHalverwege(A, x){ if(!A || A.weken.length<3 || vandaagYMD()<A.weken[2].start) return null;
+  let V=null; try{ V=maandVooruit(); }catch(_){} if(!V || V.onbekend) return null;
+  const p=(V.potjes||[]).find(y=>y.k===x.cat); if(!p) return null; const X=Math.round(+p.eindR||0);
+  return {X, lat:x.lat, haal:X<=x.lat}; }
+/* ===== v536 (deel 4): DE AFSLUITING LEGT DE WEEKSTIPJES VAST. Bij "Ja, afsluiten" van een periode: per afspraak de stipjes en het oordeel
+   (de uitgave in de periode tegen de meetlat), in SET.maandAfsluiting[key].ritme. Terugblik en "Wat bij jou werkt" lezen dat. */
+function weekmRitmeSnapshot(key){ const start=String(key).slice(2); let A=null;
+  try{ const Pc=eraEenheidNu(); if(Pc && Pc.start===start) A=gripAfsprakenPeriode(); else { const Pv=periodeVan(start); if(Pv && Pv.start===start) A=gripAfsprakenPeriode(Pv); } }catch(_){}
+  if(!A) return null;
+  return A.afspraken.map(x=>{ const sp=x.stips.reduce((t,s)=>t+(s.sp||0),0);
+    return {id:x.a.id, naam:x.naam, klasse:x.klasse, cat:x.cat, lat:x.lat, uit:sp, s:sp>x.lat?'nee':'ok', stips:x.stips.map(s=>({l:s.label, s:s.s, sp:s.sp, wl:s.wl, antw:(weekmLees(A.P, x.a.id, s.week)||{}).antwoord||null}))}; }); }
+function weekmStipsHtml(stips){ return `<span data-terugstips style="display:inline-flex;gap:4px;margin-top:3px">${(stips||[]).map(s=>`<i data-terugstip="${s.s||'leeg'}" title="${esc(s.l)}" style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${s.s==='over'?'var(--red)':s.s==='ok'?'var(--teal)':'var(--line)'}"></i>`).join('')}</span>`; }
 function gripAfsprakenPeriodeHtml(){
   let A=null; try{ A=gripAfsprakenPeriode(); }catch(_){} if(!A || !A.afspraken.length) return '';
-  const dag=d=>{ try{ return new Date(String(d)+'T00:00:00').toLocaleDateString('nl-NL',{day:'numeric',month:'short'}); }catch(_){ return String(d||''); } };
-  const tl=x=>`<div class="row" data-afsptl style="gap:4px;margin:8px 0 2px">${x.stips.map(st=>`<div data-afspstip="${st.s||'leeg'}"${st.nu?' data-afspstipnu':''} style="flex:1;text-align:center"><i style="display:block;height:8px;border-radius:50%;margin:0 auto 3px;width:8px;background:${st.s==='over'?'var(--red)':st.s==='ok'?'var(--teal)':st.nu?'var(--amber)':'var(--line)'}"></i><span class="small" style="font-size:var(--fs-xs);color:var(--mut2)">${esc(st.label)}</span></div>`).join('')}</div>`;
-  const rij=x=>`<div class="af" data-afspperiode="${esc(x.a.id)}" data-afspmis="${x.mis?1:0}" data-afspcat="${esc(x.cat)}" style="padding:9px 0;border-top:1px solid var(--line)">
+  const tl=x=>`<div class="row" data-afsptl style="gap:4px;margin:8px 0 2px">${x.stips.map(st=>`<div data-afspstip="${st.s||'leeg'}"${st.nu?' data-afspstipnu':''} data-afspstipweek="${st.week}" style="flex:1;text-align:center"><i style="display:block;height:8px;border-radius:50%;margin:0 auto 3px;width:8px;background:${st.s==='over'?'var(--red)':st.s==='ok'?'var(--teal)':st.nu?'var(--amber)':'var(--line)'}"></i><span class="small" style="font-size:var(--fs-xs);color:var(--mut2)">${esc(st.label)}</span></div>`).join('')}</div>`;
+  /* v536 (deel 1): de weekvraag bij de afspraak, met ja / nee / niet nodig en niets voorgekozen; de doorvraag eronder */
+  const vragen=x=>{ const iq=esc(x.a.id).replace(/'/g,"\\'"); let h='';
+    for(const st of x.stips){ const V=weekmVraagStand(A, x, st); if(!V) continue;
+      if(V.stand==='open') h+=`<div data-weekvraag="${st.week}" data-weekvraagafspraak="${esc(x.a.id)}" style="margin-top:8px;padding:8px 10px;border-radius:10px;background:var(--card2)"><div class="small" style="font-weight:700">Week ${st.week} · vraag</div>
+        <div class="small" style="margin-top:2px;line-height:1.4">Weekmeting ${esc(dagKort(A.weken[st.i+1].start))}: ${esc(weekmVraagTekst(x.a))} <span style="color:var(--mut2)">(wk ${st.week}: ${euro0(st.sp)} van ${euro0(st.wl)})</span></div>
+        <div class="row" data-weekvraagopties style="gap:6px;margin-top:6px">${[['ja','ja'],['nee','nee'],['nietnodig','niet nodig']].map(([k,l])=>`<button class="btn sec" data-weekantw="${k}" style="flex:1" onclick="weekmAntw('${iq}',${st.week},'${k}')">${l}</button>`).join('')}</div></div>`;
+      else h+=`<div class="small" data-weekantwoord="${st.week}" data-weekstand="${V.stand==='beantwoord'?V.antwoord:'nietbeantwoord'}" style="margin-top:4px;color:var(--mut2);font-size:var(--fs-xs)">wk ${st.week}: ${V.stand==='beantwoord'?(V.antwoord==='nietnodig'?'niet nodig':V.antwoord):'niet beantwoord'}</div>`;
+      const D=weekmDoorvraag(A, x, st, V);
+      if(D && D.stand==='open') h+=`<div data-doorvraag="${st.week}" style="margin-top:6px;padding:8px 10px;border-radius:10px;background:var(--card2)"><div class="small" style="line-height:1.4">Er ging ${euro0(st.sp)} naar ${esc(x.cn)}. Was er geen ${esc(weekmSituatie(x.a))}?</div>
+        <div class="row" style="gap:6px;margin-top:6px">${[['ja','ja'],['nee','nee']].map(([k,l])=>`<button class="btn sec" data-doorantw="${k}" style="flex:1" onclick="weekmDoorAntw('${iq}',${st.week},'${k}')">${l}</button>`).join('')}</div></div>`; }
+    return h; };
+  const half=x=>{ const H=weekmHalverwege(A, x); if(!H) return '';
+    return `<div class="small" data-afsphalverwege="${H.haal?'haal':'niet'}" data-afsphalvex="${H.X}" data-afsphalvelat="${H.lat}" style="margin-top:6px;line-height:1.4;font-weight:700;color:${H.haal?'var(--txt)':'var(--amber)'}">Als je zo doorgaat ${H.haal?'haal je het':'haal je het niet'}: ≈ ${euro0(H.X)} tegen je meetlat van ${euro0(H.lat)}</div>`; };
+  const rij=x=>`<div class="af" data-afspperiode="${esc(x.a.id)}" data-afspmis="${x.mis?1:0}" data-afspcat="${esc(x.cat)}" data-afspklasse="${esc(x.klasse)}" style="padding:9px 0;border-top:1px solid var(--line)">
     <div class="row" style="justify-content:space-between;gap:8px"><span style="font-weight:700">${esc(x.naam)} <span class="small" style="font-weight:400;color:var(--mut2)">${esc(gripAfspraakKlasseTag(x.a))}</span></span><span class="small" data-afspkoers="${x.mis?'mis':'koers'}" style="font-weight:700;white-space:nowrap;color:${x.mis?'var(--amber)':'var(--mut2)'}">${esc(x.nuWkLabel)} ${x.mis?'dreigt mis':'op koers'}</span></div>
     ${x.wat?`<div class="small" style="line-height:1.4;margin-top:2px">${esc(x.wat)}</div>`:''}
     <div class="small" data-afspmeetlat="${x.lat}" style="color:var(--mut2);margin-top:4px;line-height:1.4">meetlat: ${esc(x.cn)} ≤ ${euro0(x.lat)} per periode (±${euro0(x.perWeek)} per week) · tot nu ${euro0(x.spNu)} van ${euro0(x.proNu)}</div>
-    ${tl(x)}</div>`;
+    ${tl(x)}${half(x)}${vragen(x)}</div>`;
   return `<div class="card gm-stage" id="gripAfsprakenPeriode" data-afsprakenperiode="${A.afspraken.length}"><div class="row" style="justify-content:space-between;align-items:baseline"><span class="hlabel" style="margin:0">Je afspraken deze periode</span><span class="small muted">elke maandag gemeten</span></div>${A.afspraken.map(rij).join('')}</div>`; }
 function gripAfspraakKlasseTag(a){ const k=afspraakKlasse(a); return k==='regel'?'regel':k==='vanzelf'?'vanzelf':''; }
 /* ===== v533 (deel 1, blok 2): JE GEDRAG DAARNA =====
@@ -16980,7 +17102,8 @@ function gripKiezenNieuw(C){
   /* v535b (punt 1): "Zo verdeel je je salaris" (de enige keuze die geen correctie en geen gedrag is) als eigen kaart, alleen vanaf de
      salarisdag tot de verdeling gedaan is (gripKiesPlek). Blok 1 draagt niets anders dan de correcties. */
   const salK=KV.budget.map(x=>`<div class="card" id="gripSalVerdeelKies" data-kies="${esc(x.id)}" role="button" style="cursor:pointer" onclick="${x.act||''}"><div class="row" style="gap:10px;align-items:center"><span style="flex:1;min-width:0"><span style="display:block;font-weight:700">${esc(x.naam)}</span>${gripSub(esc(x.reden||''))}</span>${gripPijl}</div></div>`).join('');
-  return gripBudgetKloppenHtml()+salK+gripGedragHtml(C, te2)+gripAfsprakenPeriodeHtml()+kas+over+onr+opnDubbelKaart()+opnameDubbelKaart()+(()=>{ try{ return stortingBestemmingKaart(); }catch(_){ return ''; } })()+tzb+obv+ligt+wacht+gripSalarisSoortHtml()+al; }   // v527 (B3): de vraag over een dubbel aangeleverde opname · v532 (deel 1 blok 1): "Laat je budget kloppen" · v533 (deel 1): blok 2 "Je gedrag" en blok 3 "Je afspraken deze periode"
+  const kasW=(()=>{ try{ return weekmKasHtml(KV.contant[0]); }catch(_){ return ''; } })(), bijst=(()=>{ try{ return weekmBijstelHtml(); }catch(_){ return ''; } })();   // v536: contant hoort bij de weekmeting; het bijstelmoment staat in blok 2
+  return gripBudgetKloppenHtml()+salK+gripGedragHtml(C, te2+bijst)+gripAfsprakenPeriodeHtml()+(kasW||kas)+over+onr+opnDubbelKaart()+opnameDubbelKaart()+(()=>{ try{ return stortingBestemmingKaart(); }catch(_){ return ''; } })()+tzb+obv+ligt+wacht+gripSalarisSoortHtml()+al; }   // v527 (B3): de vraag over een dubbel aangeleverde opname · v532 (deel 1 blok 1): "Laat je budget kloppen" · v533 (deel 1): blok 2 "Je gedrag" en blok 3 "Je afspraken deze periode"
 /* v430: "Klopte de oorzaak?" in de Terugblik: per keuze van vorige maand het symptoom voor en nu */
 /* v535b (punt 2): alleen voor een AFGESLOTEN periode: een terugcheck over een eenheid die nog niet is afgesloten (november (1–23) voor
    "Ja, afsluiten") staat er niet. De eenheid is die waarin de afspraak gemaakt is (terugEenheidVan). */
@@ -17598,7 +17721,7 @@ function openGripMee(){ try{ gripKiezenNieuw(gripCyc()); }catch(_){} const H=win
 const TERUG_LOG_MAANDEN=3, TERUG_WEINIG=6;
 function terugEenheden(){ const vd=vandaagYMD(); let H=[]; try{ H=historiePerioden(vd); }catch(_){ return []; }
   const era=H.some(u=>u && (u.korteMaand || u.soort==='periode'));
-  return H.filter(u=>u && u.soort!=='scheiding' && String(u.eind)<vd).slice(-12).map(u=>Object.assign({}, u, {
+  return H.filter(u=>u && u.soort!=='scheiding' && (String(u.eind)<vd || (u.soort==='periode' && String(u.eind)===vd))).slice(-12).map(u=>Object.assign({}, u, {
     key:u.soort==='periode'?('P:'+u.start):u.ym, periode:era?(u.korteMaand || u.soort==='periode'):true })); }
 function terugAfgesloten(U){ return !!((SET.maandAfsluiting||{})[U.key]); }
 /* Bij welke eenheid hoort een keuze: een maand (ook de korte november) met dezelfde ym, anders de periode waarin de keuze viel. */
@@ -17640,6 +17763,13 @@ function terugKeuzes(U, E){ E=E||terugEenheden(); const uit=[];
     const waarom=(S.meetlat!=null && ['ok','nee'].includes(s))?`${s==='ok'?'binnen':'boven'} je meetlat van ${euro0(S.meetlat)} (je potje ${CATS[a.cat]?CATS[a.cat].name:''})`
       :(a.oorzaak==='opzij' && ['ok','nee'].includes(s))?`meetlat ${s==='ok'?'gehaald':'niet gehaald'}: geen geld uit je spaargeld na ${afDag(a.op)}`:waaromVan(s,kl);
     uit.push({id:'a:'+a.id, bron:'afspraak', klasse:kl, naam:a.titel||a.wat||'Afspraak', s, gebeurde:S.feit||'niet gemeten', waarom, op:a.op, meetlat:S.meetlat, uit:S.uit}); }
+  /* v536 (deel 4): een afgesloten salarisperiode draagt de afspraken die er per week in gemeten zijn (SET.maandAfsluiting[key].ritme), met
+     de weekstipjes en het oordeel: de uitgave in de periode tegen de meetlat. Een afspraak die al bij deze eenheid hoorde krijgt zijn
+     oordeel uit het ritme; een uit een eerdere eenheid (bv. "eerst 10 minuten", gemaakt in november) staat er als eigen regel bij. */
+  const RT=(U.soort==='periode' && ((SET.maandAfsluiting||{})[U.key]||{}).ritme)||null;
+  if(RT) for(const r of RT){ const bestaand=uit.find(k=>k.id==='a:'+r.id), cn=CATS[r.cat]?CATS[r.cat].name:'';
+    const z={s:r.s, gebeurde:`${cn} ${euro0(r.uit)} van ${euro0(r.lat)} in deze periode`, waarom:`${r.s==='ok'?'binnen':'boven'} je meetlat van ${euro0(r.lat)} (je potje ${cn})`, stips:r.stips, meetlat:r.lat, uit:r.uit};
+    if(bestaand) Object.assign(bestaand, z); else uit.push(Object.assign({id:'a:'+r.id+':'+U.key, bron:'afspraak', klasse:r.klasse, naam:r.naam, op:U.start}, z)); }
   /* de verhoging naar Plan, bij de eenheid waarin je hem koos (v535, deel 3: niet meer op Kiezen) */
   for(const ym of Object.keys(SET.inkomenVerdeeld||{})){ const V=SET.inkomenVerdeeld[ym]; if(!V || !V.op) continue; const u=E.find(x=>String(V.op)>=x.start && String(V.op)<=x.eind); if(!u || u.key!==U.key) continue;
     uit.push({id:'verdeel:'+ym, bron:'verhoging', klasse:'instelling', naam:`Verhoging verdelen · ${euro0(V.bedrag)}/mnd`, s:'geen', gebeurde:`je spaarinleg ging van ${euro0(V.van||0)} naar ${euro0((V.van||0)+V.bedrag)} per maand · gekozen op ${dagKort(V.op)}`, waarom:'een instelling · telt niet mee', op:V.op, verhoging:true}); }
@@ -17667,10 +17797,12 @@ function terugAfsluitVraag(E){ E=E||terugEenheden(); const P=E.filter(u=>u.perio
   if((window._terugLater||{})[U.key]) return null; return U; }
 function terugAfsluitJa(key){ const E=terugEenheden(), U=E.find(u=>u.key===key); if(!U || terugAfgesloten(U)) return;
   SET.afsluitLog=SET.afsluitLog||[]; SET.afsluitLog.push({key, label:U.label, op:vandaagYMD(), via:'terugblik'});
+  let ritme=null; if(afsluitPeriodeKey(key)) try{ ritme=weekmRitmeSnapshot(key); }catch(_){}   // v536 (deel 4): de weekstipjes en het oordeel per afspraak
   if(afsluitPeriodeKey(key)) periodeAfsluiten(key); else maandAfsluiten(key, true);
   if(!terugAfgesloten(U)){ SET.maandAfsluiting=SET.maandAfsluiting||{}; SET.maandAfsluiting[key]={op:vandaagYMD(), punten:[], afspraken:[], open:[]}; }
+  if(ritme && SET.maandAfsluiting[key]) SET.maandAfsluiting[key].ritme=ritme;
   save(); try{ renderMaand(); }catch(_){} }
-function terugAfsluitLater(key){ window._terugLater=Object.assign({}, window._terugLater||{}, {[key]:true}); try{ renderMaand(); }catch(_){} }
+function terugAfsluitLater(key){ window._terugLater=Object.assign({}, window._terugLater||{}, {[key]:true}); try{ SET.afsluitLog=SET.afsluitLog||[]; SET.afsluitLog.push({key, op:vandaagYMD(), via:'terugblik', keuze:'later'}); save(); }catch(_){} try{ renderMaand(); }catch(_){} }
 /* "Wat speelde er?": een keer per keuze die niet werkte; het antwoord (of overslaan) staat in het logboek. */
 function terugSpeeldeZet(id, label, overslaan){ const el=document.querySelector(`[data-terugspeelveld="${id}"]`), tekst=overslaan?'':String(el?el.value:'').trim();
   if(!overslaan && !tekst) return; SET.terugSpeelde=SET.terugSpeelde||{}; SET.terugSpeelde[id]={tekst, label, op:vandaagYMD(), overgeslagen:!!overslaan}; save(); try{ renderMaand(); }catch(_){} }
@@ -17687,7 +17819,7 @@ function terugKeuzeRij(k, U){ const A=(SET.terugSpeelde||{})[k.id], kq=esc(k.id)
   return `<div class="row" data-terugkeuze="${esc(k.id)}" data-terugstand="${k.s}" data-klasse="${esc(k.klasse)}" style="gap:10px;align-items:flex-start;padding:7px 0;border-top:1px solid var(--line)">
     <b style="width:18px;text-align:center">${TERUG_TEKEN[k.s]||'–'}</b>
     <span style="flex:1;min-width:0"><span style="display:block;font-weight:700">${esc(k.naam)} <span class="small" style="font-weight:400;color:var(--mut2)">${esc(k.klasse==='bewust'?'bewust':k.klasse)}</span></span>
-      <span class="small" data-terugmeting style="display:block;line-height:1.4">${esc(k.gebeurde)}</span>
+      <span class="small" data-terugmeting style="display:block;line-height:1.4">${esc(k.gebeurde)}</span>${k.stips?weekmStipsHtml(k.stips):''}
       <span class="small" data-terugwaarom style="display:block;color:var(--mut2);font-size:var(--fs-xs)">waarom: ${esc(k.waarom)}</span>${vraag}</span></div>`; }
 function terugPeriodeBlok(U, E){ const K=terugKeuzes(U, E);
   let sd=null; try{ sd=gripSpaardoel(U.ym, U.soort==='maand' && !U.korteMaand?undefined:U); }catch(_){}

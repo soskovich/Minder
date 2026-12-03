@@ -1,0 +1,31 @@
+{
+  "specs": ["tests/v536.spec.js"],
+  "timeout": 400,
+  "sabotages": [
+    {
+      "naam": "1: 'ja' voorgeselecteerd in de weekmeting",
+      "zoek": "<button class=\"btn sec\" data-weekantw=\"${k}\" style=\"flex:1\"",
+      "vervang": "<button class=\"btn sec${k==='ja'?' on':''}\" data-weekantw=\"${k}\" style=\"flex:1\""
+    },
+    {
+      "naam": "2: het bijstelmoment ook bij een week mis",
+      "zoek": "x.stips[0].s==='over' && x.stips[1].s==='over' && !B[x.a.id]",
+      "vervang": "(x.stips[0].s==='over' || x.stips[1].s==='over') && !B[x.a.id]"
+    },
+    {
+      "naam": "3: een gemiste maandag valt op 'nee' in plaats van 'niet beantwoord'",
+      "zoek": "return vd<=W[i+1].eind?{stand:'open'}:{stand:'nietbeantwoord'}; }",
+      "vervang": "return vd<=W[i+1].eind?{stand:'open'}:{stand:'beantwoord', antwoord:'nee'}; }"
+    },
+    {
+      "naam": "4: de periode sluit vanzelf af op 23 dec",
+      "zoek": "function terugAfgesloten(U){ return !!((SET.maandAfsluiting||{})[U.key]); }",
+      "vervang": "function terugAfgesloten(U){ return !!((SET.maandAfsluiting||{})[U.key]) || (U.soort==='periode' && String(U.eind)===vandaagYMD()); }"
+    },
+    {
+      "naam": "5: een vanzelf-afspraak krijgt toch een vraag",
+      "zoek": "if(x.klasse!=='regel' || !st.af || i>=W.length-1) return null;",
+      "vervang": "if(!['regel','vanzelf'].includes(x.klasse) || !st.af || i>=W.length-1) return null;"
+    }
+  ]
+}
