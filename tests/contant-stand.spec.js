@@ -329,7 +329,7 @@ test.describe('wanneer de app vraagt te tellen', () => {
     const r = await page.evaluate(() => {
       const grip = document.querySelector('#s-maand');
       const opGrip = /contantTellen\(\)/.test(grip.innerHTML);
-      const regel = document.querySelector('#s-maand #gripTeKiezen [data-letop="contant"]');
+      const regel = document.querySelector('#gripInhoud [data-letop="contant"]');
       if (regel) regel.click();
       const el = document.querySelector('#gripLetOpSheet');
       return { regel: !!regel, opGrip, tekst: el ? el.innerText : '', tik: !!el && /contantTellen\(\)/.test(el.innerHTML) };

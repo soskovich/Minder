@@ -78,8 +78,10 @@ test.describe('v388 kiezen en de keuze-sheet', () => {
     expect(await page.locator('[data-griptab="kiezen"] [data-stapopen]').count()).toBe(1);
     await page.evaluate(() => { oorzaakKies('pat:spaargeld', 'opgedeeld'); oorzaakBevestig('pat:spaargeld'); });   // v430: de keuze staat pas onder Te kiezen met een oorzaak
     await tab(page, 'kiezen');
-    expect(await page.locator('[data-kiesrij="spaargeld"]').getAttribute('data-kiesstand')).toBe('open');   // v428: Te kiezen telt wat open staat
-    expect(await page.locator('[data-kiesvoortgang]').getAttribute('data-tekiezen')).toBe(String(await page.evaluate(() => gripCyc().kies.length)));
+    /* v535 (deel 3): de keuze over je spaargeld staat in het sheet van Lagen, niet op Kiezen */
+    expect(await page.locator('#gripInhoud [data-kiesrij="spaargeld"]').count()).toBe(0);
+    expect(await page.evaluate(() => { const d = document.createElement('div'); d.innerHTML = lagenSpaargeldRegel(); const e = d.querySelector('[data-lagenspaargeld]'); return e ? (e.querySelector('[data-lagenspaargekozen]') ? 'gekozen' : 'open') : null; })).toBe('open');
+    expect(await page.evaluate(() => String(document.querySelectorAll('#gripInhoud [data-kies]:not([data-kiessym]):not([data-kieswacht])').length))).toBe(String(await page.evaluate(() => gripCyc().kies.length)));
   });
   test('de sheet: niets voorgekozen, ≈ per optie, bevestigen pas na een keuze en de meetlat', async ({ page }) => {
     await grip(page, { opnames: OPNAMES });
@@ -101,8 +103,8 @@ test.describe('v388 kiezen en de keuze-sheet', () => {
     expect(k).toMatchObject({ optie: 'grens', schuift: false });
     expect(k.lat.map(r => r.soort)).toEqual(['onttrekking']);
     await page.evaluate(() => { go('maand'); gripKiesTab('kiezen'); });
-    expect(await page.locator('[data-kiesrij="spaargeld"]').getAttribute('data-kiesstand')).toBe('gekozen');   // v428: onder Al gekozen deze maand
-    expect(await page.locator('#gripTeKiezen [data-kiesrij="spaargeld"]').count()).toBe(0);
+    expect(await page.evaluate(() => { const d = document.createElement('div'); d.innerHTML = lagenSpaargeldRegel(); const e = d.querySelector('[data-lagenspaargeld]'); return e ? (e.querySelector('[data-lagenspaargekozen]') ? 'gekozen' : 'open') : null; })).toBe('gekozen');   // v535 (deel 3): de gekozen stand staat in het sheet van Lagen
+    expect(await page.locator('#gripInhoud [data-kiesrij="spaargeld"]').count()).toBe(0);
     expect(await page.locator('[data-griptab="kiezen"] [data-stapopen]').count()).toBe(await page.evaluate(() => gripCyc().kies.length > 0 ? 1 : 0));   // v428: de stip is N keuzes open
     expect(await page.locator('[data-griptab="kiezen"][data-afgerond]').count()).toBe(1);
     await page.evaluate(() => go('logboek'));
@@ -150,12 +152,17 @@ test.describe('v388 kiezen en de keuze-sheet', () => {
     await grip(page, { opnames: OPNAMES });
     await page.evaluate(() => { oorzaakKies('pat:spaargeld', 'opgedeeld'); oorzaakBevestig('pat:spaargeld'); });   // v430: de stap staat pas open met een oorzaak
     await tab(page, 'kiezen');
-    expect(await tekst(page, '[data-kiesmoment]')).toMatch(/^bij salaris \(\d+ (okt|nov)\) ›$/);   // v391: geen vóór
+    expect(await page.evaluate(() => { const d = document.createElement('div'); d.innerHTML = setCoachWeergave(); return d.querySelector('[data-setkiesmoment] .small').textContent + ' ›'; })).toMatch(/^bij salaris \(\d+ (okt|nov)\) ›$/);   // v391: geen vóór
     await page.evaluate(() => { SET.gripMoment = 'week'; save(); renderMaand(); });
-    expect(await tekst(page, '[data-kiesmoment]')).toBe('maandag (12 okt) ›');
+    expect(await page.evaluate(() => { const d = document.createElement('div'); d.innerHTML = setCoachWeergave(); return d.querySelector('[data-setkiesmoment] .small').textContent + ' ›'; })).toBe('maandag (12 okt) ›');
     expect(await page.locator('[data-stapligt]').count()).toBe(0);
-    await page.evaluate(() => { SET.gripStapSinds['2026-10'].spaargeld = '2026-10-02'; save(); renderMaand(); });
-    expect(await tekst(page, '[data-stapligt]')).toBe('Betaalrekening op na ~12 dagen na salaris staat sinds 2 okt open · 8 dagen.');
+    /* v535 (deel 3): de stap over je spaargeld staat in het sheet van Lagen; de regel "staat sinds" hoort bij het eerste patroon dat
+       op Kiezen open staat, hier het potje Uit eten */
+    await grip(page); await tab(page, 'kiezen');   // de stand zonder onttrekkingen draagt het patroon van Uit eten
+    const pid = await page.evaluate(() => ((gripCyc().kies.find((x) => x.bron === 'patroon') || {}).p || {}).id);
+    expect(pid).not.toBe('spaargeld');
+    await page.evaluate((pid) => { SET.gripStapSinds['2026-10'] = Object.assign({}, SET.gripStapSinds['2026-10'], { [pid]: '2026-10-02' }); save(); renderMaand(); }, pid);
+    expect(await tekst(page, '[data-stapligt]')).toMatch(/ staat sinds 2 okt open · 8 dagen\.$/);
   });
   test('een signaal opent wat er al was: het potje de signaalkaart met de handelingen, de onttrekkingen de Doelen-meter', async ({ page }) => {
     await grip(page, { opnames: OPNAMES });
@@ -164,7 +171,7 @@ test.describe('v388 kiezen en de keuze-sheet', () => {
     /* v428: Begrijpen verandert niets; de handelingen van het potje staan als eigen keuze in Kiezen (sig:<id>) en openen
        de signaalkaart die er al was. De onttrekkingen staan als tak in de drill van het symptoom. */
     await tab(page, 'kiezen');
-    await page.click('#gripTeKiezen [data-kies="sig:2026-10|uiteten"]');
+    await page.click('#gripInhoud [data-kies="sig:2026-10|uiteten"]');
     expect(await page.locator('#gripLetOpSheet .valtop-open').count()).toBe(1);
     await page.evaluate(() => { closeSheet(); gripNaarSymptoom('pat:spaargeld'); });
     expect(await page.locator('#gripSymptoom [data-onttrekking]').count()).toBe(2);   // v431 (4d): de onttrekkingen per datum
@@ -195,7 +202,10 @@ test.describe('v388 terugblik', () => {
     expect(T.items.map(x => x.id + ':' + x.s)).toEqual(['a:ok', 'b:half', 'c:nee', 'spaardoel:ok']);
     expect(T.score).toBe(2.5); expect(T.n).toBe(4);
     await tab(page, 'terugblik');
-    expect(await tekst(page, '[data-terugvergelijk]')).toMatch(/^September 2,5 van 4 · oktober /);
+    /* v535 (deel 1): september is een kalendermaand van voor de era: EEN regel op Terugblik, voluit in het logboek met per keuze de stand */
+    expect(await tekst(page, '[data-teruglog="2026-09"]')).toContain('in je logboek');
+    const st = await page.evaluate(() => { go('logboek'); return [...document.querySelectorAll('[data-logterug="2026-09"] [data-terugkeuze]')].map((e) => e.dataset.terugstand); });
+    expect(st).toEqual(['ok', 'half', 'nee']);
   });
   test('dekken of schuiven telt niet als gelukt: het staat apart als geschoven, buiten de score', async ({ page }) => {
     await grip(page);
@@ -240,7 +250,8 @@ test.describe('v388 terugblik', () => {
   test('de instelling uit Zien staat in de terugblik en telt niet mee', async ({ page }) => {
     await grip(page);
     await page.evaluate(() => { openTeRuim('huur'); teRuimKies('a'); const V = maandVooruit(), D = teRuimBestemmingen(V, teRuim(V).find(t => t.k === 'huur')); window._tr.bestem = (D.nieuw || D.ander[0] || D.vast[0]).id; teRuimBevestig(); gripKiesTab('terugblik'); });   // v440: naar een potje
-    expect(await page.locator('[data-terugrij="instelling"]').innerText()).toContain('Huur → €142');
+    /* v535 (deel 1): Terugblik toont geen lopende periode; de instelling van oktober staat er pas als oktober is afgesloten */
+    expect(await page.locator('[data-terugrij="instelling"], [data-tussenstand]').count()).toBe(0);
     const T = await page.evaluate(() => gripTerugblik('2026-10'));
     expect(T.n).toBe(0);   // het spaardoel van de lopende maand loopt nog
   });

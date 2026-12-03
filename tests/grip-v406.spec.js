@@ -93,14 +93,14 @@ test.describe('A2/A3 · volgorde en eenmalig', () => {
     /* het lek gaat hier over dezelfde categorie en heeft geen eigen partij-regel: de tik opent zijn sheet (categorie wijzigen,
        potje maken, het gesprek), zodat de ingang naar de coach blijft (v359) */
     expect(await page.evaluate(() => (lekSignaal(thisYM(), budgetFlaggedCats(thisYM())) || {}).cat)).toBe('zorg');
-    const r = await page.evaluate(() => { window._gripTab = 'zien'; go('maand'); gripKiesTab('kiezen'); renderMaand(); const L = document.querySelector('#gripTeKiezen');
+    const r = await page.evaluate(() => { window._gripTab = 'zien'; go('maand'); gripKiesTab('kiezen'); renderMaand(); const L = document.querySelector('#gripInhoud');
       if (L.querySelector('[data-letopnog]')) gripKiesTab('kiezen'); const rij = [...document.querySelectorAll('[data-letop="eenmalig"]')][0]; return rij ? rij.innerText : ''; });
     expect(r.split('›').length - 1).toBe(1);   // alleen de › in "categorie klopt? ›", geen losse pijl
   });
   /* v428: Let op is geen kaart meer en heeft geen maximum; Te kiezen toont elke handeling, in de volgorde van Let op */
   test('Te kiezen toont elke handeling uit Let op, zonder "nog n", in de volgorde van Let op', async ({ page }) => {
     await S.boot(page); const L = await letop(page);
-    const r = await page.evaluate(() => { go('maand'); gripKiesTab('kiezen'); const K = document.querySelector('#gripTeKiezen');
+    const r = await page.evaluate(() => { go('maand'); gripKiesTab('kiezen'); const K = document.querySelector('#gripInhoud');
       return { nog: document.querySelectorAll('[data-letopnog]').length, eerste: [...K.querySelectorAll('[data-letop]')].map(e => e.dataset.letop),
         kies: gripCyc().kies.filter(k => k.bron === 'letop' && k.x).map(k => k.x.soort) }; });
     expect(r.nog).toBe(0); expect(r.eerste.length).toBeGreaterThanOrEqual(2); expect(r.eerste).toEqual(r.kies);

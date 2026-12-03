@@ -199,7 +199,7 @@ test.describe('fit op 390x844', () => {
       console.log(`fit 390 (${naam}): ${JSON.stringify(r)}`);
       for (const t of Object.keys(r)) { expect(r[t].boven, t).toBeGreaterThanOrEqual(16); expect(r[t].onder, t).toBeGreaterThanOrEqual(16); expect(r[t].sw, t).toBeLessThanOrEqual(390); }
       expect(r.begrijpen.kol).toBeLessThanOrEqual(7);
-      expect(await page.evaluate(() => { gripKiesTab('kiezen'); return document.querySelectorAll('#gripTeKiezen [data-kies]').length; })).toBeGreaterThan(0);
+      expect(await page.evaluate(() => { gripKiesTab('kiezen'); return document.querySelectorAll('#gripInhoud [data-kies]').length; })).toBeGreaterThan(0);
     });
   }
 });

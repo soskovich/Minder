@@ -163,7 +163,7 @@ test('g: een categorie zonder potje staat een keer op Kiezen: blok 1 neemt hem o
     go('maand'); gripKiesTab('kiezen');
     const blok1 = (document.getElementById('gripBudgetKloppen') || {}).innerText || '', te = [...document.querySelectorAll('#gripInhoud [data-kiesid], #gripInhoud .row')].map((e) => e.innerText).join('\n');
     const t = document.getElementById('gripInhoud').innerText, na = t.slice(t.indexOf('TE KIEZEN'));
-    return { rij: rij && rij.k, blok1Zorg: /Zorg & apotheek/.test(blok1), teKiezenZorg: [...document.querySelectorAll('#gripTeKiezen [data-kies]')].filter((e) => /Zorg & apotheek/.test(e.innerText)).length, kies: C.kies.filter((x) => gripKiesCat(x) === 'zorg' && !gripKiesEigen(x)).map((x) => x.naam), eigen: C.kies.filter((x) => gripKiesCat(x) === 'zorg' && gripKiesEigen(x)).length };
+    return { rij: rij && rij.k, blok1Zorg: /Zorg & apotheek/.test(blok1), teKiezenZorg: [...document.querySelectorAll('#gripInhoud [data-kies]')].filter((e) => /Zorg & apotheek/.test(e.innerText)).length, kies: C.kies.filter((x) => gripKiesCat(x) === 'zorg' && !gripKiesEigen(x)).map((x) => x.naam), eigen: C.kies.filter((x) => gripKiesCat(x) === 'zorg' && gripKiesEigen(x)).length };
   }, { BET: S.BET });
   expect(r.rij).toBe('zorg'); expect(r.blok1Zorg).toBe(true);
   /* nazorg: de lek-ingang (de enige route naar het gesprek) en "eenmalig · categorie klopt?" vragen iets anders en blijven; de rest gaat op in blok 1 */

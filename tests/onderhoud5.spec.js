@@ -263,12 +263,13 @@ test('l (punt 9b): Beschermen na de aanvulling: geen "nog niet", geen tekortkleu
     for (const k of ['a1', 'a2', 'a3']) SET.opnameBron[window.__o9[k]] = { bron: 'noodfonds' }; save(); try { runMemoVergeten(); } catch (_) {}
     const T = lagenTegelData(); window.lagenOverboekMoment = echt; for (const k of ['a1', 'a2', 'a3']) SET.opnameBron[window.__o9[k]] = { bron: 'aanvulling', af: 0 }; save();
     return T.lagen.find((l) => l.k === 'beschermen').stand; });
-  expect(vroeg).toBe('tekort');   // EUR 1.626 tegen EUR 1.630 met de opnames uit je noodfonds: een tekort, geen "nog niet"
+  /* v535 (deel 4a): EUR 1.626 tegen EUR 1.630 is EUR 4 eronder, dus binnen de marge (98% of minder dan EUR 10) op plan; tot v535 een tekort */
+  expect(vroeg).toBe('gehaald');
   /* zonder aanvulling (de opname uit het noodfonds) blijft het een tekort, en het moment is voorbij omdat de storting binnenkwam */
   await page.evaluate(() => { for (const k of ['a1', 'a2', 'a3']) SET.opnameBron[window.__o9[k]] = { bron: 'noodfonds' }; save(); try { runMemoVergeten(); } catch (_) {} });
   const sh2 = await lagenSheet(page);
-  expect(sh2.besch.stand).toBe('tekort');
-  expect(sh2.besch.amber).toBe(true);
+  expect(sh2.besch.stand).toBe('gehaald');   // v535 (deel 4a): binnen de marge
+  expect(sh2.besch.amber).toBe(false);
   expect(sh2.besch.t).not.toContain('nog niet');
 });
 

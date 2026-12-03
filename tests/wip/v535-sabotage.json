@@ -48,6 +48,11 @@
    "naam": "5b: Andere patronen weer zonder staaf",
    "zoek": "function gripAnderePatronen(C){ const rest=gripSymMetStaaf(C);",
    "vervang": "function gripAnderePatronen(C){ const rest=gripSymZonderStaaf(C);"
+  },
+  {
+   "naam": "5c: signaal uit cache (Grip hergebruikt de cyclus zonder op de gegevens te letten)",
+   "zoek": "const ck=_dataGen+'|'+vandaagYMD()+'|'+voorbeeldSleutel(), wissel=",
+   "vervang": "const ck=vandaagYMD()+'|'+voorbeeldSleutel(), wissel=true||"
   }
  ]
 }

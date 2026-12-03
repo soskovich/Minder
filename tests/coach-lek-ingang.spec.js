@@ -64,7 +64,7 @@ async function ins(page, payload) {
   await open(page, payload || metLekEnSignaal());
   await page.evaluate(() => { go('maand'); gripKiesTab('kiezen'); });
   await page.waitForSelector('#s-maand .card');
-  await page.evaluate(() => { const r = document.querySelector('#s-maand #gripTeKiezen [data-letop="sig"]'); if (r) r.click(); });
+  await page.evaluate(() => { const r = document.querySelector('#gripInhoud [data-letop="sig"]'); if (r) r.click(); });
 }
 const chevron = (page) => page.locator('#gripLetOpSheet .valtop-open [onclick*="coStart"]');
 const wachtKeuze = (page) => page.waitForFunction(

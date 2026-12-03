@@ -22,7 +22,9 @@ test.describe('v387 structuur', () => {
     for (const sel of ['#gripTegels', '[data-tegel]', '#gripDezeMaand']) expect(await page.locator(sel).count()).toBe(0);
     expect(await page.locator('#gripNaarLogboek').count()).toBe(0);   // het logboek staat op Terugblik, een keer
     await page.evaluate(() => gripKiesTab('terugblik'));
-    expect(await page.locator('#s-maand >> text=Logboek').count()).toBe(1);
+    /* v535 (deel 1): de maanden van voor de era staan als regel "... · in je logboek" op Terugblik; de link naar het logboek staat er een keer */
+    expect(await page.locator('#s-maand #gripNaarLogboek').count()).toBe(1);
+    expect(await page.locator('#s-maand >> text=Logboek ›').count()).toBe(1);
   });
   test('het scherm past op 390x844 boven de menubalk', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });

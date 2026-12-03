@@ -67,8 +67,10 @@ test.describe('7 en 9 · de regels in Kiezen', () => {
     await grip(page, { opnames: OPNAMES });
     await tab(page, 'kiezen');
     /* v430 (R1): "Klopt dit patroon?" is opgegaan in de ene vraag van het symptoom; zonder oorzaak staat de keuze onder Wacht op oorzaak */
-    expect(await page.locator('#gripTeKiezen [data-kiesrij="spaargeld"]').count()).toBe(0);
-    expect(await page.locator('#gripWachtOorzaak [data-wachtoorzaak="pat:spaargeld"] [data-bepaaloorzaak]').count()).toBe(1);
+    expect(await page.locator('#gripInhoud [data-kiesrij="spaargeld"]').count()).toBe(0);
+    /* v535 (deel 3): de keuze over je spaargeld staat niet meer op Kiezen (ook niet onder Wacht op oorzaak) maar in het sheet van Lagen */
+    expect(await page.locator('[data-wachtoorzaak="pat:spaargeld"]').count()).toBe(0);
+    expect(await page.evaluate(() => { const d = document.createElement('div'); d.innerHTML = lagenSpaargeldRegel(); return !!d.querySelector('[data-lagenspaargeld]'); })).toBe(true);
     // ook rechtstreeks opent de keuze niet, en bevestigen schrijft niets
     await page.evaluate(() => { openGripKeuze('spaargeld'); window._gripK = { pid: 'spaargeld', optie: 'grens', lat: [], latOk: true }; gripKeuzeZet(); });
     expect(await page.evaluate(() => (SET.gripKeuze || {})['2026-10'])).toBeUndefined();
@@ -77,20 +79,22 @@ test.describe('7 en 9 · de regels in Kiezen', () => {
     expect(await page.locator('[data-kiesrij="spaargeld"], [data-wachtoorzaak="pat:spaargeld"]').count()).toBe(0);
     // een oorzaak wel: dan staat de rij er met het bedrag en zijn label, en opent hij de keuze
     await page.evaluate(() => { oorzaakNietKloptTerug('pat:spaargeld'); oorzaakKies('pat:spaargeld', 'opgedeeld'); oorzaakBevestig('pat:spaargeld'); gripKiesTab('kiezen'); });
-    expect(await tekst(page, '[data-kiesrij="spaargeld"] [data-kiesbedrag]')).toBe('€700 eruit');
-    expect(await page.locator('[data-kiesrij="spaargeld"][data-kiesbevestig]').count()).toBe(0);
-    await page.click('[data-kiesrij="spaargeld"]');
+    /* v535 (deel 3): de rij staat in het sheet van Lagen, met het bedrag uit je spaargeld, en opent de keuze */
+    expect(await page.locator('#gripInhoud [data-kiesrij="spaargeld"]').count()).toBe(0);
+    await page.evaluate(() => openGripLagen());
+    expect(await page.getAttribute('#sheet [data-lagenspaargeld] [data-lagenspaarbron]', 'data-lagenspaarbron')).toBe('700');
+    await page.click('#sheet [data-lagenspaargeld]');
     expect(await page.locator('#gripKeuzeSheet').count()).toBe(1);
   });
   test('een potje-patroon zegt "erboven", geen effectbedrag', async ({ page }) => {
     await grip(page); await tab(page, 'kiezen');
     expect(await tekst(page, '[data-kiesrij="pot:uiteten"] [data-kiesbedrag]')).toBe('€67 erboven');
-    expect(await tekst(page, '[data-kiezen]')).not.toContain('≈');
+    expect(await tekst(page, '#gripInhoud')).not.toContain('≈');
   });
   test('het moment zegt bij salaris met de datum', async ({ page }) => {
     await grip(page, { opnames: OPNAMES }); await tab(page, 'kiezen');
-    expect(await tekst(page, '[data-kiezen]')).toMatch(/moment: bij salaris \(\d+ (okt|nov)\) ›/);
-    expect(await tekst(page, '[data-kiezen]')).not.toContain('vóór');
+    expect(await page.evaluate(() => { const d = document.createElement('div'); d.innerHTML = setCoachWeergave(); return d.querySelector('[data-setkiesmoment] .small').textContent + ' ›'; })).toMatch(/^bij salaris \(\d+ (okt|nov)\) ›$/);   // v535: het moment staat in Instellingen › Coach & weergave
+    expect(await tekst(page, '#gripInhoud')).not.toContain('vóór');
   });
 });
 
@@ -100,11 +104,11 @@ test.describe('10 · te ruim begroot vanaf de 2e maand in Kiezen', () => {
     expect(await page.locator('[data-kiesherzien]').count()).toBe(0);
     expect(await page.evaluate(() => SET.teRuimMaand['2026-10'])).toEqual(['huur', 'vervoer']);   // Grip bewaart wat deze maand te ruim is (v392: ook het variabele deel van Vervoer)
     await page.evaluate(() => { SET.teRuimMaand['2026-09'] = ['huur']; save(); renderMaand(); });
-    const r = await page.evaluate(() => { const rows = [...document.querySelectorAll('[data-kiezen] [data-kiesherzien], [data-kiezen] [data-kiesrij]')];
+    const r = await page.evaluate(() => { const rows = [...document.querySelectorAll('#gripInhoud [data-kiesherzien], #gripInhoud [data-kiesrij]')];
       return { eerste: rows[0].dataset.kiesherzien, tekst: rows[0].innerText.replace(/\s+/g, ' ') }; });
     expect(r.eerste).toBe('huur');
     expect(r.tekst).toContain('Huur herzien'); expect(r.tekst).toContain('2e keer'); expect(r.tekst).toContain('€558 te ruim');
-    expect(await page.locator('[data-kiesvoortgang]').getAttribute('data-tekiezen')).toBe(String(await page.evaluate(() => gripCyc().kies.length)));   // v428: Te kiezen telt elke open keuze, herzien ook
+    expect(await page.evaluate(() => String(document.querySelectorAll('#gripInhoud [data-kies]:not([data-kiessym]):not([data-kieswacht])').length))).toBe(String(await page.evaluate(() => gripCyc().kies.length)));   // v428: Te kiezen telt elke open keuze, herzien ook
     await page.click('[data-kiesherzien="huur"]');
     expect(await page.locator('#teRuimSheet').count()).toBe(1);
     await page.evaluate(() => { teRuimLaten('huur'); closeSheet(); renderMaand(); });

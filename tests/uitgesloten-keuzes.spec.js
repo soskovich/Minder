@@ -11,7 +11,7 @@ const { bootStand } = require('./standkaart-sluit.fixture');
    dat hij niet meer los op Grip staat. Zonder regel is er geen kaart, en dan zijn er geen rijen. */
 const rijen = page => page.evaluate(()=>{ go('maand'); gripKiesTab('kiezen'); renderMaand();
   if(document.querySelector('#s-maand #uitgeslotenKaart')) throw new Error('de kaart staat nog op Grip');
-  const regel=(document.querySelector('#gripTeKiezen [data-letop="uit"]')||(gripKiesTab('kiezen'),document.querySelector('#gripTeKiezen [data-letop="uit"]')));
+  const regel=(document.querySelector('#gripInhoud [data-letop="uit"]')||(gripKiesTab('kiezen'),document.querySelector('#gripInhoud [data-letop="uit"]')));
   if(!regel){ if(typeof closeSheet==='function') closeSheet(); return []; }
   regel.click();
   const sh=document.querySelector('#gripLetOpSheet');

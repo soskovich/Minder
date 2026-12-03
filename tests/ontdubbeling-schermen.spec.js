@@ -229,7 +229,7 @@ test.describe('e · de over-budget-observatie heeft één detectie', () => {
        en Wacht samen (dezelfde lijst als de Kiezen-tab, gripCyclus), en in Te kiezen hooguit een keer. */
     const kies = await page.evaluate((id) => { gripKiesTab('kiezen'); const C = gripCyclusLees(), ids = ['sig:' + id, 'lo:sig:' + id];
       return { lijst: (C.kies || []).concat(C.wacht || []).filter((x) => ids.includes(x.id)).length,
-        dom: document.querySelectorAll(`#gripTeKiezen [data-kies="sig:${id}"], #gripTeKiezen [data-kies="lo:sig:${id}"]`).length }; }, sig[0].id);
+        dom: document.querySelectorAll(`#gripInhoud [data-kies="sig:${id}"], #gripInhoud [data-kies="lo:sig:${id}"]`).length }; }, sig[0].id);
     expect(kies.lijst).toBe(1);
     expect(kies.dom).toBeLessThanOrEqual(1);
     expect(await page.locator('#s-maand .valtop-kaart').count()).toBe(0);

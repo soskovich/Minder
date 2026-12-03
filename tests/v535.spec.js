@@ -236,7 +236,7 @@ test('i: geen kaart "Te kiezen"; elk item op een plek, contant onder blok 3, vol
   expect(r.items.length).toBeGreaterThan(3);   // invoer: er staat werk open
   for (const [id, bron, soort, plek, n] of r.items) {
     expect(n, id).toBe(1);
-    if (bron === 'letop' && soort === 'contant') expect(plek, id).toBe('onder-blok3');
+    if (id === 'lo:contant:') expect(plek, id).toBe('onder-blok3');
     else if (bron === 'patroon' || bron === 'oorzaak') expect(plek, id).toBe('gripGedragKiezen');
     else expect(plek, id).toBe('gripBudgetKloppen');
   }

@@ -148,7 +148,7 @@ test.describe('d · de wissel van de buffer voor beleggen', () => {
     expect(r.af.some((s) => s.startsWith('lo:belegwissel'))).toBe(true);
     expect(r.sig.some((s) => s.startsWith('lo:belegwissel'))).toBe(false);
     await page.evaluate(() => gripKiesTab('kiezen'));
-    await expect(page.locator('#gripTeKiezen [data-letop="belegwissel"]')).toHaveCount(0);
+    await expect(page.locator('#gripInhoud [data-letop="belegwissel"]')).toHaveCount(0);
     await page.evaluate(() => openBeleggenVoorwaarden());
     await expect(page.locator('#sheet [data-belegwissel="3"]')).toContainText('Vanaf november toetst de bufferrij tegen 3 maanden, nu 2');
   });
@@ -162,7 +162,7 @@ test.describe('d · de wissel van de buffer voor beleggen', () => {
       renderMaand();   // v512b: de wissel is een feit zonder keuze, dus niet open en niet in Signalen
       const sig = gripSignaalStand(gripCyclusLees()).af.map((x) => x.s.id);
       gripKiesTab('kiezen');
-      return { ks, kaart: [...document.querySelectorAll('#gripTeKiezen [data-letop]')].map((e) => e.dataset.letop), sig }; });
+      return { ks, kaart: [...document.querySelectorAll('#gripInhoud [data-letop]')].map((e) => e.dataset.letop), sig }; });
     expect(r.ks.length).toBe(2);   // de invoer draagt het geval
     expect(r.kaart.filter((s) => s === 'potopen').length).toBe(2);
     expect(r.kaart).not.toContain('belegwissel');
@@ -172,7 +172,7 @@ test.describe('d · de wissel van de buffer voor beleggen', () => {
   test('met een eigen drempel is er geen wissel, in Let op en in de sheet', async ({ page }) => {
     await I.boot(page, { set: { bufferNormNext: 3, beleggenDrempel: 4 } });
     await page.evaluate(() => { go('maand'); gripKiesTab('kiezen'); openBeleggenVoorwaarden(); });
-    expect(await page.locator('#gripTeKiezen [data-letop="belegwissel"]').count()).toBe(0);
+    expect(await page.locator('#gripInhoud [data-letop="belegwissel"]').count()).toBe(0);
     expect(await page.locator('#sheet [data-belegwissel]').count()).toBe(0);
     expect(await page.evaluate(() => beleggenWissel())).toBeNull();
   });

@@ -141,6 +141,17 @@ genoemde versietag.)*
   Terugblik, Beleggen vóór fundament naar het Fundament-sheet. `lagenOpPlan()` (98% of minder dan EUR 10 eronder), "achter" bij Doelen noemt het
   doel, `cleanMerch()` strip alleen een losse BEA/GEA/ECOM. Een losse storting op een spaarrekening
   (buiten de salarisverdeling, `losseStortingen()`) krijgt een bestemming (`SET.stortingBestemming`, niets voorgeselecteerd) die `lagenGestort()` leest. Spec `v535.spec.js`, export `tests/wip/v535-export.spec.js`.
+  DEEL 5 (gemeten 3 dec): (a) "Te kiezen" is geen kaart meer; `gripKiesVerdeel(C)` is de ENE indeling: contant tellen (letop contant) is EEN
+  regel onder blok 3 (`data-kiescontant`), een patroon- of oorzaakkeuze staat in blok 2 (`#gripGedragKiezen`), al het andere (potje maken,
+  uitgesloten incasso, gestopte posten, herzien) in blok 1 onder "Ook aan je budget" (`gripBudgetKiesRij()`: "Bekijk en kies" opent de
+  bestaande sheet, "Laten staan" schrijft `SET.budgetKlopAf[maand]['kies:'+id]` met de dag en haalt het item uit de telling); "Wacht op oorzaak"
+  alleen met inhoud; volgorde en moment in Instellingen › Coach & weergave (`data-setkiesvolgorde`, `data-setkiesmoment`). (b) Begrijpen ›
+  "Andere patronen" toont alleen een signaal met een staaf (`gripSymMetStaaf()`: zijn potje staat bij de potjes van de forecast); een signaal
+  zonder staaf en zonder keuze staat als rij in blok 1 (`gripSymZonderStaaf()`), dus elk signaal op EEN plek. (c) `lekSignaal()` geeft niets bij
+  `over-budget`: GEMETEN stond na een potje Abonnementen van EUR 14 "EUR 5 zonder potje · ging over het potje heen" omdat `coachLeak()` over de
+  salarisperiode mat (14 + 5 > 14) en het label altijd "zonder potje" zei; de overschrijding hoort bij `valtOpSignals()`. `noPotLeak()` slaat ook
+  een potje over dat pas vanaf een latere maand staat (`potjeGepland()`). GEEN CACHE: elke schrijver van een potje roept `save()` aan en die
+  verhoogt `_dataGen`; die toevoeging aan de cachesleutel van Grip bleef onder sabotage groen en is teruggedraaid. Gemeten: een cyclus-cache zonder `_dataGen` is rood (i, j), een lek-signaal per maand onthouden is inert (voor het potje geeft `lekSignaal()` op deze stand geen regel). Specs `v535.spec.js` h, i, j.
 - **v534: JE SPAARGELD SLUIT (SALDO SPAARREKENINGEN = BESCHERMEN + DOELEN + VRIJ, PLUS WAT NIET VERKLAARD IS), EEN EURO TELT EEN KEER, EN
   EEN KEUZE BLIJFT ZICHTBAAR** (`v534`, gevraagd door de gebruiker na de back-up van 2 dec; cache `minder-v534`). (A) `spaarSlot()` is de ENE som
   (uit `lagenData()`, met `nietVerklaard` en `nietGedekt`), `spaarSlotRegel()` staat op Plan onder Per laag (`data-spaarslot`, `data-spaarvrij`

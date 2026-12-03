@@ -145,7 +145,7 @@ test.describe('fit 390x844', () => {
   test('Let op open: de lijst past in de sheet zonder overloop', async ({ page }) => {
     await S.boot(page);
     const r = await page.evaluate(() => { window._gripTab = 'zien'; go('maand'); gripKiesTab('kiezen'); gripKiesTab('kiezen'); const sh = document.getElementById('sheet');
-      return { sw: sh.scrollWidth, cw: sh.clientWidth, n: document.querySelectorAll('#gripTeKiezen [data-letop]').length }; });
+      return { sw: sh.scrollWidth, cw: sh.clientWidth, n: document.querySelectorAll('#gripInhoud [data-letop]').length }; });
     console.log(`v416 fit Let op: ${r.n} regels`);
     expect(r.sw).toBeLessThanOrEqual(r.cw);
     expect(await geenOverloop(page)).toBe(true);

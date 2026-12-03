@@ -242,7 +242,7 @@ test.describe('C · signalen met bewijs', () => {
      Zien), de handeling onder Te kiezen. De helper leest beide; de soorten komen uit de lijst van Let op (gripCyc().L). */
   const letop = page => page.evaluate(() => { go('maand'); const C = gripCyc(); let tekst = '';
     for (const s of C.sym.filter(x => x.bron === 'letop')) { gripNaarSymptoom(s.id); tekst += '\n' + document.querySelector('#gripSymptoom').innerText; }
-    gripKiesTab('kiezen'); tekst += '\n' + document.querySelector('#gripTeKiezen').innerText;
+    gripKiesTab('kiezen'); tekst += '\n' + document.querySelector('#gripInhoud').innerText;
     return { tekst, soorten: C.L.map(x => x.soort) }; });
   test('met bewijs: een regel, en het bewijs staat erin', async ({ page }) => {
     await DM.boot(page);

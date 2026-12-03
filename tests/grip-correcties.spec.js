@@ -16,21 +16,24 @@ const tekst = (page, sel) => page.evaluate(s => { const e = document.querySelect
 
 
 test.describe('3 · terugblik zonder gemeten maand', () => {
-  test('geen "0 van 0" maar "Nog geen afgesloten maand gemeten", en de lopende maand alleen als tussenstand', async ({ page }) => {
+  /* v535 (deel 1): Terugblik toont alleen afgesloten periodes; de lopende maand staat er niet (geen tussenstand), een kalendermaand van voor
+     de era is EEN regel die naar het logboek wijst, en zonder meting staat er nergens "0 van 0". */
+  test('geen "0 van 0", geen tussenstand van de lopende maand, en september als regel naar het logboek', async ({ page }) => {
     await grip(page);
     await tab(page, 'terugblik');
-    expect(await tekst(page, '[data-terugscore]')).toBe('Nog geen afgesloten maand gemeten');
-    expect(await page.locator('[data-terugvergelijk]').count()).toBe(0);
-    expect(await tekst(page, '[data-terugblik]')).not.toContain('0 van 0');
-    expect(await tekst(page, '[data-tussenstand]')).toMatch(/^Tussenstand oktober · loopt nog/);
+    expect(await page.locator('[data-tussenstand], [data-terugscore], [data-terugvergelijk]').count()).toBe(0);
+    expect(await tekst(page, '#gripInhoud')).not.toContain('0 van 0');
+    expect(await page.locator('[data-teruglog="2026-10"]').count()).toBe(0);   // de lopende maand niet
+    expect(await tekst(page, '[data-teruglog="2026-09"]')).toContain('in je logboek');
   });
-  test('met een gemeten afgesloten maand staat zijn score bovenaan en de lopende maand als tussenstand', async ({ page }) => {
+  test('met een gemeten september staat die maand als regel op Terugblik en meegenomen in Kiezen, niet als score bovenaan', async ({ page }) => {
     await grip(page);
     await page.evaluate(() => { SET.gripOpzij = { '2026-09': { opzij: 1000 } };
       const t = { id: 'stsep', date: '2026-09-20', amount: 1000, acc: 'NL01SPAR0000002222', name: 'Inleg', desc: 'OVERBOEKING VAN MAIN', typ: '', ref: '', src: 'csv', accName: '', refNums: [] }; categorize(t); TX.push(t); save(); gripKiesTab('terugblik'); });
-    expect(await tekst(page, '[data-terugscore]')).toBe('September 1 van 1');
-    expect(await tekst(page, '[data-terugmaand="2026-09"] [data-spaarterug]')).toBe('gestort €1.000 · eruit €0 · netto €1.000 van €1.000 · gehaald');
-    expect(await tekst(page, '[data-terugvergelijk]')).toBe('September 1 van 1 · oktober loopt nog');
+    expect(await page.locator('[data-terugscore], [data-tussenstand]').count()).toBe(0);
+    expect(await tekst(page, '[data-teruglog="2026-09"]')).toContain('in je logboek');
+    expect(await tekst(page, '#gripInhoud')).toContain('Mee uit vorige maand: september 1 van 1');
+    expect(await tekst(page, '#gripInhoud')).toContain('gestort €1.000 · eruit €0');
   });
 });
 
@@ -53,7 +56,7 @@ test.describe('4 · een tab-✓ alleen na afronding', () => {
     await tab(page, 'terugblik');
     expect(await page.locator('[data-griptab="terugblik"][data-afgerond]').count()).toBe(0);
     await page.evaluate(() => { SET.maandAfsluiting = Object.assign({}, SET.maandAfsluiting, { '2026-09': { op: '2026-10-10', punten: [], afspraken: [], open: [] } }); save(); renderMaand(); });
-    expect(await tekst(page, '[data-terugscore]')).toBe('Nog geen afgesloten maand gemeten');
+    expect(await page.locator('[data-terugscore]').count()).toBe(0);   // v535: geen scoreregel meer op Terugblik
     expect(await page.locator('[data-griptab="terugblik"][data-afgerond]').count()).toBe(0);
     await page.evaluate(() => { SET.gripOpzij = { '2026-09': { opzij: 1000 } }; save(); renderMaand(); });
     expect(await page.locator('[data-griptab="terugblik"][data-afgerond]').count()).toBe(1);
@@ -70,9 +73,12 @@ test.describe('5 · Kiezen opgeschoond', () => {
     expect(await page.locator('#gripInhoud [data-afspraak]').count()).toBe(0);
     expect(await page.locator('#gripInhoud [data-afsprakenlater]').count()).toBe(0);
     expect(await page.locator('#gripInhoud [data-kiesnu]').count()).toBe(0);
-    expect(await tekst(page, '[data-kiezen]')).not.toContain('Kies voor');
+    expect(await tekst(page, '#gripInhoud')).not.toContain('Kies voor');
     await page.evaluate(() => { oorzaakKies('pat:spaargeld', 'opgedeeld'); oorzaakBevestig('pat:spaargeld'); }); await tab(page, 'kiezen');   // v430: een oorzaak bevestigt ook het patroon
-    await page.click('[data-kiesrij="spaargeld"]');
+    /* v535 (deel 3): de keuze over je spaargeld staat niet meer op Kiezen maar in het sheet van de tegel Lagen, bij Beschermen */
+    expect(await page.locator('#gripInhoud [data-kiesrij="spaargeld"]').count()).toBe(0);
+    await page.evaluate(() => openGripLagen());
+    await page.click('[data-lagenspaargeld]');
     expect(await page.locator('#gripKeuzeSheet').count()).toBe(1);
     // de afspraken staan in het logboek
     await page.evaluate(() => { closeSheet(); go('logboek'); });

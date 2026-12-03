@@ -250,7 +250,7 @@ test.describe('fit op 390x844', () => {
     console.log(`begrijpen 390: ${r.kol} kolommen, knop ${Math.round(r.knop)}px, menubalk ${Math.round(r.nav)}px`);
     expect(r.kol).toBeLessThanOrEqual(7); for (const b of r.breed) expect(b).toBeGreaterThanOrEqual(40);
     expect(r.knop).toBeLessThanOrEqual(r.nav - 16); expect(r.sw).toBeLessThanOrEqual(390);
-    const s = await page.evaluate(() => { gripKiesTab('kiezen'); return { n: document.querySelectorAll('#gripTeKiezen [data-letop]').length, nog: document.querySelectorAll('[data-letopnog]').length,
+    const s = await page.evaluate(() => { gripKiesTab('kiezen'); return { n: document.querySelectorAll('#gripInhoud [data-letop]').length, nog: document.querySelectorAll('[data-letopnog]').length,
       sh: 0, ch: 0, sw: document.documentElement.scrollWidth }; });
     expect(s.nog).toBe(0);
     expect(s.n).toBeGreaterThan(0); expect(s.sh).toBeLessThanOrEqual(s.ch + 1); expect(s.sw).toBeLessThanOrEqual(390);

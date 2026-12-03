@@ -40,7 +40,7 @@ test.describe('v428 · Grip als cyclus', () => {
     expect(z.dagen).toBe(`nog ${z.dg} dagen in oktober`);
     expect(z.n).toBeGreaterThan(0); expect(z.stip).toBe(true);
     await page.click('[data-keuzesopen]');
-    const k = await page.evaluate(() => ({ t: document.querySelector('#gripInhoud').dataset.griptabinhoud, n: document.querySelectorAll('#gripTeKiezen [data-kies]').length, label: +document.querySelector('[data-tekiezen]').dataset.tekiezen }));
+    const k = await page.evaluate(() => ({ t: document.querySelector('#gripInhoud').dataset.griptabinhoud, n: document.querySelectorAll('#gripInhoud [data-kies]').length, label: +document.querySelector('[data-tekiezen]').dataset.tekiezen }));
     expect(k).toEqual({ t: 'kiezen', n: z.n, label: z.n });
   });
 
@@ -101,7 +101,7 @@ test.describe('v428 · Grip als cyclus', () => {
     expect(r.length).toBeGreaterThan(3);
     for (const x of r) { expect(x.sym).toBe(true); expect(x.kies).toBeTruthy(); expect(x.kies.naam === x.naam || String(x.kies.reden).startsWith(x.naam)).toBe(true); }
     await tab(page, 'kiezen');
-    for (const x of r) expect(await page.evaluate(id => !!document.querySelector(`#gripTeKiezen [data-kies="${CSS.escape(id)}"]`), x.id)).toBe(true);
+    for (const x of r) expect(await page.evaluate(id => !!document.querySelector(`#gripInhoud [data-kies="${CSS.escape(id)}"]`), x.id)).toBe(true);
     const B = await page.evaluate(() => diagGripCyclus());
     expect(B).toContain('verloren: 0');
     expect(B.some(l => /GEEN PLEK|ONTBREEKT/.test(l))).toBe(false);
@@ -183,7 +183,7 @@ test.describe('v428 · Grip als cyclus', () => {
     await tab(page, 'kiezen');
     /* v532: de nieuwe Kiezen-kaarten (Laat je budget kloppen, Een vraag bij je afspraak) staan buiten deze volgorde-eis; de vier oude secties houden hun onderlinge volgorde */
     const r = await page.evaluate(() => ({ kop: [...document.querySelectorAll('#gripInhoud .hlabel')].map(e => e.innerText.trim().toLowerCase()).filter(t => t !== 'laat je budget kloppen' && t !== 'een vraag bij je afspraak'), wacht: !!document.querySelector('#gripWachtOorzaak [data-wachtoorzaak], #gripWachtOorzaak [data-wachtleeg]'), budget: !!document.querySelector('#gripAlGekozen [data-budgetlink]'),
-      reden: [...document.querySelectorAll('#gripTeKiezen [data-letop]')].map(e => e.innerText).filter(t => /signaal: /.test(t)).length, letop: document.querySelectorAll('#gripTeKiezen [data-letop]').length }));
+      reden: [...document.querySelectorAll('#gripInhoud [data-letop]')].map(e => e.innerText).filter(t => /signaal: /.test(t)).length, letop: document.querySelectorAll('#gripInhoud [data-letop]').length }));
     /* v534 (C5): Mee uit vorige maand staat niet meer op Kiezen maar als een regel in Terugblik (met de inhoud in een sheet) */
     expect(r.kop.slice(0, 3)).toEqual(['te kiezen', 'wacht op oorzaak', 'al gekozen deze maand']);
     expect(await page.evaluate(() => { gripKiesTab('terugblik'); const e = document.querySelector('#gripInhoud [data-terugmee]'); gripKiesTab('kiezen'); return e ? e.innerText : ''; })).toMatch(/^Mee uit vorige maand: /);
@@ -192,7 +192,7 @@ test.describe('v428 · Grip als cyclus', () => {
     expect(r.letop).toBeGreaterThan(3); expect(r.reden).toBe(r.letop);
     /* de sheets blijven zoals ze zijn: de tik op een regel opent de sheet die Let op opende */
     const act = await page.evaluate(() => { const x = gripCyclusLees().L.find(x => x.soort === 'krap'); return x.act; });
-    const tik = await page.evaluate(() => document.querySelector('#gripTeKiezen [data-letop="krap"]').getAttribute('onclick'));
+    const tik = await page.evaluate(() => document.querySelector('#gripInhoud [data-letop="krap"]').getAttribute('onclick'));
     expect(tik).toBe(act);
   });
 
@@ -204,7 +204,7 @@ test.describe('v428 · Grip als cyclus', () => {
     const id = await page.evaluate(() => document.querySelector('#gripWachtOorzaak [data-wachtoorzaak^="pat:"]').dataset.wachtoorzaak.slice(4));
     await page.evaluate(id => { oorzaakKies('pat:' + id, 'gevoel'); oorzaakBevestig('pat:' + id); gripKiesTab('kiezen'); }, id);
     expect(await page.evaluate(id => gripOordeel(id).klopt, id)).toBe(true);   // een oorzaak kiezen bevestigt ook het patroon
-    await page.evaluate(id => document.querySelector(`#gripTeKiezen [data-kiesrij="${id}"] .row`).click(), id);
+    await page.evaluate(id => document.querySelector(`#gripInhoud [data-kiesrij="${id}"] .row`).click(), id);
     expect(await page.evaluate(() => !!document.querySelector('#sheetBg.show'))).toBe(true);
   });
 

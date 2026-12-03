@@ -254,8 +254,8 @@ test('o. een signaal zonder eigen tegel wordt een regel onder Let op, en die ope
      meer onder Let op (verplaatsen is geen kopiëren); een tik op het signaal opent dezelfde kaart. */
   /* v408: wel een VERWIJZING naar dat patroon ("Uit eten & café · zit in patroon n ›"), zonder eigen handeling */
   /* v428: de verwijzing naar het patroon is een feit (Signalen op Zien); in Kiezen staan het patroon en de handeling van het potje */
-  const L = await page.evaluate(() => ({ letop: [...document.querySelectorAll('#gripTeKiezen [data-letop]')].map((e) => e.dataset.letop),
-    kies: [...document.querySelectorAll('#gripTeKiezen [data-kies]')].map((e) => e.dataset.kies), sym: gripCyc().sym.map((x) => x.id) }));
+  const L = await page.evaluate(() => ({ letop: [...document.querySelectorAll('#gripInhoud [data-letop]')].map((e) => e.dataset.letop),
+    kies: [...document.querySelectorAll('#gripInhoud [data-kies]')].map((e) => e.dataset.kies), sym: gripCyc().sym.map((x) => x.id) }));
   expect(L.letop).not.toContain('patroon');
   expect(L.kies).toContain('pat:pot:uiteten');
   expect(L.kies.some((k) => k.startsWith('sig:'))).toBe(true);

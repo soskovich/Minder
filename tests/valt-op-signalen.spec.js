@@ -67,7 +67,7 @@ async function boot(page, o) {
 /* v340: op Grip staat elk signaal als regel onder 'Let op'; een tik opent de kaart in een sheet. */
 async function kaart(page, n) {
   await page.evaluate(() => { closeSheet(); go('maand'); gripKiesTab('kiezen'); });
-  await page.locator('#gripTeKiezen [data-letop="sig"]').nth(n || 0).click();
+  await page.locator('#gripInhoud [data-letop="sig"]').nth(n || 0).click();
   await page.locator('#gripLetOpSheet .valtop-open').waitFor();
 }
 const sigKeys = (page) => page.evaluate(() => valtOpSignals(thisYM()).map((s) => s.potjeId));
@@ -168,7 +168,7 @@ test.describe('Grip: dezelfde lijst, de handelingen erbij', () => {
   test('dezelfde twee in dezelfde volgorde, als regels onder Let op · voor de salarisperiode', async ({ page }) => {
     await boot(page, DRIE);
     await page.evaluate(() => { go('maand'); gripKiesTab('kiezen'); });
-    const rijen = page.locator('#gripTeKiezen [data-letop="sig"]');
+    const rijen = page.locator('#gripInhoud [data-letop="sig"]');
     await expect(rijen).toHaveCount(2);
     const t = await rijen.allInnerTexts();
     expect(t[0]).toContain('Boodschappen');
@@ -197,10 +197,10 @@ test.describe('Grip: dezelfde lijst, de handelingen erbij', () => {
     await boot(page, DRIE);
     await page.evaluate(() => { go('maand'); gripKiesTab('kiezen'); });
     await expect(page.locator('#s-maand .valtop-patroon')).toHaveCount(0);
-    await expect(page.locator('#gripTeKiezen [data-letop="sig"]')).toHaveCount(2);
+    await expect(page.locator('#gripInhoud [data-letop="sig"]')).toHaveCount(2);
     // het derde signaal staat wel in de log (dat is de bedoeling: je ziet wat je niet gezien hebt),
     // maar niet op Grip
-    expect(await page.locator('#gripTeKiezen').innerText()).not.toContain('Vervoer & auto');
+    expect(await page.locator('#gripInhoud').innerText()).not.toContain('Vervoer & auto');
     await page.evaluate(() => go('logboek'));   // v331: de log is een eigen scherm
     await expect(page.locator('#s-logboek #valtOpLog')).toContainText('niet getoond');
   });
@@ -275,7 +275,7 @@ test.describe('de drie handelingen', () => {
     await page.locator('#valtOpSave').click();
     expect(await sigKeys(page)).toEqual(['uiteten', 'vervoer']);   // nummer drie schuift door
     await page.evaluate(() => { go('maand'); gripKiesTab('kiezen'); });
-    expect(await page.locator('#gripTeKiezen').innerText()).not.toContain('Boodschappen');
+    expect(await page.locator('#gripInhoud').innerText()).not.toContain('Boodschappen');
     await page.reload();
     await page.waitForFunction(() => typeof valtOpSignals === 'function');
     expect(await sigKeys(page)).toEqual(['uiteten', 'vervoer']);
@@ -545,12 +545,12 @@ test.describe('de lek-regel op Inzichten', () => {
     await page.evaluate(() => go('ins'));
     expect(await ingang(page, 'ins')).toBe(0);
     await page.evaluate(() => { go('maand'); gripKiesTab('kiezen'); });
-    await expect(page.locator('#gripTeKiezen [data-letop="sig"]')).toHaveCount(0);
-    const rij = page.locator('#gripTeKiezen [data-letop="lek"]');
+    await expect(page.locator('#gripInhoud [data-letop="sig"]')).toHaveCount(0);
+    const rij = page.locator('#gripInhoud [data-letop="lek"]');
     await expect(rij).toHaveCount(1);
     await expect(rij).toContainText('Zalando');
     // v391: de categorie zonder potje staat op een eigen regel; v406: een categorie die er niet vaker is heet eenmalig
-    await expect(page.locator('#gripTeKiezen [data-letop="eenmalig"]')).toContainText('zonder potje');
+    await expect(page.locator('#gripInhoud [data-letop="eenmalig"]')).toContainText('zonder potje');
     // de regel zelf start het gesprek niet: hij opent de sheet, en pas daar staat de route (spiegel, gevolg, keuze)
     expect(await ingang(page, 'maand')).toBe(0);
     await rij.click();
@@ -585,7 +585,7 @@ test.describe('de lek-regel op Inzichten', () => {
     await kaart(page);   // v340: de chevron staat in de kaart achter de Let op-regel
     expect(await page.evaluate(() => document.querySelectorAll("#gripLetOpSheet [onclick*=\"coStart('lek'\"]").length)).toBe(1);
     // de overschrijding staat al als eigen regel: geen tweede lek-regel op dezelfde categorie
-    expect(await page.evaluate(() => document.querySelectorAll('#gripTeKiezen [data-letop="lek"]').length)).toBe(0);
+    expect(await page.evaluate(() => document.querySelectorAll('#gripInhoud [data-letop="lek"]').length)).toBe(0);
   });
 
   /* v359: 'op een afgesloten maand komt de lek-regel niet mee' is vervallen: v359: Inzichten draagt geen signaal- en patroonregels meer; de patronen staan in het blok Patronen */

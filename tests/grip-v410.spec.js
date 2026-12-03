@@ -126,7 +126,7 @@ test.describe('6 · fit op 390x844: minstens 16px tussen koopknop en menubalk', 
   test('de lijst achter "nog N" breekt af (geen ellipsis daar)', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await S.boot(page);
-    const n = await page.evaluate(() => { window._gripTab = 'zien'; go('maand'); gripKiesTab('kiezen'); gripKiesTab('kiezen'); return document.querySelectorAll('#gripTeKiezen [data-letopkort]').length; });
+    const n = await page.evaluate(() => { window._gripTab = 'zien'; go('maand'); gripKiesTab('kiezen'); gripKiesTab('kiezen'); return document.querySelectorAll('#gripInhoud [data-letopkort]').length; });
     expect(n).toBe(0);
   });
 });

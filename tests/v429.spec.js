@@ -240,7 +240,7 @@ test.describe('v429 · 4. Kiezen: alleen keuzes met een oorzaak', () => {
     expect(C.te).not.toContain('pat:pot:vices');
     expect(C.te).toEqual(expect.arrayContaining(['lo:zonderpot:e_kinderen', 'lo:eenmalig:zorg']));   // potje maken, eenmalig: gegevens
     await tab(page, 'kiezen');
-    const n = await page.evaluate(() => ({ te: document.querySelectorAll('#gripTeKiezen [data-kies]').length, kop: +document.querySelector('[data-tekiezen]').dataset.tekiezen, w: document.querySelectorAll('#gripWachtOorzaak [data-wachtoorzaak]').length }));
+    const n = await page.evaluate(() => ({ te: document.querySelectorAll('#gripInhoud [data-kies]:not([data-kiessym]):not([data-kieswacht])').length, kop: document.querySelectorAll('#gripInhoud [data-kies]:not([data-kiessym]):not([data-kieswacht])').length, w: document.querySelectorAll('#gripWachtOorzaak [data-wachtoorzaak]').length }));
     expect(n.te).toBe(C.te.length); expect(n.kop).toBe(C.te.length); expect(n.w).toBe(C.wsym.length);
     await page.evaluate(() => gripKiesTab('zien'));
     expect(+(await page.getAttribute('[data-keuzesopen]', 'data-keuzesopen'))).toBe(C.te.length);
@@ -265,7 +265,7 @@ test.describe('v429 · 4. Kiezen: alleen keuzes met een oorzaak', () => {
     await page.evaluate(() => gripNaarSymptoom('pat:pot:vices'));
     await page.locator('#gripSymptoom [data-naarkeuze]').click();
     expect(await page.getAttribute('#gripInhoud', 'data-griptabinhoud')).toBe('kiezen');
-    expect(await page.locator('#gripTeKiezen [data-kiesfocus]').count()).toBe(1);
+    expect(await page.locator('#gripInhoud [data-kiesfocus]').count()).toBe(1);
     expect(await stand()).toBe(voor);
     /* het gevolg vooraf, dan bevestigen */
     await page.evaluate(() => openOorzaakAfspraak('cat:vices', 'gevoel'));

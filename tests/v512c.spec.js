@@ -86,7 +86,7 @@ async function boot(page) {
   await page.evaluate(() => { const R = maandRegels().find(r => r.key === 'dekking'), opt = maandRegelOpties(R, thisYM()).find(o => o.accept === 'dekking');
     coAfspraakSchrijf(opt.tekst, Object.assign({ regel: 'dekking' }, opt.extra)); maandAcceptZet('dekking'); window._gripCyc = null; window._gripTab = 'kiezen'; go('maand'); renderMaand(); });
 }
-const kiezen = page => page.evaluate(() => { window._gripCyc = null; window._gripTab = 'kiezen'; renderMaand(); const A = document.getElementById('gripAlGekozen'), T = document.getElementById('gripTeKiezen');
+const kiezen = page => page.evaluate(() => { window._gripCyc = null; window._gripTab = 'kiezen'; renderMaand(); const A = document.getElementById('gripAlGekozen'), T = document.getElementById('gripInhoud');
   return { al: A.innerText, coach: [...A.querySelectorAll('[data-afspraak="coach"]')].map(e => ({ box: (e.querySelector('[data-box]') || {}).dataset?.box, op: (e.querySelector('[data-afspraakop]') || {}).dataset?.afspraakop })),
     leeg: A.querySelectorAll('[data-box="uit"]').length, open: [...T.querySelectorAll('[data-kies]')].map(e => e.dataset.kies) }; });
 
