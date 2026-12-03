@@ -22,9 +22,9 @@
    "vervang": "stil=stil0;"
   },
   {
-   "naam": "d: de uitgesloten incasso weer op Kiezen/Zien",
-   "zoek": "if(x.bron==='letop' && (x.soort==='uit' || x.soort==='str')) return 'weg';",
-   "vervang": "if(x.bron==='letop' && x.soort==='str') return 'weg';"
+   "naam": "d: de uitgesloten incasso weer op Kiezen (in plaats van bij de gegevens op Zien)",
+   "zoek": "  if(x.bron==='letop' && x.soort==='uit') return 'gegevens';",
+   "vervang": "  if(x.bron==='letop' && x.soort==='uit') return 'kiezen';"
   },
   {
    "naam": "e: Mee uit vorige leest ook een niet afgesloten eenheid",
