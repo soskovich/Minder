@@ -43,7 +43,7 @@ test('m: elk item uit punt 1 op zijn eigen plek', async ({ page }) => {
       lagen: lagen.textContent, pat: (gripPatronen().find((p) => p.id === 'spaargeld') || {}).naam || null }; });
   expect(r.geg.sort()).toEqual(r.gegC.sort());
   expect(r.geg.length).toBeGreaterThan(3);
-  expect(r.plek['lo:uit:']).toBe('weg');
+  expect(r.plek['lo:uit:']).toBe('gegevens');
   expect(r.vast).toBe(r.G3);
   expect(r.terug.na).toBe(r.inkNa); expect(r.inkNa, 'invoer: Na je salaris').toBe(true);
   if (r.pat) { expect(r.lagen).toContain(r.pat); expect(r.lagen).toContain('een opname met een doel als bron telt niet'); }

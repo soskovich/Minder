@@ -59,7 +59,8 @@ test.describe('v424', () => {
     await page.locator(`[data-tx="${G484}"] [data-benoemaard="eenmalig"]`).click();
     expect(await stand(page, G484)).toEqual({ laag: 'antw', label: 'Boete of wegslepen', bron: 'jij', aard: 'eenmalig', voorstel: null });
     /* 3. Terugblik: eenmalig, telt niet als gedrag, met de bron (5) */
-    const T = await page.evaluate(() => { const d = document.createElement('div'); d.innerHTML = gripTerugblikHtml(); document.body.appendChild(d); const e = d.querySelector('[data-terugeenmalig]'); return e && e.innerText.replace(/\s+/g, ' ').trim(); });
+    /* v535b (punt 2): de kaart van september staat er pas als september is afgesloten */
+    const T = await page.evaluate(() => { SET.maandAfsluiting = Object.assign({}, SET.maandAfsluiting, { '2026-09': { op: '2026-10-02', punten: [], afspraken: [], open: [] } }); save(); const d = document.createElement('div'); d.innerHTML = gripTerugblikHtml(); document.body.appendChild(d); const e = d.querySelector('[data-terugeenmalig]'); return e && e.innerText.replace(/\s+/g, ' ').trim(); });
     expect(T).toContain('Eenmalig, telt niet als gedrag');
     expect(T).toContain('Boete of wegslepen Gemeente Utrecht · 18 sep · door jou €484');
     /* blok 20 */

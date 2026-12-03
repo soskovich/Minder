@@ -9,11 +9,12 @@ const { bootStand } = require('./standkaart-sluit.fixture');
 const VELDEN = () => JSON.stringify([SET.fixDueExcl, resLijst(), SET.budgets, SET.budgetsNext||{}, SET.potMetaNext||{}]);
 /* v413: de vraag per post met de vlag uit reservering (groep a) kan de regel onder "nog N" duwen; dan staat hij in de
    lijst achter die link (gripKiesTab('kiezen')). */
-/* v340: de kaart staat achter de Let op-regel [data-letop="uit"] op Grip, in de sheet #gripLetOpSheet.
+/* v535b (punt 1): de regel staat op Zien onder "Kloppen mijn gegevens?" (data-gegevenskies="lo:uit:"), niet op Kiezen.
+   v340: de kaart staat achter de Let op-regel [data-letop="uit"] op Grip, in de sheet #gripLetOpSheet.
    De tik op 'Wordt een reservering' komt daar vandaan en vervangt die sheet door de bevestiging. */
 const openVervoer = page => page.evaluate(()=>{ go('maand'); gripKiesTab('kiezen'); renderMaand();
   if(document.querySelector('#s-maand #uitgeslotenKaart')) throw new Error('de kaart staat nog op Grip');
-  (document.querySelector('#gripInhoud [data-letop="uit"]')||(gripKiesTab('kiezen'),document.querySelector('#gripInhoud [data-letop="uit"]'))).click();
+  (gripKiesTab('zien'),document.querySelector('#gripGegevens [data-gegevenskies="lo:uit:"]')).click();
   const r=document.querySelector('#gripLetOpSheet #uitgeslotenKaart [data-uitgesloten="vervoer"]');
   const P=uitgeslotenPotjes().find(x=>x.key===r.dataset.sleutel);
   [...r.querySelectorAll('[onclick]')].find(b=>/Wordt een reservering/.test(b.innerText)).click();

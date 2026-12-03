@@ -134,8 +134,8 @@ genoemde versietag.)*
   (`v535b`, gevraagd door de gebruiker na een meting op f79d738 met MINDER_EXPORT; cache `minder-v535b`). `gripKiesPlek(x)` is de ENE plek per
   item: Kiezen (blok 2, contant onder blok 3, "Zo verdeel je je salaris" vanaf de salarisdag tot de verdeling vastligt, `salDagOpen()`),
   Terugblik ("Zo verdeel je je salaris" daarna en "Na je salaris", `terugSalarisHtml()`), Begrijpen (Vaste lasten gestegen bij de staaf vaste
-  lasten, `begVastGestegenHtml()`), Zien › Kloppen mijn gegevens? (`C.gegevens`) of weg (herzien zit in "onder je potje", de uitgesloten incasso
-  in de staaf vaste lasten, stilstaand geld naast rente (`rente-*`; een ander structureel signaal, zoals maanden boven je grens, staat in blok 2), Reserveren in het Lagen-sheet). `C.kies` is alleen Kiezen; `C.kiesAlle` en
+  lasten, `begVastGestegenHtml()`), Zien › Kloppen mijn gegevens? (`C.gegevens`, ook de uitgesloten incasso: zijn drie keuzes hebben
+  geen andere ingang) of weg (herzien zit in "onder je potje", stilstaand geld naast rente (`rente-*`; een ander structureel signaal, zoals maanden boven je grens, staat in blok 2), Reserveren in het Lagen-sheet). `C.kies` is alleen Kiezen; `C.kiesAlle` en
   `C.plek` dragen de hele lijst. "Ook aan je budget" is vervallen. Stilstaand geld trekt een losse storting met een bestemming af
   (`stilstaandDelen().los`). "Wat bij jou werkt" en "Mee uit vorige" tellen alleen afgesloten eenheden (`terugTelt()`) met de ENE score
   (`terugScore()`); "Afgehandeld" staat in het Logboek; "Klopte de oorzaak?" alleen voor een afgesloten eenheid (`terugCheckAfgesloten()`).

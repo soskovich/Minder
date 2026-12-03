@@ -251,7 +251,7 @@ test('i: geen kaart "Te kiezen"; elk item op een plek, contant onder blok 3, vol
   for (const [id, n] of r.geg) expect(n, id).toBe(0);
   for (const [id, n] of r.opZ) expect(n, id).toBe(1);
   for (const [id, pl, n] of r.weg) expect(n, id + ' ' + pl).toBe(0);
-  expect(r.weg.some((x) => x[0] === 'lo:uit:' && x[1] === 'weg')).toBe(true);
+  expect(r.opZ.some((x) => x[0] === 'lo:uit:')).toBe(true);   // v535b: de uitgesloten incasso is een vraag op Zien (de drie keuzes hebben geen andere ingang)
   expect(r.wachtKaart).toBe(false);   // v535 (deel 5d): nooit een kaart "Wacht op oorzaak"
   expect(r.volgorde).toBe(false);
   const set = await page.evaluate(() => { const h = setCoachWeergave(); return [/data-setkiesvolgorde/.test(h), /data-setkiesmoment/.test(h)]; });
@@ -260,7 +260,7 @@ test('i: geen kaart "Te kiezen"; elk item op een plek, contant onder blok 3, vol
 
 /* v535 (deel 5b) en v535b (punt 1): Begrijpen › "Andere patronen" toont alleen signalen met een bedrag in een staaf van de brug. Een signaal
    zonder staaf staat op zijn eigen plek (Kiezen voor contant, Zien › Kloppen mijn gegevens? voor een vraag over je gegevens, Terugblik voor
-   Na je salaris, de staaf vaste lasten voor Vaste lasten gestegen) of vervalt (een uitgesloten incasso). Elk signaal staat hooguit EEN keer. */
+   Na je salaris, de staaf vaste lasten voor Vaste lasten gestegen) of staat op Zien bij de gegevens (een uitgesloten incasso). Elk signaal staat hooguit EEN keer. */
 test('j: "Andere patronen" alleen met een staaf; elk signaal op precies een plek van Grip', async ({ page }) => {
   await S.boot(page, { dag: '2026-12-03' });
   const r = await page.evaluate(() => { go('maand'); closeSheet(); const C = gripCyc(); const V = maandVooruit();
@@ -275,7 +275,6 @@ test('j: "Andere patronen" alleen met een staaf; elk signaal op precies een plek
   expect(r.sym.some((x) => x[1])).toBe(true); expect(r.sym.some((x) => !x[1])).toBe(true);   // invoer: beide soorten
   for (const [id, metStaaf] of r.sym) {
     const plekken = r.tel[id] || [];
-    if (id === 'lo:uit:') { expect(plekken, id).toEqual([]); continue; }   // v535b: vervalt
     expect(plekken.length, id).toBe(1);
     if (metStaaf) expect(plekken[0], id).toBe('begrijpen');
   }

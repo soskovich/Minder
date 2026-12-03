@@ -13225,7 +13225,9 @@ function gripKiesPlek(x){ const id=String(x.id||'');
   /* een structureel signaal dat een beslissing vraagt (maanden boven je grens, een meevaller) staat in blok 2; alleen stilstaand geld naast
      rente (rente-*) is weg: stilstaand is een rest van je spaarsaldo en de losse storting met een bestemming telt mee (punt 1) */
   if(x.bron==='letop' && x.soort==='str') return /^lo:str:rente-/.test(id)?'weg':'kiezen';
-  if(x.bron==='letop' && x.soort==='uit') return 'weg';
+  /* een uitgesloten incasso in een potje: de drie keuzes (telt weer mee, potje verlagen, wordt een reservering) hebben geen andere ingang,
+     dus hij staat als vraag op Zien bij de gegevens; het bedrag dat het potje vasthoudt corrigeert blok 1 bij de staaf vaste lasten */
+  if(x.bron==='letop' && x.soort==='uit') return 'gegevens';
   if(x.bron==='lagen' || id==='inkomen:verdeel') return 'weg';
   return 'gegevens'; }
 /* v535b: "Zo verdeel je je salaris" staat op Kiezen vanaf de dag dat het salaris van deze periode binnen is, tot de verdeling van die

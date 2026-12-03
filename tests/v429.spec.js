@@ -46,6 +46,7 @@ test.describe('v429 · 0. opruimen', () => {
     await V.boot(page);
     await add(page, [1, 2, 3, 4, 5].map(i => ['2026-09-1' + i, -92.6, 'CJIB Verkeersboetes', 'CJIB VERKEERSBOETES ' + i, 'belasting']));
     await page.evaluate(() => { for (const t of TX.filter(x => /^CJIB/.test(x.name) && x.date.startsWith('2026-09'))) zetUitReservering(t.id, 92.6); save(); });
+    await page.evaluate(() => { SET.maandAfsluiting = Object.assign({}, SET.maandAfsluiting, { '2026-09': { op: '2026-10-02', punten: [], afspraken: [], open: [] } }); save(); });   // v535b (punt 2): de kaart staat er pas na afsluiten
     await tab(page, 'terugblik');
     const r = await page.evaluate(() => ({ ym: document.querySelector('#gripTerugAfgesloten').dataset.terugafgesloten, res: [...document.querySelectorAll('#gripTerugAfgesloten [data-terugres]')].map(e => e.innerText),
       kop: document.querySelector('#gripTerugAfgesloten [data-terugeenmalig]').innerText, benoem: (() => { const ids = TX.filter(x => /^CJIB/.test(x.name)).map(x => x.id); return ids.some(id => benoemBegrijpenBlok().includes(id)); })() }));

@@ -225,6 +225,9 @@ test.describe('v428 · Grip als cyclus', () => {
   test('4. Terugblik: de lopende maand, de afgesloten maand met de salarisbalk en eenmalig, en nog niet bepaald apart', async ({ page }) => {
     await boot(page);
     await tab(page, 'terugblik');
+    /* v535b (punt 2): een maand die niet is afgesloten staat niet op Terugblik; na afsluiten wel */
+    expect(await page.locator('#gripTerugAfgesloten').count()).toBe(0);
+    await page.evaluate(() => { SET.maandAfsluiting = Object.assign({}, SET.maandAfsluiting, { '2026-09': { op: '2026-10-02', punten: [], afspraken: [], open: [] } }); save(); renderMaand(); });
     const r = await page.evaluate(() => { const a = document.querySelector('#gripTerugAfgesloten');
       return { ym: a.dataset.terugafgesloten, balk: a.querySelectorAll('[data-saldeel]').length, een: (a.querySelector('[data-terugeenmalig]') || {}).innerText || '', tus: !!document.querySelector('[data-tussenstand]') }; });
     expect(r.ym).toBe('2026-09'); expect(r.balk).toBe(5); expect(r.tus).toBe(false);   // v535 (deel 1): Terugblik toont alleen afgesloten periodes, geen tussenstand
