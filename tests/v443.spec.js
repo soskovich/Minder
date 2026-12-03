@@ -161,7 +161,7 @@ async function boot3(page, o = {}) {
     const H = huurPotjeTegen();
     const C = gripCyclusLees();
     return { key: kennisWoningKey(), macGestopt: (SET.kennis[mk] || {}).gestopt || null, WF, wonData: won ? won.data : null, wonTermijn: won ? won.termijn : null,
-      H, kies: C.kies.filter((x) => x.id === 'huurpotje').map((x) => ({ naam: x.naam, reden: x.reden, act: x.act })),
+      H, kies: C.kiesAlle.filter((x) => x.id === 'huurpotje').map((x) => ({ naam: x.naam, reden: x.reden, act: x.act })),
       b20: diagMaandBudget(maandVooruit(), true, null).join('\n'), b23: diagRekVerdeling().join('\n') };
   }, { CATH, o, LEEF: S432.LEEF });
 }

@@ -59,7 +59,7 @@ test('b. november: salaris 5.215,05 + vergoedingen 412,05 + eenmalig 100,00 = 5.
   const S = await split(page, '2026-11');
   expect(S).toMatchObject({ salaris: 5215.05, verg: 412.05, eenmalig: 100, vraag: false });
   expect(r2(S.salaris + S.verg + S.eenmalig)).toBe(5727.10);
-  const k = await page.evaluate(() => { const id = _sid('2026-11'); const x = gripCyclus().kies.find((y) => y.id === 'inkomen:eenmalig:' + id); return x ? x.naam : null; });
+  const k = await page.evaluate(() => { const id = _sid('2026-11'); const x = gripCyclus().kiesAlle.find((y) => y.id === 'inkomen:eenmalig:' + id); return x ? x.naam : null; });
   expect(k).toBe('Eenmalig €100 verdelen');
   const m = await page.evaluate(() => maandInkomen('2026-11'));
   expect(r2(m.verg)).toBe(412.05);
@@ -98,7 +98,7 @@ test('e. vergoedingen zijn inkomen van hun maand (inkomenVerdeling), niet eenmal
   expect(r2(iv.ink)).toBe(7692.98);
   expect(r2(iv.een)).toBe(2189.98);
   /* Kiezen: het eenmalige deel van november is 100, niet 512 (de vergoedingen erbij) */
-  const k = await page.evaluate(() => gripCyclus().kies.filter((y) => String(y.id).startsWith('inkomen:eenmalig:')).map((y) => y.naam));
+  const k = await page.evaluate(() => gripCyclus().kiesAlle.filter((y) => String(y.id).startsWith('inkomen:eenmalig:')).map((y) => y.naam));
   expect(k).toContain('Eenmalig €100 verdelen');
   expect(k.join(' ')).not.toContain('€512');
 });

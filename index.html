@@ -13219,6 +13219,7 @@ function gripVerhuisd(id){ id=String(id||''); return id==='pat:spaargeld' || id=
 function gripKiesPlek(x){ const id=String(x.id||'');
   if(x.bron==='patroon' || x.bron==='oorzaak' || (x.bron==='letop' && ['sig','boven','beleg'].includes(x.soort))) return 'kiezen';   // een gedragskeuze: blok 2
   if(x.bron==='letop' && id==='lo:contant:') return 'kiezen';
+  if(x.bron==='accept') return 'kiezen';   // een acceptatie die niet meer geldt is een beslissing over een regel, in blok 2
   if(id==='salm2:herzien') return salDagOpen()?'kiezen':'terugblik';
   if(x.bron==='herzien') return 'weg';
   if(x.bron==='vast') return 'begrijpen';
@@ -16717,7 +16718,7 @@ function gripBudgetKlopRes(id){ const G=gripBudgetCorrecties(); const c=G&&G.cor
 /* v535 (deel 5a): de ENE indeling van wat er open staat in Kiezen. Contant tellen (een signaal over je zak, tot de weekmeting er is) is een
    regel onder blok 3; een patroon- of oorzaakkeuze gaat over je gedrag (blok 2); al het andere raakt je budget (blok 1). */
 function gripKiesVerdeel(C){ const R={budget:[], gedrag:[], contant:[]};
-  for(const x of (C&&C.kies)||[]){ if(x.bron==='letop' && x.id==='lo:contant:') R.contant.push(x); else if(x.bron==='patroon'||x.bron==='oorzaak'||(x.bron==='letop' && ['sig','boven','beleg','str'].includes(x.soort))) R.gedrag.push(x); else R.budget.push(x); }
+  for(const x of (C&&C.kies)||[]){ if(x.bron==='letop' && x.id==='lo:contant:') R.contant.push(x); else if(x.bron==='patroon'||x.bron==='oorzaak'||x.bron==='accept'||(x.bron==='letop' && ['sig','boven','beleg','str'].includes(x.soort))) R.gedrag.push(x); else R.budget.push(x); }
   return R; }
 /* v535b: een keuze die wacht op een nagerekend getal (v460 B3), uitgeschakeld, met de reden. Geen knop. */
 function gripKiesWachtRij(x){ return `<div class="row" data-kies="${esc(x.id)}" data-kieswacht="${esc(x.id)}" aria-disabled="true" style="gap:10px;align-items:flex-start;padding:9px 0;border-top:1px solid var(--line);opacity:.55"><span style="flex:1;min-width:0"><span style="display:block;font-weight:700">${esc(x.naam)}</span><span class="small" style="display:block;color:var(--mut2);line-height:1.4">Deze keuze komt terug zodra '${esc((x.wachtGetal||{}).naam||'')}' is nagerekend.</span></span></div>`; }
@@ -16915,7 +16916,7 @@ function gripKiezenNieuw(C){
      hij alleen als hij niet klopt, met de vraag of het iets anders was. */
   const meeTC=gripMeeTC(C).map(t=>`<div class="row" data-kiesmee="oorzaakcheck" data-terugcheck="${esc(t.id)}" style="gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line);cursor:pointer" onclick="gripKiesTab('terugblik')">${nr(0,'↩')}<span style="flex:1;min-width:0"><span style="display:block;font-weight:700">${esc(t.naam)}</span>${gripSub(`${esc(t.wat)}: ${euro0(t.voor)} in ${esc(t.voorL||f3MN(t.voorM))} → ${euro0(t.nu)} in ${esc(t.prevL||f3MN(t.prev))} · ${t.antwoord==='nee'?'oorzaak klopte niet, opnieuw bepalen':'Was het iets anders?'}`)}</span>${gripPijl}</div>`).join('');
   const eraP=eraEenheidNu();   // v499 (punt 6): in de era heten de koppen "vorige periode" en "deze periode", en de gemeten eenheid draagt haar eigen label (november (1–23))
-  const mee=gripMeeHtml(C, `<div class="card" id="gripMee"><div class="hlabel" style="margin:0 0 4px">${eraP?'Mee uit vorige periode':'Mee uit vorige maand'}</div>${meeTC}${Tp?`<div class="small" data-meegemeten${Tp.U?` data-meeeenheid="${esc(Tp.label)}"`:''}>${esc(Tp.label)} ${esc(terugScoreTekst(Tp))} · <span style="color:var(--teal);cursor:pointer;font-weight:700" onclick="gripKiesTab('terugblik')">Terugblik ›</span></div>`:`<div class="small muted" data-meegemeten>Nog geen afgesloten ${eraP?'periode':'maand'} gemeten.</div>`}${meeR}</div>`, meeR, meeTC);
+  const mee=gripMeeHtml(C, `<div class="card" id="gripMee"><div class="hlabel" style="margin:0 0 4px">${eraP?'Mee uit vorige periode':'Mee uit vorige maand'}</div>${meeTC}${Tp?`<div class="small" data-meegemeten data-meeeenheid="${esc(Tp.label)}" data-eenheidscore="${terugScore(Tp).ok}/${terugScore(Tp).n}">${esc(Tp.label)} ${esc(terugScoreTekst(Tp))} · <span style="color:var(--teal);cursor:pointer;font-weight:700" onclick="gripKiesTab('terugblik')">Terugblik ›</span></div>`:`<div class="small muted" data-meegemeten>Nog geen afgesloten ${eraP?'periode':'maand'} gemeten.</div>`}${meeR}</div>`, meeR, meeTC);
   /* b. Te kiezen: elke rij is de keuze en de reden eronder; de tik opent de sheet die er al was */
   const rij=(x,i)=>{ let rd=x.reden?gripSub(esc(x.reden.startsWith('signaal')?x.reden:(x.bron==='letop'?'signaal: ':'')+x.reden)):'';
     if(x.bron==='patroon'){ const bev=x.bevestigd; if(x.oorzaak) rd+=gripSub(`<span data-kiesoorzaak>${esc(x.oorzaak)}</span>`);

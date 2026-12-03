@@ -125,6 +125,8 @@ test.describe('v500', () => {
   test('d. oktober: dezelfde opzij in Afsluiten, Verhouding en Terugblik, en de rest telt de andere inkomsten', async ({ page }) => {
     await S.boot(page, { gedekt: false });
     const r = await page.evaluate(() => {
+      /* v535b (punt 2): de kaart van oktober staat er pas als oktober is afgesloten */
+      SET.maandAfsluiting = Object.assign({}, SET.maandAfsluiting, { '2026-10': { op: '2026-11-02', punten: [], afspraken: [], open: [] } }); save();
       renderMaand(); gripKiesTab('terugblik');
       const af = document.getElementById('gripTerugAfgesloten');
       const deel = k => { const e = af.querySelector(`[data-saldeel="${k}"]`); return e ? +e.dataset.salbedrag : null; };

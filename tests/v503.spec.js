@@ -7,7 +7,7 @@ const H = require('./v487-stand');
 const V = require('./v502-stand');
 
 const sport = page => page.evaluate(() => { const G = vastGestegenData(), sp = G.posten.find(p => /sportcity/i.test(p.naam));
-  const k = gripCyclus().kies.find(x => x.id === 'vastpost:' + sp.key); return { key: sp.key, status: sp.status, mN: sp.mN, verschil: sp.verschil, sinds: sp.sinds, onbekend: sp.onbekend, kies: k && k.naam, reden: k && k.reden }; });
+  const k = gripCyclus().kiesAlle.find(x => x.id === 'vastpost:' + sp.key); return { key: sp.key, status: sp.status, mN: sp.mN, verschil: sp.verschil, sinds: sp.sinds, onbekend: sp.onbekend, kies: k && k.naam, reden: k && k.reden }; });
 const openSheet = async (page, key) => { await page.evaluate(k => openVastPostKeuze(k), key); await expect(page.locator('#vastPostKeuze')).toBeVisible(); };
 
 test.describe('v503', () => {

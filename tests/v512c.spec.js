@@ -62,8 +62,11 @@ test.describe('v512c · 2. afgehandeld in Terugblik', () => {
     await S421.boot(page); await stand(page);
     await page.evaluate(() => { window._gripTab = 'zien'; renderMaand(); });
     await expect(page.locator('#gripSignalen [data-afgehandeld], #gripSignalen [data-afgehandeldrij]')).toHaveCount(0);
+    /* v535b (punt 2): "Afgehandeld" staat in het Logboek, niet op Terugblik */
     await page.evaluate(() => gripKiesTab('terugblik'));
-    expect(await ids(page, '#gripAfgehandeld [data-afgehandeldrij]')).toEqual(oud);
+    await expect(page.locator('#gripInhoud #gripAfgehandeld')).toHaveCount(0);
+    await page.evaluate(() => go('logboek'));
+    expect(await ids(page, '#s-logboek #gripAfgehandeld [data-afgehandeldrij]')).toEqual(oud);
     expect(await page.locator('#gripAfgehandeld').innerText()).toContain('Vaste lasten gestegen · alles geaccepteerd');
   });
 });

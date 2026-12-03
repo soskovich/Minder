@@ -544,13 +544,17 @@ test.describe('de lek-regel op Inzichten', () => {
     expect(await sigKeys(page)).toEqual([]);            // geen enkele overschrijding
     await page.evaluate(() => go('ins'));
     expect(await ingang(page, 'ins')).toBe(0);
+    /* v535b (punt 1): de lek-regel en de eenmalige uitgave zonder potje zijn vragen over je gegevens: ze staan op Zien onder "Kloppen mijn
+       gegevens?", niet op Kiezen */
     await page.evaluate(() => { go('maand'); gripKiesTab('kiezen'); });
     await expect(page.locator('#gripInhoud [data-letop="sig"]')).toHaveCount(0);
-    const rij = page.locator('#gripInhoud [data-letop="lek"]');
+    await expect(page.locator('#gripInhoud [data-letop="lek"]')).toHaveCount(0);
+    await page.evaluate(() => gripKiesTab('zien'));
+    const rij = page.locator('#gripGegevens [data-gegevenskies^="lo:lek:"]');
     await expect(rij).toHaveCount(1);
     await expect(rij).toContainText('Zalando');
     // v391: de categorie zonder potje staat op een eigen regel; v406: een categorie die er niet vaker is heet eenmalig
-    await expect(page.locator('#gripInhoud [data-letop="eenmalig"]')).toContainText('zonder potje');
+    await expect(page.locator('#gripGegevens [data-gegevenskies^="lo:eenmalig:"]')).toContainText('zonder potje');
     // de regel zelf start het gesprek niet: hij opent de sheet, en pas daar staat de route (spiegel, gevolg, keuze)
     expect(await ingang(page, 'maand')).toBe(0);
     await rij.click();

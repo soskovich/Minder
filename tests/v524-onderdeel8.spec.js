@@ -28,7 +28,7 @@ test.describe('v524 onderdeel 8: volle laag + nog over te maken', () => {
     expect(pre.beschermenDoel).toBeGreaterThan(0);
     const r = await page.evaluate(() => {
       const V = lagenVolVraag();
-      const kies = (gripCyclus() || {}).kies || [];
+      const kies = (gripCyclus() || {}).kiesAlle || [];
       return { bedrag: V ? V.bedrag : null, laag: V ? V.laag : null, inKies: kies.some((x) => x.id === 'lagen:vol') };
     });
     expect(r.bedrag).toBe(500);
@@ -43,7 +43,7 @@ test.describe('v524 onderdeel 8: volle laag + nog over te maken', () => {
       const planVoor = JSON.stringify(allocatePlan().map((p) => [p.id, Math.round(p.alloc || 0)]));
       setLagenVolKeuze('reserveren');
       const na = lagenVolVraag();
-      const inKies = ((gripCyclus() || {}).kies || []).some((x) => x.id === 'lagen:vol');
+      const inKies = ((gripCyclus() || {}).kiesAlle || []).some((x) => x.id === 'lagen:vol');
       const saldoNa = Math.round(lagenData().saldo);
       const planNa = JSON.stringify(allocatePlan().map((p) => [p.id, Math.round(p.alloc || 0)]));
       return { opslag: SET.lagenVolKeuze, na: na || null, inKies, saldoGelijk: saldoVoor === saldoNa, planGelijk: planVoor === planNa };
@@ -80,7 +80,7 @@ test.describe('v524 onderdeel 8: volle laag + nog over te maken', () => {
       window.lagenGestort = () => { const G = _real() || {}; return Object.assign({}, G, { extra: Object.assign({ verg: 500, eenmalig: 0, naar: 'beschermen', overTeMaken: 0 }, G.extra, { bedrag: 500, overTeMaken: 0 }) }); };
       const L = lagenData();
       const V = lagenVolVraag();
-      const inKies = ((gripCyclus() || {}).kies || []).some((x) => x.id === 'lagen:vol');
+      const inKies = ((gripCyclus() || {}).kiesAlle || []).some((x) => x.id === 'lagen:vol');
       return { vol: L.beschermen >= L.beschermenDoel - 0.5, surplus: lagenGestort().extra.bedrag, V: V || null, inKies };
     });
     expect(r.vol).toBe(false); // de buffer is NIET vol op de kale stand
@@ -129,7 +129,7 @@ test.describe('v524 onderdeel 8: volle laag + nog over te maken', () => {
       let G = null; try { G = lagenGestort(); } catch (_) {}
       const surplus = G && G.extra ? G.extra.bedrag : null;
       const V = lagenVolVraag();
-      const inKies = ((gripCyclus() || {}).kies || []).some((x) => x.id === 'lagen:vol');
+      const inKies = ((gripCyclus() || {}).kiesAlle || []).some((x) => x.id === 'lagen:vol');
       return { vol: L.beschermen >= L.beschermenDoel - 0.5, surplus, V: V || null, inKies };
     }, T.SAV);
     expect(r.vol).toBe(true); // de buffer IS vol
@@ -149,7 +149,7 @@ test.describe('v524 onderdeel 8: volle laag + nog over te maken', () => {
       const na3 = (function () { window._voorbeeldDag = '2026-10-28'; return lagenOverVraag(); })(); // di: de 3e werkdag
       const inKies = (function () {
         window._voorbeeldDag = '2026-10-28';
-        return ((gripCyclus() || {}).kies || []).some((x) => x.id === 'lagen:over');
+        return ((gripCyclus() || {}).kiesAlle || []).some((x) => x.id === 'lagen:over');
       })();
       window.lagenGestort = _lg; delete window._voorbeeldDag;
       return { voor2: voor2 || null, na3: na3 ? na3.bedrag : null, inKies };

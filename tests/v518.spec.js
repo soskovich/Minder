@@ -51,7 +51,7 @@ test('e. een tik op een potje in de sheet geeft dezelfde verdeling als de oude i
 test('f. alle bedragen op Home, Inzichten, Grip, Plan, Vermogen en in de salarisverdeling gelijk aan 3faf02b', async ({ page }) => {
   await B.boot(page);
   const n = await B.bedragen(page);
-  for (const k of ['home', 'ins', 'grip-zien', 'grip-begrijpen', 'grip-kiezen', 'grip-terugblik', 'vermogen']) { const [a, b] = require('./v535-ijk').ijk(k, n[k], VOOR[k]); expect(a, k).toEqual(b); }   // v535: Kiezen gesorteerd (5a), Terugblik zonder de lopende tussenstand en de maand van voor de era (deel 1), zie v535-ijk.js   // v524: 'plan' is nu de lagen-invariant (zie onder)
+  for (const k of ['home', 'ins', 'grip-zien', 'grip-begrijpen', 'grip-kiezen', 'grip-terugblik', 'vermogen']) { const [a, b] = require('./v535-ijk').ijk(k, n[k], VOOR[k], n, VOOR); expect(a, k).toEqual(b); }   // v535: Kiezen gesorteerd (5a), Terugblik zonder de lopende tussenstand en de maand van voor de era (deel 1), zie v535-ijk.js   // v524: 'plan' is nu de lagen-invariant (zie onder)
   expect(await require('./plan-lagen-invariant').planLagenInvariant(page)).toMatchObject({ ok: true });
   expect(n.insVastKop, 'onderhoud1: de kop noemt Vast met de stap').toBe(`· Vast +€${n.insVastStap}`);   // onderhoud1: de enige toevoeging op Inzichten
   expect(n.vermKaart).toBe(false);

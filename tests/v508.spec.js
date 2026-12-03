@@ -127,10 +127,11 @@ test('v508 e: een goedkopere vervanger vastleggen sluit het punt af, ook in de v
   await expect(page.locator('#vastPostKeuze [data-vpkverschil]')).toHaveAttribute('data-vpkverschil', '-2');
   await page.locator('#vastPostKeuze [data-vpkbevestig]').click();
   const na = await page.evaluate((k) => { const G = vastGestegenData(); const sp = G.posten.find(p => p.key === k); const C = gripCyclus();
-    go('maand'); return { status: sp.status, verschil: sp.verschil, af: !!sp.geaccepteerd, inKies: C.kies.some(x => x.id === 'vastpost:' + k), n: C.kies.length, open: +document.querySelector('[data-keuzesopen]').dataset.keuzesopen }; }, voor.key);
-  expect(na).toEqual({ status: 'vervangt', verschil: -2, af: true, inKies: false, n: voor.n - 1, open: voor.n - 1 });
+    go('maand'); return { status: sp.status, verschil: sp.verschil, af: !!sp.geaccepteerd, inKies: C.kiesAlle.some(x => x.id === 'vastpost:' + k), n: C.kies.length, open: +document.querySelector('[data-keuzesopen]').dataset.keuzesopen }; }, voor.key);
+  /* v535b (punt 1): een vaste post staat bij de staaf op Begrijpen en niet op Kiezen, dus het aantal open keuzes op Kiezen blijft gelijk */
+  expect(na).toEqual({ status: 'vervangt', verschil: -2, af: true, inKies: false, n: voor.n, open: voor.n });
   /* de voorbeeldweergave respecteert je keuze */
-  const vb = await page.evaluate((k) => { voorbeeldStart('2026-11-26'); const sp = vastGestegenData().posten.find(p => p.key === k); return sp && { status: sp.status, verschil: sp.verschil, inKies: gripCyclus().kies.some(x => x.id === 'vastpost:' + k) }; }, voor.key);
+  const vb = await page.evaluate((k) => { voorbeeldStart('2026-11-26'); const sp = vastGestegenData().posten.find(p => p.key === k); return sp && { status: sp.status, verschil: sp.verschil, inKies: gripCyclus().kiesAlle.some(x => x.id === 'vastpost:' + k) }; }, voor.key);
   expect(vb).toEqual({ status: 'vervangt', verschil: -2, inKies: false });
 });
 
@@ -200,7 +201,7 @@ test('v508 e3: een vervangt-keuze geldt ook als de post niet als nieuw leest', a
     const hc = vastGestoptePosten(key).find(p => /sportschool oost/i.test(p.naam));
     SET.vastVervangt = { [key]: { van: hc.key, op: '2026-11-20' } }; save(); runMemoVergeten();
     const sp = vastGestegenData().posten.find(p => p.key === key);
-    return { voor: sp0 ? sp0.status : null, status: sp && sp.status, verschil: sp && sp.verschil, inKies: gripCyclus().kies.some(x => x.id === 'vastpost:' + key) }; });
+    return { voor: sp0 ? sp0.status : null, status: sp && sp.status, verschil: sp && sp.verschil, inKies: gripCyclus().kiesAlle.some(x => x.id === 'vastpost:' + key) }; });
   expect(r.voor, 'invoer: zonder keuze leest de post niet als nieuw').not.toBe('nieuw');
   expect(r).toMatchObject({ status: 'vervangt', verschil: -2, inKies: false });
 });

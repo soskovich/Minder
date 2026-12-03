@@ -82,7 +82,8 @@ test('v499 d: de verhouding per eenheid, nov (1–23) en een rij per periode', a
   await page.setViewportSize({ width: 390, height: 844 });
   await S.boot(page, DEC);
   const r = await page.evaluate(() => {
-    renderMaand(); gripKiesTab('terugblik');
+    /* v535b (punt 2): de kaart van de periode staat er pas na "Ja, afsluiten" */
+    renderMaand(); gripKiesTab('terugblik'); const b = document.querySelector('[onclick*="terugAfsluitJa"]'); if (b) b.click(); gripKiesTab('terugblik');
     const nov = document.querySelector('[data-verhoudingmaand="2026-11"][data-kortemaand]');
     const per = document.querySelector('[data-verhoudingperiode="2026-11-24"]');
     const okt = document.querySelector('[data-verhoudingmaand="2026-10"]');
@@ -171,14 +172,17 @@ test('v499 h: Kiezen noemt periodes en november (1–23)', async ({ page }) => {
     const mee = document.querySelector('#gripMeeSheet [data-meegemeten]');
     const w = document.querySelector('[data-watoverregel]');
     const H = periodeHistorie(eraEenheidNu(), 12), u = H.find((x) => x.korteMaand), T = u ? gripTerugblik(u.ym, u) : null;
-    return { t, mee: mee ? mee.getAttribute('data-meeeenheid') : null, wat: w ? w.innerText : null, novN: T ? T.n : null, novSd: T ? T.items.find((x) => x.id === 'spaardoel').s : null };
+    const TM = terugMeeEenheid();
+    return { t, meeVerwacht: TM ? TM.label : null, mee: mee ? mee.getAttribute('data-meeeenheid') : null, wat: w ? w.innerText : null, novN: T ? T.n : null, novSd: T ? T.items.find((x) => x.id === 'spaardoel').s : null };
   });
   expect(r.t).toMatch(/Mee uit vorige periode/);
   expect(r.t).toMatch(/Al gekozen deze periode/);
   expect(r.t).not.toMatch(/Mee uit vorige maand|Al gekozen deze maand/);
   /* v508 (punt 1): november (1–23) heeft geen spaardoel en dus niets om te beoordelen; de laatst gemeten eenheid is oktober */
   expect(r.novSd).toBe('overgang'); expect(r.novN).toBe(0);
-  expect(r.mee).toBe('oktober');
+  /* v535b (punt 2): EEN score per eenheid, uit de keuzes; oktober heeft hier een spaardoel maar geen keuze, dus de Mee-regel noemt de
+     eenheid die terugMeeEenheid() geeft (de nieuwste die telt en een keuze heeft), of geen */
+  expect(r.mee).toBe(r.meeVerwacht);
   if (r.wat != null) expect(r.wat).toMatch(/over op .+ · eindsaldo boven je buffer/);
 });
 

@@ -124,7 +124,7 @@ test('v512 d: een eenmalig bedrag van 20 nov staat op 26 nov en 1 dec in de kaar
   const id = await page.evaluate(() => { const t = TX.find(x => x.name === 'SKF' && x.amount === 700); SET.onregelmatig = Object.assign({}, SET.onregelmatig, { [t.id]: 700 }); save(); runMemoVergeten(); return t.id; });
   const beide = () => page.evaluate(id => { window._gripCyc = null; const div = document.createElement('div'); div.innerHTML = onregKaart();
     const kaart = !!div.querySelector(`[data-onreg="${id}"]`), lijst = onregBinnen().some(b => b.id === id);
-    const kies = gripCyclus().kies.find(x => x.id === 'inkomen:eenmalig:' + id);
+    const kies = gripCyclus().kiesAlle.find(x => x.id === 'inkomen:eenmalig:' + id);
     return { kaart, lijst, kies: !!kies, naam: kies && kies.naam }; }, id);
   for (const d of ['2026-11-26', '2026-12-01']) { await bekijk(page, d); const r = await beide();
     expect(r.lijst, d + ': invoer, het bedrag staat in onregBinnen').toBe(true);
