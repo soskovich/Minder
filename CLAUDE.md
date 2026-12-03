@@ -152,6 +152,12 @@ genoemde versietag.)*
   salarisperiode mat (14 + 5 > 14) en het label altijd "zonder potje" zei; de overschrijding hoort bij `valtOpSignals()`. `noPotLeak()` slaat ook
   een potje over dat pas vanaf een latere maand staat (`potjeGepland()`). GEEN CACHE: elke schrijver van een potje roept `save()` aan en die
   verhoogt `_dataGen`; die toevoeging aan de cachesleutel van Grip bleef onder sabotage groen en is teruggedraaid. Gemeten: een cyclus-cache zonder `_dataGen` is rood (i, j), een lek-signaal per maand onthouden is inert (voor het potje geeft `lekSignaal()` op deze stand geen regel). Specs `v535.spec.js` h, i, j.
+  DEEL 5d/5e: "Wacht op oorzaak" is geen kaart meer: de oorzaakvraag staat alleen in blok 2 bij het potje, en een potje dat niet in blok 2
+  komt (onder EUR 50 boven) krijgt er op Kiezen geen; een patroon zonder bevestigde oorzaak telt niet als keuze (bewust inerte guard). Een
+  gedragskeuze staat IN blok 2 (`gripGedragHtml(C, extra)`), niet in een eigen kaart. Blok 1 staat er alleen met een open correctie of een
+  open budgetitem; geen regel "Je budget klopt". Elke correctie die je deed of liet staan gaat in `SET.budgetKlopLog[maand]`
+  (`gripBudgetKlopLog()`) en staat onder Al gekozen (`gripBudgetKlopGekozenHtml()`, `data-budklopgekozen`). Blok 21 telt een signaal zonder
+  staaf en een wachtende keuze niet als open keuze. Spec `v535.spec.js` k, sabotages `tests/wip/v535-sabotage-5de.json` (4 van 5 rood).
 - **v534: JE SPAARGELD SLUIT (SALDO SPAARREKENINGEN = BESCHERMEN + DOELEN + VRIJ, PLUS WAT NIET VERKLAARD IS), EEN EURO TELT EEN KEER, EN
   EEN KEUZE BLIJFT ZICHTBAAR** (`v534`, gevraagd door de gebruiker na de back-up van 2 dec; cache `minder-v534`). (A) `spaarSlot()` is de ENE som
   (uit `lagenData()`, met `nietVerklaard` en `nietGedekt`), `spaarSlotRegel()` staat op Plan onder Per laag (`data-spaarslot`, `data-spaarvrij`

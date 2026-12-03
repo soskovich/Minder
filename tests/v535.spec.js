@@ -237,12 +237,12 @@ test('i: geen kaart "Te kiezen"; elk item op een plek, contant onder blok 3, vol
   for (const [id, bron, soort, plek, n] of r.items) {
     expect(n, id).toBe(1);
     if (id === 'lo:contant:') expect(plek, id).toBe('onder-blok3');
-    else if (bron === 'patroon' || bron === 'oorzaak') expect(plek, id).toBe('gripGedragKiezen');
+    else if (bron === 'patroon' || bron === 'oorzaak') expect(plek, id).toBe('gripGedrag');   // v535 (deel 5d): in blok 2 zelf
     else expect(plek, id).toBe('gripBudgetKloppen');
   }
   expect(r.items.some((x) => x[1] === 'letop' && x[2] === 'uit')).toBe(true);
   expect(r.items.some((x) => x[2] === 'contant')).toBe(true);
-  if (r.wachtLeeg) expect(r.wachtKaart).toBe(false);
+  expect(r.wachtKaart).toBe(false);   // v535 (deel 5d): nooit een kaart "Wacht op oorzaak"
   expect(r.volgorde).toBe(false);
   const set = await page.evaluate(() => { const h = setCoachWeergave(); return [/data-setkiesvolgorde/.test(h), /data-setkiesmoment/.test(h)]; });
   expect(set).toEqual([true, true]);
@@ -270,4 +270,33 @@ test('j: "Andere patronen" alleen met een staaf; elk signaal op precies een plek
     expect(plekken[0], id).toBe(metStaaf ? 'begrijpen' : 'kiezen');
   }
   for (const id of ['lo:uit:', 'lo:contant:', 'inkomen:na']) expect((r.tel[id] || [])[0], id).toBe('kiezen');
+});
+
+/* v535 (deel 5d/5e): Kiezen bestaat uit blok 2, blok 3 en "Al gekozen", plus blok 1 alleen zolang er een correctie open staat. Geen
+   "Wacht op oorzaak", geen lege kaart, geen regel "je budget klopt". Een correctie die je deed of liet staan staat onder Al gekozen. */
+test('k: Kiezen zonder Wacht op oorzaak; blok 1 verdwijnt als alles gedaan of afgewezen is, en de keuzes staan onder Al gekozen', async ({ page }) => {
+  await S.boot(page, { dag: '2026-12-03' });
+  const kaarten = () => page.evaluate(() => { go('maand'); closeSheet(); gripKiesTab('kiezen'); const I = document.getElementById('gripInhoud');
+    return { ids: [...I.querySelectorAll(':scope > .card, :scope > div > .card')].map((k) => k.id || '(zonder id)'),
+      leeg: [...I.querySelectorAll('.card')].filter((k) => !k.innerText.replace(/^[^\n]*\n?/, '').trim()).map((k) => k.id || k.innerText.slice(0, 30)),
+      tekst: I.innerText, wsym: (gripCyc().wachtSym || []).length, open: (gripBudgetCorrecties() || { correcties: [] }).correcties.length,
+      ook: document.querySelectorAll('#gripBudgetKloppen [data-budklopook] [data-kies]').length }; });
+  const a = await kaarten();
+  expect(a.ids).not.toContain('gripWachtOorzaak'); expect(a.tekst).not.toMatch(/Wacht op oorzaak/i);
+  expect(a.ids).not.toContain('gripTeKiezen'); expect(a.ids).not.toContain('gripGedragKiezen');
+  expect(a.ids).toContain('gripAlGekozen'); expect(a.leeg).toEqual([]);
+  expect(a.tekst).not.toMatch(/Je budget klopt met je staven/);
+  expect(a.ids.includes('gripBudgetKloppen')).toBe(a.open + a.ook > 0);
+  expect(a.open + a.ook, 'invoer: er staat een correctie open').toBeGreaterThan(0);
+  /* alles laten staan of doen: blok 1 weg, en elk ervan onder Al gekozen met de dag */
+  const ids = await page.evaluate(() => { const L = []; for (let i = 0; i < 40; i++) { const e = document.querySelector('#gripBudgetKloppen [data-budklopaf]'); if (!e) break;
+      const r = e.closest('[data-budkloprij]'); L.push(r ? r.dataset.budkloprij : '?'); e.click(); gripKiesTab('kiezen'); } return L; });
+  expect(ids.length).toBeGreaterThan(0);
+  const b = await kaarten();
+  expect(b.ids).not.toContain('gripBudgetKloppen'); expect(b.leeg).toEqual([]);
+  expect(b.tekst).not.toMatch(/Je budget klopt met je staven/);
+  const g = await page.evaluate(() => [...document.querySelectorAll('#gripAlGekozen [data-budklopgekozen]')].map((e) => [e.dataset.budklopgekozen, e.dataset.budklopsoort, e.innerText]));
+  expect(g.map((x) => x[0]).sort()).toEqual([...new Set(ids)].sort());
+  for (const x of g) { expect(x[1]).toBe('laten'); expect(x[2]).toMatch(/laten staan op 3 dec/); }
+  expect(await page.evaluate(() => (SET.budgetKlopLog[thisYM()] || []).length)).toBe(ids.length);
 });

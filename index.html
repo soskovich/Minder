@@ -13334,7 +13334,8 @@ function gripCyclus(SIG){
      als "potje of reservering" of "potje maken": blok 1 neemt hem op, zoals blok 2 Uit eten opneemt. GEMETEN: Verzorging stond in beide. */
   const b1k=(function(){ try{ const r=gripBudgetZonderRij(V); if(!r) return null; const af=((SET.budgetKlopAf||{})[thisYM()])||{}; return af['zonder:'+r.k]?null:r.k; }catch(_){ return null; } })();
   const kiesTon=kiesOpen.filter(x=>!b2abs.absorbKies.has(x.id) && !(x.k && b2abs.absorbK.has(x.k)) && !(era && x.id==='oorz:cat:'+CONTANT_CAT+':budget')
-    && !(b1k && gripKiesCat(x)===b1k && !gripKiesEigen(x)) && !gripVerhuisd(x.id) && !(((SET.budgetKlopAf||{})[thisYM()]||{})['kies:'+x.id]));
+    && !(b1k && gripKiesCat(x)===b1k && !gripKiesEigen(x)) && !gripVerhuisd(x.id) && !(((SET.budgetKlopAf||{})[thisYM()]||{})['kies:'+x.id])
+    && !(x.bron==='patroon' && !x.bevestigd));   // v535 (deel 5d): een patroon zonder bevestigde oorzaak is een vraag en geen keuze; die vraag hoort in blok 2 bij het potje. BEWUST INERT: een patroon zonder oorzaakmeting (spaargeld, beleggen) is sinds deel 3 verhuisd; dit vangt een nieuwe soort, de sabotage erop blijft groen
   const wachtSymTon=wachtSym.map(w=>Object.assign({}, w, {kies:w.kies.filter(x=>!gripVerhuisd(x.id))})).filter(w=>!b2abs.absorbSym.has(w.sym) && w.kies.length);
   return {m, L, LZ, P, K, O, sym, kies:kiesTon, kiesWacht:kiesWacht.filter(x=>!gripVerhuisd(x.id)), wacht:wacht.filter(x=>!gripVerhuisd(x.id)), wachtSym:wachtSymTon, gedrag:b2abs.pots, absorbK:b2abs.absorbK, OV, mee, gekozen:gekozen.filter(x=>!gripVerhuisd(x.id)), gekozenO:gekozenO.filter(x=>!gripVerhuisd(x.id)), uitg, leeg, G3, N3, IV, TC};
 }
@@ -16461,7 +16462,7 @@ function gripSymptoomDrill(C, V, id){
     ${potBedrag!=null&&potBedrag>0?`<div data-symkop style="margin-top:6px;font-weight:800;font-size:var(--fs-lg)">${euro0(potBedrag)} erboven</div>`:''}
     ${gripSymBalken(gripSymMaanden(s, V))}
     ${p&&p.soort==='spaargeld'?gripOnttrekkingen(p)+rekBewijsHtml():p?`<div style="margin-top:10px">${gripPatroonBoom(p)}</div>`:''}
-    <div data-symoorzaak>${(C.OV&&C.OV.A[s.id])?oorzaakBlok(C.OV.A[s.id], C):`<div class="small" data-geenoorzaak style="margin-top:10px;line-height:1.45">Dit signaal gaat over je gegevens en niet over gedrag: er hoort geen oorzaakvraag bij. De handeling staat onder Te kiezen.</div>`}</div>${extra}
+    <div data-symoorzaak>${(C.OV&&C.OV.A[s.id])?oorzaakBlok(C.OV.A[s.id], C):`<div class="small" data-geenoorzaak style="margin-top:10px;line-height:1.45">Dit signaal gaat over je gegevens en niet over gedrag: er hoort geen oorzaakvraag bij. De handeling staat op Kiezen.</div>`}</div>${extra}
     ${kies?`<div class="small" data-symnaarkiezen data-naarkeuze role="button" style="margin-top:10px;color:var(--teal);font-weight:700;cursor:pointer" onclick="gripNaarKeuze('${esc(kies.id).replace(/'/g,"\\'")}')">naar keuze · ${esc(kies.naam)} ›</div>`:''}
     ${ook.map(z=>`<div class="small" data-teltookmee="${esc(z.id)}" role="button" style="margin-top:8px;color:var(--teal);cursor:pointer" onclick="gripNaarSymptoom('${esc(z.id).replace(/'/g,"\\'")}')">telt ook mee in: ${esc(z.naam)} ›</div>`).join('')}</div>`; }
 /* v431 (4b): de bredere symptomen waar een potje ook in meetelt: een patroon (de betaalrekening) met dit potje als signaal, en na je
@@ -16637,11 +16638,22 @@ function gripBudgetKlopPas(id){
   for(const a of (c.actie||[])){ let t=a.target;
     if(c.eigen){ const el=document.getElementById('budklopEigen'); if(el && String(el.value||'').trim()!==''){ const v=Math.max(Math.round(numIn(el.value)||0),0); if(v>0) t=v; } }
     gripBudgetKlopApply1(a.k, t, c.staaf); }
+  gripBudgetKlopLog(id, 'pas', c.knop||c.naam, c.delta);
   save(); renderMaand(); try{ toast(`${ICON('check')} Budget aangepast`); }catch(_){}
 }
 function gripBudgetOokHtml(extra){ const L=extra||[]; if(!L.length) return '';
   return `<div data-budklopook="${L.length}" style="margin-top:10px"><div class="small" style="font-weight:700;color:var(--mut)">Ook aan je budget</div>${L.map(gripBudgetKiesRij).join('')}</div>`; }
-function gripBudgetKlopAf(id){ const m=thisYM(); SET.budgetKlopAf=SET.budgetKlopAf||{}; (SET.budgetKlopAf[m]=SET.budgetKlopAf[m]||{})[id]=vandaagYMD(); save(); renderMaand(); }
+function gripBudgetKlopAf(id){ const m=thisYM();
+  let naam=''; try{ if(String(id).startsWith('kies:')){ const C=gripCyc()||gripCyclus(), y=[...(C.kies||[]), ...(C.kiesWacht||[])].find(x=>'kies:'+x.id===id) || (gripSymZonderStaaf(C)||[]).find(x=>'kies:'+x.id===id); naam=y?y.naam:''; }
+    else { const G=gripBudgetCorrecties(); const c=G&&G.correcties.find(x=>x.id===id); naam=c?c.naam:''; } }catch(_){}
+  SET.budgetKlopAf=SET.budgetKlopAf||{}; (SET.budgetKlopAf[m]=SET.budgetKlopAf[m]||{})[id]=vandaagYMD();
+  gripBudgetKlopLog(id, 'laten', naam, null); save(); renderMaand(); }
+/* v535 (deel 5e): elke correctie die je deze periode deed of liet staan, in een log (SET.budgetKlopLog[maand]); "Al gekozen" leest hem.
+   Blok 1 zelf staat er alleen als er nog een correctie open staat. */
+function gripBudgetKlopLog(id, soort, naam, delta){ const m=thisYM(); SET.budgetKlopLog=SET.budgetKlopLog||{};
+  const L=(SET.budgetKlopLog[m]=SET.budgetKlopLog[m]||[]); L.push({id, soort, naam:naam||id, delta:delta!=null?Math.round(delta):null, op:vandaagYMD()}); }
+function gripBudgetKlopGekozenHtml(){ const L=((SET.budgetKlopLog||{})[thisYM()])||[]; const laatst={}; for(const x of L) laatst[x.id]=x;
+  return Object.values(laatst).map(x=>`<div class="row" data-budklopgekozen="${esc(x.id)}" data-budklopsoort="${x.soort}" data-kiesstand="gekozen" style="gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)"><span style="width:22px;height:22px;border-radius:50%;background:var(--teal);color:var(--bg);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:var(--fs-xs);flex-shrink:0">✓</span><span style="flex:1;min-width:0"><span style="display:block;font-weight:700">${esc(x.naam)}</span>${gripSub(`● ${x.soort==='pas'?'budget aangepast':'laten staan'} op ${esc(dagKort(x.op))}${x.soort==='pas'&&x.delta!=null?` · budget ${x.delta>=0?'+':'−'}${euro0(Math.abs(x.delta))}`:''}`)}</span></div>`).join(''); }
 function gripBudgetKlopRes(id){ const G=gripBudgetCorrecties(); const c=G&&G.correcties.find(x=>x.id===id); if(!c) return; try{ openZonderKeuze(c.k); }catch(_){ gripBudgetKlopAf(id); } }
 /* v535 (deel 5a): de ENE indeling van wat er open staat in Kiezen. Contant tellen (een signaal over je zak, tot de weekmeting er is) is een
    regel onder blok 3; een patroon- of oorzaakkeuze gaat over je gedrag (blok 2); al het andere raakt je budget (blok 1). */
@@ -16662,8 +16674,9 @@ function gripBudgetKloppenHtml(extra){
   let V=null; try{ V=maandVooruit(); }catch(_){}
   const G=gripBudgetCorrecties(V); if(!G) return extra&&extra.length?`<div class="card gm-stage" id="gripBudgetKloppen" data-budgetklop="0"><span class="hlabel" style="margin:0">Laat je budget kloppen</span>${gripBudgetOokHtml(extra)}</div>`:'';
   const eb=k=>({vast:'vaste lasten', bzu:'budget zonder uitgave', onder:'onder je potje', zonder:'zonder potje'}[k]||k);
+  /* v535 (deel 5e): geen correctie open en niets anders aan je budget: geen blok (geen regel "je budget klopt") */
   if(!G.correcties.length)
-    return `<div class="card gm-stage" id="gripBudgetKloppen" data-budgetklop="klopt"><span class="hlabel" style="margin:0">Laat je budget kloppen</span><div class="small muted" data-budklopklaar style="margin-top:2px;line-height:1.45">Je budget klopt met je staven. Niets meer aan te passen deze periode.</div>${gripBudgetOokHtml(extra)}</div>`;
+    return extra&&extra.length?`<div class="card gm-stage" id="gripBudgetKloppen" data-budgetklop="0"><span class="hlabel" style="margin:0">Laat je budget kloppen</span>${gripBudgetOokHtml(extra)}</div>`:'';
   const rij=c=>{ const neg=c.delta<0;
     return `<div class="row" data-budkloprij="${esc(c.id)}" data-staaf="${esc(c.staaf)}" data-delta="${c.delta}" data-target="${c.target!=null?c.target:''}" style="gap:10px;align-items:flex-start;padding:9px 0;border-top:1px solid var(--line)">
       <span style="flex:1;min-width:0"><span style="display:block;font-weight:700">${esc(c.naam)}</span><span class="small" style="display:block;color:var(--mut2);line-height:1.4">${esc(c.sub)}</span>
@@ -16806,8 +16819,8 @@ function gedragKeuzeOngedaan(k){ const ps=gedragPeriodeStart(), R=(SET.gedragKeu
    Sorteert in plaats; een gemaakte keuze klapt in en verandert niet van plek (gedragKeuzeVan). */
 function gripGedragOptieVolgorde(opties, eerst){ if(!eerst){ try{ eerst=bijJouWerkt().eerst; }catch(_){ eerst='vanzelf'; } }
   const rang=k=>k==='budget'?2:(k===eerst?0:1); opties.sort((a,b)=>rang(a.k)-rang(b.k)); return opties; }
-function gripGedragHtml(C){
-  const G=(C&&C.gedrag)||[]; if(!G.length) return '';
+function gripGedragHtml(C, extra){
+  const G=(C&&C.gedrag)||[], X=extra||''; if(!G.length && !X) return '';
   const eind=(()=>{ try{ return periodeVan(vandaagYMD()).eind; }catch(_){ return ''; } })(), m=thisYM();
   const kaart=p=>{ const cn=CATS[p.k]?CATS[p.k].name:p.naam;
     /* v534 (C4): na een keuze klapt de kaart in tot een regel; geen tweede keuze op hetzelfde potje in deze periode */
@@ -16839,7 +16852,7 @@ function gripGedragHtml(C){
       <div class="small" data-gedragvraag role="button" style="margin-top:6px;color:var(--teal);font-weight:700;cursor:pointer" onclick="gripNaarSymptoom('${esc(p.symId).replace(/'/g,"\\'")}')">Wat zit hierachter? · vraag in ${esc(nextM)} ›</div></div>`; };
   return `<div class="card gm-stage" id="gripGedrag" data-gedragn="${G.length}"><div class="row" style="justify-content:space-between;align-items:baseline"><span class="hlabel" style="margin:0">Je gedrag daarna</span><span class="small muted">daarna</span></div>
     <div class="small muted" style="margin:0 0 2px;line-height:1.45">Verandert wat je uitgeeft, en dus je saldo op ${esc(dagKort(eind))}.</div>
-    ${G.map(kaart).join('')}</div>`; }
+    ${G.map(kaart).join('')}${X}</div>`; }
 function gripKiezenNieuw(C){
   const m=thisYM(), n=C.kies.length;
   const nr=(i,teken,on)=>`<span style="width:22px;height:22px;border-radius:50%;background:${on?'var(--teal)':'var(--card2)'};color:${on?'var(--bg)':'var(--txt)'};display:flex;align-items:center;justify-content:center;font-weight:800;font-size:var(--fs-xs);flex-shrink:0">${teken||i}</span>`;
@@ -16863,15 +16876,17 @@ function gripKiezenNieuw(C){
      gestopte posten, herzien) in blok 1 in de vorm van een correctie, een keuze over je gedrag (patroon, oorzaak) in blok 2, en contant tellen
      als EEN regel onder blok 3. Volgorde en moment staan in Instellingen › Coach & weergave. gripKiesVerdeel() is de ENE indeling. */
   const KV=gripKiesVerdeel(C);
-  const te2=KV.gedrag.length?`<div class="card gm-stage" id="gripGedragKiezen" data-gedragkiezen="${KV.gedrag.length}"><span class="hlabel" style="margin:0">Je gedrag · te kiezen</span>${KV.gedrag.map(rij).join('')}</div>`:'';
+  /* v535 (deel 5d): een gedragskeuze staat IN blok 2, niet in een eigen kaart. Een patroon zonder bevestigde oorzaak (de vraag "klopt dit
+     patroon?") staat niet op Kiezen: de oorzaakvraag hoort bij een potje in blok 2, en een potje onder de grens van blok 2 krijgt er geen. */
+  const gedragK=KV.gedrag;
+  const te2=gedragK.length?`<div data-gedragkiezen="${gedragK.length}">${gedragK.map(rij).join('')}</div>`:'';
   const kas=KV.contant.map(x=>`<div class="small" data-kies="${esc(x.id)}" data-letop="${esc(x.soort)}" data-kiescontant role="button" style="margin:-4px 2px 12px;color:var(--teal);font-weight:700;cursor:pointer" onclick="${x.act||''}">${esc(x.naam)}: tel wat je in je zak hebt ›</div>`).join('');
   /* een stap die open blijft liggen (v388, GRIP_STAP_LIGT) */
   let ligt=''; try{ const P0=C.kies.find(x=>x.bron==='patroon'), sinds=gripMaandLees('gripStapSinds', m);
     if(P0 && sinds[P0.p.id]){ const d=Math.round((new Date(vandaagYMD()+'T00:00:00')-new Date(sinds[P0.p.id]+'T00:00:00'))/864e5), M=gripMomentDatum();
       if(d>=GRIP_STAP_LIGT || (M.d && M.d<=vandaagYMD())) ligt=`<div class="small" data-stapligt style="margin:-4px 2px 10px;color:var(--mut2);line-height:1.45">${esc(P0.p.naam)} staat sinds ${esc(gripKortDatum(sinds[P0.p.id]))} open · ${d} ${d===1?'dag':'dagen'}.</div>`; } }catch(_){}
-  /* c. Wacht op oorzaak (v429): de gedragskeuzes van een symptoom zonder bevestigde oorzaak; "bepaal oorzaak ›" opent het
-     symptoom in Begrijpen. Ze tellen niet in "N keuzes staan open". */
-  const WS=C.wachtSym||[];
+  /* c. Wacht op oorzaak (v429) is sinds v535 (deel 5d) geen kaart meer: de oorzaakvraag staat alleen in blok 2, bij het potje. */
+  const WS=[];
   const wacht=!WS.length?'':`<div class="card" id="gripWachtOorzaak"><div class="hlabel" style="margin:0 0 4px">Wacht op oorzaak</div>${WS.length?WS.map(w=>{ const X=w.X, st=X?(X.stand==='testweek'?`testweek · nog ${X.tw.nog} ${X.tw.nog===1?'dag':'dagen'}`:X.stand==='later'?`vraag in ${MNAMES[+nextYM(m).slice(5,7)-1]}`:X.stand==='vervallen'?`vraag in ${MNAMES[+nextYM(m).slice(5,7)-1]}`:X.stand==='voorstel'?'voorstel bevestigen':'1 vraag in Begrijpen'):'';
       return `<div class="row" data-wachtoorzaak="${esc(w.sym)}" style="gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)">${nr(0,'?')}<span style="flex:1;min-width:0"><span style="display:block;font-weight:700" data-wachttitel>${esc(w.naam)}</span>${gripSub(`oorzaak nog niet bepaald${st?' · '+esc(st):''}${(()=>{ const kort=[...new Set(w.kies.map(x=>String(x.naam).replace(/^[^:]+:\s*/,'')).filter(t=>t && t!==w.naam))]; return kort.length?' · daarna: '+esc(kort.join(' · ')):''; })()}`)}</span><span class="small" data-bepaaloorzaak role="button" style="color:var(--teal);font-weight:700;white-space:nowrap;cursor:pointer" onclick="gripNaarSymptoom('${esc(w.sym).replace(/'/g,"\\'")}')">bepaal oorzaak ›</span></div>`; }).join(''):'<div class="small muted" data-wachtleeg>Geen keuze wacht op een oorzaak.</div>'}</div>`;
   /* d. Al gekozen deze maand */
@@ -16886,13 +16901,14 @@ function gripKiezenNieuw(C){
     return `<div class="row" data-kiesgekozen="${esc(o.id)}" data-kiesstand="gekozen" style="gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)">${nr(0,'✓',true)}<span style="flex:1;min-width:0"><span style="display:block;font-weight:700">${esc(o.naam)}</span>${gripSub(`● gekozen${A?' op '+esc(dagKort(A.op)):''} · ${esc(o.reden)}`)}</span></div>`; }).join('')+C.gekozen.map(g=>`<div class="row" data-kiesrij="${esc(g.p.id)}" data-kiesstand="gekozen" style="gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line);cursor:pointer" onclick="openGripKeuze('${esc(g.p.id)}')">${nr(0,'✓',true)}<span style="flex:1;min-width:0"><span style="display:block;font-weight:700">${esc(g.p.naam)}</span>${gripSub(`● gekozen · ${esc(g.k.titel||'')}`)}</span>${gripPijl}</div>`).join('')
     +C.uitg.map(x=>`<div class="row" data-uitgevoerd="${esc(x.k)}" style="gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)">${nr(0,'✓',true)}<span style="flex:1;min-width:0"><span style="display:block;font-weight:700">${esc(x.naam)} · budget ${euro0(x.naar)}</span>${gripSub(`${euro0(x.van-x.naar)} ${x.bestem?`naar ${esc(x.bestem)}`:'minder in je maandbudget'}`)}</span></div>`).join('');
   let af=''; try{ af=gripAfsprakenHtml(); }catch(_){}
+  try{ af=gripBudgetKlopGekozenHtml()+af; }catch(_){}   // v535 (deel 5e): de correcties die je deze periode deed of liet staan
   const al=`<div class="card" id="gripAlGekozen"><div class="hlabel" style="margin:0 0 4px">${eraP?'Al gekozen deze periode':'Al gekozen deze maand'}</div>${gk||af?gk+af:'<div class="small muted">Nog niets gekozen.</div>'}
     <div class="small" style="margin-top:10px;text-align:right">${GRIP_BUDGETLINK}</div></div>`;
   let over=''; try{ over=watOverKaart(); }catch(_){}
   let onr=''; try{ onr=onregKaart(); }catch(_){}
   let tzb=''; try{ tzb=terugzetBronKaart(); }catch(_){}   // v530 (DEEL 1): de vraag over waaruit een opname kwam
   let obv=''; try{ obv=opnameBronVraagKaart(); }catch(_){}   // v533b (item 2): de opname zonder bron als eigen vraag op Kiezen
-  return gripBudgetKloppenHtml(KV.budget.concat(gripSymZonderStaaf(C), C.kiesWacht||[]))+gripGedragHtml(C)+te2+gripAfsprakenPeriodeHtml()+kas+over+onr+opnDubbelKaart()+opnameDubbelKaart()+(()=>{ try{ return stortingBestemmingKaart(); }catch(_){ return ''; } })()+tzb+obv+ligt+wacht+gripSalarisSoortHtml()+al; }   // v527 (B3): de vraag over een dubbel aangeleverde opname · v532 (deel 1 blok 1): "Laat je budget kloppen" · v533 (deel 1): blok 2 "Je gedrag" en blok 3 "Je afspraken deze periode"
+  return gripBudgetKloppenHtml(KV.budget.concat(gripSymZonderStaaf(C), C.kiesWacht||[]))+gripGedragHtml(C, te2)+gripAfsprakenPeriodeHtml()+kas+over+onr+opnDubbelKaart()+opnameDubbelKaart()+(()=>{ try{ return stortingBestemmingKaart(); }catch(_){ return ''; } })()+tzb+obv+ligt+wacht+gripSalarisSoortHtml()+al; }   // v527 (B3): de vraag over een dubbel aangeleverde opname · v532 (deel 1 blok 1): "Laat je budget kloppen" · v533 (deel 1): blok 2 "Je gedrag" en blok 3 "Je afspraken deze periode"
 /* v430: "Klopte de oorzaak?" in de Terugblik: per keuze van vorige maand het symptoom voor en nu */
 function gripKlopteOorzaakHtml(){ const C=gripCyc(), TC=C.TC||[]; if(!TC.length) return '';
   /* v521c: een oorzaak die lijkt te kloppen is een regel in gewone taal: "<gekozen oorzaak> hielp: <symptoom> EUR X minder (<maand> → <maand>)" */
@@ -39382,7 +39398,7 @@ function diagGripCyclus(){
     L.push(`  brug-som ${som} tegen V.projectie ${V.projectie}: ${som===V.projectie?'gelijk':'VERSCHILT '+(som-V.projectie)} · Budget-meter verwacht ${MB.verwacht}: ${MB.verwacht===V.projectie?'dezelfde bron':'VERSCHILT'}`);
     const Q=gripGroepenVier(V), sb=Q.vast.b+Q.potjes.b+Q.zonder.b+Q.inleg.b, sv=Q.vast.v+Q.potjes.v+Q.zonder.v+Q.inleg.v;
     L.push(`  per groep: vast ${Math.round(Q.vast.b)}/${Math.round(Q.vast.v)} · potjes ${Math.round(Q.potjes.b)}/${Math.round(Q.potjes.v)} · zonder potje ${Math.round(Q.zonder.b)}/${Math.round(Q.zonder.v)} · Plan-inleg ${Math.round(Q.inleg.b)}/${Math.round(Q.inleg.v)} (budget/verwacht) · samen ${Math.round(sb)}/${Math.round(sv)} tegen V.budget ${V.budget} en V.projectie ${V.projectie}: ${Math.round(sb)===V.budget&&Math.round(sv)===V.projectie?'sluit':'VERSCHILT'}`); }
-  const zien=(String(gripSlimRegel(C)).match(/data-keuzesopen="(\d+)"/)||[])[1], kiezen=(String(gripKiezenNieuw(C)).match(/data-kies="/g)||[]).length;
+  const zien=(String(gripSlimRegel(C)).match(/data-keuzesopen="(\d+)"/)||[])[1], kiezen=(String(gripKiezenNieuw(C)).match(/<[^>]*\sdata-kies="[^"]*"[^>]*>/g)||[]).filter(t=>!/data-kiessym|data-kieswacht/.test(t)).length;   // v535 (deel 5): een signaal zonder staaf en een wachtende keuze staan ook in blok 1, maar tellen niet als open keuze
   L.push(`  "N keuzes staan open" op Zien ${zien} tegen het aantal onder Te kiezen ${kiezen}: ${+zien===kiezen?'gelijk':'VERSCHILT'}`);
   return L; }
 /* v430: blok 22 voor vaste lasten gestegen en na je salaris: de toets met de getallen, de oorzaak, de vraag en de keuze */

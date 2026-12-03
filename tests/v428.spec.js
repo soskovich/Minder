@@ -40,8 +40,10 @@ test.describe('v428 · Grip als cyclus', () => {
     expect(z.dagen).toBe(`nog ${z.dg} dagen in oktober`);
     expect(z.n).toBeGreaterThan(0); expect(z.stip).toBe(true);
     await page.click('[data-keuzesopen]');
-    const k = await page.evaluate(() => ({ t: document.querySelector('#gripInhoud').dataset.griptabinhoud, n: document.querySelectorAll('#gripInhoud [data-kies]').length, label: +document.querySelector('[data-tekiezen]').dataset.tekiezen }));
-    expect(k).toEqual({ t: 'kiezen', n: z.n, label: z.n });
+    /* v535 (deel 5): er is geen kaart "Te kiezen" meer; de open keuzes staan in blok 1, blok 2 en onder blok 3. Een signaal zonder staaf
+       (data-kiessym) en een wachtende keuze (data-kieswacht) staan ook in blok 1 maar tellen niet als open keuze. */
+    const k = await page.evaluate(() => ({ t: document.querySelector('#gripInhoud').dataset.griptabinhoud, n: document.querySelectorAll('#gripInhoud [data-kies]:not([data-kiessym]):not([data-kieswacht])').length, te: !!document.getElementById('gripTeKiezen') }));
+    expect(k).toEqual({ t: 'kiezen', n: z.n, te: false });
   });
 
   test('1b. de salaris-verdeling uit salarisData (blok 20): vast, potjes, buiten, opzij en rest, samen het salaris', async ({ page }) => {
@@ -183,11 +185,12 @@ test.describe('v428 · Grip als cyclus', () => {
     await tab(page, 'kiezen');
     /* v532: de nieuwe Kiezen-kaarten (Laat je budget kloppen, Een vraag bij je afspraak) staan buiten deze volgorde-eis; de vier oude secties houden hun onderlinge volgorde */
     const r = await page.evaluate(() => ({ kop: [...document.querySelectorAll('#gripInhoud .hlabel')].map(e => e.innerText.trim().toLowerCase()).filter(t => t !== 'laat je budget kloppen' && t !== 'een vraag bij je afspraak'), wacht: !!document.querySelector('#gripWachtOorzaak [data-wachtoorzaak], #gripWachtOorzaak [data-wachtleeg]'), budget: !!document.querySelector('#gripAlGekozen [data-budgetlink]'),
-      reden: [...document.querySelectorAll('#gripInhoud [data-letop]')].map(e => e.innerText).filter(t => /signaal: /.test(t)).length, letop: document.querySelectorAll('#gripInhoud [data-letop]').length }));
+      reden: [...document.querySelectorAll('#gripInhoud [data-letop]:not([data-kiescontant])')].map(e => e.innerText).filter(t => /signaal: /.test(t) || t.split('\n').map(l => l.trim()).filter(Boolean).length >= 2).length, letop: document.querySelectorAll('#gripInhoud [data-letop]:not([data-kiescontant])').length }));   // v535 (deel 5a): contant tellen is EEN regel onder blok 3, zonder reden
     /* v534 (C5): Mee uit vorige maand staat niet meer op Kiezen maar als een regel in Terugblik (met de inhoud in een sheet) */
-    expect(r.kop.slice(0, 3)).toEqual(['te kiezen', 'wacht op oorzaak', 'al gekozen deze maand']);
+    /* v535 (deel 5): geen kaart "Te kiezen" en geen "Wacht op oorzaak"; Al gekozen staat er altijd */
+    expect(r.kop).not.toContain('te kiezen'); expect(r.kop).not.toContain('wacht op oorzaak'); expect(r.kop).toContain('al gekozen deze maand');
     expect(await page.evaluate(() => { gripKiesTab('terugblik'); const e = document.querySelector('#gripInhoud [data-terugmee]'); gripKiesTab('kiezen'); return e ? e.innerText : ''; })).toMatch(/^Mee uit vorige maand: /);
-    expect(r.wacht).toBe(true);   // v429: de kaart draagt de gedragskeuzes zonder oorzaak, of zegt dat er geen wacht
+    expect(r.wacht).toBe(false);   // v535 (deel 5d): Wacht op oorzaak is geen kaart meer
     expect(r.budget).toBe(true);
     expect(r.letop).toBeGreaterThan(3); expect(r.reden).toBe(r.letop);
     /* de sheets blijven zoals ze zijn: de tik op een regel opent de sheet die Let op opende */
@@ -201,7 +204,9 @@ test.describe('v428 · Grip als cyclus', () => {
     await tab(page, 'kiezen');
     /* v430 (R1): "Klopt dit patroon?" staat niet meer in Kiezen: hij is opgegaan in de ene vraag van het symptoom */
     expect(await page.locator('[data-kiesoordeel]').count()).toBe(0);
-    const id = await page.evaluate(() => document.querySelector('#gripWachtOorzaak [data-wachtoorzaak^="pat:"]').dataset.wachtoorzaak.slice(4));
+    /* v535 (deel 5d): Wacht op oorzaak is geen kaart meer; het wachtende patroon komt uit de cyclus */
+    expect(await page.evaluate(() => !!document.getElementById('gripWachtOorzaak'))).toBe(false);
+    const id = await page.evaluate(() => gripCyclus().wachtSym.find(w => w.sym.startsWith('pat:')).sym.slice(4));
     await page.evaluate(id => { oorzaakKies('pat:' + id, 'gevoel'); oorzaakBevestig('pat:' + id); gripKiesTab('kiezen'); }, id);
     expect(await page.evaluate(id => gripOordeel(id).klopt, id)).toBe(true);   // een oorzaak kiezen bevestigt ook het patroon
     await page.evaluate(id => document.querySelector(`#gripInhoud [data-kiesrij="${id}"] .row`).click(), id);
@@ -213,7 +218,7 @@ test.describe('v428 · Grip als cyclus', () => {
     await tab(page, 'terugblik');
     const r = await page.evaluate(() => { const a = document.querySelector('#gripTerugAfgesloten');
       return { ym: a.dataset.terugafgesloten, balk: a.querySelectorAll('[data-saldeel]').length, een: (a.querySelector('[data-terugeenmalig]') || {}).innerText || '', tus: !!document.querySelector('[data-tussenstand]') }; });
-    expect(r.ym).toBe('2026-09'); expect(r.balk).toBe(5); expect(r.tus).toBe(true);
+    expect(r.ym).toBe('2026-09'); expect(r.balk).toBe(5); expect(r.tus).toBe(false);   // v535 (deel 1): Terugblik toont alleen afgesloten periodes, geen tussenstand
     expect(r.een).toContain('Eenmalig, telt niet als gedrag');
     expect(r.een).toContain('Boete of wegslepen');
   });

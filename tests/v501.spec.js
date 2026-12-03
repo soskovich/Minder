@@ -18,6 +18,7 @@ const { test, expect } = require('./klok');
 const S = require('./v501-stand');
 const { kaalUit } = require('./bron-kaal');
 const K = require('./grip-kring-stand');
+const V428 = require('./v428-boot');
 const num = s => { const m = String(s || '').replace(/\./g, '').match(/-?\d+/); return m ? +m[0] : NaN; };
 
 test.describe('v501', () => {
@@ -62,11 +63,14 @@ test.describe('v501', () => {
 
   test('b. de opzij op de verdelingkaart draagt zijn venster, en het spaardoel zijn eenheid', async ({ page }) => {
     await S.boot(page);
+    /* v535 (deel 1): Terugblik toont alleen afgesloten periodes; het spaardoel staat onder de afgesloten eenheid, die zijn naam draagt */
     const r = await page.evaluate(() => { renderMaand(); gripKiesTab('terugblik'); const e = document.querySelector('[data-m2opzij]');
-      return { t: e.innerText, venster: e.dataset.m2opzijvenster, start: salMoment2().PV.start, eind: salMoment2().PV.eind, spaardoel: (document.querySelector('[data-spaarnetto]') || { closest: () => null }).closest('[data-terugitem], .row, div') ? document.querySelector('#gripInhoud').innerText : '' }; });
+      const o = { t: e.innerText, venster: e.dataset.m2opzijvenster, start: salMoment2().PV.start, eind: salMoment2().PV.eind };
+      const b = document.querySelector('[onclick*="terugAfsluitJa"]'); if (b) b.click(); gripKiesTab('terugblik');
+      o.spaardoel = document.querySelector('#gripInhoud').innerText; return o; });
     expect(r.venster).toBe(`${r.start}|${r.eind}`);
     expect(r.t).toMatch(/^Opzij 24 okt – 23 nov: gestort €[\d.]+ · eruit €[\d.]+ · netto €/);
-    expect(r.spaardoel).toMatch(/Spaardoel .*(nov 1–23|24 nov|kalendermaand|okt)/);   // het spaardoel noemt zijn eenheid (periode-label of "(kalendermaand)")
+    expect(r.spaardoel).toMatch(/November \(1–23\) · afgesloten[\s\S]*Spaardoel · gestort/);   // het spaardoel staat onder zijn eenheid   // het spaardoel noemt zijn eenheid (periode-label of "(kalendermaand)")
   });
 
   test('c. een eenmalig deel dat al naar opzij ging: "lijkt al verdeeld · klopt / niet", en pas na klopt is de keuze weg', async ({ page }) => {
@@ -182,20 +186,13 @@ test.describe('v501', () => {
     expect(bron).toContain('e keer'); expect(bron).not.toMatch(/e maand`/);
   });
 
-  test('g2. Wacht op oorzaak: één titel (het symptoom), de keuze als onderregel zonder de naam ervoor', async ({ page }) => {
-    /* de stand van grip-kring (v391): een keuze bij de betaalrekening wacht op een oorzaak */
-    await K.boot(page, { opnames: [['2026-10-06', 300], ['2026-10-09', 400]] }); await page.evaluate(() => { go('maand'); gripKiesTab('kiezen'); });
-    const W = await page.evaluate(() => { const C = gripCyclus(); return [...document.querySelectorAll('#gripWachtOorzaak [data-wachtoorzaak]')].map(e => { const w = C.kies.find(x => x.wacht && x.sym === e.dataset.wachtoorzaak), sy = C.sym.find(x => x.id === e.dataset.wachtoorzaak); return { titel: e.querySelector('[data-wachttitel]').innerText, tekst: e.innerText, naam: w ? w.naam : null, sym: e.dataset.wachtoorzaak, symNaam: sy ? sy.naam : null }; }); });
-    expect(W.length, 'invoer: een keuze wacht op een oorzaak').toBeGreaterThan(0);
-    for (const w of W) {
-      expect(w.tekst.split('\n').map(l => l.trim()).filter(l => l && l !== '?')[0]).toBe(w.titel);   // de titel is de eerste regel (na het nummerbolletje "?")
-      expect(w.tekst.indexOf(w.titel)).toBe(w.tekst.lastIndexOf(w.titel));              // en staat er een keer
-      expect(w.tekst).toMatch(/oorzaak nog niet bepaald/);
-      expect(w.titel, 'de titel is het symptoom, niet de keuze').toBe(w.symNaam);
-      if (w.naam) expect(w.tekst).not.toContain(w.naam.includes(': ') ? w.naam : '\u0000');   // de keuzenaam met "<symptoom>: " ervoor staat er niet nog eens
-    }
+  test('g2. Wacht op oorzaak is geen kaart meer: de oorzaakvraag staat alleen in blok 2 (v535 deel 5d)', async ({ page }) => {
+    /* de stand van v428/v429: Vices en Uit eten wachten op een oorzaak (sinds v535 wacht er in grip-kring niets meer) */
+    await V428.boot(page); await page.evaluate(() => { go('maand'); gripKiesTab('kiezen'); });
+    const r = await page.evaluate(() => ({ wsym: (gripCyclus().wacht || []).length, kaart: !!document.getElementById('gripWachtOorzaak'), tekst: document.getElementById('gripInhoud').innerText }));
+    expect(r.wsym, 'invoer: een keuze wacht op een oorzaak').toBeGreaterThan(0);
+    expect(r.kaart).toBe(false); expect(r.tekst).not.toMatch(/Wacht op oorzaak/i);
   });
-
   test('h. na "gezien" is de verdelingkaart één regel, en pas twee salarissen op rij met > €100 afwijking geven een keuze', async ({ page }) => {
     await S.boot(page);
     await page.evaluate(() => { go('maand'); gripKiesTab('terugblik'); });

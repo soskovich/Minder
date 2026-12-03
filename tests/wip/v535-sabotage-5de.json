@@ -1,0 +1,35 @@
+{
+ "specs": [
+  "tests/v535.spec.js",
+  "tests/v428.spec.js",
+  "tests/v429.spec.js"
+ ],
+ "timeout": 900,
+ "sabotages": [
+  {
+   "naam": "5d: Wacht op oorzaak weer als kaart",
+   "zoek": "  const WS=[];\n  const wacht=!WS.length?''",
+   "vervang": "  const WS=C.wachtSym||[];\n  const wacht=!WS.length?''"
+  },
+  {
+   "naam": "5d: een patroon zonder oorzaak weer als keuze",
+   "zoek": "    && !(x.bron==='patroon' && !x.bevestigd));",
+   "vervang": "    );"
+  },
+  {
+   "naam": "5e: blok 1 weer met \"je budget klopt\"",
+   "zoek": "  if(!G.correcties.length)\n    return extra&&extra.length?",
+   "vervang": "  if(!G.correcties.length)\n    return `<div class=\"card gm-stage\" id=\"gripBudgetKloppen\"><span class=\"hlabel\">Laat je budget kloppen</span><div class=\"small muted\">Je budget klopt met je staven.</div></div>`;\n    return extra&&extra.length?"
+  },
+  {
+   "naam": "5e: laten staan niet in de log",
+   "zoek": "  gripBudgetKlopLog(id, 'laten', naam, null); save();",
+   "vervang": "  save();"
+  },
+  {
+   "naam": "5e: Al gekozen leest de log niet",
+   "zoek": "  try{ af=gripBudgetKlopGekozenHtml()+af; }catch(_){}",
+   "vervang": ""
+  }
+ ]
+}

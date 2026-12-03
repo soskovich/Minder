@@ -233,7 +233,7 @@ test.describe('v429 · 3. testweek', () => {
 });
 
 test.describe('v429 · 4. Kiezen: alleen keuzes met een oorzaak', () => {
-  test('zonder oorzaak staat een gedragskeuze onder Wacht op oorzaak, met "bepaal oorzaak ›"; gegevenskeuzes blijven onder Te kiezen; N telt alleen Te kiezen', async ({ page }) => {
+  test('zonder oorzaak wacht een gedragskeuze (sinds v535 geen kaart: de vraag hoort in blok 2); gegevenskeuzes blijven onder Te kiezen; N telt alleen Te kiezen', async ({ page }) => {
     await V.boot(page);
     const C = await page.evaluate(() => { const C = gripCyclusLees(); return { te: C.kies.map(x => x.id), wacht: C.wacht.map(x => x.id), wsym: C.wachtSym.map(w => w.sym) }; });
     expect(C.wacht).toEqual(expect.arrayContaining(['pat:pot:vices', 'pat:pot:uiteten']));
@@ -241,11 +241,16 @@ test.describe('v429 · 4. Kiezen: alleen keuzes met een oorzaak', () => {
     expect(C.te).toEqual(expect.arrayContaining(['lo:zonderpot:e_kinderen', 'lo:eenmalig:zorg']));   // potje maken, eenmalig: gegevens
     await tab(page, 'kiezen');
     const n = await page.evaluate(() => ({ te: document.querySelectorAll('#gripInhoud [data-kies]:not([data-kiessym]):not([data-kieswacht])').length, kop: document.querySelectorAll('#gripInhoud [data-kies]:not([data-kiessym]):not([data-kieswacht])').length, w: document.querySelectorAll('#gripWachtOorzaak [data-wachtoorzaak]').length }));
-    expect(n.te).toBe(C.te.length); expect(n.kop).toBe(C.te.length); expect(n.w).toBe(C.wsym.length);
+    expect(n.te).toBe(C.te.length); expect(n.kop).toBe(C.te.length);
+    expect(C.wsym.length, 'invoer: er wacht een patroon op een oorzaak').toBeGreaterThan(0);
+    expect(n.w).toBe(0);   // v535 (deel 5d): Wacht op oorzaak is geen kaart meer
     await page.evaluate(() => gripKiesTab('zien'));
     expect(+(await page.getAttribute('[data-keuzesopen]', 'data-keuzesopen'))).toBe(C.te.length);
     await tab(page, 'kiezen');
-    await page.locator('#gripWachtOorzaak [data-wachtoorzaak="pat:pot:vices"] [data-bepaaloorzaak]').click();
+    /* v535 (deel 5d): de oorzaakvraag staat alleen in blok 2, bij het potje; een potje buiten blok 2 krijgt er op Kiezen geen */
+    const b2 = await page.evaluate(() => ({ inB2: !!document.querySelector('#gripGedrag [data-gedrag="vices"]'), vraag: !!document.querySelector('#gripInhoud [data-gedrag="vices"] [data-gedragvraag]'), elders: [...document.querySelectorAll('#gripInhoud [data-gedragvraag], #gripInhoud [data-bepaaloorzaak]')].filter(e => !e.closest('#gripGedrag')).length }));
+    expect(b2.elders).toBe(0); if (!b2.inB2) expect(b2.vraag).toBe(false);
+    await page.evaluate(() => gripNaarSymptoom('pat:pot:vices'));
     expect(await page.getAttribute('#gripInhoud', 'data-griptabinhoud')).toBe('begrijpen');
     expect(await page.getAttribute('#gripSymptoom', 'data-symdrill')).toBe('pat:pot:vices');
   });
