@@ -52,7 +52,7 @@ test('punt 2: de kop is de salarisperiode, gestort het opzij-venster, met de noo
   // salaris een dag later (25): het venster begint op de salarisdag, de kop blijft de periode, de noot verschijnt
   const b = await page.evaluate(() => {
     for (const t of TX) { if (Math.round(t.amount) === 5216 && String(t.date).slice(0, 10) === '2026-11-24') t.date = '2026-11-25'; }
-    _dataGen++; try { buildAccMeta(); } catch (_) {} render(); go('maand'); openGripLagen();   // onderhoud5 (punt 8): blok 2 staat in het Lagen-sheet
+    _dataGen++; try { buildAccMeta(); } catch (_) {} render(); go('maand'); openLagenStroom();   // onderhoud5 (punt 8): blok 2 staat in het Lagen-sheet; v537: achter zijn stroomregel
     const PW = lagenPeriode(); return { perStart: PW.perStart, start: PW.start, salNa: PW.salNa, noot: (document.querySelector('[data-gestortopzijnoot]') || {}).textContent || '' };
   });
   expect(b.perStart).toBe('2026-11-24');     // de kop blijft de periode

@@ -12,11 +12,12 @@ const B = require('./v518-bedragen');
 const MAIN_HTML = (() => { try { return execSync('git show 4ce6ffa:index.html', { cwd: __dirname + '/..', maxBuffer: 64 << 20 }).toString(); } catch (_) { return null; } })();
 
 /* onderhoud5 (punt 8): de dichtklap-regels van onderhoud 4 (tests a tot en met e) zijn vervallen: "Naar je lagen" en "Waarom" staan
-   sindsdien open in het sheet van de tegel Lagen op Grip (onderhoud5.spec.js j). De tests hieronder lezen dat sheet. */
+   sindsdien open in het sheet van de tegel Lagen op Grip (onderhoud5.spec.js j). v537: ze staan achter de stroomregel van dat sheet
+   (openLagenStroom); de tests hieronder lezen die. */
 
 /* ---------- tweede aanvulling: een opname in hetzelfde opzij-venster gaat van gestort af ---------- */
 const S4 = require('./onderhoud4-stand');
-const waarom = (page) => page.evaluate(() => { go('maand'); openGripLagen(); const G = lagenGestort();
+const waarom = (page) => page.evaluate(() => { go('maand'); openLagenStroom(); const G = lagenGestort();   // v537: de opbouw achter de stroomregel van het Lagen-sheet
   const rijen = [...document.querySelectorAll('#lagenWaarom [data-waaromrij]')].map((e) => ({ typ: e.dataset.waaromrij, v: +e.dataset.v, vx: +e.dataset.vexact, t: e.innerText }));
   return { netto: G.netto, gSav: G.gSav, eruit: G.eruit, meer: G.meer, totaal: +document.querySelector('#lagenWaarom [data-waaromtotaal]').dataset.waaromtotaal, rijen,
     dicht: document.querySelector('#lagenGestort [data-gestortnetto]').innerText, wdicht: document.querySelector('#lagenWaarom [data-waaromkop]').innerText,
@@ -149,6 +150,6 @@ test('v526: de tegel Lagen leest het netto-gestort van lagenGestort() (Bescherme
     return { eruit: G.eruit, g: G.lagen.map((l) => ({ k: l.k, g: l.gestort })), t: T.lagen.map((l) => ({ k: l.k, g: l.gestort })), rij }; });
   expect(r.eruit).toBe(398.88);                                                    // invoer: er is een opname in het opzij-venster
   expect(r.t).toEqual(r.g);                                                        // de tegel neemt elk bedrag van lagenGestort() over
-  expect(r.rij).toEqual(r.g);                                                      // en de sheet ook
+  expect(r.rij).toEqual(['reserveren', 'doelen', 'groeien'].map((k) => r.g.find((l) => l.k === k)));   // en de sheet ook (v537: Reserveren, Doelen, Groeien; Beschermen staat in Fundament)
   expect(r.t.find((l) => l.k === 'beschermen').g).toBe(1590.12);                  // netto, niet de EUR 1.989 van voor de opname
 });

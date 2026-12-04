@@ -142,7 +142,7 @@ test('e: de drie verplaatsingen staan niet meer op Kiezen en wel op hun nieuwe p
   expect(r.t).not.toContain('Verhoging verdelen');
   expect(r.t).not.toContain('Beleggen vóór fundament');
   /* Lagen: de regel bij Beschermen, met de bronregel (alleen noodfonds, aanvulling of zonder bron) */
-  const L = await page.evaluate(() => { openGripLagen(); const e = document.querySelector('[data-lagenspaargeld]'); return e ? { t: e.innerText, uit: +e.querySelector('[data-lagenspaarbron]').dataset.lagenspaarbron, x: gripSpaarOpnames(thisYM()).uit } : null; });
+  const L = await page.evaluate(() => { openGripFundament(); const e = document.querySelector('[data-lagenspaargeld]'); return e ? { t: e.innerText, uit: +e.querySelector('[data-lagenspaarbron]').dataset.lagenspaarbron, x: gripSpaarOpnames(thisYM()).uit } : null; });
   expect(L).not.toBe(null);
   expect(L.t).toMatch(/Beschermen/); expect(L.t).toContain('Niets meer uit je spaargeld, of het terugzetten');
   expect(L.uit).toBe(L.x);

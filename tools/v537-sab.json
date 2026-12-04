@@ -1,0 +1,13 @@
+{
+  "specs": ["tests/v537.spec.js"],
+  "timeout": 400,
+  "sabotages": [
+    { "naam": "1: Beschermen terug in Lagen", "zoek": "const LAGEN_GRIP=['reserveren','doelen','groeien'];", "vervang": "const LAGEN_GRIP=['beschermen','reserveren','doelen','groeien'];" },
+    { "naam": "2: 'plan gehaald' naast een netto-opzij onder plan", "zoek": "const A=LG.achter, alle=LG.opPlan===LG.n;", "vervang": "const A=LG.achter, alle=(+LG.G.netto||0)>=0;" },
+    { "naam": "3: de afweging voorgeselecteerd", "zoek": "<button class=\"btn sec\" data-fundafwegingknop=\"${k}\"", "vervang": "<button class=\"btn sec${k==='door'?' on':''}\" data-fundafwegingknop=\"${k}\"" },
+    { "naam": "4: Klarna (0%) als dure schuld", "zoek": "const jr=+d.rente||0; if(!(jr>g)) continue;", "vervang": "const jr=+d.rente||0; if(!(jr>g) && !/klarna/i.test(d.naam||'')) continue;" },
+    { "naam": "5: de einddatum zonder rente", "zoek": "let V=null; try{ V=schuldVrij(d); }catch(_){}\n    const bet=[];", "vervang": "let V=null; try{ V=schuldVrij(Object.assign({}, d, {rente:0})); }catch(_){}\n    const bet=[];" },
+    { "naam": "6: deel 3a, de kop weer op de lopende week", "zoek": "const L=[...x.stips].reverse().find(st=>st.af)", "vervang": "const L=x.stips.find(st=>st.nu)||[...x.stips].reverse().find(st=>st.af)" },
+    { "naam": "7: deel 3b, een week van voor v536 weer 'niet beantwoord'", "zoek": "&& SET.weekMetingVanaf && String(st.eind)<String(SET.weekMetingVanaf)) return {stand:'voor'};", "vervang": "&& false) return {stand:'voor'};" }
+  ]
+}

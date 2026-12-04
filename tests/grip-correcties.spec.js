@@ -6,7 +6,8 @@ const { test, expect } = require('./klok');
 const K = require('./grip-kring-stand');
 
 const OPNAMES = [['2026-10-06', 300], ['2026-10-09', 400]];
-const PEAKS = { assets: [{ id: 'peaks', naam: 'Peaks', grow: true, waarde: 620, per: 100, voorwaarden: true }], reserveringen: [{ id: 'p1', naam: 'Boetes cjib', bedrag: 299, vervalmaand: '2026-11', intervalM: 0 }], resCheck: '2026-10' };
+/* v537: reserveringen zijn geen voorwaarde van je fundament meer, dus de voorwaarde die hier faalt is de buffer (een ondergrens van 24 maanden) */
+const PEAKS = { bufferNorm: 24, assets: [{ id: 'peaks', naam: 'Peaks', grow: true, waarde: 620, per: 100, voorwaarden: true }], reserveringen: [{ id: 'p1', naam: 'Boetes cjib', bedrag: 299, vervalmaand: '2026-11', intervalM: 0 }], resCheck: '2026-10' };
 const grip = async (page, o) => { await page.setViewportSize({ width: 390, height: 844 }); await K.boot(page, o); await page.evaluate(() => go('maand')); };
 /* gekoppelde inleg naar Peaks op een dag (v332): een afschrijving op Sparen & beleggen met een koppeling */
 const inleg = (page, d) => page.evaluate(d => { const t = { id: 'pk' + d, date: d, amount: -100, acc: 'NL01MAIN0000001111', name: 'Stichting Peaks', desc: 'SEPA INCASSO STICHTING PEAKS', typ: '', ref: '', src: 'csv', accName: '', refNums: [] };
@@ -82,7 +83,7 @@ test.describe('5 · Kiezen opgeschoond', () => {
     await page.evaluate(() => { oorzaakKies('pat:spaargeld', 'opgedeeld'); oorzaakBevestig('pat:spaargeld'); }); await tab(page, 'kiezen');   // v430: een oorzaak bevestigt ook het patroon
     /* v535 (deel 3): de keuze over je spaargeld staat niet meer op Kiezen maar in het sheet van de tegel Lagen, bij Beschermen */
     expect(await page.locator('#gripInhoud [data-kiesrij="spaargeld"]').count()).toBe(0);
-    await page.evaluate(() => openGripLagen());
+    await page.evaluate(() => openGripFundament());   // v537: "Niets meer uit je spaargeld" staat in het sheet van Fundament
     await page.click('[data-lagenspaargeld]');
     expect(await page.locator('#gripKeuzeSheet').count()).toBe(1);
     // de afspraken staan in het logboek
@@ -95,14 +96,16 @@ test.describe('6 · beleggen', () => {
   test('de meter noemt de voorwaarde die ontbreekt', async ({ page }) => {
     await grip(page, { set: PEAKS }); await inleg(page, '2026-09-29');
     /* v526: de Beleggen-meter is de tegel Fundament; die noemt het grootste bedrag dat niet gehaald is, met de voorwaarde eronder */
-    expect(await tekst(page, '[data-meter="fundament"] [data-fundamentsub]')).toMatch(/^reserveringen (niet gestort|tekort)$/);
+    /* v537: de tegel Fundament is de buffer: groot het tekort tot de norm, klein de vol-datum */
+    expect(await tekst(page, '[data-meter="fundament"] [data-fundamentsub]')).toMatch(/^(vol |tot je norm)/);
+    expect(+(await page.getAttribute('[data-meter="fundament"] [data-fundamentgroot]', 'data-fundamentgroot'))).toBeGreaterThan(0);
   });
   test('inleg die loopt maar deze maand nog niet geboekt is, geeft het patroon "Beleggen vóór fundament"', async ({ page }) => {
     await grip(page, { set: PEAKS }); await inleg(page, '2026-09-29');
     const p = await page.evaluate(() => { const x = gripPatronen().find(p => p.id === 'beleggen'); return x && { bewijs: x.bewijs, sub: x.sig[0].sub, bv: belegVragen().length }; });
     expect(p).not.toBeNull();
     expect(p.bv).toBe(0);   // belegVragen() eist inleg in deze maand en ziet hem niet
-    expect(p.bewijs).toBe('€100 naar Peaks in sep · dekking reserveringen €37 tegen €299');   // v526: de voorwaarde van het fundament, in dezelfde vorm
+    expect(p.bewijs).toMatch(/^€100 naar Peaks in sep · buffer [\d,]+ maanden tegen 24 maanden$/);   // v537: de voorwaarde van het fundament is de buffer
     expect(p.sub).toMatch(/^loopt: €100 vorige maand, deze maand nog niet geboekt/);
     /* v428: Begrijpen verandert niets en een tak opent geen sheet meer; zonder vraag over geboekte inleg is er geen keuze
        in Kiezen, en de meter blijft de ingang. */

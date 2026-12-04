@@ -1,0 +1,71 @@
+/* v537 · op je eigen back-up van 4 dec (deel 0 en de tegels): de meting van deel 0b, en wat de tegels Fundament en Lagen nu zeggen.
+ * Zonder MINDER_EXPORT skipt hij. Het rapport staat in de uitvoer (console.log, "V537 METING ...").
+ *   MINDER_EXPORT=C:/Users/Vincent/Downloads/minder-backup-2026-12-04.json TZ=Europe/Amsterdam npx playwright test tests/v537-export.spec.js --reporter=line
+ * Toetst: Beschermen alleen in Fundament, Reserveren alleen in Lagen, Lagen telt 3; de lease is duur en Klarna en DUO niet (bij de standaard-
+ * grens van 5%); de einddatum van elke dure schuld is de annuiteit uit rest, rente en termijn (hier onafhankelijk nagerekend); en Home,
+ * Inzichten, Plan en Begrijpen zijn byte-gelijk aan d1d6c74 (v536): alleen Grip verandert. De back-up komt nooit in de repo. */
+const fs = require('fs');
+const path = require('path');
+const { execSync } = require('child_process');
+const { test, expect } = require('./klok');
+const { pinDatum } = require('./vaste-dag');
+const data = () => { const p = process.env.MINDER_EXPORT; if (!p) return null; return JSON.parse(fs.readFileSync(p, 'utf8')); };
+const BASIS = 'd1d6c74';
+const DAG = process.env.MINDER_DAG || '2026-12-04';
+async function laad(page, d, body) {
+  await page.route('**/sw.js', (r) => r.abort());
+  if (body) await page.route('**/index.html', (r) => r.fulfill({ status: 200, contentType: 'text/html', body }));
+  const ls = { minder_tx: JSON.stringify(d.tx || []), minder_ovr: JSON.stringify(d.ovr || {}), minder_own: JSON.stringify(d.own || []),
+    minder_accmeta: JSON.stringify(d.accmeta || {}), minder_plan: JSON.stringify(d.plan || {}), minder_set: JSON.stringify(d.set || {}) };
+  await page.addInitScript((o) => { if (!sessionStorage.getItem('rep')) { for (const k in o) localStorage.setItem(k, o[k]); sessionStorage.setItem('rep', '1'); } }, ls);
+  await pinDatum(page, DAG);
+  await page.goto('/index.html');
+}
+const schermen = (page) => page.evaluate(() => {
+  const clean = (s) => String(s == null ? '' : s).replace(/\s+/g, ' ').trim(); const uit = {};
+  go('dash'); try { renderDash(); } catch (_) {} uit.home = clean(document.querySelector('#s-dash') && document.querySelector('#s-dash').innerText);
+  go('ins'); try { renderIns(); } catch (_) {} uit.ins = clean(document.querySelector('#s-ins') && document.querySelector('#s-ins').innerText);
+  go('vooruit'); uit.plan = clean(document.querySelector('#s-vooruit') && document.querySelector('#s-vooruit').innerText);
+  go('maand'); window._gripTab = 'begrijpen'; renderMaand(); uit.begrijpen = clean(document.getElementById('gripInhoud').innerText);
+  return uit; });
+
+test('v537 · 4 dec op je back-up: deel 0b, de tegels, en buiten Grip gelijk aan v536', async ({ page, browser }) => {
+  const d = data(); if (!d) { test.skip(); return; }
+  test.setTimeout(300000);
+  await laad(page, d);
+  const r = await page.evaluate(() => {
+    const T = lagenTegelData(), b = T && T.lagen.find((l) => l.k === 'beschermen'), G = T && T.G;
+    const debts = (SET.debts || []).map((x) => { const S = schuldStand(x); return { naam: x.naam, rente: +x.rente || 0, perMaand: +x.perMaand || 0, slot: x.slottermijn || x.slot || null, basis: S.basis, op: S.op, termijnen: S.betalingen.length, rest: Math.round(S.stand * 100) / 100 }; });
+    const D = dureSchulden().map((x) => ({ id: x.id, naam: x.naam, rente: x.rente, rest: x.rest, per: x.per, rentePM: x.rentePM, vrij: x.vrijYm, betaald: x.betaald, extra: x.extra }));
+    const B = fundamentBufferNorm(), A = fundamentAfweging(), LG = lagenGripData();
+    go('maand'); window._gripTab = 'zien'; renderMaand();
+    const tegel = (k) => { const e = document.querySelector(`#gripMeters [data-meter="${k}"]`); return e ? e.innerText.replace(/\s+/g, ' ') : null; };
+    openGripLagen(); const sL = document.querySelector('#sheet').innerText, rijen = [...document.querySelectorAll('#gripLagenSheet [data-lagenrij]')].map((e) => e.getAttribute('data-lagenrij'));
+    openGripFundament(); const sF = document.querySelector('#sheet').innerText; closeSheet();
+    return { beschermen: b && { plan: b.plan, erin: b.erin, gestort: b.gestort, aanvulling: b.aanvulling, opnamesNoodfonds: G.eruitBesch, waarvanAanvulling: G.eruitAanv, stand: b.stand },
+      debts, D, B, A: A && { schuld: A.schuld.naam, inleg: A.inleg, gekozen: A.gekozen }, LG: LG && LG.lagen.map((l) => ({ k: l.k, plan: l.plan, gestort: l.gestort, opPlan: l.opPlan, achter: l.achter, stand: l.stand })),
+      tegels: { lagen: tegel('lagen'), fundament: tegel('fundament') }, rijen, sL, sF, ym: thisYM() };
+  });
+  console.log('V537 METING ' + JSON.stringify({ beschermen: r.beschermen, debts: r.debts, dure: r.D, buffer: r.B, afweging: r.A, lagen: r.LG, tegels: r.tegels }, null, 1));
+  expect(r.rijen, 'Lagen-sheet: drie lagen').toEqual(['reserveren', 'doelen', 'groeien']);
+  expect(r.sL + r.tegels.lagen, 'Beschermen niet in Lagen').not.toMatch(/Beschermen/);
+  expect(r.sF + r.tegels.fundament, 'Reserveringen niet in Fundament').not.toMatch(/[Rr]eserver/);
+  expect(r.tegels.lagen, 'geen "plan gehaald"').not.toMatch(/plan gehaald/);
+  const klarna = r.debts.find((x) => /klarna/i.test(x.naam)), duo = r.debts.find((x) => /duo/i.test(x.naam)), lease = r.debts.find((x) => /lease/i.test(x.naam));
+  if (klarna) expect(r.D.some((x) => /klarna/i.test(x.naam)), 'Klarna is geen dure schuld').toBe(false);
+  if (duo) expect(r.D.some((x) => /duo/i.test(x.naam)), 'DUO is geen dure schuld').toBe(false);
+  if (lease) expect(r.D.some((x) => /lease/i.test(x.naam)), 'de lease is duur').toBe(true);
+  for (const x of r.D) { const j = x.rente / 100 / 12; let n = 0, s = x.rest; while (s > 0.005 && n < 2000) { s = s * (1 + j) - x.per; n++; }
+    const [y, m] = r.ym.split('-').map(Number); const paidThis = x.betaald > 0.5;
+    for (const k of [n, n - 1]) { const dt = new Date(y, m - 1 + k, 1); const ym = dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0'); if (ym === x.vrij) { x.ok = true; break; } }
+    expect(x.ok, `${x.naam}: einddatum ${x.vrij} is de annuiteit (${n} termijnen${paidThis ? ', deze maand betaald' : ''})`).toBe(true);
+    expect(x.rentePM).toBeCloseTo(Math.round(x.rest * j * 100) / 100, 1); }
+
+  const nu = await schermen(page);
+  const oud = await browser.newPage();
+  const body = execSync(`git show ${BASIS}:index.html`, { cwd: path.join(__dirname, '..'), maxBuffer: 64 * 1024 * 1024 }).toString('utf8');
+  await laad(oud, d, body);
+  const was = await schermen(oud);
+  for (const k of ['home', 'ins', 'plan', 'begrijpen']) expect(nu[k], `${k} is gelijk aan ${BASIS}`).toBe(was[k]);
+  await oud.close();
+});

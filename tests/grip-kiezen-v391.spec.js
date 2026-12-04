@@ -81,7 +81,7 @@ test.describe('7 en 9 · de regels in Kiezen', () => {
     await page.evaluate(() => { oorzaakNietKloptTerug('pat:spaargeld'); oorzaakKies('pat:spaargeld', 'opgedeeld'); oorzaakBevestig('pat:spaargeld'); gripKiesTab('kiezen'); });
     /* v535 (deel 3): de rij staat in het sheet van Lagen, met het bedrag uit je spaargeld, en opent de keuze */
     expect(await page.locator('#gripInhoud [data-kiesrij="spaargeld"]').count()).toBe(0);
-    await page.evaluate(() => openGripLagen());
+    await page.evaluate(() => openGripFundament());
     expect(await page.getAttribute('#sheet [data-lagenspaargeld] [data-lagenspaarbron]', 'data-lagenspaarbron')).toBe('700');
     await page.click('#sheet [data-lagenspaargeld]');
     expect(await page.locator('#gripKeuzeSheet').count()).toBe(1);

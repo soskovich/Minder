@@ -10,28 +10,31 @@ const fundamentTegel = (page) => page.evaluate(() => { go('maand'); gripKiesTab(
 test.describe('v526b', () => {
   test.beforeEach(async ({ page }) => { await page.setViewportSize({ width: 390, height: 844 }); });
 
-  test('j (punt 1): Lagen alles gehaald: het groene getal is wat er echt opzij ging, inclusief het surplus', async ({ page }) => {
+  /* v537: de tegel Lagen draagt geen groen "EUR X opzij" meer (Reserveren, Doelen en Groeien op plan: "op plan" en "3/3 op plan"); het
+     netto (inclusief het surplus dat op je spaarrekening landde) staat in de stroomregel van het Lagen-sheet. */
+  test('j (punt 1, v537): Lagen zonder achterstand: geen opzij-getal op de tegel; het netto staat in de stroomregel', async ({ page }) => {
     await S.boot(page, '2026-11-27', { resGestort: 36 });
     const r = await page.evaluate(() => { const sal = TX.find((t) => t.amount > 5000 && String(t.date).slice(0, 10) === '2026-11-24');
       SET.salSplit = { vast: 4900, key: recurKey(sal), naam: 'Werkgever', marge: 50 }; save(); try { runMemoVergeten(); } catch (_) {}
-      const G = lagenGestort(), T = lagenTegelData(); go('maand'); gripKiesTab('zien');
-      const e = document.querySelector('#gripMeters [data-meter="lagen"] [data-lagenopzij]');
-      return { netto: G.netto, sg: G.surplusGestort, gSav: G.gSav, gRes: lagenGestortOp(resAccId(), G.PW), som: Math.round(T.lagen.filter((l) => l.stand === 'gehaald').reduce((a, l) => a + l.gestort, 0)), mist: T.mist.length, opzij: T.opzij, tegel: e ? +e.dataset.lagenopzij : null, tekst: e ? e.innerText : '' }; });
-    expect(r.mist).toBe(0);
+      const G = lagenGestort(), LG = lagenGripData(); go('maand'); gripKiesTab('zien');
+      const e = document.querySelector('#gripMeters [data-meter="lagen"]'); openGripLagen(); const st = document.querySelector('[data-lagenstroom]'); const o = { erin: +st.dataset.erin, eruit: +st.dataset.eruit }; closeSheet();
+      return { netto: G.netto, sg: G.surplusGestort, op: LG.opPlan, n: LG.n, tek: LG.lagen.filter((l) => l.stand === 'tekort').length, opzij: !!e.querySelector('[data-lagenopzij]'), groot: e.querySelector('[data-lagengroot]').innerText, tekst: e.innerText, o }; });
     expect(r.sg).toBeGreaterThan(0);   // invoer: er is een surplus dat op je spaarrekening landde
-    /* onderhoud5 (punt 9a): het groene getal is netto opzij (erin min eruit op je spaarrekening, lagenGestort().netto); tot hier
-       spaarrekening plus reserveringsrekening */
-    expect(r.opzij).toBe(Math.round(r.netto));
-    expect(r.tegel).toBe(r.opzij); expect(r.tekst).toBe(`€${r.opzij.toLocaleString('nl-NL')} opzij`);
+    expect(r.n).toBe(3);
+    expect(r.tek, 'geen laag achter (Groeien: "nog niet", het moment komt nog)').toBe(0);
+    expect(r.opzij).toBe(false); expect(r.tekst).not.toMatch(/opzij|plan gehaald/);
+    expect(Math.round((r.o.erin - r.o.eruit) * 100) / 100).toBe(Math.round(r.netto * 100) / 100);
   });
 
-  test('k (punt 2): Fundament reserveringen: "nodig EUR 51 per periode · je afspraak EUR 36", het oordeel leest de behoefte', async ({ page }) => {
+  /* v537: "nodig per periode · je afspraak" staat bij Reserveren in het Lagen-sheet (tot v537 bij de reserveringen in Fundament) */
+  test('k (punt 2, v537): Reserveren in Lagen: "nodig EUR 51 per periode · je afspraak EUR 36"', async ({ page }) => {
     await S.boot(page, '2026-11-27', { resGestort: 36 });   // je afspraak (36) is gestort, de behoefte (51) niet
-    const r = await page.evaluate(() => { const v = fundamentData().vw.find((x) => x.key === 'dekking'); openGripFundament();
-      const e = document.querySelector('#gripFundamentSheet [data-fundamentnodig]'); const out = { g: v.gehaald, b: v.bedrag, t: e ? e.innerText : '', nodig: e ? +e.dataset.fundamentnodig : null, afs: e ? +e.dataset.fundamentafspraak : null }; closeSheet(); return out; });
+    const r = await page.evaluate(() => { openGripLagen(); const e = document.querySelector('#gripLagenSheet [data-lagenrij="reserveren"] [data-lagenresnodig]');
+      const out = { t: e ? e.innerText : '', nodig: e ? +e.dataset.lagenresnodig : null, afs: e ? +e.dataset.lagenresafspraak : null, f: !!document.querySelector('#gripFundamentSheet') }; closeSheet();
+      openGripFundament(); out.inF = document.querySelectorAll('#gripFundamentSheet [data-fundamentnodig], #gripFundamentSheet [data-lagenresnodig]').length; closeSheet(); return out; });
     expect(r.t).toBe('nodig €51 per periode · je afspraak €36');
     expect([r.nodig, r.afs]).toEqual([51, 36]);
-    expect(r.g).toBe(false); expect(r.b).toBe(15);   // tegen de behoefte: EUR 15 nog niet gestort (tegen de afspraak zou het gehaald zijn)
+    expect(r.inF, 'niet in Fundament').toBe(0);
   });
 
   test('l (punt 3): Fundament buffer tegen je eigen drempel voor beleggen als je die koos, anders je norm', async ({ page }) => {
@@ -43,23 +46,20 @@ test.describe('v526b', () => {
     expect(r.b.norm).toBe(4); expect(r.b.drempel).toBe('beleggen'); expect(r.b.gehaald).toBe(false);
     expect(r.b.nodig).toBe(Math.round(4 * r.ess)); expect(r.b.sub).toBe('buffer onder je drempel');
     expect(r.bn).toBe(2);   // je norm zelf verandert niet
-    expect(r.t).toContain('je drempel voor beleggen');
+    /* v537: de buffer in het Fundament-sheet oordeelt tegen je NORM (de basis); de drempel voor beleggen blijft de voorwaarde in fundamentData() */
+    expect(r.t).toContain('norm 2 maanden');
   });
 
   test('m (punt 4): het grote getal van Fundament is neutraal bij "niet gehaald"', async ({ page }) => {
     await S.boot(page, '2026-11-27');
+    await page.evaluate(() => { SET.bufferNorm = 10; save(); try { runMemoVergeten(); } catch (_) {} });   // v537: de tegel Fundament is de buffer; onder een norm van 10 maanden niet gehaald
     const r = await fundamentTegel(page);
-    expect(r.v).toBe('€51');   // invoer: niet gehaald
+    expect(r.v).toMatch(/^€[\d.]+$/);   // invoer: niet gehaald, het tekort tot de norm
     expect(r.kleur).toBe(r.txt); expect(r.kleur).not.toBe(r.amb);
-    const sh = await page.evaluate(() => { openGripFundament(); const s = getComputedStyle(document.querySelector('#gripFundamentSheet [data-fundamentvw="dekking"] .row .small')).color; const p = document.createElement('span'); p.style.color = 'var(--amber)'; document.body.appendChild(p); const a = getComputedStyle(p).color; p.remove(); closeSheet(); return { s, a }; });
+    const sh = await page.evaluate(() => { openGripFundament(); const s = getComputedStyle(document.querySelector('#gripFundamentSheet [data-fundamentvw="buffer"] .row .small')).color; const p = document.createElement('span'); p.style.color = 'var(--amber)'; document.body.appendChild(p); const a = getComputedStyle(p).color; p.remove(); closeSheet(); return { s, a }; });
     expect(sh.s).not.toBe(sh.a);
   });
 
-  test('n (punt 5): een terugkerende post staat een keer in de sheet Fundament', async ({ page }) => {
-    await S.boot(page, '2026-11-27');
-    const r = await page.evaluate(() => { const n = dekking(12).regels.filter((x) => x.soort === 'post' && x.id === 'r_laser').length; openGripFundament();
-      const p = [...document.querySelectorAll('#gripFundamentSheet [data-fundamentpost]')].map((e) => [e.dataset.fundamentpost, e.innerText]); closeSheet(); return { n, p }; });
-    expect(r.n).toBe(2);   // invoer: Laser valt twee keer in de horizon
-    expect(r.p).toEqual([['r_laser', 'Laser €159 · elke 6 mnd · eerst apr 2027']]);
-  });
+  /* v537: test n (een terugkerende post een keer in de sheet Fundament) is vervallen: de posten van je reserveringen staan niet meer in
+     Fundament; ze staan in de lijst achter Reserveren (openReserveringen) en in het sheet van de regel Dekking. */
 });

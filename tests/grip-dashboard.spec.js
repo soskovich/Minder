@@ -45,10 +45,12 @@ test('a. de stand op 4 oktober: de regels en hun status, en de Beleggen-meter wa
   await page.evaluate(() => { closeSheet(); go('maand'); gripKiesTab('kiezen'); });
   const st = await page.evaluate(() => { const R = maandMetAfspraak(maandMetAccept(maandRegels())); return Object.fromEntries(R.map((r) => [r.key, r.status])); });
   expect(st).toMatchObject({ dekking: 'let op', buffer: 'ok', doel: 'ok' });
-  await page.click('[data-meter="fundament"]');   // v526: de tegel Fundament
-  const rij = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-fundamentvw]')].map((e) => [e.dataset.fundamentvw, e.innerText.replace(/\s+/g, ' ')])));
-  expect(rij.dekking).toContain('pot €37');
-  expect(rij.buffer).toContain('gehaald');
+  /* v537: de pot staat bij Reserveren in de tegel Lagen; de buffer in Fundament */
+  await page.click('[data-meter="lagen"]');
+  expect(await page.locator('[data-lagenrij="reserveren"]').innerText()).toContain('pot €37');
+  await page.evaluate(() => closeSheet());
+  await page.click('[data-meter="fundament"]');
+  expect(await page.locator('[data-fundamentvw="buffer"]').innerText()).toContain('op norm');
 });
 
 test('b. meters, tabs en Zien: wat van Grip verdween staat er niet meer', async ({ page }) => {
@@ -70,8 +72,8 @@ test('d. een regel in de sheet van de Beleggen-meter opent de bestaande sheet me
   await stand(page);
   await page.evaluate(() => { closeSheet(); go('maand'); gripKiesTab('kiezen'); });
   await page.waitForTimeout(400);
-  await page.click('[data-meter="fundament"]');   // v526: de ingang staat in de sheet van de tegel Fundament
-  await page.click('[data-fundamentvw="dekking"]');
+  await page.click('[data-meter="lagen"]');   // v537: de ingang staat bij Reserveren in de sheet van de tegel Lagen
+  await page.click('[data-lagenregel="dekking"]');
   const t = await page.evaluate(() => $('#sheet').innerText.replace(/\s+/g, ' '));
   expect(t).toContain('Dekking reserveringen');
   expect(t).toContain('€131 per maand tot november');
@@ -279,13 +281,13 @@ test('p. zonder Let op-signaal staat er geen Let op', async ({ page }) => {
 test('q. een voorwaarde die niet te beoordelen is: de Beleggen-meter telt hem niet in de noemer en zegt onbekend', async ({ page }) => {
   await stand(page, { reserveringen: [] });
   await page.evaluate(() => { closeSheet(); go('maand'); gripKiesTab('kiezen'); });
-  /* v526: de tegel Fundament; buffer en dekking, en een dekking zonder reserveringen staat niet in de noemer */
+  /* v537: de tegel Fundament is de buffer; reserveringen staan er niet in (ook niet als onbekend). beleggenKlaar() buiten Grip blijft onvolledig */
   const r = await page.evaluate(() => { const B = beleggenKlaar(maandRegels()); const F = fundamentData();
-    return { volledig: B.volledig, n: F.n, onb: F.vw.filter((v) => v.ontbreekt).map((v) => v.key), ring: document.querySelector('[data-meter="fundament"] .gm-ring').innerText.trim() }; });
+    return { volledig: B.volledig, n: F.n, keys: F.vw.map((v) => v.key), ring: document.querySelector('[data-meter="fundament"] .gm-ring').innerText.trim() }; });
   expect(r.volledig).toBe(false);
-  expect(r.onb).toEqual(['dekking']);
+  expect(r.keys).toEqual(['buffer']);
   expect(r.n).toBe(1);
-  expect(r.ring).toMatch(/^[01]\/1$/);
+  expect(r.ring).toMatch(/^[\d,]+ van [\d,]+$/);
 });
 
 /* De band gaat alleen over het deel van de maand dat nog moet komen: per afgeronde maand de uitgaven na

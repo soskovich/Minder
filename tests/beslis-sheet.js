@@ -105,9 +105,10 @@ async function openRegelUI(page, k) {
   const str = page.locator(`#s-maand [data-letop="str"][onclick*="'${k}'"]`);
   if (await str.count()) { await str.first().click(); return; }
   /* v526: de ingang staat in de sheet van de tegel Fundament: buffer en dekking als voorwaarde, het doel als "telt niet mee" met de ingang naar zijn regel */
-  await page.click('#s-maand [data-meter="fundament"]');
-  if (k === 'doel') await page.click(`#gripFundamentSheet [data-fundamentgeen][onclick*="openMaandBeslis('doel')"]`);
-  else await page.click(`#gripFundamentSheet [data-fundamentvw="${k}"]`);
+  /* v537: de buffer staat in Fundament; dekking (Reserveren) en het doel (Doelen) in het sheet van de tegel Lagen */
+  if (k === 'buffer') { await page.click('#s-maand [data-meter="fundament"]'); await page.click('#gripFundamentSheet [data-fundamentvw="buffer"]'); return; }
+  await page.click('#s-maand [data-meter="lagen"]');
+  await page.click(`#gripLagenSheet [data-lagenregel="${k}"]`);
 }
 // Grip op een tab: de tabs zijn een stand van het scherm, en Grip opent altijd op Zien
 const gripOp = (page, tab) => page.evaluate((t) => { go('maand'); if (t && t !== 'zien') gripKiesTab(t); }, tab);

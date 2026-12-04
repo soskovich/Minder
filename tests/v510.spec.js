@@ -34,7 +34,8 @@ test('v510 a: lopend gemeten EUR 200, pensioen EUR 200 gepland; tegel en sheet d
   const r = await page.evaluate(() => {
     const M = gripMeterBeleggen();
     /* v526: de tegel Beleggen is Fundament; de inleg staat in zijn sheet als "Je inleg · EUR X per periode" (lopend en gepland samen) */
-    openGripFundament(); const fi = document.querySelector('#gripFundamentSheet [data-fundamentinleg]'); const tegel = fi ? { getAttribute: () => fi.dataset.fundamentinleg, innerText: fi.innerText } : null; closeSheet();
+    /* v537: de inleg per belegging staat in het Lagen-sheet onder Groeien (loopt / start <maand>), niet meer als "Je inleg" in Fundament */
+    openGripLagen(); const gl = [...document.querySelectorAll('#gripLagenSheet [data-lagengroeien]')]; const tegel = gl.length ? { getAttribute: () => gl.reduce((a, e) => a + +e.dataset.bedrag, 0), innerText: 'Je inleg · €' + gl.reduce((a, e) => a + +e.dataset.bedrag, 0) + ' per periode', standen: gl.map((e) => [e.dataset.lagengroeien, e.dataset.groeistand]) } : null; closeSheet();
     openGripMeter('beleggen');
     const rows = [...document.querySelectorAll('#gripMeterSheet [data-meterinleg]')].map(e => ({ soort: e.getAttribute('data-soort'), cent: +e.getAttribute('data-cent'), t: e.innerText.replace(/\s+/g, ' ') }));
     const som = document.querySelector('#gripMeterSheet [data-meterinlegsom]');

@@ -138,9 +138,10 @@ test.describe('a · de samenstelling', () => {
     expect(b.blokkade).toBe(null);
     const t = await tegel(page);
     expect(t.kleur).toBe('groen');
-    expect(t.waarde).toBe('2/2');   // v526: Fundament telt buffer en dekking; het doel is geen voorwaarde meer
-    expect(t.groot).toBe('klaar');
-    expect(t.maat).toBe('fundament op orde');
+    /* v537: de tegel Fundament is de buffer: "x van norm", op norm; reserveringen en het doel staan er niet in */
+    expect(t.waarde).toMatch(/^\d+(,\d)? van 3$/);
+    expect(t.groot).toBe('op norm');
+    expect(t.maat).toMatch(/^buffer .* mnd$/);
   });
 
   test('buffer telt ook als hij tussen drie maanden en je richtbedrag staat', async ({ page }) => {
@@ -160,8 +161,8 @@ test.describe('b · elk van de drie als blokkade', () => {
     expect(b.blokkade.key).toBe('buffer');
     const t = await tegel(page);
     expect(t.kleur, 'niet gehaald is geen fout (v314): grijs').toBe('grijs');
-    expect(t.waarde).toBe('1/2');   // v526: de tegel Fundament telt buffer (niet) en dekking (wel)
-    expect(t.maat).toBe('buffer onder norm');
+    expect(t.waarde).toMatch(/^\d+(,\d)? van 3$/);   // v537: de tegel Fundament is de buffer
+    expect(t.maat).toMatch(/^(vol |tot je norm)/);
     /* v340: de drempel van 3 maanden staat niet meer in een zin op Grip maar in de sheet, naast de waarde. */
     expect(await sheetTekst(page)).toMatch(/tegen 3 maanden/);
   });
@@ -176,8 +177,9 @@ test.describe('b · elk van de drie als blokkade', () => {
     const b = await B(page);
     expect(b.blokkade.key).toBe('dekking');
     const t = await tegel(page);
-    expect([t.kleur, t.waarde]).toEqual(['grijs', '1/2']);   // v526: Fundament, de reserveringen niet gedekt
-    expect(t.maat).toMatch(/^reserveringen /);
+    /* v537: reserveringen staan niet meer in Fundament maar in Lagen (Reserveren); de tegel Fundament is de buffer en die staat op norm */
+    expect([t.kleur, t.groot]).toEqual(['groen', 'op norm']);
+    expect(t.tekst).not.toMatch(/reserver/i);
   });
 
   test('het aankoopdoel blokkeert: idem, de rij zegt het al', async ({ page }) => {
@@ -187,7 +189,7 @@ test.describe('b · elk van de drie als blokkade', () => {
     expect(b.blokkade.key).toBe('doel');
     const t = await tegel(page);
     /* v526: een spaardoel is geen voorwaarde voor je fundament, dus de tegel Fundament blokkeert hier niet (beleggenKlaar() wel, buiten Grip) */
-    expect([t.kleur, t.waarde, t.groot]).toEqual(['groen', '2/2', 'klaar']);
+    expect([t.kleur, t.groot]).toEqual(['groen', 'op norm']);   // v537: de buffer
   });
 
   test('precies twee niet gehaald: alleen de eerste in de volgorde wordt genoemd', async ({ page }) => {
@@ -197,7 +199,7 @@ test.describe('b · elk van de drie als blokkade', () => {
     const nietGehaald = b.voorwaarden.filter((v) => !v.gehaald).map((v) => v.key);
     expect(nietGehaald).toEqual(['dekking', 'doel']);             // precies twee
     expect(b.blokkade.key).toBe('dekking');                       // maar alleen de eerste telt
-    expect((await tegel(page)).waarde).toBe('1/2');              // v526: Fundament telt buffer (wel) en dekking (niet); het doel telt niet
+    expect((await tegel(page)).groot).toBe('op norm');              // v537: Fundament is de buffer (wel); dekking en doel staan er niet in
   });
 
   test('alle drie niet gehaald: nog steeds één blokkade', async ({ page }) => {
@@ -206,8 +208,8 @@ test.describe('b · elk van de drie als blokkade', () => {
     expect(b.voorwaarden.filter((v) => !v.gehaald).map((v) => v.key)).toEqual(['buffer', 'dekking', 'doel']);
     expect(b.blokkade.key).toBe('buffer');
     const t = await tegel(page);
-    expect(t.waarde).toBe('0/2');   // v526: buffer en dekking, het doel telt niet
-    expect(t.maat).toBe('buffer onder norm');   // het grootste bedrag dat niet gehaald is
+    expect(t.waarde).toMatch(/^\d+(,\d)? van 3$/);   // v537: de buffer, onder de norm
+    expect(t.maat).toMatch(/^(vol |tot je norm)/);
     expect(t.tekst).not.toMatch(/Vakantie/);
   });
 });
@@ -225,8 +227,8 @@ test.describe('c · zwijgen bij onvolledigheid', () => {
     expect(b.volledig).toBe(false);
     expect(b.klaar).toBe(false);
     geenUitspraak(await tekst(page));
-    expect((await tegel(page)).waarde).toBe('1/1');                 // v526: de noemer is wat te beoordelen is (buffer); dekking is onbekend
-    expect((await tegel(page)).F).toEqual([['buffer', true], ['dekking', 'onbekend']]);
+    expect((await tegel(page)).waarde).toMatch(/^\d+(,\d)? van 3$/);   // v537: Fundament is de buffer; reserveringen staan er niet in
+    expect((await tegel(page)).F).toEqual([['buffer', true]]);
     /* v340: "Niet te beoordelen" staat niet meer op Grip maar in de sheet achter de tegel. */
     expect(await sheetTekst(page)).toMatch(/niet te beoordelen/i);
   });
@@ -261,7 +263,7 @@ test.describe('d · zichtbaarheid en plek', () => {
     expect(await page.evaluate(() => beleggenZichtbaar())).toBe(false);
     /* v526: de tegel Fundament staat er altijd; zonder doel en bezitting oordeelt hij over buffer en dekking (die bestaan ook zonder
        beleggingsambitie), zonder de inleg te noemen */
-    expect((await tegel(page)).waarde).toBe('2/2');
+    expect((await tegel(page)).groot).toBe('op norm');   // v537: de buffer
     expect((await tegel(page)).tekst).not.toMatch(/inleg/);
   });
 

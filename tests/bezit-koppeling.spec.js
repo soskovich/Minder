@@ -8,7 +8,10 @@ const { test, expect } = require('./klok');
 const { boot, MAIN, SPAAR, PENSIOEN_DESC } = require('./bezit-koppeling.fixture');
 
 let T = null, ID = {};
-async function start(page, o) { ID = await boot(page, o); T = ID.peaks0929; return ID; }
+/* v537: reserveringen zijn geen voorwaarde van je fundament meer (ze staan in Lagen), dus de voorwaarde die hier faalt is de BUFFER: een
+   ondergrens van 12 maanden die het spaarsaldo niet haalt. Een test die zelf een bufferNorm meegeeft, houdt de zijne. */
+async function start(page, o) { o = Object.assign({}, o || {}); o.set = Object.assign({}, o.set || {}); if (!('bufferNorm' in o.set)) o.set.bufferNorm = 12;
+  ID = await boot(page, o); T = ID.peaks0929; return ID; }
 const koppel = (page, asset) => page.evaluate(([id, a]) => { zetBezitKoppel(id, a); }, [T, asset]);
 /* v340: de vraag staat niet meer onder 'Vraagt aandacht' maar als regel [data-letop="beleg"] in de kaart
    'Let op' (#gripTeKiezen); een tik opent openBelegVraag(id). 'beslis' is nu de tegelrij (#gripTegels), want
@@ -222,8 +225,8 @@ test.describe('f · Je belegde EUR 100 in Peaks (Kayani) onder Vraagt aandacht',
     await page.evaluate(() => zetBezitVoorwaarden('kayani', true));
     await grip(page);
     await belegRij(page).click();
-    await expect(page.locator('#sheet [data-belegmist="dekking"]')).toContainText('Dekking reserveringen');
-    await expect(page.locator('#sheet [data-belegmist="dekking"]')).toContainText('€37 tegen €299');
+    await expect(page.locator('#sheet [data-belegmist="buffer"]')).toContainText('Buffer');   // v537: de buffer, niet meer de reserveringen
+    await expect(page.locator('#sheet [data-belegmist="buffer"]')).toContainText(/maanden tegen 12 maanden/);
     await expect(page.locator('#sheet [data-belegmist]')).toHaveCount(1);
     await expect(page.locator('#sheet [data-belegkeuze] button')).toHaveText(['Bewust doorgaan', 'Ik zet de inleg zelf stil']);   // v337: heette 'Inleg pauzeren'
     await expect(page.locator('#sheet')).toContainText('29 september');
@@ -256,7 +259,7 @@ test.describe('f · Je belegde EUR 100 in Peaks (Kayani) onder Vraagt aandacht',
     expect((await grip(page)).rij).toBe(false);
   });
   test('met de voorwaarden gehaald geen regel', async ({ page }) => {
-    await start(page, { set: { manualBal: { [MAIN]: 2000, [SPAAR]: 9000, ['NL01RESV0000007586']: 400 } } });
+    await start(page, { set: { bufferNorm: 2, manualBal: { [MAIN]: 2000, [SPAAR]: 9000, ['NL01RESV0000007586']: 400 } } });
     await koppel(page, 'kayani');
     await page.evaluate(() => zetBezitVoorwaarden('kayani', true));
     expect(await page.evaluate(() => beleggenKlaar(maandRegels()).klaar)).toBe(true);
@@ -275,14 +278,16 @@ test.describe('f · Je belegde EUR 100 in Peaks (Kayani) onder Vraagt aandacht',
   });
 });
 
-test('f · een meetbaar falende voorwaarde naast een onbekende laat de regel staan, met alleen de meetbare in de sheet', async ({ page }) => {
-  await start(page, { set: { bufferNorm: null } });
+/* v537: TOT v537 liet de dekking (EUR 37 tegen EUR 299) hier de regel staan naast een onbekende buffer. Reserveringen zijn sinds v537 geen
+   voorwaarde van je fundament meer: ze staan in Lagen (Reserveren). Het geval van de gebruiker (alleen de dekking faalt) geeft dus geen
+   regel meer; de reserveringen zelf staan in de tegel Lagen. */
+test('f · v537: alleen de dekking van je reserveringen faalt: geen regel, de reserveringen staan in Lagen', async ({ page }) => {
+  await start(page, { set: { bufferNorm: 2 } });
   await koppel(page, 'kayani');
   await page.evaluate(() => zetBezitVoorwaarden('kayani', true));
-  expect((await grip(page)).rij).toBe(true);
-  await belegRij(page).click();
-  await expect(page.locator('#sheet [data-belegmist]')).toHaveCount(1);
-  await expect(page.locator('#sheet [data-belegmist="dekking"]')).toContainText('€37 tegen €299');
+  expect(await page.evaluate(() => beleggenKlaar(maandRegels()).blokkade.key), 'beleggenKlaar (buiten Grip) houdt de dekking').toBe('dekking');
+  expect((await grip(page)).rij).toBe(false);
+  expect(await page.evaluate(() => belegVoorwaardenNietGehaald().map((v) => v.key))).toEqual([]);
 });
 
 /* ===== g) bewust doorgaan en pauzeren ===== */

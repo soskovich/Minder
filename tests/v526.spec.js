@@ -20,9 +20,11 @@ test.describe('v526', () => {
     expect(r.n).toBe(3);
     expect(r.doelen).toBe(null); expect(r.beleggen).toBe(null);   // Doelen en Beleggen zijn vervangen
     expect(r.budget).not.toBe(null);
-    expect(r.lagen.ring).toBe('2/3');
+    /* v537: Lagen is Reserveren, Doelen en Groeien: 1 van 3 op plan (Doelen), groot de laag die het meest achter ligt (Reserveren, niet
+       gestort); Groeien "nog niet" is geen achterstand en gaat na Reserveren */
+    expect(r.lagen.ring).toBe('1/3');
     expect(r.lagen.v).toBe('€36');
-    expect(r.lagen.s).toBe('Reserveren niet gestort');
+    expect(r.lagen.s).toBe('Reserveren achter · 1/3 op plan');
     const T = await page.evaluate(() => lagenTegelData().lagen.map((l) => [l.k, l.stand]));
     expect(T).toEqual([['beschermen', 'gehaald'], ['doelen', 'gehaald'], ['reserveren', 'tekort'], ['groeien', 'nognie']]);
     /* invoer: Groeien heeft een plan (EUR 300) en er is niets gestort; zonder de moment-regel was het een tekort van EUR 300 */
@@ -45,60 +47,45 @@ test.describe('v526', () => {
       const tabellen = document.querySelectorAll('#gripLagenSheet [data-gestortlaag]').length;
       closeSheet(); return { plan, grip, link, waarom, opPlan, tabellen };
     });
-    expect(r.plan.length).toBe(4);
-    expect(r.grip).toEqual(r.plan);
+    expect(r.plan.length).toBe(4);   // Plan houdt vier lagen
+    expect(r.grip).toEqual(['reserveren', 'doelen', 'groeien'].map((k) => r.plan.find((x) => x[0] === k)));   // v537: het Lagen-sheet drie, zonder Beschermen
     expect(r.opPlan).toBe(false); expect(r.tabellen).toBe(0);   // een tabel per laag, niet ook die van blok 2
     expect(r.link).toBe(true);   // de link naar de stand op Plan blijft; de waarom-uitleg staat sinds onderhoud5 in dit sheet (alleen met een salarissplitsing)
   });
 
-  test('c: Fundament op de stand: reserveringen niet gedekt (pot EUR 0, inleg niet gestort); gestort of het moment komt nog: gedekt', async ({ page }) => {
+  /* v537: TOT v537 droeg Fundament de voorwaarde "reserveringen gedekt" (met een inleg die pas telt als hij gestort is of zijn moment nog
+     komt). Reserveringen zijn sinds v537 geen voorwaarde van het fundament meer: ze staan bij Reserveren in Lagen, met de pot en wat ze per
+     periode nodig hebben. Plan leest de dekkingstoets nog (fundamentReserveringen, het oordeel van de laag Reserveren). */
+  test('c (v537): Fundament draagt geen reserveringen; de pot staat bij Reserveren in Lagen', async ({ page }) => {
     await S.boot(page, '2026-11-27');
-    const a = await page.evaluate(() => { openGripFundament(); const e = document.querySelector('#gripFundamentSheet [data-fundamentvw="dekking"]');
-      const RP = resSheetPeriode(); const out = { gehaald: e.dataset.gehaald, t: e.innerText, per: RP.per, telt: RP.telt, gestort: RP.gestort, komt: RP.komt, pot: resSaldo() }; closeSheet(); return out; });
-    expect(a.pot).toBe(0);
-    expect(a.per).toBeGreaterThan(0); expect(a.gestort).toBe(0); expect(a.komt).toBe(false); expect(a.telt).toBe(0);
-    expect(a.gehaald).toBe('0');
-    expect(a.t).toContain('niet gestort');
-    expect(a.t).toContain('pot €0');
-    /* invoer: met de inleg erbij zou de pot alles dekken (anders toetst deze test de pot en niet de inleg) */
-    const met = await page.evaluate(() => { const D = dekking(12, { inleg: resSheetPeriode().per, bron: 'periode' }); return D.inlegDekt ? D.inlegDekt.ok : !D.gat; });
-    expect(met).toBe(true);
-    /* gestort deze periode: gedekt */
-    await S.boot(page, '2026-11-27', { resGestort: 60 });
-    expect(await page.evaluate(() => fundamentData().vw.find((v) => v.key === 'dekking').gehaald)).toBe(true);
-    /* de dag na de storting: het moment komt nog (3 werkdagen), dus de inleg telt */
-    await S.boot(page, '2026-11-25');
-    const k = await page.evaluate(() => ({ komt: resSheetPeriode().komt, g: fundamentData().vw.find((v) => v.key === 'dekking').gehaald }));
-    expect(k).toEqual({ komt: true, g: true });
+    const a = await page.evaluate(() => { const F = fundamentData(); openGripFundament(); const dek = !!document.querySelector('#gripFundamentSheet [data-fundamentvw="dekking"]'); closeSheet();
+      openGripLagen(); const pot = document.querySelector('#gripLagenSheet [data-lagenrij="reserveren"] [data-lagenpot]'); const out = { keys: F.vw.map((v) => v.key), dek, pot: pot ? +pot.dataset.lagenpot : null, FR: fundamentReserveringen().gehaald, saldo: resSaldo() }; closeSheet(); return out; });
+    expect(a.keys).toEqual(['buffer']);
+    expect(a.dek).toBe(false);
+    expect(a.pot).toBe(a.saldo); expect(a.pot).toBe(0);
+    expect(a.FR, 'Plan leest de dekkingstoets nog').toBe(false);
   });
 
-  test('d: een doel dat vol is of op besteden staat is geen voorwaarde', async ({ page }) => {
+  test('d: een doel is geen voorwaarde, en staat niet (ook niet als "telt niet mee") in Fundament (v537)', async ({ page }) => {
     await S.boot(page, '2026-11-27');   // Inrichting vol (3.000 van 3.000)
-    const vol = await page.evaluate(() => { const F = fundamentData(); openGripFundament(); const g = [...document.querySelectorAll('#gripFundamentSheet [data-fundamentgeen]')].map((e) => [e.dataset.fundamentgeen, e.innerText]); closeSheet();
-      return { keys: F.vw.map((v) => v.key), n: F.n, geen: g, oud: beleggenKlaar(maandRegels()).voorwaarden.map((v) => v.key) }; });
-    expect(vol.keys).toEqual(['buffer', 'dekking']);
-    expect(vol.n).toBe(2);
-    expect(vol.geen.map((x) => x[0])).toEqual(['iw', 'kk']);   // Inrichting (vol) en het doel van de regel (Kosten Koper) tellen niet mee
-    expect(vol.geen[0][1]).toContain('telt niet mee'); expect(vol.geen[0][1]).toContain('vol');
+    const vol = await page.evaluate(() => { const F = fundamentData(); openGripFundament(); const g = document.querySelectorAll('#gripFundamentSheet [data-fundamentgeen]').length, t = document.getElementById('gripFundamentSheet').innerText; closeSheet();
+      return { keys: F.vw.map((v) => v.key), n: F.n, geen: g, t, oud: beleggenKlaar(maandRegels()).voorwaarden.map((v) => v.key) }; });
+    expect(vol.keys).toEqual(['buffer']);
+    expect(vol.n).toBe(1);
+    expect(vol.geen).toBe(0); expect(vol.t).not.toContain('telt niet mee');
     expect(vol.oud).toContain('doel');   // invoer: beleggenKlaar (buiten Grip ongewijzigd) noemt het doel nog wel
-    await S.boot(page, '2026-11-27', { besteden: true, iwGespaard: 1000 });   // Inrichting op besteden, niet vol
-    const best = await page.evaluate(() => { const F = fundamentData(); return { keys: F.vw.map((v) => v.key), geen: F.geen.map((g) => [g.id, g.reden]) }; });
-    expect(best.keys).toEqual(['buffer', 'dekking']);
-    expect(best.geen.find((g) => g[0] === 'iw')).toEqual(['iw', 'je besteedt dit doel']);
-    /* belegVragen (Kiezen, Let op) leest dezelfde voorwaarden: geen doel erin */
     expect(await page.evaluate(() => belegVoorwaardenNietGehaald().map((v) => v.key).includes('doel'))).toBe(false);
   });
 
-  test('e: Fundament groot = het grootste bedrag dat niet gehaald is; met een opbouwpad tegen de ondergrens van nu', async ({ page }) => {
+  test('e: Fundament groot = het tekort tot je norm, de ring "x van norm"; met een opbouwpad tegen de ondergrens van nu', async ({ page }) => {
     await S.boot(page, '2026-11-27', { nf: 1000 });
-    const r = await page.evaluate(() => { const F = fundamentData(); const b = F.vw.find((v) => v.key === 'buffer'), d = F.vw.find((v) => v.key === 'dekking');
+    const r = await page.evaluate(() => { const B = fundamentBufferNorm();
       go('maand'); gripKiesTab('zien'); const e = document.querySelector('#gripMeters [data-meter="fundament"]');
-      return { b: b.bedrag, nodig: b.nodig, teller: b.teller, d: d.bedrag, groot: +e.querySelector('[data-fundamentgroot]').dataset.fundamentgroot, sub: e.querySelector('[data-fundamentsub]').innerText, ring: e.querySelector('.gm-ring').innerText.trim() }; });
-    expect(r.b).toBe(r.nodig - r.teller);
-    expect(r.b).toBeGreaterThan(r.d); expect(r.d).toBeGreaterThan(0);   // invoer: twee bedragen, het kleinste is ook een tekort
-    expect(r.groot).toBe(r.b);
-    expect(r.sub).toBe('buffer onder norm');
-    expect(r.ring).toBe('0/2');
+      return { B, groot: +e.querySelector('[data-fundamentgroot]').dataset.fundamentgroot, sub: e.querySelector('[data-fundamentsub]').innerText, ring: e.querySelector('.gm-ring').innerText.trim() }; });
+    expect(r.B.gehaald).toBe(false);
+    expect(r.groot).toBe(r.B.nodig - r.B.teller);
+    expect(r.ring).toBe(`${String(r.B.maanden).replace('.', ',')} van ${r.B.norm}`);
+    expect(r.sub).toBe(r.B.vol ? 'vol ' + r.B.vol : 'tot je norm');
     /* met een opbouwpad (van 1 naar 2 maanden per kwartaal, gestart deze maand): het tekort tegen de ondergrens van nu (1 maand) */
     const p = await page.evaluate(() => { SET.bufferPad = { modus: 'kwartaal', van: 1, start: thisYM() }; save(); try { runMemoVergeten(); } catch (_) {}
       const b = fundamentData().vw.find((v) => v.key === 'buffer'); let ess = 0; try { ess = noodfondsModel().essCrisis; } catch (_) {} return { norm: b.norm, pad: b.pad, bedrag: b.bedrag, nodig: b.nodig, ess: Math.round(ess), teller: b.teller }; });
@@ -109,12 +96,15 @@ test.describe('v526', () => {
 
   test('f: de keuzes staan in de sheets en bij Kiezen, niets voorgekozen, een keer per periode, geen dubbele vraag', async ({ page }) => {
     await S.boot(page, '2026-11-27');
+    /* v537: reserveringen zijn geen voorwaarde van het fundament meer, dus de keuze per belegging (bewust doorlaten / zelf stilzetten) komt
+       hier van een buffer onder een norm van 10 maanden */
+    await page.evaluate(() => { SET.bufferNorm = 10; save(); try { runMemoVergeten(); } catch (_) {} });
     const r = await page.evaluate(() => {
       const kies = () => gripCyclus().kiesAlle.filter((x) => gripCyclus().plek[x.id] === 'kiezen').map((x) => x.id);
       const k0 = kies(), C0 = gripCyclus(), alle0 = [C0.kiesAlle.filter((x) => x.id === 'lagen:res').length, C0.plek['lagen:res'], C0.gegevens.some((x) => x.id === 'lagen:res')];
       openGripLagen(); const lk = [...document.querySelectorAll('#gripLagenSheet [data-lagenkeuze]')].map((b) => ({ k: b.dataset.lagenkeuze, st: getComputedStyle(b).borderColor, aan: b.getAttribute('aria-pressed') || b.dataset.aan || '' }));
       closeSheet(); openGripFundament(); const fk = [...document.querySelectorAll('#gripFundamentSheet [data-fundamentkeuze]')].map((b) => ({ k: b.dataset.fundamentkeuze, a: b.dataset.asset, st: getComputedStyle(b).borderColor, aan: b.getAttribute('aria-pressed') || b.dataset.aan || '' }));
-      const open = [...document.querySelectorAll('#gripFundamentSheet [data-fundamentopen]')].map((e) => e.dataset.fundamentopen);
+      closeSheet(); openGripLagen(); const open = [...document.querySelectorAll('#gripLagenSheet [data-lagengroeien]')].map((e) => e.dataset.lagengroeien);   // v537: de inleg per belegging staat onder Groeien in Lagen
       closeSheet();
       lagenResKies('zelf'); const k1 = kies(); openGripLagen(); const gek = (document.querySelector('[data-lagengekozen]') || {}).dataset; const nog = document.querySelectorAll('[data-lagenkeuze]').length; closeSheet();
       fundamentKies('saxo', 'door'); const k2 = kies();
@@ -129,7 +119,7 @@ test.describe('v526', () => {
     expect(r.lk.every((x) => !x.aan)).toBe(true);
     expect(r.fk.map((x) => [x.k, x.a])).toEqual([['door', 'saxo'], ['pauze', 'saxo']]);   // alleen Saxo: daarvoor gelden de voorwaarden
     expect(new Set(r.fk.map((x) => x.st)).size).toBe(1);
-    expect(r.open).toEqual(['jelani']);   // Peaks Jelani: nog niet gekozen
+    expect(r.open).toContain('jelani');   // v537: Peaks Jelani staat in de Groeien-lijst (de vraag of de voorwaarden gelden is een gegevensvraag)
     expect(r.k1).not.toContain('lagen:res');   // gekozen: weg bij Kiezen
     expect(r.gek).toBe('zelf'); expect(r.nog).toBe(0);
     expect(r.saved.res.keuze).toBe('zelf');
@@ -145,7 +135,8 @@ test.describe('v526', () => {
     /* geboekte inleg naar Saxo deze maand: Kiezen heeft dan al de vraag uit belegVragen (het patroon "Beleggen vóór fundament"), dus geen
        tweede fundament-keuze voor dezelfde belegging */
     await S.boot(page, '2026-11-27');
-    const bel = await page.evaluate(() => { const t = { id: 'v526saxo', date: '2026-11-26', amount: -100, acc: [...OWN][0], name: 'Saxo Bank', desc: 'SAXO BANK INLEG', typ: '', ref: '', src: 'csv', accName: '', refNums: [] };
+    const bel = await page.evaluate(() => { SET.bufferNorm = 10;   // v537: de buffer is de voorwaarde die faalt
+      const t = { id: 'v526saxo', date: '2026-11-26', amount: -100, acc: [...OWN][0], name: 'Saxo Bank', desc: 'SAXO BANK INLEG', typ: '', ref: '', src: 'csv', accName: '', refNums: [] };
       categorize(t); TX.push(t); OVR[t.id] = 'sparen'; save(); zetBezitKoppel(t.id, 'saxo'); save(); try { runMemoVergeten(); } catch (_) {}
       const k = gripCyclus().kies.map((x) => x.id); const f = document.createElement('div'); f.innerHTML = fundamentBeleggenRegel(); return { bv: belegVragen().map((v) => v.asset.id), saxo: k.filter((x) => /saxo|beleggen/.test(x)), fund: f.innerText }; });
     expect(bel.bv).toEqual(['saxo']);   // invoer: belegVragen ziet de inleg

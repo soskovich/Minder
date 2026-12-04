@@ -213,18 +213,19 @@ async function stand9(page) {
     save(); try { buildAccMeta(); } catch (_) {} try { runMemoVergeten(); } catch (_) {}
   }, { BET: S4.BET, LEEF: S4.LEEF, MAIN: S4.MAIN, SPAAR: S4.SPAAR, RESV: S4.RESV });
 }
-const lagenSheet = (page) => page.evaluate(() => { go('maand'); openGripLagen(); const sh = document.getElementById('gripLagenSheet');
+/* v537: "Naar je lagen" en "Waarom" staan achter de stroomregel van het Lagen-sheet (openLagenStroom); Beschermen staat in Fundament, als
+   "Deze periode: gestort − opnames uit je noodfonds = netto · plan" met een oordeel (tot v537 de rij Beschermen met "na aanvulling"). */
+const lagenSheet = (page) => page.evaluate(() => { go('maand'); openGripLagen(); const lt = document.getElementById('gripLagenSheet').innerText;
+  openLagenStroom(); const sh = document.getElementById('lagenStroomSheet');
   const T = lagenTegelData(), G = lagenGestort();
-  return { tekst: sh.innerText, netto: sh.querySelector('[data-gestortnetto]') && +sh.querySelector('[data-gestortnetto]').dataset.gestortnetto,
+  const uit = { tekst: sh.innerText, lagenTekst: lt, netto: sh.querySelector('[data-gestortnetto]') && +sh.querySelector('[data-gestortnetto]').dataset.gestortnetto,
     rijen: [...sh.querySelectorAll('[data-waaromrij]')].map((e) => ({ typ: e.dataset.waaromrij, v: +e.dataset.v, vx: +e.dataset.vexact, t: e.innerText.replace(/\s+/g, ' ') })),
     totaal: sh.querySelector('[data-waaromtotaal]') && +sh.querySelector('[data-waaromtotaal]').dataset.waaromtotaal,
-    besch: (() => { const r = sh.querySelector('[data-lagenrij="beschermen"]'); if (!r) return null; const sp = [...r.children]; const box = sp.map((e) => e.getBoundingClientRect());
-      const naam = r.querySelector('b').getBoundingClientRect();
-      const overlap = r.scrollWidth > r.clientWidth + 0.5 || sp.some((e) => e.scrollWidth > e.clientWidth + 0.5) || box.slice(1).some((y) => naam.right > y.left + 0.5 && naam.bottom > y.top + 0.5 && y.bottom > naam.top + 0.5)
-        || box.some((x, i) => box.some((y, j) => j > i && x.right > y.left + 0.5 && y.right > x.left + 0.5 && x.bottom > y.top + 0.5 && y.bottom > x.top + 0.5));
-      const na = r.querySelector('[data-naaanvulling]');
-      return { stand: r.dataset.stand, t: r.innerText.replace(/\s+/g, ' '), na: na && na.innerText, overlap, amber: [...r.querySelectorAll('span')].some((s) => /amber/.test(s.getAttribute('style') || '')) }; })(),
-    opzij: T.opzij, gnetto: G.netto, meer: G.meer, lagen: T.lagen.map((l) => [l.k, l.stand]) }; });
+    opzij: T.opzij, gnetto: G.netto, meer: G.meer, lagen: T.lagen.map((l) => [l.k, l.stand]) };
+  openGripFundament(); const r = document.querySelector('#gripFundamentSheet [data-fundbufperiode]');
+  uit.besch = r ? { stand: r.dataset.opplan === '1' ? 'gehaald' : 'tekort', erin: +r.dataset.erin, opnames: +r.dataset.opnames, netto: +r.dataset.netto, t: r.innerText.replace(/\s+/g, ' '),
+    amber: [...r.querySelectorAll('span')].some((x) => /amber/.test(x.getAttribute('style') || '')), overlap: r.scrollWidth > r.clientWidth + 0.5 } : null;
+  closeSheet(); return uit; });
 
 test('j (punt 8): Naar je lagen en Waarom staan in het Lagen-sheet op Grip en niet op Plan; Plan houdt de stand', async ({ page }) => {
   await stand9(page);
@@ -236,17 +237,25 @@ test('j (punt 8): Naar je lagen en Waarom staan in het Lagen-sheet op Grip en ni
   expect(plan.gestort).toBe(false);
   expect(plan.t).toContain('PER LAAG · STAND');   // de stand blijft op Plan
   const sh = await lagenSheet(page);
-  expect(sh.tekst).toContain('Naar je lagen · €2.137 netto gestort (€2.500 erin, €363 eruit), plan €1.630');
+  expect(sh.tekst).toContain('Naar je lagen · €2.137 netto gestort (€2.500 erin, €363 eruit), plan €1.630');   // v537: achter de stroomregel
   expect(sh.tekst).toMatch(/WAAROM €507 MEER OPZIJ/i);
-  expect((sh.tekst.match(/plan €1\.630/g) || []).length).toBe(2);   // de tabel per laag een keer (Beschermen) en de netto-regel; geen tweede tabel
+  expect((sh.tekst.match(/plan €1\.630/g) || []).length).toBe(1);   // v537: de netto-regel; de tabel per laag staat in het Lagen-sheet zonder Beschermen
+  expect(sh.lagenTekst).toContain('Naar je spaarrekeningen deze periode: €2.500 erin, €363 eruit, waarvan €0 besteed uit een doel');
+  expect(sh.lagenTekst).not.toContain('Naar je lagen');
   expect(await page.evaluate(() => typeof planBlokToggle === 'undefined' && typeof planGestortKaart === 'undefined')).toBe(true);   // de dichtklap-regels zijn weg
 });
 
-test('k (punt 9a): het groene getal van de tegel Lagen is netto opzij, EUR 2.137', async ({ page }) => {
+/* v537: de tegel Lagen draagt geen groen "EUR X opzij" meer (dat stond ook naast een netto-opzij onder plan): hij telt "X/3 op plan". Het
+   netto staat in de stroomregel van het Lagen-sheet, erin en eruit. */
+test('k (punt 9a): het netto opzij (EUR 2.137) staat in de stroomregel, niet als groen getal op de tegel', async ({ page }) => {
   await stand9(page);
-  const r = await page.evaluate(() => { go('maand'); gripKiesTab('zien'); closeSheet(); const e = document.querySelector('#gripMeters [data-meter="lagen"] [data-lagenopzij]'); return { v: e && +e.dataset.lagenopzij, t: e && e.innerText, n: lagenGestort().netto }; });
+  const r = await page.evaluate(() => { go('maand'); gripKiesTab('zien'); closeSheet(); const e = document.querySelector('#gripMeters [data-meter="lagen"]');
+    openGripLagen(); const st = document.querySelector('[data-lagenstroom]'); closeSheet();
+    return { opzij: !!e.querySelector('[data-lagenopzij]'), t: e.innerText, n: lagenGestort().netto, erin: +st.dataset.erin, eruit: +st.dataset.eruit }; });
   expect(r.n).toBe(2137);
-  expect(r).toMatchObject({ v: 2137, t: '€2.137 opzij' });
+  expect(r.opzij).toBe(false);
+  expect(r.t).not.toMatch(/opzij/);
+  expect(Math.round((r.erin - r.eruit) * 100) / 100).toBe(2137);
 });
 
 test('l (punt 9b): Beschermen na de aanvulling: geen "nog niet", geen tekortkleur, "EUR 1.989 · na aanvulling EUR 1.626"', async ({ page }) => {
@@ -254,9 +263,10 @@ test('l (punt 9b): Beschermen na de aanvulling: geen "nog niet", geen tekortkleu
   const sh = await lagenSheet(page);
   expect(sh.besch.stand).toBe('gehaald');   // het oordeel kijkt naar de storting (EUR 1.989 tegen plan EUR 1.630)
   expect(sh.besch.t).not.toContain('nog niet');
-  expect(sh.besch.na).toBe('€1.989 gestort · na aanvulling €1.626');
-  expect(sh.besch.t).toContain('plan €1.630 €1.989');
-  expect(sh.besch.overlap).toBe(false);   // gemeten op de schermafdruk: in de rechterkolom liep de tekst op 390px over het plan heen
+  /* v537: in Fundament: EUR 1.989 gestort min EUR 363 opnames uit je noodfonds (de aanvullingen) = EUR 1.626, tegen plan EUR 1.630 */
+  expect([sh.besch.erin, sh.besch.opnames, sh.besch.netto]).toEqual([1989, 363, 1626]);
+  expect(sh.besch.t).toContain('plan €1.630');
+  expect(sh.besch.overlap).toBe(false);
   expect(sh.besch.amber).toBe(false);
   /* de werkdagen-grens komt nog (zoals op het toestel: salaris 25 nov), maar de storting is binnen: ook dan geen "nog niet" */
   const vroeg = await page.evaluate(() => { const echt = lagenOverboekMoment; window.lagenOverboekMoment = () => Object.assign({}, echt(), { komt: true });

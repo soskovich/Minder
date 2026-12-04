@@ -324,14 +324,14 @@ test('g: niet gehaald is grijs en geen alarm', async ({ page }) => {
     return { kleur: e.style.color, tekst: e.innerText, mist: fundamentData().mist.map((v) => v.key) }; });
   expect(r.mist).toContain('buffer');
   expect(r.kleur).toBe('var(--mut2)');
-  expect(r.tekst).toMatch(/^[01]\/2$/);
+  expect(r.tekst).toMatch(/^[\d,]+ van 6$/);   // v537: de buffer tegen je norm
 });
 
 test('g: gehaald blijft groen', async ({ page }) => {
   await boot(page);
   const r = await page.evaluate(() => { const e = document.querySelector('[data-meter="fundament"] .gm-v'); return { kleur: e.style.color, tekst: e.innerText }; });   // v526: Fundament
   expect(r.kleur).toBe('var(--green)');
-  expect(r.tekst).toBe('klaar');
+  expect(r.tekst).toBe('op norm');   // v537: de buffer
 });
 
 

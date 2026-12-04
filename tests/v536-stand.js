@@ -13,6 +13,7 @@ async function boot(page, o) {
     const add = (d, a, n) => { const t = { id: 'v536ue' + d + Math.round(a * 100), date: d, amount: -a, acc: BET, name: n, desc: 'BEA, Betaalpas ' + n, typ: '', ref: '', src: 'csv', accName: '', refNums: [] }; categorize(t); TX.push(t); OVR[t.id] = 'uiteten'; };
     if (o.mis || o.mis1) add('2026-11-26', 30, 'Restaurant Lona');
     if (o.mis) add('2026-12-02', 40, 'Cafe De Tijd');
+    SET.weekMetingVanaf = o.vanaf || '2026-11-24';   // v537 (deel 3b): de weekmeting bestond vanaf het begin van de periode (de stand van v536)
     SET.budgets = Object.assign({}, SET.budgets, { vices: Math.max(+((SET.budgets || {}).vices) || 0, 60) });
     SET.afspraken = (SET.afspraken || []).concat([
       { id: 'afvices', ts: 3, op: '2026-11-25', sinds: '2026-11', soort: 'gedrag', oorzaak: 'apart', cat: 'vices', wat: 'Je Vices-geld (€60 per periode) staat apart op een eigen rekening.', titel: 'Vices-geld apart zetten', bedrag: 60, van: '2026-11', tot: '2026-11' },

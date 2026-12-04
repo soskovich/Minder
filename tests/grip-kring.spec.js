@@ -81,13 +81,13 @@ test.describe('v387 meters', () => {
   });
   test('Beleggen: de noemer is wat te beoordelen is, met de onbekende erbij en waarom', async ({ page }) => {
     await grip(page);
-    /* v526: de tegel Fundament (buffer en dekking); een voorwaarde die niet te beoordelen is staat niet in de noemer */
-    const r = await page.evaluate(() => { const F = fundamentData(); return { g: F.gehaald, n: F.n, onb: F.vw.filter(v => v.ontbreekt).map(v => v.key), alle: F.vw.length }; });
-    expect(r.alle).toBe(2); expect(r.onb).toEqual(['dekking']); expect(r.n).toBe(1);
-    expect(await page.locator('[data-meter="fundament"] .gm-ring').innerText()).toBe(`${r.g}/1`);
-    await page.click('[data-meter="fundament"]');
-    expect(await page.locator('[data-fundamentvw="dekking"]').innerText()).toContain('geen reserveringen');
-    await page.click('[data-fundamentvw="dekking"]');   // de ingang naar je reserveringen hangt hier
+    /* v537: de tegel Fundament is de buffer; reserveringen staan in Lagen. Zonder reserveringen in je lijst staat Reserveren daar zonder
+       plan, en de ingang naar je reserveringen hangt aan die rij (tot v537: de voorwaarde "dekking" in Fundament) */
+    const r = await page.evaluate(() => { const F = fundamentData(); return { alle: F.vw.map(v => v.key) }; });
+    expect(r.alle).toEqual(['buffer']);
+    expect(await page.locator('[data-meter="fundament"] .gm-ring').innerText()).toMatch(/ van /);
+    await page.click('[data-meter="lagen"]');
+    await page.click('[data-lagenregel="dekking"]');   // de ingang naar je reserveringen hangt hier
     expect(await page.locator('#sheet').innerText()).toMatch(/Reserveringen|reservering/);
   });
 });
