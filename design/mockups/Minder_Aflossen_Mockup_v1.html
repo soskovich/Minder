@@ -1,0 +1,190 @@
+<title>Minder Aflossen</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&display=swap">
+<style>
+
+:root{
+  --bg:#ebe6dc; --ph:#f4f1ea; --card:#fdfcf8; --fg:#1b2a24; --mut:#5f6a64; --mut2:#8a918c; --line:#e7e2d7;
+  --green:#1d4a37; --green2:#2f6b4f; --accent:#1f5b45; --soft:#dfe8e1; --warn:#a2491f; --warnsoft:#f7e6da; --chip:#efebe2;
+  --l1:#1f5b45; --l2:#b5833a; --l3:#5c86a8; --l4:#7a5ea8;
+  --f-text:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif; --f-kop:"Source Serif 4",Georgia,serif;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#121815; --ph:#1a211d; --card:#222b26; --fg:#e8ece9; --mut:#9aa69f; --mut2:#7c8780; --line:#2f3a34;
+  --green:#163a2b; --green2:#3e8463; --accent:#7cc3a5; --soft:#2a3a32; --warn:#e8a07c; --warnsoft:#3b2a20; --chip:#2a332e;
+  --l1:#5fb08b; --l2:#d4a35a; --l3:#7fa9cc; --l4:#a98fd6; color-scheme:dark } }
+:root[data-theme="dark"]{
+  --bg:#121815; --ph:#1a211d; --card:#222b26; --fg:#e8ece9; --mut:#9aa69f; --mut2:#7c8780; --line:#2f3a34;
+  --green:#163a2b; --green2:#3e8463; --accent:#7cc3a5; --soft:#2a3a32; --warn:#e8a07c; --warnsoft:#3b2a20; --chip:#2a332e;
+  --l1:#5fb08b; --l2:#d4a35a; --l3:#7fa9cc; --l4:#a98fd6; color-scheme:dark }
+body{background:var(--bg);color:var(--fg);font-family:var(--f-text);line-height:1.45}
+.wrap{max-width:1280px;margin:0 auto;padding-block:28px 56px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1{font-family:var(--f-kop);font-size:1.9rem;margin:0 0 6px;text-wrap:balance}
+.intro{color:var(--mut);max-width:76ch;margin:0}
+.tags{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 8px}
+.tag{font-size:.74rem;font-weight:600;padding:3px 9px;border-radius:999px;background:var(--soft)}
+.tag.vb{background:transparent;border:1px dashed var(--mut);color:var(--mut)}
+.sh{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;margin:34px 0 14px;border-top:2px solid var(--line);padding-top:14px}
+.sh b{font-family:var(--f-kop);font-size:1.25rem}.sh span{color:var(--mut);font-size:.92rem;max-width:70ch}
+.row{display:flex;flex-wrap:wrap;gap:22px;align-items:flex-start}
+.col{display:flex;flex-direction:column;gap:8px;width:min(390px,100%);min-width:0}
+.col h3{font-size:.74rem;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);margin:0}
+.ph{background:var(--ph);border-radius:28px;padding:14px 14px 18px;box-shadow:0 6px 24px rgba(0,0,0,.12);display:flex;flex-direction:column;gap:10px;min-width:0}
+.shot{width:100%;border-radius:28px;box-shadow:0 6px 24px rgba(0,0,0,.12);display:block}
+.top{display:flex;justify-content:space-between;align-items:center;padding:2px 4px}
+.top b{font-size:1.35rem;font-weight:800;letter-spacing:-.02em}.top b em{font-style:normal;color:var(--accent)}
+.top span{color:var(--mut);font-size:.85rem}
+.hero{background:var(--green);color:#fff;border-radius:22px;padding:14px;display:flex;flex-direction:column;gap:8px}
+.cap{font-size:.68rem;font-weight:800;letter-spacing:.08em;opacity:.9;display:flex;justify-content:space-between}
+.big{font-family:var(--f-kop);font-size:2rem;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
+.hsub{font-size:.8rem;opacity:.85}
+.stack{display:flex;height:10px;border-radius:5px;overflow:hidden;background:rgba(255,255,255,.15)}
+.stack i{display:block;height:100%}
+.leg{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;font-size:.74rem}
+.leg span{display:flex;align-items:center;gap:6px}.leg i{width:9px;height:9px;border-radius:2px;display:inline-block;flex:none}
+.leg b{margin-left:auto;font-variant-numeric:tabular-nums}
+.card{background:var(--card);border-radius:18px;padding:12px 14px;display:flex;flex-direction:column;gap:0}
+.ck{font-size:.68rem;font-weight:800;letter-spacing:.08em;color:var(--mut);text-transform:uppercase;margin-bottom:4px;display:flex;justify-content:space-between}
+.ck em{font-style:normal;font-weight:600;letter-spacing:0;text-transform:none}
+.laag{padding:9px 0;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:3px}
+.laag:first-of-type{border-top:0}
+.lh{display:flex;align-items:center;gap:8px;font-size:.92rem;font-weight:700}
+.lh i{width:10px;height:10px;border-radius:3px;flex:none}
+.lh .v{margin-left:auto;font-variant-numeric:tabular-nums}
+.lh .v small{font-weight:500;color:var(--mut)}
+.ls{font-size:.76rem;color:var(--mut);padding-left:18px}
+.ls b{color:var(--fg);font-weight:600}
+.bar{height:6px;border-radius:3px;background:var(--chip);overflow:hidden;margin:2px 0 1px 18px}.bar i{display:block;height:100%}
+.chev{color:var(--accent);font-weight:700}
+.flag{font-size:.72rem;font-weight:700;color:var(--warn);background:var(--warnsoft);border-radius:8px;padding:1px 7px;white-space:nowrap}
+.okk{font-size:.72rem;font-weight:700;color:var(--accent);background:var(--soft);border-radius:8px;padding:1px 7px;white-space:nowrap}
+.vb{font-size:.66rem;font-weight:600;border:1px dashed var(--mut2);color:var(--mut);border-radius:6px;padding:0 5px;white-space:nowrap}
+table{width:100%;border-collapse:collapse;font-size:.8rem}
+th{font-size:.64rem;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);font-weight:700;text-align:right;padding:0 0 5px 8px}
+th:first-child{text-align:left}
+td{padding:7px 0;border-top:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums;vertical-align:top}
+td:first-child{text-align:left;font-weight:600}
+td small{display:block;font-weight:400;color:var(--mut);font-size:.7rem}
+tr.tot td{font-weight:800;border-top:1.5px solid var(--fg)}
+.pos{color:var(--accent);font-weight:700}.neg{color:var(--warn);font-weight:700}
+.som{display:flex;flex-direction:column;gap:0;font-size:.8rem}
+.som div{display:flex;justify-content:space-between;gap:10px;padding:4px 0;border-top:1px solid var(--line)}
+.som div:first-child{border-top:0}
+.som div span:last-child{font-variant-numeric:tabular-nums;white-space:nowrap}
+.som .t{font-weight:800;border-top:1.5px solid var(--fg)}
+.note{font-size:.76rem;color:var(--mut);background:var(--chip);border-radius:10px;padding:8px 10px;line-height:1.5}
+.warnbox{font-size:.8rem;background:var(--warnsoft);border-radius:12px;padding:9px 11px;line-height:1.5}
+.warnbox b{display:block}
+.btn{border:1.4px solid var(--accent);color:var(--accent);border-radius:12px;padding:8px 10px;font-size:.8rem;font-weight:700;text-align:center;background:transparent}
+.btns{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.btns small{display:block;font-weight:400;color:var(--mut);font-size:.72rem}
+.nav{display:flex;justify-content:space-around;font-size:.7rem;color:var(--mut);padding-top:6px;border-top:1px solid var(--line);margin-top:4px}
+.nav span.on{color:var(--accent);font-weight:800}
+.grab{width:40px;height:4px;border-radius:2px;background:var(--line);margin:0 auto 4px}
+.notes{margin-top:34px;display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:20px}
+.notes>div{background:var(--card);border-radius:16px;padding:14px 16px;min-width:0}
+.notes h4{margin:0 0 8px;font-size:.95rem}
+.notes ul{margin:0;padding-left:18px;font-size:.86rem;color:var(--mut)}.notes li{margin-bottom:6px}
+.notes li b{color:var(--fg)}
+
+.sc{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:10px 0;border-top:1px solid var(--line);font-size:.8rem;cursor:pointer}
+.sc .n{font-weight:700}
+.sc .s{grid-column:1/-1;font-size:.72rem;color:var(--mut);line-height:1.4}
+.sc .a{font-weight:800;text-align:right;font-variant-numeric:tabular-nums}
+.sc.on{background:var(--soft);margin:0 -14px;padding:10px 14px;border-radius:12px;border-top-color:transparent}
+.tl{position:relative;height:34px;margin:10px 0 4px}
+.tl .ax{position:absolute;left:0;right:0;top:15px;height:2px;background:var(--line)}
+.tl i{position:absolute;top:9px;height:14px;border-radius:7px}
+.tl b{position:absolute;top:-2px;font-size:.6rem;color:var(--mut);transform:translateX(-50%);white-space:nowrap}
+.kv{display:grid;grid-template-columns:1fr auto;gap:4px 10px;font-size:.78rem;margin-top:6px}
+.kv span:nth-child(even){text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+.tbl{overflow-x:auto}
+.tbl table{min-width:520px}
+.tbl td,.tbl th{padding-right:10px}
+</style>
+
+<div class="wrap">
+  <h1>Plan · Aflossen · v1</h1>
+  <p class="intro">De lease is je enige dure schuld (boven 5%). Dit scherm laat per scenario zien wat extra aflossen doet: wanneer hij klaar is, wat het aan rente scheelt, en vanaf wanneer je €537 per maand vrij hebt. De leenruimte staat erbij omdat je een woningdoel hebt (Kosten Koper). Zonder woningdoel valt die regel weg.</p>
+  <div class="tags">
+    <span class="tag">Echt: Auto Lease volgens je back-up van 4 dec (rest €12.019, €537,33 per maand, 10,5%, geen slottermijn)</span>
+    <span class="tag">Gerekend als annuïteit, eerste termijn dec 2026</span>
+    <span class="tag vb">voorbeeld = indicatief, geen bankberekening</span>
+  </div>
+
+  <div class="sh"><b>1 · Plan › Fundament › Auto Lease</b><span>Tik op een scenario; de tijdlijn en de getallen eronder volgen.</span></div>
+  <div class="row">
+    <div class="col"><h3>Scenario's</h3>
+      <div class="ph">
+        <div class="card">
+          <div class="ck">Auto Lease · dure schuld <em>10,5%</em></div>
+          <div class="kv"><span>restschuld nu</span><span>€12.019</span><span>termijn</span><span>€537 per maand</span><span>rente nu</span><span>≈ €105 per maand</span></div>
+          <div id="scs" style="margin-top:8px"></div>
+        </div>
+        <div class="nav"><span>Home</span><span>Inzichten</span><span class="on">Plan</span><span>Grip</span></div>
+      </div>
+    </div>
+    <div class="col"><h3>Wat het scenario doet</h3>
+      <div class="ph">
+        <div class="card">
+          <div class="ck" id="dt">—</div>
+          <div class="tl" id="tl"><div class="ax"></div></div>
+          <div class="kv" id="kv"></div>
+          <div class="note" id="nt" style="margin-top:10px"></div>
+        </div>
+        <div class="card">
+          <div class="ck">Leenruimte <em>omdat je een woningdoel hebt</em></div>
+          <div style="font-size:.8rem;margin-top:4px">Zolang de lease loopt, telt een bank <b>€537 per maand</b> mee als vaste last. Dat verlaagt je maximale hypotheek met <b>≈ €110.000</b> <span class="vb">indicatief: bij ±4% over 30 jaar; een adviseur rekent het precies</span>.</div>
+          <div class="kv" id="lr"></div>
+        </div>
+      </div>
+    </div>
+    <div class="col"><h3>Hoe je het leest</h3>
+      <div class="note" style="font-size:.84rem">
+        <b>De rente is klein, de vrije ruimte niet.</b> Zonder iets te doen betaal je nog ≈ €1.415 rente tot januari 2029. Extra aflossen scheelt daar hooguit een paar honderd euro van. Het grote effect is dat de €537 per maand eerder vrijkomt voor je buffer, doelen of beleggingen.<br><br>
+        <b>Waar het geld vandaan komt, zegt Minder er altijd bij.</b> Je buffer is pas vol rond januari 2027, en de regel is: eerst het fundament. Daarom staat de eenmalige €5.000 pas in februari 2027. Het vakantiegeld van 21 dec en de €200 per periode uit Groeien zijn de bronnen die nu al bestaan.<br><br>
+        <b>Je kiest.</b> Een keuze wordt een afspraak (vanzelf: een vaste extra aflossing; of eenmalig), met een meting in de weekmeting en Terugblik.
+      </div>
+    </div>
+  </div>
+
+  <div class="sh"><b>2 · Alle scenario's naast elkaar</b><span>Tot de laatste termijn, vanaf dec 2026.</span></div>
+  <div class="row"><div class="col" style="width:min(900px,100%)"><div class="card"><div class="tbl"><table>
+    <tr><th style="text-align:left">scenario</th><th>bron</th><th>laatste termijn</th><th>rente nog</th><th>scheelt</th><th>€537 vrij vanaf</th></tr>
+    <tr><td style="text-align:left">A · niets extra</td><td>–</td><td>jan 2029</td><td>€1.415</td><td>–</td><td>feb 2029</td></tr>
+    <tr><td style="text-align:left">B · €1.000 eenmalig in dec</td><td>vakantiegeld 21 dec</td><td>okt 2028</td><td>€1.179</td><td>€236 · 3 mnd</td><td>nov 2028</td></tr>
+    <tr><td style="text-align:left">C · €200 per maand extra</td><td>inleg Groeien</td><td>mei 2028</td><td>€1.006</td><td>€409 · 8 mnd</td><td>jun 2028</td></tr>
+    <tr><td style="text-align:left">D · €5.000 eenmalig in feb 2027</td><td>na buffer vol</td><td>feb 2028</td><td>€565</td><td>€850 · 11 mnd</td><td>mrt 2028</td></tr>
+    <tr><td style="text-align:left">E · B + C samen</td><td>vakantiegeld + Groeien</td><td>apr 2028</td><td>€842</td><td>€573 · 9 mnd</td><td>mei 2028</td></tr>
+  </table></div></div></div></div>
+
+  <div class="sh"><b>3 · Wat dit vraagt om te bouwen</b><span>Na akkoord op de vorm.</span></div>
+  <div class="notes">
+    <div><h4>Rekenen</h4><ul><li>Annuïteit per schuld uit rest, rente en termijn (dezelfde als de einddatum in v537).</li><li>Een scenario = eenmalig bedrag op een maand en/of een vast extra bedrag per maand.</li><li>Rente nog en laatste termijn per scenario; verschil met "niets extra".</li></ul></div>
+    <div><h4>Bron</h4><ul><li>Elk scenario noemt waar het geld vandaan komt: eenmalig inkomen, een laag (Groeien) of buffer boven norm.</li><li>Uit de buffer onder de norm biedt Minder niets aan (regel: eerst het fundament).</li></ul></div>
+    <div><h4>Leenruimte</h4><ul><li>Alleen bij een doel van het soort woning.</li><li>Indicatief: maandlast × 12 omgerekend met een vaste rente en looptijd, met "een adviseur rekent het precies".</li><li>Geen persoonlijke hypotheekberekening.</li></ul></div>
+  </div>
+</div>
+
+<script>
+const S=[
+ {k:'A',t:'Niets extra',s:'de lease loopt gewoon door',end:'jan 2029',endM:25,rente:1415,besp:0,mnd:0,vrij:'feb 2029',bron:'–'},
+ {k:'B',t:'€1.000 eenmalig in dec',s:'bron: vakantiegeld 21 dec (≈ €1.185 netto, voorbeeld)',end:'okt 2028',endM:22,rente:1179,besp:236,mnd:3,vrij:'nov 2028',bron:'vakantiegeld'},
+ {k:'C',t:'€200 per maand extra',s:'bron: je inleg in Groeien (nu €200 per periode)',end:'mei 2028',endM:17,rente:1006,besp:409,mnd:8,vrij:'jun 2028',bron:'Groeien'},
+ {k:'D',t:'€5.000 eenmalig in feb 2027',s:'bron: na je buffer vol (≈ jan 2027)',end:'feb 2028',endM:14,rente:565,besp:850,mnd:11,vrij:'mrt 2028',bron:'na buffer'},
+ {k:'E',t:'B + C samen',s:'vakantiegeld + €200 per maand',end:'apr 2028',endM:16,rente:842,besp:573,mnd:9,vrij:'mei 2028',bron:'beide'}];
+const eur=n=>'€'+n.toLocaleString('nl-NL');
+let cur='A';
+function draw(){
+  document.getElementById('scs').innerHTML=S.map(x=>`<div class="sc${x.k===cur?' on':''}" data-k="${x.k}"><span class="n">${x.k} · ${x.t}</span><span class="a">${x.end}</span><span class="s">${x.s}${x.besp?` · scheelt ${eur(x.besp)} rente, ${x.mnd} mnd eerder`:''}</span></div>`).join('');
+  document.querySelectorAll('.sc').forEach(e=>e.onclick=()=>{cur=e.dataset.k;draw();});
+  const x=S.find(s=>s.k===cur), A=S[0], W=26;
+  document.getElementById('dt').innerHTML=`Scenario ${x.k} <em>${x.t}</em>`;
+  const pct=m=>(m/W*100).toFixed(1)+'%';
+  document.getElementById('tl').innerHTML=`<div class="ax"></div><i style="left:0;width:${pct(x.endM)};background:var(--l1)"></i>${x.mnd?`<i style="left:${pct(x.endM)};width:${pct(A.endM-x.endM)};background:var(--accent);opacity:.35"></i>`:''}<b style="left:0;transform:none">dec 2026</b><b style="left:${pct(x.endM)}">${x.end}</b>${x.mnd?`<b style="left:${pct(A.endM)};top:24px">jan 2029</b>`:''}`;
+  document.getElementById('kv').innerHTML=`<span>laatste termijn</span><span>${x.end}</span><span>rente nog te betalen</span><span>${eur(x.rente)}</span><span>scheelt tegen niets doen</span><span>${x.besp?eur(x.besp):'–'}</span><span>€537 per maand vrij vanaf</span><span>${x.vrij}</span><span>bron</span><span>${x.bron}</span>`;
+  document.getElementById('nt').innerHTML=x.mnd?`Je legt ${x.k==='C'?'elke maand €200':x.k==='E'?'€1.000 + elke maand €200':x.k==='B'?'eenmalig €1.000':'eenmalig €5.000'} extra in de lease. Daarvoor is de lease ${x.mnd} maanden eerder klaar en betaal je ${eur(x.besp)} minder rente. Let op: het extra geld is geen winst; de winst is de rente die je niet betaalt, plus de ruimte die eerder vrijkomt.`:'Je doet niets extra. De lease is in januari 2029 klaar; vanaf februari 2029 komt €537 per maand vrij.';
+  document.getElementById('lr').innerHTML=`<span>leenruimte weer volledig vanaf</span><span>${x.vrij}</span>`;
+}
+draw();
+</script>
