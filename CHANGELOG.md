@@ -2323,7 +2323,8 @@ Deel 5d/5e: "Wacht op oorzaak" is geen kaart meer (de oorzaakvraag staat alleen 
   `v540b.spec.js` (a: op de stand waar spaarVrijLine verscheen staat EUR 1.800 op 034ebac meer dan een keer op Plan en nu een keer; b: de reden
   bij een onbekend saldo een keer, zonder spaarrekening alleen de hero; c: de bron), sabotages `tools/v540b-sab.json` (3 van 3 rood).
   Gemigreerd: `spaargeld-vrij`, `spaargeld-controle`, `spaargeld-toegewezen` d, `maandscherm` c, `ontdubbeling-schermen` g,
-  `horizon-verplaatsing` c, `inleg-werkelijk` c, `maandgelezen-en-buffer` c, `plan-prioriteit` f, `v469` d en `nog-deze-maand-eenmaal`.
+  `horizon-verplaatsing` c, `inleg-werkelijk` c, `maandgelezen-en-buffer` c, `plan-prioriteit` f, `v469` d, `nog-deze-maand-eenmaal` en
+  `v526` h (de oude main droeg op de stand van 27 nov "€3.000" in spaarVrijLine; `.spaar-vrij` gaat aan beide kanten uit de vergelijking).
   Op dezelfde nagemaakte back-up viel ook `v536-export.spec.js` (Plan tegen de06e05), alleen op de slotregel en de vrij-regels, dus al sinds
   v540; hij is op dezelfde manier gemigreerd. `v538-export` valt daar op "er is een dure schuld" (de nagemaakte stand heeft geen lease), los
   van deze ronde.
