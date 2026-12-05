@@ -1,6 +1,7 @@
 {
  "specs": [
-  "tests/v539.spec.js"
+  "tests/v539.spec.js",
+  "tests/v539b.spec.js"
  ],
  "timeout": 400,
  "sabotages": [
@@ -23,6 +24,26 @@
    "naam": "4: Terug sluit in plaats van terug te gaan",
    "zoek": "return window._aflosVan==='fundament'?'<button class=\"btn sec\" data-aflosterug onclick=\"openGripFundament()\">Terug</button>'",
    "vervang": "return window._aflosVan==='fundament'?'<button class=\"btn sec\" data-aflosterug onclick=\"closeSheet()\">Terug</button>'"
+  },
+  {
+   "naam": "5: de knop Wijs toe weg",
+   "zoek": "if(D.vrij>=0.005 || losOpen.length) h+=`<div",
+   "vervang": "if(false) h+=`<div"
+  },
+  {
+   "naam": "6: toewijzen via planToeZet op netto (Inrichting verliest het bestede deel)",
+   "zoek": "if(toe>0) spaarToeBij(n==='noodfonds'?PLAN_NF:n, toe); }",
+   "vervang": "if(toe>0){ const id=n==='noodfonds'?PLAN_NF:n; planToeZet(id, planToeVan(id)+toe); } }"
+  },
+  {
+   "naam": "7: geen grens op het totaal",
+   "zoek": "function spaarToewijsReden(T){ if(T.som>T.vrij+0.004)",
+   "vervang": "function spaarToewijsReden(T){ if(false)"
+  },
+  {
+   "naam": "8: de storting telt niet in lagenGestort (geen stortingBestemming)",
+   "zoek": "    SET.stortingBestemming=Object.assign({}, SET.stortingBestemming||{}, {[S.id]:{naar:n, op:vandaagYMD(), toe}});\n",
+   "vervang": "\n"
   }
  ]
 }

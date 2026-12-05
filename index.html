@@ -21687,6 +21687,10 @@ function openSpaarPlanAansl(){
   h+=rij('data-spaardeel="terug"',A.bron==='saldo'?'nog terug: toegewezen en niet op je spaarrekening':'nog terug volgens je terugzetkeuze (telt pas als het er weer staat)',D.nog);
   h+=A.doelen.filter(d=>(A.nogTerugPer[d.id]||0)>0).map(d=>`<div class="row small" data-terugdoel="${esc(d.id)}" data-terug="${A.nogTerugPer[d.id]}" style="gap:8px;padding:2px 0 4px 12px;color:var(--mut)"><span style="flex:1;min-width:0">${esc(d.type==='noodfonds'?'Noodfonds':d.naam)}</span><span style="white-space:nowrap">${euroC(A.nogTerugPer[d.id])}</span></div>`).join('');
   h+=rij('data-spaardeel="vrij"','niet toegewezen aan een doel',D.vrij);
+  /* v539 (punt 5): "Wijs toe ›" bij niet toegewezen: per bestemming een bedrag, niets voorgeselecteerd, hooguit dit bedrag samen
+     (openSpaarToewijs). Ook een eerdere losse storting zonder bestemming krijgt daar alsnog een. */
+  let losOpen=[]; try{ losOpen=losseStortingen().filter(x=>!x.keuze); }catch(_){}
+  if(D.vrij>=0.005 || losOpen.length) h+=`<div class="small" style="text-align:right;padding:0 0 4px"><span role="button" data-spaarwijstoe style="color:var(--teal);font-weight:700;cursor:pointer" onclick="openSpaarToewijs()">Wijs toe ›</span></div>`;
   if(!A.sluit) h+=rij('data-spaardeel="rest"','niet verklaard',A.rest,'color:var(--amber)');
   const noot=A.bron!=='saldo'
     ? `${A.geenSaldo.length?`Het saldo van ${esc(A.geenSaldo.map(r=>r.naam).join(', '))} is bij de laatste sync niet opgehaald`:'Het saldo van je spaarrekening is onbekend'}, dus nog terug volgt nu je terugzetkeuze. Na een sync waarin het saldo lukt volgt het je saldo.`
@@ -21699,6 +21703,56 @@ function openSpaarPlanAansl(){
     ${h}${noot?`<div class="small" data-spaarnoot style="margin-top:8px;line-height:1.5">${noot}</div>`:''}
     ${D.nog>=0.005?`<div class="small" style="margin-top:8px"><span role="button" style="color:var(--teal);font-weight:700;cursor:pointer" onclick="openTerugOpbouw()">waar komt "terug" vandaan ›</span></div>`:''}
     ${sheetVoet('<button class="btn sec" onclick="closeSheet()">Sluiten</button>','')}</div>`; showSheetBg(); }
+/* ===== v539 (punt 5): NIET TOEGEWEZEN SPAARGELD TOEWIJZEN, EN EEN LOSSE STORTING ALSNOG EEN BESTEMMING =====
+   Uit "Je spaarrekening tegen je doelen" › "Wijs toe ›". Per bestemming (noodfonds en elk doel) een leeg bedragveld, niets
+   voorgeselecteerd; samen hooguit wat niet toegewezen is (spaarPlanAansl().vrij). Een eerdere storting zonder bestemming
+   (losseStortingen(), v535 4e) krijgt hier een keuze (chips, niets voorgekozen); die keuze is SET.stortingBestemming[id] (dus telt hij
+   in lagenGestort() van die periode bij die laag) en wijst het bedrag, tot wat niet toegewezen is, ook toe aan die bestemming (`toe`).
+   Openen en kiezen schrijven niets; pas Toewijzen. Ongedaan maken zet de drie velden terug (setSnap). */
+function spaarToewijsData(){ let A=null; try{ A=spaarPlanAansl(); }catch(_){} const vrij=A?Math.max(Math.round((+A.vrij||0)*100)/100,0):0;
+  let P=[]; try{ P=allocatePlan(); }catch(_){} const doelen=P.filter(p=>(p.type==='goal'||p.type==='noodfonds') && !p.nfOnbekend).map(p=>({id:p.id, naam:p.type==='noodfonds'?'Noodfonds':(p.naam||'Doel')}));
+  let los=[]; try{ los=losseStortingen().filter(x=>!x.keuze); }catch(_){}
+  const W=window._spToe||{bedrag:{}, stort:{}}; const r2=v=>Math.round((+v||0)*100)/100;
+  let som=0; for(const d of doelen) som+=Math.max(r2(numIn(W.bedrag[d.id]||'')),0);
+  let stortToe=0; const stortToeVan={}; for(const S of los){ const n=W.stort[S.id]; if(!n || n==='vrij') continue; const t=r2(Math.max(Math.min(S.bedrag, vrij-som-stortToe),0)); stortToeVan[S.id]=t; stortToe+=t; }
+  som=r2(som);
+  return {A, vrij, doelen, los, W, som, stortToe:r2(stortToe), stortToeVan, totaal:r2(som+stortToe), rest:r2(vrij-som-stortToe)}; }
+function spaarToewijsReden(T){ if(T.som>T.vrij+0.004) return `Je wijst ${euroC(T.som)} toe; er is ${euroC(T.vrij)} niet toegewezen`;
+  if(!(T.som>0.004) && !Object.keys(T.W.stort).some(k=>T.W.stort[k])) return 'Kies een bestemming of vul een bedrag in'; return ''; }
+function openSpaarToewijs(){ window._spToe={bedrag:{}, stort:{}}; renderSpaarToewijs(); showSheetBg(); }
+function spaarToewijsVeld(id, v){ (window._spToe||(window._spToe={bedrag:{}, stort:{}})).bedrag[id]=v; spaarToewijsVoet(); }
+function spaarToewijsStort(id, naar){ const W=window._spToe||(window._spToe={bedrag:{}, stort:{}}); W.stort[id]=(W.stort[id]===naar)?null:naar; renderSpaarToewijs(); }
+function spaarToewijsVoet(){ const T=spaarToewijsData(), e=document.getElementById('spaarToewijs'); if(!e) return;
+  const r=spaarToewijsReden(T), k=e.querySelector('[data-sptoebevestig]'); if(k) k.disabled=!!r; voetRedenZet(r);
+  const s=e.querySelector('[data-sptoesom]'); if(s){ s.textContent=`samen ${euroC(T.totaal)} van ${euroC(T.vrij)}`; s.style.color=r&&T.som>T.vrij?'var(--amber)':''; } }
+function renderSpaarToewijs(){ const T=spaarToewijsData(); const dag=d=>`${+String(d).slice(8,10)} ${MNAMES[+String(d).slice(5,7)-1]}`;
+  const chip=(sid,k,l)=>`<button class="btn sec${T.W.stort[sid]===k?' on':''}" data-sptoestortnaar="${esc(k)}" aria-pressed="${T.W.stort[sid]===k?'true':'false'}" style="min-height:40px" onclick="spaarToewijsStort('${esc(sid)}','${esc(k)}')">${esc(l)}</button>`;
+  const losH=T.los.length?`<div class="small" style="font-weight:700;margin:10px 0 2px">Eerdere storting zonder bestemming</div>`+T.los.map(S=>`<div data-sptoestort="${esc(S.id)}" data-bedrag="${S.bedrag}" style="padding:7px 0;border-top:1px solid var(--line)">
+      <div class="small" style="line-height:1.45">${euroC(S.bedrag)} op je spaarrekening (${esc(dag(S.datum))}), niet uit je salarisverdeling.${S.hint?` <span class="muted">Dat is wat over was van je opname van ${esc(dag(S.hint.datum))} uit ${esc(S.hint.naam)}.</span>`:''}</div>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">${T.doelen.map(d=>chip(S.id, d.id===PLAN_NF?'noodfonds':d.id, d.naam)).join('')}${chip(S.id,'vrij','Vrij spaargeld')}</div></div>`).join(''):'';
+  const veldH=T.doelen.map(d=>`<div class="row small" data-sptoedoel="${esc(d.id)}" style="gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line)"><span style="flex:1;min-width:0">${esc(d.naam)} <span class="muted">· nu ${euroC(planToeVan(d.id))}</span></span>
+      <input type="text" inputmode="decimal" data-sptoeveld="${esc(d.id)}" placeholder="€0" value="${esc(T.W.bedrag[d.id]||'')}" style="width:96px;text-align:right" oninput="spaarToewijsVeld('${esc(d.id)}', this.value)"></div>`).join('');
+  const r=spaarToewijsReden(T);
+  $('#sheet').innerHTML=`<div class="grab"></div><div id="spaarToewijs" data-sptoevrij="${T.vrij}">
+    <div style="font-weight:800;font-size:var(--fs-lg)">Niet toegewezen · ${euroC(T.vrij)}</div>
+    <div class="small muted" style="margin:3px 0 4px;line-height:1.5">Kies waar dit geld voor is. Samen hooguit ${euroC(T.vrij)}; wat je leeg laat blijft niet toegewezen.</div>
+    ${losH}<div class="small" style="font-weight:700;margin:10px 0 2px">Toewijzen aan</div>${veldH}
+    <div class="small muted" data-sptoesom style="text-align:right;margin-top:6px">samen ${euroC(T.totaal)} van ${euroC(T.vrij)}</div>
+    ${sheetVoet(`<button class="btn" data-sptoebevestig ${r?'disabled':''} onclick="spaarToewijsZet()">Toewijzen</button><button class="btn sec" onclick="openSpaarPlanAansl()">Terug</button>`, r)}</div>`; }
+/* het bedrag komt bovenop het opgeslagen veld (zoals spaarVrijToe): planToeVan() leest netto (min wat uit een doel besteed is), dus
+   planToeZet(id, planToeVan(id)+b) zou bij een doel met bestedingen het bestede deel wegschrijven (gemeten: Inrichting 1.260 werd 0). */
+function spaarToeBij(id, b){ b=Math.round((+b||0)*100)/100; if(!(b>0)) return;
+  if(id===PLAN_NF){ SET.nfToegewezen=Math.round(((+SET.nfToegewezen||0)+b)*100)/100; return; }
+  const g=(SET.goals||[]).find(x=>x&&x.id===id); if(g) g.gespaard=Math.round(((+g.gespaard||0)+b)*100)/100; }
+function spaarToewijsZet(){ const T=spaarToewijsData(); if(spaarToewijsReden(T)) return;
+  const herstel=setSnap(['stortingBestemming','goals','nfToegewezen','toewijzingMaand']);
+  for(const S of T.los){ const n=T.W.stort[S.id]; if(!n) continue; if(!(n==='noodfonds' || n==='vrij' || (SET.goals||[]).some(g=>g&&g.id===n))) continue;
+    const toe=T.stortToeVan[S.id]||0;
+    SET.stortingBestemming=Object.assign({}, SET.stortingBestemming||{}, {[S.id]:{naar:n, op:vandaagYMD(), toe}});
+    if(toe>0) spaarToeBij(n==='noodfonds'?PLAN_NF:n, toe); }
+  for(const d of T.doelen){ const v=Math.max(Math.round(numIn(T.W.bedrag[d.id]||'')*100)/100,0); if(v>0) spaarToeBij(d.id, v); }
+  try{ toewijzingNoteer(T.totaal); }catch(_){} save();
+  window._spToe=null; keuzeKlaar(`${euroC(T.totaal)} toegewezen`, herstel); }
 /* v469 (punt 2): EEN DOEL HEET PAS VOL ALS HET GELD OP JE SPAARREKENING HET DOELBEDRAG HAALT. allocatePlan() zet een toewijzing die het
    doel haalt op 'bereikt' (de verdeling hoeft er niets meer heen te sturen), maar het geld kan lager zijn: een terugzetkeuze die nog
    terug moet, of zonder geld toegewezen. Gemeld: Noodfonds "vol" bij EUR 2.912 van EUR 4.000. */

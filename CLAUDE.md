@@ -134,7 +134,10 @@ genoemde versietag.)*
   dure schuld in het Fundament-sheet (`[data-fundschuld]`) opent `openAflossen(id, 'fundament')`, met "Terug" (`aflosVoet()`) naar het Fundament-sheet;
   "Ik kijk naar aflossen" (zonder "(Plan)") legt de keuze vast zoals in v537 en opent hetzelfde sheet. `planFundamentKaart()` en `#planFundament` zijn
   vervallen: Plan toont de lagen en de slotregel, en `v537-export.spec.js` vergelijkt Plan weer zonder uitzondering. De woningvraag blijft. Spec
-  `v539.spec.js`, sabotages `tools/v539-sab.json`. WAT HIERONDER BIJ v538 OVER "PLAN › FUNDAMENT" EN `planFundamentKaart()` STAAT, IS DAARMEE VERVALLEN.
+  `v539.spec.js`, sabotages `tools/v539-sab.json`. PUNT 5: "Je spaarrekening tegen je doelen" › "Wijs toe ›" (`openSpaarToewijs()`): per bestemming een leeg bedrag,
+  samen hooguit niet toegewezen; een losse storting zonder bestemming krijgt er een (`SET.stortingBestemming[id]` met `toe`, telt in
+  `lagenGestort()`). Toewijzen telt bij het opgeslagen veld op (`spaarToeBij()`), NOOIT `planToeZet(id, planToeVan(id)+b)`: die leest netto en
+  schrijft bruto (een doel met bestedingen verliest dan het bestede deel; open in `planVerplaatsZet()`). Spec `v539b.spec.js`. WAT HIERONDER BIJ v538 OVER "PLAN › FUNDAMENT" EN `planFundamentKaart()` STAAT, IS DAARMEE VERVALLEN.
 - **v538: PLAN › FUNDAMENT › <DURE SCHULD>: WAT EXTRA AFLOSSEN DOET, IN EEN VASTE SET SCENARIO'S, ZONDER INVOER EN ZONDER VOORSELECTIE**
   (`v538`, gevraagd door de gebruiker, mockup "Aflossen v1"; cache `minder-v538`). `aflosScenarios(id)` leest `dureSchulden()` (rest uit
   `schuldStand()`) en `schuldVrij()` (de laatste termijn van A; een scenario is die datum min het verschil in termijnen uit `aflosSim()`, dus

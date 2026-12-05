@@ -2276,3 +2276,13 @@ Deel 5d/5e: "Wacht op oorzaak" is geen kaart meer (de oorzaakvraag staat alleen 
   de lagen en de slotregel, en `tests/v537-export.spec.js` vergelijkt Plan weer zonder uitzondering met d1d6c74. (4) De woningvraag in de doel-editor
   blijft. Spec `v539.spec.js` (a-e), `v538.spec.js` h leest het sheet via Grip, sabotages `tools/v539-sab.json` (kaart terug op Plan, knop opent Plan,
   rij opent niets, Terug sluit); `tools/v538-sab.json` 4 volgt de nieuwe signatuur van `openAflossen()`.
+  PUNT 5 (gevraagd door de gebruiker in dezelfde ronde): het sheet "Je spaarrekening tegen je doelen" draagt bij "niet toegewezen aan een doel"
+  de knop "Wijs toe ›" (`data-spaarwijstoe`, `openSpaarToewijs()`): per bestemming (noodfonds en elk doel) een leeg bedragveld, samen hooguit wat
+  niet toegewezen is (anders staat Toewijzen uit met de reden, `spaarToewijsReden()`), en per eerdere losse storting zonder bestemming
+  (`losseStortingen()`, v535 4e) een keuze in chips, niets voorgeselecteerd. Die keuze schrijft `SET.stortingBestemming[id]` (dus telt de storting
+  in `lagenGestort()` van die periode bij die laag) met `toe`: het bedrag, tot wat niet toegewezen is, gaat ook naar die toewijzing. GEMETEN EN
+  OMZEILD: `planToeVan()` leest een doel netto (min wat eruit besteed is) en `planToeZet()` schrijft het bruto veld, dus `planToeZet(id,
+  planToeVan(id)+b)` zette Inrichting (besteed EUR 1.739,65) van 1.260 op 0 toegewezen; `spaarToeBij()` telt bij het opgeslagen veld op. NIET
+  GEREPAREERD: dezelfde combinatie staat in de verplaats-route van v502 (`planVerplaatsZet()`), voor een doel met bestedingen. Spec `v539b.spec.js`
+  op `v535-stand` met de storting van EUR 86,47 (saldo GECONSTRUEERD zodat EUR 86,47 niet toegewezen is, zoals op het toestel): na "Inrichting"
+  niet toegewezen EUR 0, Doelen +86,47 in `lagenGestort()` en geen "storting achter". Sabotages 5 tot 8 in `tools/v539-sab.json` (8 van 8 rood).
