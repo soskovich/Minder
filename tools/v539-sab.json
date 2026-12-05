@@ -31,11 +31,6 @@
    "vervang": "if(false) h+=`<div"
   },
   {
-   "naam": "6: toewijzen via planToeZet op netto (Inrichting verliest het bestede deel)",
-   "zoek": "if(toe>0) spaarToeBij(n==='noodfonds'?PLAN_NF:n, toe); }",
-   "vervang": "if(toe>0){ const id=n==='noodfonds'?PLAN_NF:n; planToeZet(id, planToeVan(id)+toe); } }"
-  },
-  {
    "naam": "7: geen grens op het totaal",
    "zoek": "function spaarToewijsReden(T){ if(T.som>T.vrij+0.004)",
    "vervang": "function spaarToewijsReden(T){ if(false)"
@@ -44,6 +39,26 @@
    "naam": "8: de storting telt niet in lagenGestort (geen stortingBestemming)",
    "zoek": "    SET.stortingBestemming=Object.assign({}, SET.stortingBestemming||{}, {[S.id]:{naar:n, op:vandaagYMD(), toe}});\n",
    "vervang": "\n"
+  },
+  {
+   "naam": "6: planToeZet schrijft weer netto in het bruto veld",
+   "zoek": "  g.gespaard=pvR2(v+bst); }",
+   "vervang": "  g.gespaard=pvR2(v); }"
+  },
+  {
+   "naam": "9: niet toegewezen geen bron in verplaats",
+   "zoek": "function planVerplaatsMag(id){ if(id===PV_VRIJ) return pvVrij()>0.004;",
+   "vervang": "function planVerplaatsMag(id){ if(id===PV_VRIJ) return false;"
+  },
+  {
+   "naam": "10: Wijs toe zonder log",
+   "zoek": "  if(log.length) SET.planVerplaatsLog=",
+   "vervang": "  if(false) SET.planVerplaatsLog="
+  },
+  {
+   "naam": "11: de schrijver toetst de grens niet",
+   "zoek": "function spaarToewijsZet(){ const T=spaarToewijsData(); if(spaarToewijsReden(T)) return;",
+   "vervang": "function spaarToewijsZet(){ const T=spaarToewijsData();"
   }
  ]
 }

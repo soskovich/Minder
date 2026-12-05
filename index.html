@@ -21690,7 +21690,7 @@ function openSpaarPlanAansl(){
   /* v539 (punt 5): "Wijs toe ›" bij niet toegewezen: per bestemming een bedrag, niets voorgeselecteerd, hooguit dit bedrag samen
      (openSpaarToewijs). Ook een eerdere losse storting zonder bestemming krijgt daar alsnog een. */
   let losOpen=[]; try{ losOpen=losseStortingen().filter(x=>!x.keuze); }catch(_){}
-  if(D.vrij>=0.005 || losOpen.length) h+=`<div class="small" style="text-align:right;padding:0 0 4px"><span role="button" data-spaarwijstoe style="color:var(--teal);font-weight:700;cursor:pointer" onclick="openSpaarToewijs()">Wijs toe ›</span></div>`;
+  if(D.vrij>=0.005 || losOpen.length) h+=`<div class="small" style="text-align:right;padding:0 0 4px"><span role="button" data-spaarwijstoe style="color:var(--teal);font-weight:700;cursor:pointer" onclick="openSpaarToewijs()">Wijs toe ›</span>${D.vrij>=0.005?` · <span role="button" data-spaarvrijverplaats style="color:var(--teal);font-weight:700;cursor:pointer" onclick="openPlanVerplaats(PV_VRIJ)">verplaats ›</span>`:''}</div>`;
   if(!A.sluit) h+=rij('data-spaardeel="rest"','niet verklaard',A.rest,'color:var(--amber)');
   const noot=A.bron!=='saldo'
     ? `${A.geenSaldo.length?`Het saldo van ${esc(A.geenSaldo.map(r=>r.naam).join(', '))} is bij de laatste sync niet opgehaald`:'Het saldo van je spaarrekening is onbekend'}, dus nog terug volgt nu je terugzetkeuze. Na een sync waarin het saldo lukt volgt het je saldo.`
@@ -21745,12 +21745,15 @@ function spaarToeBij(id, b){ b=Math.round((+b||0)*100)/100; if(!(b>0)) return;
   if(id===PLAN_NF){ SET.nfToegewezen=Math.round(((+SET.nfToegewezen||0)+b)*100)/100; return; }
   const g=(SET.goals||[]).find(x=>x&&x.id===id); if(g) g.gespaard=Math.round(((+g.gespaard||0)+b)*100)/100; }
 function spaarToewijsZet(){ const T=spaarToewijsData(); if(spaarToewijsReden(T)) return;
-  const herstel=setSnap(['stortingBestemming','goals','nfToegewezen','toewijzingMaand']);
+  const herstel=setSnap(['stortingBestemming','goals','nfToegewezen','toewijzingMaand','planVerplaatsLog']);
   for(const S of T.los){ const n=T.W.stort[S.id]; if(!n) continue; if(!(n==='noodfonds' || n==='vrij' || (SET.goals||[]).some(g=>g&&g.id===n))) continue;
     const toe=T.stortToeVan[S.id]||0;
     SET.stortingBestemming=Object.assign({}, SET.stortingBestemming||{}, {[S.id]:{naar:n, op:vandaagYMD(), toe}});
     if(toe>0) spaarToeBij(n==='noodfonds'?PLAN_NF:n, toe); }
-  for(const d of T.doelen){ const v=Math.max(Math.round(numIn(T.W.bedrag[d.id]||'')*100)/100,0); if(v>0) spaarToeBij(d.id, v); }
+  const PM=planMap(), nm=id=>id===PLAN_NF?'Noodfonds':((PM[id]||{}).naam||''), log=[], vd=vandaagYMD();
+  for(const d of T.doelen){ const v=Math.max(Math.round(numIn(T.W.bedrag[d.id]||'')*100)/100,0); if(v>0){ const voor=planToeVan(d.id); spaarToeBij(d.id, v); log.push({id:'pv'+Date.now().toString(36)+log.length, op:vd, van:PV_VRIJ, naar:d.id, vanNaam:'Niet toegewezen', naarNaam:nm(d.id), bedrag:v, voor:{naar:voor}, na:{naar:planToeVan(d.id)}, bron:'wijstoe'}); } }
+  /* v539: vastgelegd met datum, in dezelfde log als verplaatsen (SET.planVerplaatsLog: de ⓘ op Plan en de verschuivingen tussen doelen) */
+  if(log.length) SET.planVerplaatsLog=(SET.planVerplaatsLog||[]).concat(log).slice(-PV_LOG_MAX);
   try{ toewijzingNoteer(T.totaal); }catch(_){} save();
   window._spToe=null; keuzeKlaar(`${euroC(T.totaal)} toegewezen`, herstel); }
 /* v469 (punt 2): EEN DOEL HEET PAS VOL ALS HET GELD OP JE SPAARREKENING HET DOELBEDRAG HAALT. allocatePlan() zet een toewijzing die het
@@ -22368,17 +22371,25 @@ function opzijPlanO(){
    ============================================================ */
 const PV_LOG_MAX=60;
 const pvR2=v=>Math.round((+v||0)*100)/100;
-function planToeVan(id){ const p=planMap()[id]; return p?Math.max(pvR2(p.gespaard),0):0; }
-function planToeZet(id, v){ v=Math.max(pvR2(v),0);
+/* v539: "niet toegewezen" (spaarPlanAansl().vrij) is een bron in verplaats, onder de id PV_VRIJ; hij heeft geen veld om te schrijven. */
+const PV_VRIJ='__vrij';
+function pvVrij(){ try{ const A=spaarPlanAansl(); return A?Math.max(pvR2(A.vrij),0):0; }catch(_){ return 0; } }
+function planToeVan(id){ if(id===PV_VRIJ) return pvVrij(); const p=planMap()[id]; return p?Math.max(pvR2(p.gespaard),0):0; }
+/* v539: planMap() leest een doel met besteden NETTO (gespaard min uitDoelSom()); planToeZet() schreef het bruto veld met die netto
+   waarde, dus elke route die planToeVan()+b terugschreef haalde het bestede deel weg (gemeten: Inrichting 1.260 toegewezen werd 0 bij
+   +86,47). Nu schrijft hij de inverse: netto plus wat eruit besteed is. */
+function planToeZet(id, v){ v=Math.max(pvR2(v),0); if(id===PV_VRIJ) return;
   if(id===PLAN_NF){ SET.nfToegewezen=v; return; }
-  const g=(SET.goals||[]).find(x=>x&&x.id===id); if(g) g.gespaard=v; }
+  const g=(SET.goals||[]).find(x=>x&&x.id===id); if(!g) return;
+  let bst=0; if(g.besteden){ try{ bst=uitDoelSom(g.id)||0; }catch(_){} }
+  g.gespaard=pvR2(v+bst); }
 function planToeSim(wijz, fn){
   const g0=JSON.stringify(SET.goals||[]), had=Object.prototype.hasOwnProperty.call(SET,'nfToegewezen'), nf0=SET.nfToegewezen;
   try{ for(const id of Object.keys(wijz||{})) planToeZet(id, wijz[id]); return fn(); }
   finally{ SET.goals=JSON.parse(g0); if(had) SET.nfToegewezen=nf0; else delete SET.nfToegewezen; }
 }
 function planVerplaatsRijen(){ let P=[]; try{ P=allocatePlan(); }catch(_){} return P.filter(p=>(p.type==='goal'||p.type==='noodfonds') && !p.nfOnbekend); }
-function planVerplaatsMag(id){ return planVerplaatsRijen().some(p=>p.id===id) && planToeVan(id)>0; }
+function planVerplaatsMag(id){ if(id===PV_VRIJ) return pvVrij()>0.004; return planVerplaatsRijen().some(p=>p.id===id) && planToeVan(id)>0; }
 /* Hoeveel er ten hoogste kan: wat er bij het van-doel staat, en bij het noodfonds als naar-doel wat het nog kan hebben (doel min
    toegewezen). Een doel als naar-doel heeft geen maximum: dat is hoe de editor het ook toestaat. */
 function planVerplaatsMax(van, naar){
@@ -22400,7 +22411,7 @@ function planVerplaatsGevolg(van, naar, b){
   b=pvR2(b); if(!van || !naar || van===naar || !(b>0)) return null;
   const M=planVerplaatsMax(van, naar); if(b>M.max+0.004) return null;
   const voor=planVerplaatsStand();
-  const na=planToeSim({[van]:planToeVan(van)-b, [naar]:planToeVan(naar)+b}, planVerplaatsStand);
+  const na=planToeSim(van===PV_VRIJ?{[naar]:planToeVan(naar)+b}:{[van]:planToeVan(van)-b, [naar]:planToeVan(naar)+b}, planVerplaatsStand);
   return {van, naar, b, voor, na};
 }
 function pvVolTekst(v){ return v===0?'vol':v>0?`vol ${etaDatum(v)}`:'geen vol-datum'; }
@@ -22427,13 +22438,15 @@ function pvGevolgHTML(G){
   return `<div class="small" style="font-weight:700;margin-top:10px">Gevolg</div>${rijen.join('')}${alles}`;
 }
 function openPlanVerplaats(van){ if(!planVerplaatsMag(van)) return; window._pv={van, naar:null, bedrag:''}; renderPlanVerplaats(); showSheetBg(); }
+/* v539: de bron wisselen tussen een doel en "niet toegewezen" (de naar-keuze en het bedrag vervallen dan) */
+function planVerplaatsVan(id){ const S=window._pv; if(!S || !planVerplaatsMag(id)) return; S.van=id; if(S.naar===id) S.naar=null; S.bedrag=''; renderPlanVerplaats(); }
 function planVerplaatsNaar(id){ const S=window._pv; if(!S) return; if(id===PLAN_NF && planNfVol()) return; S.naar=id; renderPlanVerplaats(); }
 function planVerplaatsBedrag(v){ const S=window._pv; if(!S) return; S.bedrag=String(v==null?'':v); planVerplaatsHerteken(); }
 function planVerplaatsReden(S){
   if(!S || !S.naar) return 'Kies waar het heen gaat';
   const b=pvR2(numIn(S.bedrag)); if(!(b>0)) return 'Vul een bedrag in';
   const M=planVerplaatsMax(S.van, S.naar);
-  if(b>M.max+0.004) return M.naar<M.van?`Je noodfonds kan nog ${euroC(M.naar)} hebben`:`Er staat ${euroC(M.van)} bij ${S.van===PLAN_NF?'je noodfonds':esc((planMap()[S.van]||{}).naam||'')}`;
+  if(b>M.max+0.004) return M.naar<M.van?`Je noodfonds kan nog ${euroC(M.naar)} hebben`:S.van===PV_VRIJ?`Er is ${euroC(M.van)} niet toegewezen`:`Er staat ${euroC(M.van)} bij ${S.van===PLAN_NF?'je noodfonds':esc((planMap()[S.van]||{}).naam||'')}`;
   return '';
 }
 function planVerplaatsDeel(S){
@@ -22449,7 +22462,9 @@ function planVerplaatsDeel(S){
 function planVerplaatsHerteken(){ const el=document.getElementById('pvDeel'); if(el && window._pv) el.innerHTML=planVerplaatsDeel(window._pv); }
 function renderPlanVerplaats(){
   const S=window._pv; if(!S || !planVerplaatsMag(S.van)){ closeSheet(); return; }
-  const PM=planMap(), naamVan=id=>id===PLAN_NF?'Noodfonds':((PM[id]||{}).naam||'');
+  const PM=planMap(), naamVan=id=>id===PV_VRIJ?'Niet toegewezen':id===PLAN_NF?'Noodfonds':((PM[id]||{}).naam||'');
+  const vrijNu=pvVrij();
+  const vanWissel=S.van===PV_VRIJ?'':(vrijNu>0.004?`<div class="small" data-pvvanvrij="${vrijNu}" style="padding:0 0 4px"><span role="button" style="color:var(--teal);font-weight:700;cursor:pointer" onclick="planVerplaatsVan('${PV_VRIJ}')">of uit niet toegewezen (${euroC(vrijNu)}) ›</span></div>`:'');
   const rijen=planVerplaatsRijen().filter(p=>p.id!==S.van).map(p=>{
     const toe=planToeVan(p.id), d=Math.max(Math.round(+p.doel||0),0);
     if(p.id===PLAN_NF && planNfVol())
@@ -22462,7 +22477,7 @@ function renderPlanVerplaats(){
     <div style="font-weight:800;font-size:var(--fs-lg)">Toewijzing verplaatsen</div>
     <div class="small muted" data-pvuitleg style="margin:4px 0 10px;line-height:1.45">Het geld blijft op je spaarrekening. Minder verplaatst niets; je verdeelt opnieuw wat er staat.</div>
     <div class="small" style="font-weight:700">Van</div>
-    <div class="row small" data-pvvanrij style="gap:8px;padding:6px 0"><span style="flex:1;min-width:0;font-weight:600">${esc(naamVan(S.van))}</span><span style="white-space:nowrap;color:var(--mut)">${euroC(planToeVan(S.van))} toegewezen</span></div>
+    <div class="row small" data-pvvanrij style="gap:8px;padding:6px 0"><span style="flex:1;min-width:0;font-weight:600">${esc(naamVan(S.van))}</span><span style="white-space:nowrap;color:var(--mut)">${euroC(planToeVan(S.van))} ${S.van===PV_VRIJ?'op je spaarrekening':'toegewezen'}</span></div>${vanWissel}
     <div class="small" style="font-weight:700;margin-top:8px">Naar</div>${rijen||'<div class="small muted">Er is geen ander doel.</div>'}
     <label class="fld" style="margin-top:10px">Bedrag (€)</label><input id="pvBedrag" type="text" inputmode="decimal" data-pvmax="${M.max}" value="${esc(S.bedrag)}" placeholder="hoogstens ${euroC(M.max)}" style="width:100%" oninput="planVerplaatsBedrag(this.value)">
     <div id="pvDeel">${planVerplaatsDeel(S)}</div></div>`;
@@ -22470,11 +22485,11 @@ function renderPlanVerplaats(){
 function planVerplaatsZet(){
   const S=window._pv; if(!S || planVerplaatsReden(S)) return;
   const b=pvR2(numIn(S.bedrag)), van=S.van, naar=S.naar, PM=planMap();
-  const naam=id=>id===PLAN_NF?'Noodfonds':((PM[id]||{}).naam||'');
+  const naam=id=>id===PV_VRIJ?'Niet toegewezen':id===PLAN_NF?'Noodfonds':((PM[id]||{}).naam||'');
   const voor={van:planToeVan(van), naar:planToeVan(naar)};
   /* het exacte herstel: de twee toewijzingen zoals ze waren (ook een nfToegewezen boven het doel, of een die er nog niet was) */
   const g0=JSON.parse(JSON.stringify((SET.goals||[]).filter(g=>g&&(g.id===van||g.id===naar)))), hadNf=Object.prototype.hasOwnProperty.call(SET,'nfToegewezen'), nf0=SET.nfToegewezen;
-  planToeZet(van, voor.van-b); planToeZet(naar, voor.naar+b);
+  if(van!==PV_VRIJ) planToeZet(van, voor.van-b); planToeZet(naar, voor.naar+b);
   const rec={id:'pv'+Date.now().toString(36), op:vandaagYMD(), van, naar, vanNaam:naam(van), naarNaam:naam(naar), bedrag:b, voor, na:{van:planToeVan(van), naar:planToeVan(naar)}};
   SET.planVerplaatsLog=(SET.planVerplaatsLog||[]).concat([rec]).slice(-PV_LOG_MAX);
   save(); window._pv=null;

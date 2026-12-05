@@ -61,3 +61,52 @@ test('b · per bestemming een bedrag, samen hooguit wat niet toegewezen is', asy
   expect(await page.evaluate(() => planToeVan(PLAN_NF))).toBeCloseTo(nf + 50, 2);
   expect(await page.evaluate(() => spaarPlanAansl().vrij)).toBeCloseTo(36.47, 2);
 });
+
+/* v539 (aanvulling op punt 5): EUR 86,47 via het bedragveld aan Inrichting; Inrichting +86,47 (netto, het bestede deel blijft), niet
+ * toegewezen EUR 0, de slotregel sluit, de toewijzing staat met datum in de log; meer dan niet toegewezen wordt geweigerd. */
+test('c · Wijs toe aan Inrichting: +86,47, niet toegewezen 0, slotregel sluit, vastgelegd met datum', async ({ page }) => {
+  test.setTimeout(120000);
+  await stand(page);
+  const voor = await page.evaluate(() => ({ iw: planToeVan('iw'), slot: spaarSlot(lagenData()), bruto: SET.goals.find((g) => g.id === 'iw').gespaard }));
+  await page.evaluate(() => { openSpaarPlanAansl(); });
+  await page.click('#spaarPlanSheet [data-spaarwijstoe]');
+  await page.fill('#spaarToewijs [data-sptoeveld="iw"]', '86,47');
+  await page.click('#spaarToewijs [data-sptoebevestig]');
+  const na = await page.evaluate(() => { const S = spaarSlot(lagenData()); const L = (SET.planVerplaatsLog || []).slice(-1)[0];
+    let lab = ''; try { lab = lagenKpiRegel('doelen', lagenData(), lagenTegelData(), lagenPeriode()); } catch (_) {}
+    return { iw: planToeVan('iw'), vrij: spaarPlanAansl().vrij, sluit: S.sluit, nv: S.nietVerklaard, slotVrij: S.vrij, L, lab }; });
+  expect(Math.round((na.iw - voor.iw) * 100) / 100, 'Inrichting +86,47, het bestede deel blijft').toBe(86.47);
+  expect(na.vrij).toBeCloseTo(0, 2);
+  expect(na.sluit, 'de slotregel sluit').toBe(true);
+  expect(na.L.van).toBe('__vrij'); expect(na.L.naar).toBe('iw'); expect(na.L.bedrag).toBe(86.47); expect(na.L.op).toBe('2026-12-03');
+});
+
+test('d · meer dan niet toegewezen wordt geweigerd, ook rechtstreeks', async ({ page }) => {
+  test.setTimeout(120000);
+  await stand(page);
+  const r = await page.evaluate(() => { const iw = planToeVan('iw'), g = JSON.stringify(SET.goals); openSpaarToewijs(); window._spToe.bedrag.iw = '200';
+    spaarToewijsZet(); return { gelijk: JSON.stringify(SET.goals) === g, iw: planToeVan('iw') === iw, uit: document.querySelector('#spaarToewijs [data-sptoebevestig]') }; });
+  expect(r.gelijk, 'niets geschreven').toBe(true); expect(r.iw).toBe(true);
+});
+
+test('e · "niet toegewezen" is een bron in verplaats', async ({ page }) => {
+  test.setTimeout(120000);
+  await stand(page);
+  await page.evaluate(() => { openSpaarPlanAansl(); });
+  await page.click('#spaarPlanSheet [data-spaarvrijverplaats]');
+  await expect(page.locator('#planVerplaats[data-pvvan="__vrij"]')).toHaveCount(1);
+  const iw0 = await page.evaluate(() => planToeVan('iw'));
+  await page.click('#planVerplaats [data-pvnaar="iw"]');
+  await page.fill('#pvBedrag', '100');
+  expect(await page.evaluate(() => document.querySelector('[data-pvbevestig]').disabled), 'boven 86,47 geweigerd').toBe(true);
+  await page.fill('#pvBedrag', '86,47');
+  await page.click('[data-pvbevestig]');
+  const na = await page.evaluate(() => ({ iw: planToeVan('iw'), vrij: spaarPlanAansl().vrij, L: (SET.planVerplaatsLog || []).slice(-1)[0] }));
+  expect(Math.round((na.iw - iw0) * 100) / 100).toBe(86.47); expect(na.vrij).toBeCloseTo(0, 2);
+  expect(na.L.vanNaam).toBe('Niet toegewezen');
+  // vanuit een doel is de bron te wisselen
+  await stand(page);
+  await page.evaluate(() => openPlanVerplaats(PLAN_NF));
+  await page.click('#planVerplaats [data-pvvanvrij] span');
+  await expect(page.locator('#planVerplaats[data-pvvan="__vrij"]')).toHaveCount(1);
+});

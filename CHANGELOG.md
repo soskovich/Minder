@@ -2282,7 +2282,16 @@ Deel 5d/5e: "Wacht op oorzaak" is geen kaart meer (de oorzaakvraag staat alleen 
   (`losseStortingen()`, v535 4e) een keuze in chips, niets voorgeselecteerd. Die keuze schrijft `SET.stortingBestemming[id]` (dus telt de storting
   in `lagenGestort()` van die periode bij die laag) met `toe`: het bedrag, tot wat niet toegewezen is, gaat ook naar die toewijzing. GEMETEN EN
   OMZEILD: `planToeVan()` leest een doel netto (min wat eruit besteed is) en `planToeZet()` schrijft het bruto veld, dus `planToeZet(id,
-  planToeVan(id)+b)` zette Inrichting (besteed EUR 1.739,65) van 1.260 op 0 toegewezen; `spaarToeBij()` telt bij het opgeslagen veld op. NIET
-  GEREPAREERD: dezelfde combinatie staat in de verplaats-route van v502 (`planVerplaatsZet()`), voor een doel met bestedingen. Spec `v539b.spec.js`
+  planToeVan(id)+b)` zette Inrichting (besteed EUR 1.739,65) van 1.260 op 0 toegewezen; `spaarToeBij()` telt bij het opgeslagen veld op, en
+  sinds de aanvulling hieronder schrijft `planToeZet()` zelf de inverse. Spec `v539b.spec.js`
   op `v535-stand` met de storting van EUR 86,47 (saldo GECONSTRUEERD zodat EUR 86,47 niet toegewezen is, zoals op het toestel): na "Inrichting"
   niet toegewezen EUR 0, Doelen +86,47 in `lagenGestort()` en geen "storting achter". Sabotages 5 tot 8 in `tools/v539-sab.json` (8 van 8 rood).
+  AANVULLING (gevraagd door de gebruiker: er was geen ingang om niet toegewezen geld aan een doel te geven). (1) Elke "Wijs toe" staat per
+  bestemming met datum in `SET.planVerplaatsLog` (`van:'__vrij'`, `vanNaam` "Niet toegewezen", `bron:'wijstoe'`), dus in de ⓘ op Plan en bij de
+  verschuivingen tussen doelen; ongedaan maken neemt de log mee. (2) "Niet toegewezen" is een bron in verplaats (`PV_VRIJ`, `pvVrij()` =
+  `spaarPlanAansl().vrij`): "verplaats ›" naast "Wijs toe ›" in het sheet, en in de verplaats-sheet van een doel "of uit niet toegewezen (EUR X) ›"
+  (`planVerplaatsVan()`); hooguit EUR X, daarboven staat Verplaatsen uit. (3) `planToeZet()` schrijft bij een doel met besteden de inverse van
+  `planMap()` (netto plus `uitDoelSom()`), dus ook verplaatsen van v502 verliest het bestede deel niet meer. Tests `v539b.spec.js` c (Inrichting +86,47
+  netto, niet toegewezen 0, de slotregel sluit, de log met datum), d (meer dan niet toegewezen: rechtstreeks geweigerd, niets geschreven) en e
+  (verplaats vanuit niet toegewezen). Sabotages 6 en 9 tot 11 (11 van 11 rood). De EUR 991 van Inrichting op het toestel van 5 dec is niet in een
+  fixture na te bouwen; de fixture meet de stap (+86,47) en niet het eindbedrag.
