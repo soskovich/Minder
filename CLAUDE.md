@@ -136,6 +136,9 @@ genoemde versietag.)*
   en `openSpaarVerdeel()` hebben geen ingang op Plan meer ("Wijs toe ›", v539). `v537-export` laat de slotregel, de twee regels van v540 en
   spaarVrijLine buiten de vergelijking en vergelijkt de "nog terug" van `spaarPlanRegel` apart. Spec `v540b.spec.js`, sabotages
   `tools/v540b-sab.json`.
+  FOUTENLIJST VOLGENDE ONDERHOUDSRONDE (besluit van de gebruiker, 5 dec): (1) "toewijzen aan <doel>" (`spaarVrijToe()`,
+  `spaarVrijDoel()`) mag weg; (2) "Verdeel volgens je plan" wordt een knop in het Wijs toe-sheet (`openSpaarToewijs()`) die de velden
+  vooraf invult volgens `spaarVerdeelVoorstel()`, zonder op te slaan: de gebruiker tikt zelf op Toewijzen. `openSpaarVerdeel()` vervalt dan.
 - **v540: WAT KLOPT STAAT IN DE CONTROLES, NIET OP HET SCHERM; OP PLAN STAAT ALLEEN EEN HANDELING** (`v540`, gevraagd door de gebruiker;
   cache `minder-v540`). De slotregel van v534 staat niet meer op Plan: de som staat als controle "Spaargeld sluit" (`spaarSluitData()`,
   `spaarSluitHtml()`: per spaarrekening, noodfonds, doelen, vrij, niet verklaard; ✓ binnen EUR 1, anders ✗ met het verschil) in Je cijfers,
