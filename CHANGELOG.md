@@ -2295,3 +2295,17 @@ Deel 5d/5e: "Wacht op oorzaak" is geen kaart meer (de oorzaakvraag staat alleen 
   netto, niet toegewezen 0, de slotregel sluit, de log met datum), d (meer dan niet toegewezen: rechtstreeks geweigerd, niets geschreven) en e
   (verplaats vanuit niet toegewezen). Sabotages 6 en 9 tot 11 (11 van 11 rood). De EUR 991 van Inrichting op het toestel van 5 dec is niet in een
   fixture na te bouwen; de fixture meet de stap (+86,47) en niet het eindbedrag.
+- **v540: de slotregel van Plan naar Diagnose; op Plan alleen nog iets als er een handeling nodig is** (`minder-v540`, gevraagd door de
+  gebruiker). DEEL 0, GEMETEN: de slotregel "✓ Spaarrekeningen €X = noodfonds + doelen + vrij" kwam uit `spaarSlotRegel()` in `planLagenKaart()`
+  onder "Per laag · stand", met eronder "€X vrij · niet aan een laag toegewezen ›" (naar `openSpaarSlot()`); "niet verklaard" stond in die
+  regel en in de sheet `openSpaarSlot()`. Daarnaast noemde `spaarPlanRegel()` hetzelfde geld nog eens ("Je spaarrekening tegen je doelen: niet
+  toegewezen €86,47"), dus op 5 dec stond €86 drie keer op Plan. Diagnose droeg de controle `spaarplan` (v469) en het sheet "Je cijfers"
+  (achter "✓ Cijfers gecontroleerd") geen spaar-som. Stand van 5 dec, nagebouwd (`tests/v540-stand.js`): saldo €3.920,47 = noodfonds 2.929 +
+  doelen 905 + vrij 86,47, niet verklaard 0. BOUW: `spaarSlotRegel()` is `spaarSluitPlanRegel()`: niet verklaard (|X| ≥ €1, dezelfde grens als
+  "sluit") is een melding "Je spaargeld sluit niet: €X niet verklaard ›" naar `openSpaarSlot()`, en vrij boven `SPAAR_VRIJ_MELD` (10) is "€X
+  niet toegewezen · Wijs toe ›" naar `openSpaarToewijs()` (v539); anders niets. `spaarPlanRegel()` draagt alleen nog "nog terug". De controle
+  "Spaargeld sluit" (`spaarSluitData()`, `spaarSluitHtml()`): per spaarrekening het saldo, samen, noodfonds, doelen, vrij en niet verklaard, ✓
+  binnen €1 anders ✗ met het verschil; in Je cijfers, in Diagnose (`controleDiagHtml()`) en als run-controle `spaarslot` (soort 2). De rekenregel
+  (`lagenData()`, `spaarSlot()`) is niet aangeraakt. Grip droeg geen sluitregel en krijgt er geen. GEMETEN: niet verklaard is sinds v534 op
+  gegevens die de app kan maken per constructie nul (ook met een mislukte sync begrenst het plan elk doel op het saldo), dus test c maakt het
+  pad met een omhulsel om `lagenData()` (GECONSTRUEERD). Spec `v540.spec.js` (a-f), sabotages `tools/v540-sab.json` (4 van 4 rood).

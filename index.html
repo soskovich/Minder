@@ -21145,17 +21145,37 @@ function lagenGroeienSub(L, PW){ const n=(L.belItems||[]).length, I=lagenGroeien
   let s=`${n} belegging${n===1?'':'en'}`; if(I.nu>0) s+=` · inleg ${euro0(I.nu)} per periode`;
   const lm=Object.keys(I.later).sort()[0]; if(lm){ const tot=I.nu+Object.values(I.later).reduce((a,b)=>a+b,0); s+=`, ${euro0(tot)} vanaf ${MNAMES[+lm.slice(5,7)-1]} ${lm.slice(0,4)}`; }
   return s; }
-/* v534 (deel A): DE SLOTREGEL OP PLAN, uit lagenData() en nergens anders. Groen als het sluit (niet verklaard binnen EUR 1), anders
-   oranje "EUR X niet verklaard" met een tik naar de oorzaak. Vrij spaargeld staat er altijd als het niet nul is, met een tik naar waar
-   het vandaan komt (de opnames en de bestedingen erachter). */
+/* v534 (deel A): DE SLOTREGEL, uit lagenData() en nergens anders: sluit als niet verklaard binnen EUR 1. Sinds v540 staat hij niet meer
+   op Plan maar als controle "Spaargeld sluit" (spaarSluitHtml()); Plan draagt alleen een handeling (spaarSluitPlanRegel()). */
 function spaarSlot(L){ L=L||lagenData(); const nv=+L.nietVerklaard||0;
   return {saldo:L.saldo, beschermen:L.beschermen, doelen:L.doelen, vrij:L.vrij, nietVerklaard:nv, sluit:Math.abs(nv)<1, saldoMiss:L.saldoMiss,
     som:Math.round((L.beschermen+L.doelen+L.vrij+nv)*100)/100}; }
-function spaarSlotRegel(L){ L=L||lagenData(); if(L.saldoMiss || L.geenSpaar) return ''; const S=spaarSlot(L);
-  const kl=S.sluit?'var(--green)':'var(--amber)';
-  return `<div data-spaarslot data-spaarslotsaldo="${S.saldo}" data-spaarslotbeschermen="${S.beschermen}" data-spaarslotdoelen="${S.doelen}" data-spaarslotvrij="${S.vrij}" data-spaarslotnv="${S.nietVerklaard}" data-spaarslotsluit="${S.sluit?1:0}" style="padding:6px 0 8px">
-    <div class="small" style="line-height:1.45"><span style="color:${kl};font-weight:800">${S.sluit?'✓':'!'}</span> Spaarrekeningen ${euroC(S.saldo)} = noodfonds ${euro0(S.beschermen)} + doelen ${euro0(S.doelen)} + vrij ${euro0(S.vrij)}${S.sluit?'':` <span data-spaarslotnietverklaard role="button" onclick="openSpaarSlot()" style="color:var(--amber);font-weight:700;cursor:pointer">· ${euro0(Math.abs(S.nietVerklaard))} niet verklaard ›</span>`}</div>
-    ${S.vrij>=0.5?`<div class="small" data-spaarvrij="${S.vrij}" role="button" onclick="openSpaarSlot()" style="margin-top:3px;color:var(--mut);cursor:pointer">${euro0(S.vrij)} vrij · niet aan een laag toegewezen <span style="color:var(--teal);font-weight:700">›</span></div>`:''}</div>`; }
+/* v540: DE SLOTREGEL STAAT NIET MEER OP PLAN. Wat klopt en waar je niets mee hoeft, hoort in de controles (Diagnose, Je cijfers:
+   spaarSluitHtml()); op Plan staat alleen iets als er een handeling nodig is: vrij boven SPAAR_VRIJ_MELD is "EUR X niet toegewezen ·
+   Wijs toe ›" (de toewijzing van v539, openSpaarToewijs()), en wat niet sluit is een melding met een tik naar de oorzaak (openSpaarSlot()).
+   De rekenregel (spaarSlot(), lagenData()) is ongewijzigd. Sluit het en is vrij hooguit EUR 10, dan staat er niets. */
+const SPAAR_VRIJ_MELD=10;
+function spaarSluitPlanRegel(L){ L=L||lagenData(); if(L.saldoMiss || L.geenSpaar) return ''; const S=spaarSlot(L); let h='';
+  if(!S.sluit) h+=`<div class="row small" data-spaarnietsluit="${S.nietVerklaard}" role="button" onclick="openSpaarSlot()" style="gap:8px;margin:6px 0 4px;padding:8px 10px;border-radius:10px;background:var(--card2);cursor:pointer"><span style="flex:1;min-width:0;color:var(--amber);font-weight:700">Je spaargeld sluit niet: ${euro0(Math.abs(S.nietVerklaard))} niet verklaard</span><span style="color:var(--teal);font-weight:700">›</span></div>`;
+  if(S.vrij>SPAAR_VRIJ_MELD) h+=`<div class="row small" data-spaarvrij="${S.vrij}" style="gap:8px;margin:6px 0 4px;padding:8px 10px;border-radius:10px;background:var(--card2)"><span style="flex:1;min-width:0">${euro0(S.vrij)} niet toegewezen</span><span role="button" data-spaarvrijwijstoe onclick="openSpaarToewijs()" style="color:var(--teal);font-weight:700;cursor:pointer;white-space:nowrap">Wijs toe ›</span></div>`;
+  return h; }
+/* v540: DE CONTROLE "SPAARGELD SLUIT", met de volledige som: per spaarrekening het saldo, dan noodfonds, doelen, vrij en niet
+   verklaard; ✓ binnen EUR 1, anders ✗ met het verschil. Leest spaarSlot() (de ene rekenregel) en de rekeningen van spaarPlanAansl().
+   Eén bron voor drie lezers: Je cijfers, Diagnose (controleDiagHtml) en de run (runControles, id 'spaarslot'). */
+function spaarSluitData(){ let L=null; try{ L=lagenData(); }catch(_){} if(!L || L.geenSpaar) return null;
+  if(L.saldoMiss) return {onbekend:true};
+  const S=spaarSlot(L); let rek=[], extra=0; try{ const A=spaarPlanAansl(L.P, L.SE); if(A){ rek=A.rek; extra=A.extra; } }catch(_){}
+  return {onbekend:false, sluit:S.sluit, saldo:S.saldo, beschermen:S.beschermen, doelen:S.doelen, vrij:S.vrij, nietVerklaard:S.nietVerklaard, rek, extra,
+    tekst:`spaarrekeningen ${euroC(S.saldo)} = noodfonds ${euroC(S.beschermen)} + doelen ${euroC(S.doelen)} + vrij ${euroC(S.vrij)} + niet verklaard ${euroC(S.nietVerklaard)}`}; }
+function spaarSluitHtml(){ const D=spaarSluitData(); if(!D) return '';
+  if(D.onbekend) return `<div data-spaarsluit="onbekend" style="padding:7px 0;border-top:1px solid var(--line)"><b>Spaargeld sluit · niet te beoordelen</b><div class="small muted">het saldo van je spaarrekening is onbekend</div></div>`;
+  const rij=(l,v,attr)=>`<div class="row small" ${attr||''} style="gap:8px;padding:2px 0"><span style="flex:1;min-width:0">${l}</span><span style="white-space:nowrap;font-variant-numeric:tabular-nums">${v}</span></div>`;
+  const ic=D.sluit?'✓':'✗';
+  return `<div data-spaarsluit="${D.sluit?'klopt':'wacht'}" data-spaarsluitnv="${D.nietVerklaard}" style="padding:7px 0;border-top:1px solid var(--line)">
+    <div style="font-weight:600"><span style="color:${D.sluit?'var(--green)':'var(--amber)'}">${ic}</span> Spaargeld sluit${D.sluit?'':` · ${euro0(Math.abs(D.nietVerklaard))} verschil`}</div>
+    ${D.rek.map(r=>rij(esc(r.naam), r.saldo==null?'onbekend':euroC(r.saldo), `data-spaarsluitrek="${esc(r.acc)}"`)).join('')}${D.extra?rij('Spaargeld elders', euroC(D.extra)):''}
+    ${rij('<b>Spaarrekeningen samen</b>', `<b>${euroC(D.saldo)}</b>`, 'data-spaarsluitsaldo')}
+    ${rij('noodfonds', euroC(D.beschermen))}${rij('doelen', euroC(D.doelen))}${rij('vrij', euroC(D.vrij))}${rij('niet verklaard', euroC(D.nietVerklaard), 'data-spaarsluitnvrij')}</div>`; }
 function openSpaarSlot(){ const L=lagenData(), S=spaarSlot(L);
   const rij=(l,v,attr)=>`<div class="row small" ${attr||''} style="gap:8px;padding:6px 0;border-top:1px solid var(--line)"><span style="flex:1;min-width:0">${l}</span><b style="white-space:nowrap">${v}</b></div>`;
   const dag=d=>`${+String(d).slice(8,10)} ${MNAMES[+String(d).slice(5,7)-1]}`;
@@ -21188,7 +21208,7 @@ function planLagenKaart(L, TL){
   const ngH=k=>(L.nietGedekt||[]).filter(x=>k==='doelen'?x.type==='goal':x.type==='noodfonds').filter(x=>x.bedrag>=0.5).map(x=>`<div class="small" data-nietgedekt="${esc(x.id)}" data-nietgedektbedrag="${x.bedrag}" role="button" onclick="event.stopPropagation();openSpaarSlot()" style="padding-left:18px;margin-top:3px;color:var(--warn);cursor:pointer">${esc(x.naam)} ${euro0(x.niveau)} · ${euro0(x.bedrag)} niet gedekt door je saldo <span style="font-weight:700">›</span></div>`).join('');
   return `<div class="card" id="planLagenKaart" style="padding:2px 14px 8px">
     <div class="small" style="font-size:var(--fs-xs);font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);padding:11px 0 1px">Per laag · stand</div>
-    ${spaarSlotRegel(L)}
+    ${spaarSluitPlanRegel(L)}
     ${rij('beschermen', L.beschermen, L.beschermenDoel||null, lagenBeschermenSub(L, TL), ngH('beschermen')+lagenKpiRegel('beschermen', L, null, PW), 'openLaagBeschermen()')}
     ${rij('reserveren', L.reserveren, null, lagenReserverenSub(), lagenReserverenFlag(PW)+lagenKpiRegel('reserveren', L, null, PW), 'openReserveringen()')}
     ${rij('doelen', L.doelen, null, lagenDoelenSub(L), ngH('doelen')+lagenKpiRegel('doelen', L, null, PW), 'openLaagDoelen()', doelenKop)}
@@ -21665,11 +21685,11 @@ function spaarPlanAansl(P, SE){
    boven de toewijzingen). Samen minder dan EUR 0,50 is geen regel. Alleen vrij geld dat spaarVrijLine() al noemt staat er ook niet. */
 function spaarPlanDelen(A){ const nog=Math.max(+A.nogTerug||0,0), vrij=Math.max(+A.vrij||0,0); return {nog, vrij, som:Math.round((nog+vrij)*100)/100}; }
 function spaarPlanRegel(P, SE){
+  /* v540: het deel "niet toegewezen" staat niet meer in deze regel: het staat als "EUR X niet toegewezen · Wijs toe ›" in Per laag
+     (spaarSluitPlanRegel(), alleen boven EUR 10). Deze regel draagt alleen nog terug. */
   let A=null; try{ A=spaarPlanAansl(P, SE); }catch(_){} if(!A) return '';
-  const D=spaarPlanDelen(A); if(D.som<0.5) return '';
-  let vrijRegel=0; try{ vrijRegel=spaarVrij().vrij; }catch(_){} if(D.nog<0.005 && vrijRegel>0) return '';
-  const lbl=[D.nog>=0.005?`nog terug ${euroC(D.nog)}`:'', D.vrij>=0.005?`niet toegewezen ${euroC(D.vrij)}`:''].filter(Boolean).join(' · ');
-  return `<div class="row small" id="spaarPlanRegel" data-spaarplan="${D.som}" data-spaarplannog="${D.nog}" data-spaarplanvrij="${D.vrij}" data-terugbron="${A.bron}" data-spaarplanstatus="${A.status}" role="button" style="gap:8px;margin:0 0 8px;padding:8px 10px;border-radius:10px;background:var(--card2);cursor:pointer" onclick="openSpaarPlanAansl()"><span style="flex:1;min-width:0">Je spaarrekening tegen je doelen: ${lbl}</span><span style="color:var(--mut)">›</span></div>`;
+  const D=spaarPlanDelen(A); if(D.nog<0.5) return '';
+  return `<div class="row small" id="spaarPlanRegel" data-spaarplan="${D.nog}" data-spaarplannog="${D.nog}" data-terugbron="${A.bron}" data-spaarplanstatus="${A.status}" role="button" style="gap:8px;margin:0 0 8px;padding:8px 10px;border-radius:10px;background:var(--card2);cursor:pointer" onclick="openSpaarPlanAansl()"><span style="flex:1;min-width:0">Je spaarrekening tegen je doelen: nog terug ${euroC(D.nog)}</span><span style="color:var(--mut)">›</span></div>`;
 }
 function openSpaarPlanAansl(){
   let A=null; try{ A=spaarPlanAansl(); }catch(_){} if(!A){ closeSheet(); return; }
@@ -32638,6 +32658,7 @@ function openJeCijfers(){ const C=controlesLees(), U=C.uitkomst||[], R=C.run, A=
       const st=!S||S.status==='start'?'aansluiting start bij de volgende sync':S.status==='klopt'?'sluit aan':S.status==='verklaard'?`verschil ${euroC(S.bedrag)}, toegestaan bij een verwacht saldo`:`verschil ${euroC(S.bedrag)}, de bouwer zoekt het uit`;
       const bij=v.gelukt!=null?`bijgewerkt ${nlDagMaand(v.gelukt)} ${nlTijd(v.gelukt)}`:'bijgewerkt onbekend';
       return rij(`data-cijfersrek="${esc(v.acc)}"`, v.naam, `${v.oud?'niet actueel · ':''}${bij} · ${saldoSoortTekst(Rr&&Rr.laatste&&Rr.laatste.soort)} · ${st}`, S&&S.status==='klopt'?'✓':S&&S.status==='wacht'?'~':'–'); }).join(''):'<div class="small muted">geen gekoppelde rekening</div>');
+  let SSH=''; try{ SSH=spaarSluitHtml(); }catch(_){} if(SSH) h+=kop('Spaargeld')+SSH;   // v540
   const K=cijferCorrecties();
   if(K.length){ h+=kop('Gecorrigeerd door Minder')+K.map(c=>{ const kk=esc(c.k).replace(/'/g,"\\'"), Z=window._cijfersZonder===c.k?cijferZonderCorrectie(c.k):null;
       const zin=`voorautorisatie ${euro(-c.A.amount)}${c.V?` en vrijgave ${euro(-c.V.amount)}`:''} tellen niet mee${c.B?`; je betaling van ${euro(-c.B.amount)} blijft`:''} · rekenfout van Minder · je saldo is niet veranderd`;
@@ -40526,6 +40547,9 @@ function runControlesKern(bron, RT){ const t0=performance.now(), nu=Date.now(), 
   try{ const A=spaarPlanAansl(); if(A) U.push({id:'spaarplan', soort:2, status:A.status, onderwerp:'rekeningen', raakt:[], bedrag:Math.abs(A.X),
       reden:A.geenSaldo.length?`geen vergelijking: het saldo van ${A.geenSaldo.map(r=>r.naam).join(', ')} is bij de laatste sync niet opgehaald`:'', titel:'Spaarrekening tegen Plan',
       tekst:`saldo ${euroC(A.saldo)} = gespaard voor je doelen ${euroC(A.geld)} + niet toegewezen ${euroC(A.vrij)} + nog terug ${euroC(A.terug)} + zonder geld ${euroC(A.zonder)} - tekort ${euroC(A.tekort)}${Math.abs(A.rest)>=0.005?` + niet verklaard ${euroC(A.rest)}`:''}${A.al>=1?` · ${euroC(A.al)} verwacht de terugzetkeuze nog terwijl het er al staat`:''}`}); }catch(_){}
+  /* v540: soort 2, "Spaargeld sluit" (spaarSluitData(), de ene rekenregel van v534) */
+  try{ const D=spaarSluitData(); if(D && !D.onbekend) U.push({id:'spaarslot', soort:2, status:D.sluit?'klopt':'wacht', onderwerp:'rekeningen', raakt:[], bedrag:Math.abs(D.nietVerklaard),
+      titel:'Spaargeld sluit', tekst:D.tekst}); }catch(_){}
   /* blok 26: de gevallen zonder partij-eis. De eerste run legt de toevalsgevallen van nu vast als bekend toeval; een nieuw geval
      (nog niet bekend, nog geen oordeel) wacht op de bouwer (soort 2), ook als het op toeval lijkt. */
   try{ const G=vorautZonderGevallen(); const ks=G.map(g=>g.g.sleutel);
@@ -40649,6 +40673,8 @@ function controleDiagHtml(){ const C=controlesLees(), U=C.uitkomst||[], R=C.run;
   /* 1. aansluiting per rekening */
   const AR=controleAanslRegels(C);
   let h=`<div id="controleDiag" data-controlediag><div class="small muted" data-controlerun>${esc(runR)}</div>${kop('Aansluiting per rekening')}${AR.length?AR.map(a=>rij(a.status==='wacht'?'~':a.status==='klopt'?'✓':'·', aanslNaam(a.acc), a.tekst, `data-aansl="${esc(a.acc)}" data-aanslstatus="${a.status}"`)).join(''):'<div class="small muted">geen gekoppelde rekening</div>'}`;
+  /* v540: Spaargeld sluit, live met de volledige som */
+  let SSH=''; try{ SSH=spaarSluitHtml(); }catch(_){} if(SSH) h+=kop('Spaargeld')+SSH;
   /* 2. wacht op de bouwer */
   const W=U.filter(u=>u.status==='wacht' && u.soort===2 && !/^vorautnaam:/.test(u.id)), VN=U.filter(u=>/^vorautnaam:/.test(u.id) && u.status==='wacht');
   const nNieuw=VN.filter(u=>u.nieuw).length, nBekend=(C.bekendToeval||[]).length;

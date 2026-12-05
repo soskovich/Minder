@@ -1,0 +1,28 @@
+{
+ "specs": [
+  "tests/v540.spec.js"
+ ],
+ "timeout": 300,
+ "sabotages": [
+  {
+   "naam": "1 slotregel terug op Plan bij een sluitende som",
+   "zoek": "const S=spaarSlot(L); let h='';",
+   "vervang": "const S=spaarSlot(L); let h=`<div data-spaarslot class=\"small\">✓ Spaarrekeningen ${euroC(S.saldo)} = noodfonds ${euro0(S.beschermen)} + doelen ${euro0(S.doelen)} + vrij ${euro0(S.vrij)}</div>`;"
+  },
+  {
+   "naam": "2 geen melding bij niet verklaard",
+   "zoek": "  if(!S.sluit) h+=`<div class=\"row small\" data-spaarnietsluit",
+   "vervang": "  if(false) h+=`<div class=\"row small\" data-spaarnietsluit"
+  },
+  {
+   "naam": "3 niet toegewezen ook bij vrij tot en met EUR 10",
+   "zoek": "if(S.vrij>SPAAR_VRIJ_MELD) h+=",
+   "vervang": "if(S.vrij>=0.5) h+="
+  },
+  {
+   "naam": "4 de controle weg uit Diagnose",
+   "zoek": "  let SSH=''; try{ SSH=spaarSluitHtml(); }catch(_){} if(SSH) h+=kop('Spaargeld')+SSH;\n  /* 2. wacht op de bouwer */",
+   "vervang": "  /* 2. wacht op de bouwer */"
+  }
+ ]
+}
