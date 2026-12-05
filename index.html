@@ -12370,19 +12370,20 @@ function fundamentAfwegingKies(keuze){ if(!['door','aflossen'].includes(keuze)) 
   const herstel=setSnap(['fundamentAfweging']);
   SET.fundamentAfweging=Object.assign({}, SET.fundamentAfweging||{}); SET.fundamentAfweging[A.ps]={keuze, op:vandaagYMD(), schuld:A.schuld.id, rente:A.schuld.rente, inleg:A.inleg};
   save();
-  if(keuze==='aflossen'){ closeSheet(); try{ render(); }catch(_){} go('vooruit'); toast(`Vastgelegd: je kijkt naar aflossen op ${A.schuld.naam}`); return; }
+  /* v539: "Ik kijk naar aflossen" opent de scenario's van v538 (vanuit het Fundament-sheet, met Terug), en niet meer Plan */
+  if(keuze==='aflossen'){ try{ render(); }catch(_){} openAflossen(A.schuld.id, 'fundament'); toast(`Vastgelegd: je kijkt naar aflossen op ${A.schuld.naam}`); return; }
   keuzeKlaar(`Bewust doorgaan met beleggen naast ${A.schuld.naam}`, herstel); }
 function fundamentAfwegingHtml(){ const A=fundamentAfweging(); if(!A) return '';
   const r=String(A.schuld.rente).replace('.',',');
   const zin=`Je belegt ${euro0(A.inleg)} per periode; elke euro op ${esc(A.schuld.naam)} levert zeker ${r}% op.`;
   if(A.gekozen) return `<div class="card" data-fundafweging="gekozen" data-fundafwegingkeuze="${esc(A.gekozen.keuze)}" style="padding:9px 14px 11px;margin-top:10px"><div style="font-weight:700">Draagt je fundament je inleg?</div>
     <div class="small muted" style="line-height:1.45;margin-top:3px">${zin}</div>
-    <div class="small" style="margin-top:6px">Gekozen op ${esc(dagKort(A.gekozen.op))}: ${A.gekozen.keuze==='door'?'bewust doorgaan':'je kijkt naar aflossen (Plan)'}.</div></div>`;
+    <div class="small" style="margin-top:6px">Gekozen op ${esc(dagKort(A.gekozen.op))}: ${A.gekozen.keuze==='door'?'bewust doorgaan':'je kijkt naar aflossen'}.</div></div>`;
   const knop=(k,l,sub)=>`<button class="btn sec" data-fundafwegingknop="${k}" style="width:100%;text-align:left;min-height:44px;margin-top:6px" onclick="fundamentAfwegingKies('${k}')"><b>${l}</b><span class="small muted" style="display:block;font-weight:400">${sub}</span></button>`;
   return `<div class="card" data-fundafweging="open" style="padding:9px 14px 11px;margin-top:10px"><div style="font-weight:700">Draagt je fundament je inleg?</div>
     <div class="small muted" data-fundafwegingzin style="line-height:1.45;margin-top:3px">${zin} Een afweging, geen blokkade.</div>
-    ${knop('door','Bewust doorgaan','de vraag komt deze periode niet terug')}${knop('aflossen','Ik kijk naar aflossen (Plan)','Minder legt het vast en opent Plan')}</div>`; }
-/* ===== v538: AFLOSSEN VAN DURE SCHULD, IN VASTE SCENARIO'S (Plan › Fundament › <dure schuld>) =====
+    ${knop('door','Bewust doorgaan','de vraag komt deze periode niet terug')}${knop('aflossen','Ik kijk naar aflossen','Minder legt het vast en toont wat extra aflossen doet')}</div>`; }
+/* ===== v538: AFLOSSEN VAN DURE SCHULD, IN VASTE SCENARIO'S (sinds v539 Grip › Fundament › <dure schuld>) =====
    Per dure schuld (dureSchulden(), rente boven dureSchuldGrens()) een vaste set scenario's; geen invoer. De restschuld komt uit
    schuldStand() (via dureSchulden().stand), de laatste termijn zonder extra aflossen uit schuldVrij() (de ENE datum van v350). Een
    scenario rekent een annuïteit per maand vanaf de eerste termijn die nog niet betaald is (schuldVrij().dezeMaandOpen: deze maand,
@@ -12484,7 +12485,9 @@ function aflosAfspraakStand(a){ const nu=thisYM(), b=Math.round(+a.bedrag||0), d
   return {status:x.extra>0||mis.length<af.length?'deels':'nietgezien', feit:x.extra>0?`${euro0(x.extra)} van ${euro0(b)} extra in ${afMnd(x.m)}`:`extra aflossing in ${afMnd(x.m)} nog niet gezien`, af:false, per}; }
 /* HET SHEET. Niets voorgeselecteerd: zolang je geen scenario aantikt staat er alleen de lijst. Een tik toont tijdlijn, getallen en
    uitleg (alleen weergave, window._aflosSel); pas "Maak hier een afspraak van" schrijft. */
-function openAflossen(id){ window._aflosSel=null; window._aflosId=String(id); renderAflossen(); showSheetBg(); }
+function openAflossen(id, van){ window._aflosSel=null; window._aflosId=String(id); window._aflosVan=van||null; renderAflossen(); showSheetBg(); }
+/* v539: het sheet opent vanuit Grip › Fundament; Terug gaat daarheen terug */
+function aflosVoet(){ return window._aflosVan==='fundament'?'<button class="btn sec" data-aflosterug onclick="openGripFundament()">Terug</button>':'<button class="btn sec" onclick="closeSheet()">Sluiten</button>'; }
 function aflosKies(k){ window._aflosSel=(window._aflosSel===k)?null:k; renderAflossen(); }
 function aflosAfspraakZet(id, k){ const S=aflosScenarios(id); const s=S&&S.lijst.find(x=>x.k===k); if(!s || s.k==='A') return;
   const herstel=setSnap(['afspraken']); for(const a of aflosAfspraken(S, s)) afspraakMaak(a); save();
@@ -12495,7 +12498,7 @@ function renderAflossen(){ const id=window._aflosId, S=aflosScenarios(id); if(!S
     <div class="small muted" style="margin:2px 0 6px">${String(x.rente).replace('.',',')}% rente · boven je grens van ${String(dureSchuldGrens()).replace('.',',')}%</div>
     <div class="small" data-aflosstand data-rest="${Math.round(S.rest*100)/100}" data-termijn="${S.per}" data-rentepm="${S.rentePM}" style="display:grid;grid-template-columns:1fr auto;gap:4px 10px">
       ${kv('restschuld nu', euro0(S.rest))}${kv('termijn', `${euro(S.per)} per maand`)}${kv('rente nu', `≈ ${euro0(S.rentePM)} per maand`)}${kv('eerste termijn', esc(S.startLabel||''))}</div>`;
-  if(S.leeg){ $('#sheet').innerHTML=`<div class="grab"></div><div id="aflosSheet" data-aflosleeg>${kop}<div class="small muted" style="margin-top:10px">Geen scenario's: ${esc(S.reden)}.</div>${sheetVoet('<button class="btn sec" onclick="closeSheet()">Sluiten</button>','')}</div>`; return; }
+  if(S.leeg){ $('#sheet').innerHTML=`<div class="grab"></div><div id="aflosSheet" data-aflosleeg>${kop}<div class="small muted" style="margin-top:10px">Geen scenario's: ${esc(S.reden)}.</div>${sheetVoet(aflosVoet(),'')}</div>`; return; }
   const sel=window._aflosSel, cur=sel?S.lijst.find(s=>s.k===sel):null, A=S.A;
   const lop=aflosAfsprakenVan(id);
   const lopH=lop.length?`<div class="small" data-aflosafspraak="${lop.length}" style="margin-top:10px;padding:8px 10px;border-radius:10px;background:var(--card2);line-height:1.45">${lop.map(a=>{ const St=aflosAfspraakStand(a)||{}; return `<div data-aflosafspraakrij="${esc(a.vorm)}"><b>Je afspraak:</b> ${esc(a.wat||a.titel||'')} <span style="color:var(--mut2)">· ${esc(St.feit||'')}</span></div>`; }).join('')}</div>`:'';
@@ -12524,13 +12527,8 @@ function renderAflossen(){ const id=window._aflosId, S=aflosScenarios(id); if(!S
   $('#sheet').innerHTML=`<div class="grab"></div><div id="aflosSheet" data-aflosschuld="${esc(String(id))}" data-aflosn="${S.lijst.length}">${kop}${lopH}
     <div class="small" style="font-size:var(--fs-xs);font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);padding:12px 0 2px">Scenario's</div>
     <div data-afloslijst>${S.lijst.map(rij).join('')}</div>${det}${lrH}
-    ${sheetVoet('<button class="btn sec" onclick="closeSheet()">Sluiten</button>','')}</div>`; }
-/* De kaart op Plan: Fundament · dure schuld, een rij per schuld naar het sheet. Zonder dure schuld geen kaart. */
-function planFundamentKaart(){ let D=[]; try{ D=dureSchulden(); }catch(_){} if(!D.length) return '';
-  return `<div class="card" id="planFundament" style="padding:2px 14px 8px;margin-top:10px">
-    <div class="small" style="font-size:var(--fs-xs);font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);padding:11px 0 1px">Fundament · dure schuld</div>
-    ${D.map(x=>`<div class="row" data-planfundschuld="${esc(String(x.id))}" role="button" onclick="openAflossen('${esc(String(x.id))}')" style="gap:8px;align-items:baseline;padding:9px 0;border-top:1px solid var(--line);cursor:pointer">
-      <span style="flex:1;min-width:0"><b>${esc(x.naam)}</b><span class="small muted" style="display:block">${String(x.rente).replace('.',',')}% · rest ${euro0(x.rest)} · ${x.vrij?`af in ${esc(x.vrij)}`:'einddatum onbekend'} · wat extra aflossen doet</span></span><span style="color:var(--teal);font-weight:700">›</span></div>`).join('')}</div>`; }
+    ${sheetVoet(aflosVoet(),'')}</div>`; }
+/* v539: de kaart "Fundament · dure schuld" op Plan (v538) is vervallen: de scenario's staan in Grip › Fundament (een tik op de schuld). */
 /* LAGEN OP GRIP: alleen Reserveren, Doelen en Groeien, uit lagenTegelData() (dezelfde telling als Plan). Op plan is gehaald, of zonder plan en
    zonder storting; de laag die het meest achter ligt draagt het grote getal, met zijn naam. */
 const LAGEN_GRIP=['reserveren','doelen','groeien'];
@@ -12666,10 +12664,12 @@ function renderGripFundament(){
       <div class="row" style="gap:8px;align-items:baseline"><b style="flex:1;font-weight:700">Buffer</b><span class="small" style="font-weight:700;color:${B.gehaald?'var(--teal)':'var(--mut)'}">${B.gehaald?'op norm':euro0(B.tekort)+' tot je norm'}</span><span style="color:var(--teal);font-weight:700">›</span></div>
       ${meter(B.nodig>0?B.teller/B.nodig*100:0)}<div class="small muted" style="line-height:1.45">stand <b>${euro0(B.teller)}</b> = ${String(B.maanden).replace('.',',')} ${B.maanden===1?'maand':'maanden'} · norm ${esc(maandLabel(B.norm))} (${euro0(B.nodig)})${B.pad?' (je opbouwpad)':''} · ${B.vol?`vol ${esc(B.vol)} bij je verdeling`:'geen vol-datum'}</div>${perH}</div>`;
   const g=String(dureSchuldGrens()).replace('.',',');
-  const schuldH=D.length?D.map(x=>`<div data-fundschuld="${esc(x.id)}" data-rest="${Math.round(x.rest)}" data-rentepm="${x.rentePM}" data-vrij="${esc(x.vrijYm||'')}" style="padding:9px 0;border-top:1px solid var(--line)">
+  /* v539: een tik op een dure schuld opent de scenario's van v538 (openAflossen), met Terug naar dit sheet */
+  const schuldH=D.length?D.map(x=>`<div data-fundschuld="${esc(x.id)}" data-rest="${Math.round(x.rest)}" data-rentepm="${x.rentePM}" data-vrij="${esc(x.vrijYm||'')}" role="button" onclick="openAflossen('${esc(String(x.id))}','fundament')" style="padding:9px 0;border-top:1px solid var(--line);cursor:pointer">
       <div class="row" style="gap:8px;align-items:baseline"><b style="flex:1;font-weight:700">${esc(x.naam)}</b><span class="small" style="color:var(--mut)">${String(x.rente).replace('.',',')}% rente</span></div>
       <div class="small muted" style="line-height:1.5;margin-top:2px">rest <b>${euro0(x.rest)}</b>${x.op?` (bijgewerkt met je termijnen sinds ${esc(dagKort(x.op))})`:''} · rente ${euro(x.rentePM)} per maand · ${x.vrij?`af in ${esc(x.vrij)} zonder extra aflossen, daarna komt ${euro0(x.vrijkomt)} per maand vrij`:'einddatum onbekend'}</div>
-      <div class="small" data-fundschuldperiode="${x.betaald}" style="margin-top:2px">Deze periode afgelost: ${x.betalingen.length?`${euro0(x.betaald)} (${x.betalingen.length} ${x.betalingen.length===1?'termijn':'termijnen'})${x.extra>0.5?` · waarvan extra ${euro0(x.extra)}`:''}`:'nog geen termijn gezien'}</div></div>`).join('')
+      <div class="small" data-fundschuldperiode="${x.betaald}" style="margin-top:2px">Deze periode afgelost: ${x.betalingen.length?`${euro0(x.betaald)} (${x.betalingen.length} ${x.betalingen.length===1?'termijn':'termijnen'})${x.extra>0.5?` · waarvan extra ${euro0(x.extra)}`:''}`:'nog geen termijn gezien'}</div>
+      <div class="small" data-fundschuldscenario style="margin-top:2px;color:var(--teal);font-weight:700">wat extra aflossen doet ›</div></div>`).join('')
     :`<div class="small muted" data-fundgeendure style="padding:9px 0;border-top:1px solid var(--line)">Geen dure schuld: geen schuld met meer dan ${g}% rente.</div>`;
   $('#sheet').innerHTML=`<div class="grab"></div><div id="gripFundamentSheet" data-fundamentgehaald="${F.gehaald}" data-fundamentn="${F.n}" data-fundamentdure="${D.length}">
     <div style="font-weight:800;font-size:var(--fs-lg)">Fundament · je basis</div>
@@ -17173,7 +17173,7 @@ function weekmRitmeSnapshot(key){ const start=String(key).slice(2); let A=null;
 function weekmStipsHtml(stips){ return `<span data-terugstips style="display:inline-flex;gap:4px;margin-top:3px">${(stips||[]).map(s=>`<i data-terugstip="${s.s||'leeg'}" title="${esc(s.l)}" style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${s.s==='over'?'var(--red)':s.s==='ok'?'var(--teal)':'var(--line)'}"></i>`).join('')}</span>`; }
 function gripAfsprakenPeriodeHtml(){
   let A=null; try{ A=gripAfsprakenPeriode(); }catch(_){}
-  /* v538: een lopende afspraak om extra af te lossen (Plan › Fundament) staat hier als eigen regel, met zijn meting uit de gekoppelde
+  /* v538: een lopende afspraak om extra af te lossen (Grip › Fundament, v539) staat hier als eigen regel, met zijn meting uit de gekoppelde
      termijnen (aflosAfspraakStand); geen weekstipjes, want hij meet geen potje. */
   let AF=[]; try{ AF=afsprakenLijst().filter(a=>a && a.soort==='aflossen' && !afspraakHerzienVan(a) && String(a.tot)>=thisYM()); }catch(_){}
   const afH=AF.map(a=>{ const St=aflosAfspraakStand(a)||{}; return `<div class="af" data-afspaflossen="${esc(a.id)}" data-afspvorm="${esc(a.vorm)}" data-afspstatus="${esc(St.status||'')}" style="padding:9px 0;border-top:1px solid var(--line)">
@@ -22011,8 +22011,7 @@ function renderPlan(bare){
      (planDoelenLijstHTML, openLaagDoelen) en het noodfonds in die van Beschermen. Zonder herkende spaarrekening (geen per-laag-
      kaart, dus geen ingang) blijft hij hier staan. */
   const lijstHier=L.geenSpaar?planDoelenLijstHTML(P,cap,TL,SE,tints,false):'';
-  let fundKaart=''; try{ fundKaart=planFundamentKaart(); }catch(_){}   // v538: Plan › Fundament › <dure schuld>
-  return planWachtRegel()+spaarVrijLine(P)+planLagenHero(L)+lagenKaart+blok2+meld+lijstHier+fundKaart;
+  return planWachtRegel()+spaarVrijLine(P)+planLagenHero(L)+lagenKaart+blok2+meld+lijstHier;
 }
 /* v380: de weergave Lijst of Tijdlijn, per gebruiker onthouden; standaard Lijst. */
 function planWeergave(){ return SET.planWeergave==='tijdlijn'?'tijdlijn':'lijst'; }

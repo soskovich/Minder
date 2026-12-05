@@ -1,0 +1,28 @@
+{
+ "specs": [
+  "tests/v539.spec.js"
+ ],
+ "timeout": 400,
+ "sabotages": [
+  {
+   "naam": "1: de kaart terug op Plan",
+   "zoek": "  return planWachtRegel()+spaarVrijLine(P)+planLagenHero(L)+lagenKaart+blok2+meld+lijstHier;",
+   "vervang": "  return planWachtRegel()+spaarVrijLine(P)+planLagenHero(L)+lagenKaart+blok2+meld+lijstHier+(dureSchulden().length?`<div class=\"card\" id=\"planFundament\">Fundament · dure schuld${dureSchulden().map(x=>`<div data-planfundschuld=\"${x.id}\" onclick=\"openAflossen('${x.id}')\">${x.naam}</div>`).join('')}</div>`:'');"
+  },
+  {
+   "naam": "2: de knop opent Plan",
+   "zoek": "  if(keuze==='aflossen'){ try{ render(); }catch(_){} openAflossen(A.schuld.id, 'fundament');",
+   "vervang": "  if(keuze==='aflossen'){ closeSheet(); try{ render(); }catch(_){} go('vooruit');"
+  },
+  {
+   "naam": "3: de schuldrij in Fundament opent niets",
+   "zoek": "role=\"button\" onclick=\"openAflossen('${esc(String(x.id))}','fundament')\" style=\"padding:9px 0;border-top:1px solid var(--line);cursor:pointer\">",
+   "vervang": "style=\"padding:9px 0;border-top:1px solid var(--line)\">"
+  },
+  {
+   "naam": "4: Terug sluit in plaats van terug te gaan",
+   "zoek": "return window._aflosVan==='fundament'?'<button class=\"btn sec\" data-aflosterug onclick=\"openGripFundament()\">Terug</button>'",
+   "vervang": "return window._aflosVan==='fundament'?'<button class=\"btn sec\" data-aflosterug onclick=\"closeSheet()\">Terug</button>'"
+  }
+ ]
+}

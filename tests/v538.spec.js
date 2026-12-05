@@ -11,7 +11,7 @@
  * e: leenruimte alleen met een woningdoel; de vraag "Is dit voor een woning?" een keer, zonder selectie.
  * f: het sheet: niets voorgeselecteerd; een tik toont tijdlijn, getallen en de uitleg (geen winst).
  * g: een keuze maakt een afspraak van de juiste soort, gemeten aan de gekoppelde termijnen; blok 3 en Terugblik.
- * h: de kaart op Plan en de breedte op 360 en 390 px. */
+ * h: sinds v539 via Grip › Fundament (de kaart op Plan is vervallen), en de breedte op 360 en 390 px. */
 const { test, expect } = require('./klok');
 const S = require('./v538-stand');
 
@@ -179,16 +179,13 @@ test('g · een keuze wordt een afspraak van de juiste soort, gemeten aan de geko
   expect(await page.evaluate(() => SET.afspraken.filter((a) => a.soort === 'aflossen').every((a) => afspraakKlasse(a) === 'vanzelf' && !!afspraakStand(a)))).toBe(true);
 });
 
-test('h · de kaart op Plan, en de breedte op 360 en 390 px', async ({ page }) => {
+test('h · Grip › Fundament opent het sheet, en de breedte op 360 en 390 px', async ({ page }) => {
   test.setTimeout(160000);
   for (const w of [360, 390]) {
     await page.setViewportSize({ width: w, height: 800 });
     await S.boot(page, { woning: true });
-    await page.evaluate(() => { go('vooruit'); });
-    const k = await page.evaluate(() => { const e = document.querySelector('#planFundament [data-planfundschuld="lease"]'); return e && e.innerText; });
-    expect(k).toMatch(/Auto Lease/); expect(k).toMatch(/af in jan 2029/);
-    expect(await page.evaluate(() => document.querySelectorAll('#planFundament [data-planfundschuld]').length), 'alleen de dure schuld (DUO 0% niet)').toBe(1);
-    await page.click('#planFundament [data-planfundschuld="lease"]');
+    await page.evaluate(() => { go('maand'); openGripFundament(); });
+    await page.click('#gripFundamentSheet [data-fundschuld="lease"]');
     await page.click('#aflosSheet [data-aflossc="E"]');
     const ov = await page.evaluate(() => { const s = document.querySelector('#sheet'); const r = s.getBoundingClientRect(); return [...s.querySelectorAll('#aflosSheet *')].filter((e) => { const b = e.getBoundingClientRect(); return b.width > 0 && (b.right > r.right + 1 || b.left < r.left - 1); }).length; });
     expect(ov, `geen overloop op ${w}px`).toBe(0);

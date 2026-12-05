@@ -2267,3 +2267,12 @@ Deel 5d/5e: "Wacht op oorzaak" is geen kaart meer (de oorzaakvraag staat alleen 
   in de tekst, sabotage 6 (weer `Math.round`) in `tools/v538-sab.json`. (2) `tests/v537-export.spec.js` vergeleek Plan met d1d6c74 en viel op de
   nieuwe kaart "Fundament · dure schuld": die kaart (`#planFundament`, en alleen die) staat tijdens het uitlezen op `display:none`; Home, Inzichten,
   de rest van Plan en Begrijpen blijven byte-gelijk geëist.
+- **v539: de aflos-scenario's van Plan naar Grip › Fundament** (`minder-v539`, gevraagd door de gebruiker). (1) In het Fundament-sheet op Grip
+  opent een tik op een dure schuld (`[data-fundschuld]`, regel "wat extra aflossen doet ›", `data-fundschuldscenario`) het scenario-sheet van v538
+  (`openAflossen(id, 'fundament')`): lijst, tijdlijn, getallen, leenruimte bij een woningdoel en "Maak hier een afspraak van". Vanuit Fundament draagt
+  de voet "Terug" (`aflosVoet()`, `data-aflosterug`) naar het Fundament-sheet. (2) De knop in "Draagt je fundament je inleg?" heet "Ik kijk naar
+  aflossen" en opent hetzelfde sheet; de keuze wordt vastgelegd zoals in v537 (`SET.fundamentAfweging[periodestart]`), en gekozen zegt "je kijkt naar
+  aflossen" (zonder "(Plan)"). (3) De kaart "Fundament · dure schuld" op Plan (`planFundamentKaart()`, `#planFundament`) is vervallen; Plan toont weer
+  de lagen en de slotregel, en `tests/v537-export.spec.js` vergelijkt Plan weer zonder uitzondering met d1d6c74. (4) De woningvraag in de doel-editor
+  blijft. Spec `v539.spec.js` (a-e), `v538.spec.js` h leest het sheet via Grip, sabotages `tools/v539-sab.json` (kaart terug op Plan, knop opent Plan,
+  rij opent niets, Terug sluit); `tools/v538-sab.json` 4 volgt de nieuwe signatuur van `openAflossen()`.

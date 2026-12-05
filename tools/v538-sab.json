@@ -21,8 +21,8 @@
   },
   {
    "naam": "4: een scenario voorgeselecteerd",
-   "zoek": "function openAflossen(id){ window._aflosSel=null;",
-   "vervang": "function openAflossen(id){ window._aflosSel='A';"
+   "zoek": "function openAflossen(id, van){ window._aflosSel=null;",
+   "vervang": "function openAflossen(id, van){ window._aflosSel='A';"
   },
   {
    "naam": "5: C zonder beleggingsinleg toch getoond",
