@@ -135,7 +135,9 @@ test.describe('c · een maandregel laat je niet van scherm wisselen', () => {
     expect(await page.evaluate(() => (maandRegels() || []).some((x) => x.key === 'aansluiting'))).toBe(false);
     expect(await page.evaluate(() => typeof window.openAansluiting)).toBe('undefined');
     // en het feit zelf staat er nog, op zijn ene plek
-    expect(await page.evaluate(() => typeof spaarVrijLine)).toBe('function');
+    /* v540b: het feit staat op Plan in de regel van v540 (spaarSluitPlanRegel()); spaarVrijLine() is van het scherm */
+    expect(await page.evaluate(() => typeof spaarSluitPlanRegel)).toBe('function');
+    expect(await page.evaluate(() => typeof window.spaarVrijLine)).toBe('undefined');
   });
 
   /* v186: de patroonregel is vervallen, want hij toonde een melding die al in de meldingenlijst
@@ -154,15 +156,15 @@ test.describe('c · een maandregel laat je niet van scherm wisselen', () => {
   /* v187: openAansluiting() is met de aansluitingsregel meegegaan; hij had geen andere aanroeper.
      Het bijsturen zit onveranderd in spaarVrijLine() op Plan, met dezelfde bron en dezelfde route
      naar een toewijzing (v172). */
-  test('spaarVrijLine leest spaarVrij en rekent zelf niets', async ({ page }) => {
+  /* v540b: spaarVrijLine() is van het scherm. De vrij-regel op Plan is spaarSluitPlanRegel() (v540), en die leest spaarSlot(),
+     de ene rekenregel, en rekent zelf niets. */
+  test('de vrij-regel op Plan leest spaarSlot en rekent zelf niets', async ({ page }) => {
     await boot(page, 'vooruit');
-    const V = await page.evaluate(() => spaarVrij());
-    const html = await page.evaluate(() => spaarVrijLine(allocatePlan()));
-    if (V.vrij > 0) {
-      expect(html).toContain(String(V.vrij).replace(/\B(?=(\d{3})+(?!\d))/g, '.'));
-      expect(html).toMatch(/spaarVrijToe\(|openGoal\(/);
-    }
-    expect(await page.evaluate(() => /spaarVrij\(\)/.test(spaarVrijLine.toString()))).toBe(true);
+    const r = await page.evaluate(() => ({ S: spaarSlot(), html: spaarSluitPlanRegel() }));
+    if (r.S.vrij > 10) { expect(r.html).toContain('data-spaarvrij="' + r.S.vrij + '"'); expect(r.html).toContain('openSpaarToewijs()'); }
+    const src = kaalBron(await page.evaluate(() => spaarSluitPlanRegel.toString()));
+    expect(src).toMatch(/spaarSlot\(/);
+    expect(src).not.toMatch(/spaarVrij\(\)/);
   });
 
   test('kijken verandert niets aan je gegevens', async ({ page }) => {

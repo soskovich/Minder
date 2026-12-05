@@ -257,7 +257,9 @@ test.describe('g · de aansluiting staat op Plan, niet op Maand', () => {
     expect(await page.evaluate(() => MAAND_VOLGORDE)).not.toContain('aansluiting');
     expect(await page.evaluate(() => (maandRegels() || []).some((x) => x.key === 'aansluiting'))).toBe(false);
     expect(await page.evaluate(() => typeof window.openAansluiting)).toBe('undefined');
-    expect(await page.evaluate(() => typeof spaarVrijLine)).toBe('function');
+    /* v540b: de vrij-regel op Plan is die van v540 (spaarSluitPlanRegel()); spaarVrijLine() is van het scherm */
+    expect(await page.evaluate(() => typeof spaarSluitPlanRegel)).toBe('function');
+    expect(await page.evaluate(() => typeof window.spaarVrijLine)).toBe('undefined');
   });
 
   test('het verband dat erop leunde blijft, en leest de bron rechtstreeks', async ({ page }) => {

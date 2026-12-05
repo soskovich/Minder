@@ -177,16 +177,19 @@ test.describe('c · de statussen', () => {
      zetten sluit het gat niet meer - toewijzen wel. Dat is precies de bedoeling van model B. */
   /* v187: aansluiting is geen maandregel meer. Het feit zelf leeft onveranderd door in
      spaarVrij() en in spaarVrijLine() op Plan, dus dat is wat deze test nu meet. */
+  /* v540b: spaarVrijLine() is van het scherm; vrij geld staat op Plan alleen in de regel van v540 (spaarSluitPlanRegel(), uit
+     spaarSlot()), dus dat is wat de schermkant van deze test nu leest. spaarVrij() meet onveranderd. */
   test('aansluiting staat niet meer op Maand, maar spaarVrij meet nog hetzelfde', async ({ page }) => {
     await boot(page);
     expect((await R(page)).some((r) => r.key === 'aansluiting')).toBe(false);
     expect(await page.evaluate(() => spaarVrij().vrij)).toBeGreaterThan(0);
-    expect(await page.evaluate(() => spaarVrijLine(allocatePlan()))).toContain('toewijzen');
+    expect(await page.evaluate(() => spaarSluitPlanRegel())).toContain('Wijs toe');
+    expect(await page.evaluate(() => typeof window.spaarVrijLine)).toBe('undefined');
     const saldo = await page.evaluate(() => Math.round(spaarSaldo().cur));
     await page.evaluate((s) => { SET.nfDoelVast = s; SET.nfToegewezen = s - 1000;
       SET.goals[0].gespaard = 1000; save(); }, saldo);
     expect(await page.evaluate(() => spaarVrij().vrij)).toBe(0);
-    expect(await page.evaluate(() => spaarVrijLine(allocatePlan()))).toBe('');
+    expect(await page.evaluate(() => spaarSluitPlanRegel())).not.toContain('data-spaarvrij');
   });
 
   test('aankoopdoel: tekort bij een gat, ok zonder, onbekend zonder streefdatum', async ({ page }) => {

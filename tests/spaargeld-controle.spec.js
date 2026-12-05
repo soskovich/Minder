@@ -5,6 +5,9 @@
 // v172: spaarOverLine is met spaarOver() vervallen, want de oorzaak (twee herkomsten in dezelfde
 // kolom) bestaat niet meer. Wat overblijft is de vrij-regel, en die is nu het enige mechanisme dat
 // je handmatige toewijzingen bijstuurt - dus juist deze invariant telt zwaarder dan eerst.
+// v540b: spaarVrijLine() is van het scherm. Vrij geld staat op Plan alleen nog in de regel van v540 ("EUR X niet toegewezen ·
+// Wijs toe ›", spaarSluitPlanRegel(), uit spaarSlot()), en een onbekend spaarsaldo heeft een eigen regel (spaarSaldoOnbekendRegel()).
+// Deze spec leest die twee; de detectie (spaarVrij()) en het toewijzen (spaarVrijToe()) blijven onveranderd getoetst.
 // De service worker staat globaal uit via playwright.config.js.
 const { test, expect } = require('./klok');
 
@@ -40,16 +43,17 @@ async function boot(page, payload) {
   await page.route('**/sw.js', (r) => r.abort());
   await page.addInitScript((d) => { for (const k in d) localStorage.setItem(k, d[k]); }, payload || seedSp());
   await page.goto('/index.html');
-  await page.waitForFunction(() => typeof TX !== 'undefined' && typeof spaarVrijLine === 'function');
+  await page.waitForFunction(() => typeof TX !== 'undefined' && typeof spaarSluitPlanRegel === 'function');
 }
 
-const vrijRegel = (page) => page.evaluate(() => spaarVrijLine(allocatePlan())
-  .replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim());
+/* v540b: wat Plan over vrij geld zegt, zoals het op het scherm staat */
+const vrijRegel = (page) => page.evaluate(() => { go('vooruit'); render(); const e = document.querySelector('#s-vooruit');
+  return [...e.querySelectorAll('[data-spaarvrij], [data-spaaronbekend], [data-geenspaar]')].map((x) => x.innerText).join(' ').replace(/\s+/g, ' ').trim(); });
 
 test.describe('a · geen guard op het noodfonds', () => {
   test('de regel neemt het plan aan, geen item', async ({ page }) => {
     await boot(page);
-    const src = await page.evaluate(() => spaarVrijLine.toString());
+    const src = await page.evaluate(() => spaarSluitPlanRegel.toString());
     expect(src).not.toMatch(/type!=='noodfonds'/);
   });
 
@@ -88,15 +92,17 @@ test.describe('b · de regel staat op planniveau', () => {
   test('de regel staat op Plan boven de lagen, en niet in de doelenlijst', async ({ page }) => {
     await boot(page);
     const h = await page.evaluate(() => renderPlan(true));
-    const iVrij = h.indexOf('spaar-vrij');
+    /* v540b: de regel van v540 staat in "Per laag · stand", onder de hero; spaarVrijLine (boven de hero) is van het scherm */
+    const iVrij = h.indexOf('data-spaarvrij=');
     const iHero = h.indexOf('planLagenHero');
     expect(iVrij).toBeGreaterThan(-1);
     expect(iHero).toBeGreaterThan(-1);
-    expect(iVrij).toBeLessThan(iHero);
+    expect(iVrij).toBeGreaterThan(iHero);
+    expect(h).not.toContain('spaar-vrij');
     expect(h).not.toContain('plan-item');
     const sheet = await page.evaluate(() => { openLaagDoelen(); return document.querySelector('#sheetBg.show #laagDoelen').innerHTML; });
     expect(sheet).toContain('plan-item');
-    expect(sheet).not.toContain('spaar-vrij');
+    expect(sheet).not.toContain('data-spaarvrij');
   });
 });
 
@@ -105,15 +111,16 @@ test.describe('c · de tekst', () => {
     await boot(page);
     const t = await vrijRegel(page);
     expect(t).toMatch(/€[\d.]+/);
-    expect(t).toMatch(/aan geen enkel item in je plan is toegewezen/);
-    expect(t).toMatch(/toewijzen aan/);
+    expect(t).toMatch(/niet toegewezen/);
+    expect(t).toMatch(/Wijs toe/);
   });
 
-  test('rustig zegt het korter, met dezelfde tik', async ({ page }) => {
+  /* v540b: de regel van v540 is in elke modus dezelfde korte regel (geen aparte vorm voor Rustig meer) */
+  test('rustig zegt hetzelfde, met dezelfde tik', async ({ page }) => {
     await boot(page, seedSp({ mode: 'rustig' }));
     const t = await vrijRegel(page);
-    expect(t).toMatch(/is nog niet toegewezen/);
-    expect(t).toMatch(/toewijzen aan/);
+    expect(t).toMatch(/niet toegewezen/);
+    expect(t).toMatch(/Wijs toe/);
   });
 
   test('geen uitroeptekens of em-dashes', async ({ page }) => {
@@ -127,7 +134,8 @@ test.describe('d · randgevallen', () => {
     await boot(page, seedSp({ goals: [], planOrder: [], nfDoelVast: 0, savingAmount: 0 }));
     const V = await page.evaluate(() => spaarVrij());
     expect(V.vrij).toBe(8000);
-    expect(await vrijRegel(page)).toMatch(/voeg een doel toe/);
+    /* v540b: de regel noemt het bedrag met "Wijs toe" (openSpaarToewijs(), v539); spaarVrijLine bood hier "voeg een doel toe" */
+    expect(await vrijRegel(page)).toMatch(/€8\.000 niet toegewezen/);
   });
 
   test('onbekend saldo: geen bedrag, wel de reden en een volgende stap', async ({ page }) => {
@@ -135,9 +143,11 @@ test.describe('d · randgevallen', () => {
     const V = await page.evaluate(() => spaarVrij());
     expect(V.saved).toBe(0);
     expect(V.vrij).toBe(0);
+    /* v540b: zonder herkende spaarrekening zegt de lagen-hero het (v524), met een bekende maar onbekend saldo de regel
+       spaarSaldoOnbekendRegel(); in beide gevallen geen bedrag, wel de reden en de volgende stap */
     const t = await vrijRegel(page);
-    expect(t).toContain('We weten niet wat er op je spaarrekening staat');
-    expect(t).toContain('wijs je spaarrekening aan');
+    expect(t).toMatch(/Minder kent nog geen spaarrekening|We weten niet wat er op je spaarrekening staat/);
+    expect(t).toMatch(/wijs je spaarrekening aan/i);
     expect(t).not.toMatch(/€/);
   });
 });

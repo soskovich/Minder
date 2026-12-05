@@ -4,7 +4,8 @@
  * Toetst: Beschermen alleen in Fundament, Reserveren alleen in Lagen, Lagen telt 3; de lease is duur en Klarna en DUO niet (bij de standaard-
  * grens van 5%); de einddatum van elke dure schuld is de annuiteit uit rest, rente en termijn (hier onafhankelijk nagerekend); en Home,
  * Inzichten, Plan en Begrijpen zijn byte-gelijk aan d1d6c74 (v536): alleen Grip verandert. Sinds v539 weer zonder uitzondering op Plan
- * (de kaart #planFundament van v538 is van Plan af). De back-up komt nooit in de repo. */
+ * (de kaart #planFundament van v538 is van Plan af). Sinds v540b buiten de vergelijking: de slotregel, de twee vrij-regels van v540
+ * en spaarVrijLine; de "nog terug" van spaarPlanRegel wordt apart vergeleken. De back-up komt nooit in de repo. */
 const fs = require('fs');
 const path = require('path');
 const { execSync } = require('child_process');
@@ -27,7 +28,14 @@ const schermen = (page) => page.evaluate(() => {
   go('dash'); try { renderDash(); } catch (_) {} uit.home = clean(document.querySelector('#s-dash') && document.querySelector('#s-dash').innerText);
   go('ins'); try { renderIns(); } catch (_) {} uit.ins = clean(document.querySelector('#s-ins') && document.querySelector('#s-ins').innerText);
   /* v539: Plan draagt geen kaart "Fundament · dure schuld" meer (die stond er bij v538/v538b), dus Plan wordt weer zonder uitzondering vergeleken. */
-  go('vooruit'); uit.plan = clean(document.querySelector('#s-vooruit') && document.querySelector('#s-vooruit').innerText);
+  /* v540b: de slotregel (data-spaarslot, d1d6c74) is van Plan af, en vrij geld staat er sinds v540 alleen nog in de twee
+     regels van v540 ("niet toegewezen · Wijs toe" en "sluit niet", eigen spec v540). spaarVrijLine (.spaar-vrij, v172) is bij
+     v540b van het scherm (spec v540b). Die vier vallen aan beide kanten buiten de vergelijking. spaarPlanRegel droeg tot v540
+     ook "niet toegewezen"; daarom gaat die regel uit de tekst en wordt zijn "nog terug" apart vergeleken (uit.planNog). */
+  go('vooruit'); const pv = document.querySelector('#s-vooruit');
+  if (pv) { const sp = pv.querySelector('#spaarPlanRegel'); uit.planNog = sp ? Math.round((+sp.getAttribute('data-spaarplannog') || 0) * 100) / 100 : 0; if (uit.planNog < 0.5) uit.planNog = 0;
+    for (const e of pv.querySelectorAll('[data-spaarslot], [data-spaarvrij], [data-spaarnietsluit], .spaar-vrij, #spaarPlanRegel')) e.remove(); }
+  uit.plan = clean(pv && pv.innerText);
   go('maand'); window._gripTab = 'begrijpen'; renderMaand(); uit.begrijpen = clean(document.getElementById('gripInhoud').innerText);
   return uit; });
 
@@ -68,6 +76,6 @@ test('v537 · 4 dec op je back-up: deel 0b, de tegels, en buiten Grip gelijk aan
   const body = execSync(`git show ${BASIS}:index.html`, { cwd: path.join(__dirname, '..'), maxBuffer: 64 * 1024 * 1024 }).toString('utf8');
   await laad(oud, d, body);
   const was = await schermen(oud);
-  for (const k of ['home', 'ins', 'plan', 'begrijpen']) expect(nu[k], `${k} is gelijk aan ${BASIS}`).toBe(was[k]);
+  for (const k of ['home', 'ins', 'plan', 'planNog', 'begrijpen']) expect(nu[k], `${k} is gelijk aan ${BASIS}`).toBe(was[k]);
   await oud.close();
 });

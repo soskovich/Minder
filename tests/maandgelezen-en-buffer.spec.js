@@ -169,8 +169,11 @@ test.describe('c · zonder aangewezen spaarrekening is de buffer onbekend', () =
     const h = await page.evaluate(() => renderPlan(true));
     const d = await page.evaluate((html) => { const e = document.createElement('div');
       e.innerHTML = html; return e.innerText.replace(/\s+/g, ' '); }, h);
-    expect(d).toContain('We weten niet wat er op je spaarrekening staat');
-    expect(d).toContain('wijs je spaarrekening aan');
+    /* v540b: zonder herkende spaarrekening zegt de lagen-hero het (v524); spaarVrijLine() is van het scherm, dus de reden
+       staat er een keer en niet twee keer */
+    expect(d).toContain('Minder kent nog geen spaarrekening');
+    expect(d).toMatch(/wijs je spaarrekening aan/i);
+    expect(d).not.toContain('We weten niet wat er op je spaarrekening staat');
     expect(h).toContain('openSpaarrekening()');
     /* v173: is er nooit gemigreerd omdat het saldo onbekend was, dan is die 0 geen toewijzing van
        jou maar een gat. De rij zegt dan onbekend en toont geen voortgang, tempo of datum. */

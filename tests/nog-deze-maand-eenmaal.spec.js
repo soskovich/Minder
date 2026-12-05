@@ -66,9 +66,9 @@ test.describe('a · Vooruitblik toont de kaart niet meer', () => {
                foot: kids.findIndex((k) => k.classList.contains('scr-foot')) };
     });
     expect(idx.zone).toBe(0);
-    // v380: voor de kop staan alleen de regels van het plan zelf (planWachtRegel, spaarVrijLine)
+    // v380: voor de kop staan alleen de regels van het plan zelf (planWachtRegel, sinds v540b de reden bij een onbekend spaarsaldo)
     expect(idx.plan).toBeGreaterThanOrEqual(0);
-    expect(idx.voor.every((c) => /spaar-vrij|plan-wacht/.test(c))).toBe(true);
+    expect(idx.voor.every((c) => /spaar-onbekend|plan-wacht/.test(c))).toBe(true);
     expect(idx.foot).toBeGreaterThan(idx.plan);
   });
 });

@@ -1,0 +1,23 @@
+{
+ "specs": [
+  "tests/v540b.spec.js"
+ ],
+ "timeout": 300,
+ "sabotages": [
+  {
+   "naam": "1 de oude vrij-regel terug op Plan",
+   "zoek": "return planWachtRegel()+spaarSaldoOnbekendRegel(L)+planLagenHero(L)+",
+   "vervang": "return planWachtRegel()+spaarSaldoOnbekendRegel(L)+(spaarVrij().vrij>0?'<div class=\"card spaar-vrij\">Er staat '+euro0(spaarVrij().vrij)+' op je spaarrekening dat aan geen enkel item in je plan is toegewezen.</div>':'')+planLagenHero(L)+"
+  },
+  {
+   "naam": "2 de reden bij een onbekend spaarsaldo weg",
+   "zoek": "function spaarSaldoOnbekendRegel(L){ L=L||lagenData(); if(!L.saldoMiss || L.geenSpaar) return '';",
+   "vervang": "function spaarSaldoOnbekendRegel(L){ L=L||lagenData(); return '';"
+  },
+  {
+   "naam": "3 de reden ook naast de hero zonder herkende spaarrekening",
+   "zoek": "function spaarSaldoOnbekendRegel(L){ L=L||lagenData(); if(!L.saldoMiss || L.geenSpaar) return '';",
+   "vervang": "function spaarSaldoOnbekendRegel(L){ L=L||lagenData(); if(!L.saldoMiss) return '';"
+  }
+ ]
+}

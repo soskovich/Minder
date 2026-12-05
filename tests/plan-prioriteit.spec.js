@@ -338,8 +338,11 @@ test.describe('f · noodfonds-voortgang: hero en plan-item zijn het eens', () =>
       return d.innerText.replace(/\s+/g, ' ');
     });
     // v172: het onbekende zit in de vergelijking ertegen, met de volgende stap erbij
-    expect(rij).toContain('We weten niet wat er op je spaarrekening staat');
-    expect(rij).toContain('wijs je spaarrekening aan');
+    /* v540b: zonder herkende spaarrekening zegt de lagen-hero het (v524); spaarVrijLine() is van het scherm, dus de reden
+       staat er een keer en niet twee keer */
+    expect(rij).toContain('Minder kent nog geen spaarrekening');
+    expect(rij).toMatch(/wijs je spaarrekening aan/i);
+    expect(rij).not.toContain('We weten niet wat er op je spaarrekening staat');
     /* v380: de rij zegt geen "toegewezen" meer (geen rekensom in de rij). Wat de rij nu draagt is dat de stand
        onbekend is, in de status en in de kleine regel (v173). */
     const nf = await page.evaluate(() => { const d = document.createElement('div'); d.innerHTML = renderPlan(true);

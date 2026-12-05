@@ -20097,30 +20097,15 @@ function spaarOverZet(){
    handmatige cijfers bijstuurt. Een gemuteerde regel tussen de andere regels verdwijnt in de ruis,
    dus hij staat als eigen blok met dezelfde linkerrand die de verse-start-kaart al gebruikt. Geen
    amber: er is niets mis, er valt alleen iets toe te wijzen (v78/v93). */
-function spaarVrijLine(P){
-  /* v172: zonder bekend spaarsaldo valt er niets te vergelijken, maar dan hoort de reden er wel te
-     staan - die stond eerder in de plan-rij van het noodfonds (v168) en die rij toont nu een
-     toewijzing. Zelfde vorm, zelfde volgende stap. */
-  let S=null; try{ S=spaarSaldo(); }catch(_){}
-  if(S && S.missing) return `<div class="card spaar-vrij" style="border-left:3px solid var(--teal);border-radius:0 16px 16px 0;padding:12px 14px;margin:0 0 9px">
+/* v540b: spaarVrijLine() (v172) is van het scherm. Vrij geld staat op Plan alleen nog in de regel van v540
+   (spaarSluitPlanRegel(), uit spaarSlot()): een berekening, een plek. Wat van spaarVrijLine overblijft is de reden bij een
+   onbekend spaarsaldo (v168/v173): dat is geen vrij geld maar een gat, en zonder die regel staat er op Plan niets over. Bij
+   geen herkende spaarrekening zegt de lagen-hero het al (v524), dan staat hij er niet nog eens. spaarVrijToe() en
+   openSpaarVerdeel() blijven als functie (blok 5 leest ze); de ingang op Plan is "Wijs toe ›" (openSpaarToewijs(), v539). */
+function spaarSaldoOnbekendRegel(L){ L=L||lagenData(); if(!L.saldoMiss || L.geenSpaar) return '';
+  return `<div class="card spaar-onbekend" data-spaaronbekend style="border-left:3px solid var(--teal);border-radius:0 16px 16px 0;padding:12px 14px;margin:0 0 9px">
     <div class="small" style="line-height:1.5">We weten niet wat er op je spaarrekening staat, dus we kunnen je toewijzingen er niet tegen afzetten.</div>
     <div class="small" style="margin-top:6px"><span style="color:var(--teal);font-weight:600;cursor:pointer" onclick="event.stopPropagation();openSpaarrekening()">wijs je spaarrekening aan ›</span></div></div>`;
-  const V=spaarVrij(); if(!(V.vrij>0)) return '';
-  const t=spaarVrijDoel(P); const kort=isMode('rustig');
-  const txt=kort
-    ? `${euro0(V.vrij)} is nog niet toegewezen.`
-    : `Er staat ${euro0(V.vrij)} op je spaarrekening dat aan geen enkel item in je plan is toegewezen.`;
-  /* v319: TWEE HANDELINGEN NAAST ELKAAR. De eerste zet alles op het bovenste lopende doel, de tweede
-     verdeelt het zoals je plan dat zou doen. De tweede staat er alleen als hij een ANDERE uitkomst
-     geeft; zie spaarVerdeelMag(). */
-  const verdeel=spaarVerdeelMag(P)
-    ? `<span style="color:var(--teal);font-weight:600;cursor:pointer;margin-left:12px;white-space:nowrap" onclick="event.stopPropagation();openSpaarVerdeel()">Verdeel volgens je plan ›</span>` : '';
-  const cta=(t
-    ? `<span style="color:var(--teal);font-weight:600;cursor:pointer" onclick="event.stopPropagation();spaarVrijToe('${t.id}')">toewijzen aan ${esc(t.naam)} ›</span>`
-    : `<span style="color:var(--teal);font-weight:600;cursor:pointer" onclick="event.stopPropagation();openGoal()">voeg een doel toe ›</span>`)+verdeel;
-  return `<div class="card spaar-vrij" style="border-left:3px solid var(--teal);border-radius:0 16px 16px 0;padding:12px 14px;margin:0 0 9px">
-    <div class="small" style="line-height:1.5">${txt}</div>
-    <div class="small" style="margin-top:6px">${cta}</div></div>`;
 }
 // telt het vrije spaargeld op bij "Al gespaard" van dat doel — nooit meer dan het doel nog nodig
 // heeft; de rest blijft staan voor een volgend doel. Omkeerbaar: het veld blijft bewerkbaar.
@@ -21682,7 +21667,7 @@ function spaarPlanAansl(P, SE){
 /* v472 (punt 2, gevraagd door de gebruiker): EEN REGEL BOVENAAN PLAN IN PLAATS VAN TWEE. "Verschil met je spaarrekening" (v469) en
    "Terug te zetten" (spaarOverLine(), v470) toonden hetzelfde verschil op twee plekken; spaarOverLine() en zijn sheet openInhalen() zijn
    weg (verplaatsen, niet kopieren). Deze regel draagt de twee delen: nog terug (planTerug(), de ene bron) en niet toegewezen (saldo
-   boven de toewijzingen). Samen minder dan EUR 0,50 is geen regel. Alleen vrij geld dat spaarVrijLine() al noemt staat er ook niet. */
+   boven de toewijzingen). Samen minder dan EUR 0,50 is geen regel. (v540b: spaarVrijLine() staat niet meer op het scherm.) */
 function spaarPlanDelen(A){ const nog=Math.max(+A.nogTerug||0,0), vrij=Math.max(+A.vrij||0,0); return {nog, vrij, som:Math.round((nog+vrij)*100)/100}; }
 function spaarPlanRegel(P, SE){
   /* v540: het deel "niet toegewezen" staat niet meer in deze regel: het staat als "EUR X niet toegewezen · Wijs toe ›" in Per laag
@@ -22088,7 +22073,7 @@ function renderPlan(bare){
      (planDoelenLijstHTML, openLaagDoelen) en het noodfonds in die van Beschermen. Zonder herkende spaarrekening (geen per-laag-
      kaart, dus geen ingang) blijft hij hier staan. */
   const lijstHier=L.geenSpaar?planDoelenLijstHTML(P,cap,TL,SE,tints,false):'';
-  return planWachtRegel()+spaarVrijLine(P)+planLagenHero(L)+lagenKaart+blok2+meld+lijstHier;
+  return planWachtRegel()+spaarSaldoOnbekendRegel(L)+planLagenHero(L)+lagenKaart+blok2+meld+lijstHier;
 }
 /* v380: de weergave Lijst of Tijdlijn, per gebruiker onthouden; standaard Lijst. */
 function planWeergave(){ return SET.planWeergave==='tijdlijn'?'tijdlijn':'lijst'; }
@@ -35437,6 +35422,8 @@ function diagGrendel(){
      rekenen. Het blok LEEST spaarVerdeelVoorstel() en schrijft niets (v244). */
   const VV=_dT(()=>spaarVerdeelVoorstel(),null);
   L.push('HET VRIJE SPAARGELD, en wat de twee knoppen ermee doen');
+  L.push('   (v540b: deze twee knoppen staan niet meer op Plan. Vrij geld staat daar alleen in de regel van v540, "niet toegewezen ·');
+  L.push('    Wijs toe", uit spaarSlot(); de functies hieronder bestaan nog en worden hier alleen gelezen.)');
   L.push('   spaarVrij(): '+_dV(()=>spaarVrij()));
   const bovenste=_dT(()=>spaarVrijDoel(),null);
   L.push('   knop 1, spaarVrijToe() -> alles naar het bovenste lopende doel: '
@@ -35449,7 +35436,7 @@ function diagGrendel(){
         +'   vol in '+(r.eta===0?'nu':(r.datum||'-'))
         +(r.etaVoor!=null&&r.eta!=null&&r.etaVoor>r.eta?'   (nu '+etaDatum(r.etaVoor)+')':''));
     L.push('       verdeeld: '+VV.som+'   blijft vrij: '+VV.rest);
-    L.push('   de knop staat op het scherm: '+_dV(()=>spaarVerdeelMag())
+    L.push('   zou de knop er staan (spaarVerdeelMag): '+_dV(()=>spaarVerdeelMag())
       +'   <- alleen bij meer dan EEN bestemming; met een is hij gelijk aan knop 1');
   }
   L.push('');

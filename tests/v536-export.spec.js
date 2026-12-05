@@ -24,7 +24,14 @@ const schermen = (page) => page.evaluate(() => {
   const uit = {};
   go('dash'); try { renderDash(); } catch (_) {} uit.home = clean(document.querySelector('#s-dash') && document.querySelector('#s-dash').innerText);
   go('ins'); try { renderIns(); } catch (_) {} uit.ins = clean(document.querySelector('#s-ins') && document.querySelector('#s-ins').innerText);
-  go('vooruit'); uit.plan = clean(document.querySelector('#s-vooruit') && document.querySelector('#s-vooruit').innerText);
+  /* v540b (migratie, gevraagd door de gebruiker): de slotregel (data-spaarslot) is bij v540 van Plan af, en vrij geld staat er sindsdien
+     alleen nog in de twee regels van v540 ("niet toegewezen · Wijs toe" en "sluit niet", eigen spec v540); spaarVrijLine (.spaar-vrij,
+     v172) is bij v540b van het scherm. Die vallen aan beide kanten buiten de vergelijking. spaarPlanRegel droeg tot v540 ook "niet
+     toegewezen"; die regel gaat uit de tekst en zijn "nog terug" wordt apart vergeleken (uit.planNog). Dezelfde vorm als v537-export. */
+  go('vooruit'); const pv = document.querySelector('#s-vooruit');
+  if (pv) { const sp = pv.querySelector('#spaarPlanRegel'); uit.planNog = sp ? Math.round((+sp.getAttribute('data-spaarplannog') || 0) * 100) / 100 : 0; if (uit.planNog < 0.5) uit.planNog = 0;
+    for (const e of pv.querySelectorAll('[data-spaarslot], [data-spaarvrij], [data-spaarnietsluit], .spaar-vrij, #spaarPlanRegel')) e.remove(); }
+  uit.plan = clean(pv && pv.innerText);
   go('maand'); window._gripTab = 'begrijpen'; renderMaand(); uit.begrijpen = clean(document.getElementById('gripInhoud').innerText);
   window._gripTab = 'zien'; renderMaand();
   const I = document.getElementById('gripInhoud').cloneNode(true);
@@ -57,6 +64,6 @@ test('i · 7 dec op je back-up: de weekvraag en de stipjes voor "eerst 10 minute
   const body = execSync(`git show ${BASIS}:index.html`, { cwd: path.join(__dirname, '..'), maxBuffer: 64 * 1024 * 1024 }).toString('utf8');
   await laad(oud, d, body);
   const was = await schermen(oud);
-  for (const k of ['home', 'ins', 'plan', 'begrijpen', 'zien']) expect(nu[k], `${k} is gelijk aan ${BASIS}`).toBe(was[k]);
+  for (const k of ['home', 'ins', 'plan', 'planNog', 'begrijpen', 'zien']) expect(nu[k], `${k} is gelijk aan ${BASIS}`).toBe(was[k]);
   await oud.close();
 });

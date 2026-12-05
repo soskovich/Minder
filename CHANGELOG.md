@@ -2309,3 +2309,21 @@ Deel 5d/5e: "Wacht op oorzaak" is geen kaart meer (de oorzaakvraag staat alleen 
   (`lagenData()`, `spaarSlot()`) is niet aangeraakt. Grip droeg geen sluitregel en krijgt er geen. GEMETEN: niet verklaard is sinds v534 op
   gegevens die de app kan maken per constructie nul (ook met een mislukte sync begrenst het plan elk doel op het saldo), dus test c maakt het
   pad met een omhulsel om `lagenData()` (GECONSTRUEERD). Spec `v540.spec.js` (a-f), sabotages `tools/v540-sab.json` (4 van 4 rood).
+- **v540b: spaarVrijLine() van het scherm, en v537-export gemigreerd** (`minder-v540b`, gevraagd door de gebruiker na de export-run op zijn
+  back-up van 4 dec: v538-export en v540-export groen, `v537-export.spec.js` rood op "plan is gelijk aan d1d6c74"). (1) `v537-export.spec.js`
+  laat aan beide kanten de slotregel (`[data-spaarslot]`), de twee regels van v540 (`[data-spaarvrij]`, `[data-spaarnietsluit]`) en
+  spaarVrijLine (`.spaar-vrij`) buiten de vergelijking; `#spaarPlanRegel` gaat uit de tekst omdat hij tot v540 ook "niet toegewezen" droeg,
+  en zijn "nog terug" (`data-spaarplannog`) wordt apart vergeleken. Verder niets ruimer. GEMETEN op een nagemaakte back-up (de stand van 5
+  dec, alleen in de scratchpad): de spec van 034ebac valt met dezelfde melding, de gemigreerde is groen. (2) `spaarVrijLine()` (v172) is weg;
+  vrij geld staat op Plan alleen nog in de regel van v540 (`spaarSluitPlanRegel()`, uit `spaarSlot()`). Wat ervan blijft is de reden bij een
+  onbekend spaarsaldo (`spaarSaldoOnbekendRegel()`: een spaarrekening zonder saldo), want dat is geen vrij geld maar een gat; zonder herkende
+  spaarrekening zegt de lagen-hero het al (v524), dan staat hij er niet nog eens. `spaarVrijToe()`, `spaarVrijDoel()`, `openSpaarVerdeel()` en
+  `spaarVerdeelMag()` blijven als functie (blok 5 leest ze en zegt nu dat de knoppen niet meer op Plan staan), maar hebben geen ingang op Plan
+  meer: "toewijzen aan <doel>" en "Verdeel volgens je plan" (v319) zijn opgegaan in "Wijs toe ›" (`openSpaarToewijs()`, v539). Spec
+  `v540b.spec.js` (a: op de stand waar spaarVrijLine verscheen staat EUR 1.800 op 034ebac meer dan een keer op Plan en nu een keer; b: de reden
+  bij een onbekend saldo een keer, zonder spaarrekening alleen de hero; c: de bron), sabotages `tools/v540b-sab.json` (3 van 3 rood).
+  Gemigreerd: `spaargeld-vrij`, `spaargeld-controle`, `spaargeld-toegewezen` d, `maandscherm` c, `ontdubbeling-schermen` g,
+  `horizon-verplaatsing` c, `inleg-werkelijk` c, `maandgelezen-en-buffer` c, `plan-prioriteit` f, `v469` d en `nog-deze-maand-eenmaal`.
+  Op dezelfde nagemaakte back-up viel ook `v536-export.spec.js` (Plan tegen de06e05), alleen op de slotregel en de vrij-regels, dus al sinds
+  v540; hij is op dezelfde manier gemigreerd. `v538-export` valt daar op "er is een dure schuld" (de nagemaakte stand heeft geen lease), los
+  van deze ronde.

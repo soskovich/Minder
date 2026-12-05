@@ -189,14 +189,17 @@ test.describe('c · het vrije spaargeld verdelen', () => {
   test('met twee bestemmingen staat hij er, met één niet', async ({ page }) => {
     await boot(page, { okt: 2200, saldo: 13000 });
     expect(await page.evaluate(() => spaarVerdeelMag())).toBe(true);
+    /* v540b: spaarVrijLine() en zijn twee knoppen zijn van Plan af; vrij geld staat daar alleen in de regel van v540 (Wijs toe ›,
+       openSpaarToewijs()). spaarVerdeelMag() en het voorstel blijven als functie (blok 5 leest ze), dus de beslissing zelf wordt nog
+       getoetst, maar de knop staat er in geen van beide gevallen. */
     expect(await page.evaluate(() =>
-      !!document.querySelector('#s-vooruit .spaar-vrij [onclick*="openSpaarVerdeel"]'))).toBe(true);
+      !!document.querySelector('#s-vooruit [onclick*="openSpaarVerdeel"]'))).toBe(false);
     // Inrichting woning vol: dan blijft er één bestemming over die nog iets kan opnemen
     await boot(page, { okt: 2200, saldo: 13000, iw: 3000 });
     const r = await page.evaluate(() => ({
       mag: spaarVerdeelMag(),
       regels: (spaarVerdeelVoorstel() || { regels: [] }).regels.length,
-      knop: !!document.querySelector('#s-vooruit .spaar-vrij [onclick*="openSpaarVerdeel"]'),
+      knop: !!document.querySelector('#s-vooruit [onclick*="openSpaarVerdeel"]'),
     }));
     expect(r.regels, 'de invoer: nog maar één bestemming neemt iets op').toBe(1);
     expect(r.mag).toBe(false);

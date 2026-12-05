@@ -146,12 +146,13 @@ test.describe('c · één oorzaak is weg, de andere niet', () => {
 test.describe('d · de vrij-regel stuurt het handmatige cijfer bij', () => {
   test('hij staat er als eigen blok, met een tik die toewijst', async ({ page }) => {
     await boot(page, seed({ spaarSaldo: 2000, nfToegewezen: 500 }));
+    /* v540b: spaarVrijLine() (het eigen blok met de teal rand) is van het scherm; vrij geld staat op Plan in de regel van v540,
+       "EUR X niet toegewezen · Wijs toe ›" (spaarSluitPlanRegel(), uit spaarSlot()), en de tik opent de toewijzing (v539). */
     const h = await page.evaluate(() => renderPlan(true));
-    expect(h).toContain('spaar-vrij');
-    expect(h).toContain('border-left:3px solid var(--teal)');
-    // v524: de amber-check is vervallen — renderPlan() draagt nu de lagen-hero/kaart met amber als laag-IDENTITEIT
-    // (Reserveren), niet als status ("paletten zijn identiteit, geen status"). De vrij-regel zelf is teal, niet amber.
-    expect(await planTekst(page)).toMatch(/aan geen enkel item in je plan is toegewezen/);
+    expect(h).not.toContain('spaar-vrij');
+    expect(h).toContain('data-spaarvrij');
+    expect(h).toContain('openSpaarToewijs()');
+    expect(await planTekst(page)).toMatch(/niet toegewezen\s*Wijs toe/);
   });
 
   test('toewijzen kan ook aan het noodfonds', async ({ page }) => {
@@ -169,11 +170,12 @@ test.describe('d · de vrij-regel stuurt het handmatige cijfer bij', () => {
   test('het feit staat nog op Plan, en niet meer op Maand', async ({ page }) => {
     await boot(page, seed({ spaarSaldo: 2000, nfToegewezen: 500 }));
     expect(await page.evaluate(() => maandRegels().some((x) => x.key === 'aansluiting'))).toBe(false);
+    /* v540b: de regel op Plan is die van v540 (spaarSluitPlanRegel()) */
     const t = await page.evaluate(() => { const d = document.createElement('div');
-      d.innerHTML = spaarVrijLine(allocatePlan()); return d.innerText.replace(/\s+/g, ' '); });
-    expect(t).toMatch(/aan geen enkel item in je plan is toegewezen/);
+      d.innerHTML = spaarSluitPlanRegel(); return d.innerText.replace(/\s+/g, ' '); });
+    expect(t).toMatch(/niet toegewezen/);
     expect(t).not.toMatch(/claimen/);                 // de over-kant bestaat niet meer
-    expect(t).toMatch(/toewijzen aan/i);              // en het bijsturen zit er nog aan vast
+    expect(t).toMatch(/Wijs toe/);                    // en het bijsturen zit er nog aan vast
   });
 });
 

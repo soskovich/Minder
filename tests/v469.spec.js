@@ -71,13 +71,15 @@ test.describe('1 · spaarrekening tegen Plan', () => {
     const gewoon = await page.evaluate(() => { runControles('test'); return SET.controles.uitkomst.find((u) => u.id === 'spaarplan'); });
     expect(gewoon.status).toBe('klopt');
   });
-  test('d. alleen vrij spaargeld dat spaarVrijLine al noemt: geen tweede regel', async ({ page }) => {
+  /* v540b: spaarVrijLine() is van het scherm; het vrije geld staat op Plan een keer, in de regel van v540 ([data-spaarvrij]). */
+  test('d. alleen vrij spaargeld: een regel, die van v540, en geen tweede', async ({ page }) => {
     await F.boot(page, 'nu');
     const r = await page.evaluate((sav) => { SET.terugzet = {}; SET.terugzetGat = []; SET.nfToegewezen = 2000; SET.manualBal[sav] = 2500; save(); renderVooruit();
-      const A = spaarPlanAansl(); return { puur: A.puurVrij, X: A.X, regel: !!document.querySelector('#spaarPlanRegel'), vrij: !!document.querySelector('.spaar-vrij') }; }, F.SAV);
+      const A = spaarPlanAansl(); return { puur: A.puurVrij, X: A.X, regel: !!document.querySelector('#spaarPlanRegel'), vrij: !!document.querySelector('#s-vooruit [data-spaarvrij]'), oud: !!document.querySelector('.spaar-vrij') }; }, F.SAV);
     expect(r.puur).toBe(true);
     expect(r.X).toBe(500);
     expect(r.vrij).toBe(true);
+    expect(r.oud).toBe(false);
     expect(r.regel).toBe(false);
   });
 });
