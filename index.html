@@ -12429,7 +12429,7 @@ function aflosBronD(){ let nf=null; try{ nf=allocatePlan().find(p=>p.type==='noo
   const ruw=AFLOS_D_PERIODES*plan, bedrag=Math.floor(ruw/AFLOS_STAP)*AFLOS_STAP; if(!(bedrag>0)) return null;
   return {ym:nextYM(volYm), volYm, plan, ruw, bedrag}; }
 /* Indicatieve leenruimte: wat een bank voor deze termijn minder leent, als een annuïteit van HYPO_RENTE% over HYPO_MAANDEN maanden. */
-function hypoLeenruimte(termijn){ const r=HYPO_RENTE/100/12, f=r/(1-Math.pow(1+r,-HYPO_MAANDEN)); return Math.round((+termijn||0)/f/HYPO_STAP)*HYPO_STAP; }
+function hypoLeenruimte(termijn){ const r=HYPO_RENTE/100/12, f=r/(1-Math.pow(1+r,-HYPO_MAANDEN)); return Math.floor((+termijn||0)/f/HYPO_STAP)*HYPO_STAP; } /* v538b: naar beneden, een indicatie is voorzichtig */
 function woningDoel(){ return (SET.goals||[]).find(g=>g && g.woning===true)||null; }
 function aflosScenarios(id){ const x=dureSchulden().find(s=>String(s.id)===String(id)); if(!x) return null;
   const d=(SET.debts||[]).find(s=>String(s.id)===String(id)); let V=null; try{ V=schuldVrij(d); }catch(_){}

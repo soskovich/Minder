@@ -1,11 +1,38 @@
 {
-  "specs": ["tests/v538.spec.js"],
-  "timeout": 400,
-  "sabotages": [
-    { "naam": "1: rente weggelaten in de annuiteit", "zoek": "function aflosSim(rest, per, jr, extra, stopK){ const r=Math.max(+jr||0,0)/100/12,", "vervang": "function aflosSim(rest, per, jr, extra, stopK){ const r=0*Math.max(+jr||0,0)/100/12," },
-    { "naam": "2: D voor de vol-datum van de buffer", "zoek": "return {ym:nextYM(volYm), volYm, plan, ruw, bedrag}; }", "vervang": "return {ym:prevYM(volYm), volYm, plan, ruw, bedrag}; }" },
-    { "naam": "3: leenruimte zonder woningdoel", "zoek": "function woningDoel(){ return (SET.goals||[]).find(g=>g && g.woning===true)||null; }", "vervang": "function woningDoel(){ return (SET.goals||[]).find(g=>g && g.woning!==false)||null; }" },
-    { "naam": "4: een scenario voorgeselecteerd", "zoek": "function openAflossen(id){ window._aflosSel=null;", "vervang": "function openAflossen(id){ window._aflosSel='A';" },
-    { "naam": "5: C zonder beleggingsinleg toch getoond", "zoek": "return n>0?{bedrag:Math.round(n), ym:nextYM(thisYM())}:null; }", "vervang": "return {bedrag:Math.round(n)||200, ym:nextYM(thisYM())}; }" }
-  ]
+ "specs": [
+  "tests/v538.spec.js"
+ ],
+ "timeout": 400,
+ "sabotages": [
+  {
+   "naam": "1: rente weggelaten in de annuiteit",
+   "zoek": "function aflosSim(rest, per, jr, extra, stopK){ const r=Math.max(+jr||0,0)/100/12,",
+   "vervang": "function aflosSim(rest, per, jr, extra, stopK){ const r=0*Math.max(+jr||0,0)/100/12,"
+  },
+  {
+   "naam": "2: D voor de vol-datum van de buffer",
+   "zoek": "return {ym:nextYM(volYm), volYm, plan, ruw, bedrag}; }",
+   "vervang": "return {ym:prevYM(volYm), volYm, plan, ruw, bedrag}; }"
+  },
+  {
+   "naam": "3: leenruimte zonder woningdoel",
+   "zoek": "function woningDoel(){ return (SET.goals||[]).find(g=>g && g.woning===true)||null; }",
+   "vervang": "function woningDoel(){ return (SET.goals||[]).find(g=>g && g.woning!==false)||null; }"
+  },
+  {
+   "naam": "4: een scenario voorgeselecteerd",
+   "zoek": "function openAflossen(id){ window._aflosSel=null;",
+   "vervang": "function openAflossen(id){ window._aflosSel='A';"
+  },
+  {
+   "naam": "5: C zonder beleggingsinleg toch getoond",
+   "zoek": "return n>0?{bedrag:Math.round(n), ym:nextYM(thisYM())}:null; }",
+   "vervang": "return {bedrag:Math.round(n)||200, ym:nextYM(thisYM())}; }"
+  },
+  {
+   "naam": "6: leenruimte weer afgerond in plaats van naar beneden (v538b)",
+   "zoek": "return Math.floor((+termijn||0)/f/HYPO_STAP)*HYPO_STAP;",
+   "vervang": "return Math.round((+termijn||0)/f/HYPO_STAP)*HYPO_STAP;"
+  }
+ ]
 }

@@ -119,9 +119,9 @@ test('e · leenruimte alleen met een woningdoel; de vraag een keer, zonder selec
   expect(await page.evaluate(() => SET.goals.find((g) => g.id === 'kk').woning), 'opslaan houdt het antwoord').toBe(true);
   await page.evaluate(() => { closeSheet(); openAflossen('lease'); });
   const lr = await page.evaluate(() => { const e = document.querySelector('#aflosSheet [data-leenruimte]'); return e && { b: +e.getAttribute('data-leenruimte'), t: e.innerText }; });
-  const r = 0.04 / 12, f = r / (1 - Math.pow(1 + r, -360)), X = Math.round(PER / f / 5000) * 5000;
-  expect(lr && lr.b).toBe(X); expect(X, '537,33 / 0,0047742 = 112.550, op EUR 5.000 afgerond').toBe(115000);
-  expect(lr.t).toMatch(/Zolang Auto Lease loopt, telt een bank €537 per maand mee als vaste last\. Dat verlaagt je maximale hypotheek met ≈ €115\.000/);
+  const r = 0.04 / 12, f = r / (1 - Math.pow(1 + r, -360)), X = Math.floor(PER / f / 5000) * 5000;
+  expect(lr && lr.b).toBe(X); expect(X, '537,33 / 0,0047742 = 112.550, op EUR 5.000 naar beneden (v538b)').toBe(110000);
+  expect(lr.t).toMatch(/Zolang Auto Lease loopt, telt een bank €537 per maand mee als vaste last\. Dat verlaagt je maximale hypotheek met ≈ €110\.000/);
   expect(lr.t).toMatch(/indicatief: bij 4% over 30 jaar; een adviseur rekent het precies/);
   expect(lr.t).toMatch(/leenruimte weer volledig vanaf\s+feb 2029/);
   await page.click('#aflosSheet [data-aflossc="C"]');

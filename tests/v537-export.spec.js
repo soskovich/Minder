@@ -3,7 +3,8 @@
  *   MINDER_EXPORT=C:/Users/Vincent/Downloads/minder-backup-2026-12-04.json TZ=Europe/Amsterdam npx playwright test tests/v537-export.spec.js --reporter=line
  * Toetst: Beschermen alleen in Fundament, Reserveren alleen in Lagen, Lagen telt 3; de lease is duur en Klarna en DUO niet (bij de standaard-
  * grens van 5%); de einddatum van elke dure schuld is de annuiteit uit rest, rente en termijn (hier onafhankelijk nagerekend); en Home,
- * Inzichten, Plan en Begrijpen zijn byte-gelijk aan d1d6c74 (v536): alleen Grip verandert. De back-up komt nooit in de repo. */
+ * Inzichten, Plan en Begrijpen zijn byte-gelijk aan d1d6c74 (v536): alleen Grip verandert. Sinds v538b zonder de kaart #planFundament op Plan
+ * (v538, de enige nieuwe kaart daar). De back-up komt nooit in de repo. */
 const fs = require('fs');
 const path = require('path');
 const { execSync } = require('child_process');
@@ -25,7 +26,9 @@ const schermen = (page) => page.evaluate(() => {
   const clean = (s) => String(s == null ? '' : s).replace(/\s+/g, ' ').trim(); const uit = {};
   go('dash'); try { renderDash(); } catch (_) {} uit.home = clean(document.querySelector('#s-dash') && document.querySelector('#s-dash').innerText);
   go('ins'); try { renderIns(); } catch (_) {} uit.ins = clean(document.querySelector('#s-ins') && document.querySelector('#s-ins').innerText);
-  go('vooruit'); uit.plan = clean(document.querySelector('#s-vooruit') && document.querySelector('#s-vooruit').innerText);
+  /* v538b: de kaart "Fundament · dure schuld" (#planFundament, v538) staat buiten de vergelijking, en alleen die. */
+  go('vooruit'); { const f = document.getElementById('planFundament'), d0 = f && f.style.display; if (f) f.style.display = 'none';
+    uit.plan = clean(document.querySelector('#s-vooruit') && document.querySelector('#s-vooruit').innerText); if (f) f.style.display = d0; }
   go('maand'); window._gripTab = 'begrijpen'; renderMaand(); uit.begrijpen = clean(document.getElementById('gripInhoud').innerText);
   return uit; });
 
