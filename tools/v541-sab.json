@@ -93,6 +93,11 @@
    "naam": "18 nacontrole: de regel Rest weer vanaf EUR 1",
    "zoek": "const MARGE_REST_TOON=5;",
    "vervang": "const MARGE_REST_TOON=1;"
+  },
+  {
+   "naam": "19 export-run: de koppelregel met een ander budget dan de kaart",
+   "zoek": "const buiten=r2(salaris-B.Bud-inleg), onderB=r2(B.Bud-B.P)",
+   "vervang": "const buiten=r2(salaris-(B.Bud+115)-inleg), onderB=r2((B.Bud+115)-B.P)"
   }
  ]
 }

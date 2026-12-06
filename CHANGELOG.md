@@ -2348,3 +2348,7 @@ Deel 5d/5e: "Wacht op oorzaak" is geen kaart meer (de oorzaakvraag staat alleen 
 - `v536-export` i gemigreerd: [data-zdsaldo] en "Tempo boven plan" vallen aan beide kanten buiten de vergelijking van Zien.
 - Test `v541` n; sabotages 16–18 erbij (18 van 18 rood).
 
+
+## v541 export-run (op 7961872)
+- `v541-export`: de koppelregel verwacht "€178 onder budget, en €549 van je inkomen" (de 293/436 uit de vorige opdracht kwamen uit een meetblok met budget 3.427 en waren fout), en het bedrag onder budget in de koppelregel moet gelijk zijn aan "Als je zo doorgaat".
+- `v541` l: dezelfde gelijkheid op de fixture, zodat de sabotage hier rood wordt zonder back-up. Sabotage 19 (koppelregel met een ander budget dan de kaart) in `tools/v541-sab.json`; 19 van 19 rood. Geen app-code geraakt, geen cache-bump.

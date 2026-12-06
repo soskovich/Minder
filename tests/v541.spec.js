@@ -164,11 +164,14 @@ test.describe('v541', () => {
         return { stand: s.querySelector('[data-margestandlabel]').innerText, kaarten: [!!s.querySelector('[data-margedagen] svg[data-margegrafiek]'), !!s.querySelector('[data-margewaterval]')],
           stappen: [...s.querySelectorAll('[data-margestap]')].map((e) => e.dataset.margestap), marge: +s.querySelector('[data-margesom="marge"]').innerText.replace(/[^\d-−]/g, '').replace('−', '-'),
           aanvoer: s.querySelector('[data-margesom="aanvoer"]').innerText, koppel: s.querySelector('[data-margekoppel]').innerText, voet: s.querySelector('[data-margevoet]').innerText,
-          over: sh.scrollWidth > sh.clientWidth + 1, M: Math.round(M.marge), band: !!s.querySelector('[data-margedoelband]'), sal: !!s.querySelector('[data-margesalaris]') }; });
+          over: sh.scrollWidth > sh.clientWidth + 1, M: Math.round(M.marge), band: !!s.querySelector('[data-margedoelband]'), sal: !!s.querySelector('[data-margesalaris]'),
+          zdv: (() => { closeSheet(); go('maand'); render(); const z = document.querySelector('#gripZoDoorgaat'); return z ? +z.dataset.zodoorgaat : null; })() }; });
       expect(r.stand).toBe('Rustig'); expect(r.kaarten).toEqual([true, true]);
       expect(r.stappen.slice(0, 4)).toEqual(['begin', 'salaris', 'vast', 'potjes']);
       expect(r.stappen).toContain('doel'); expect(r.stappen.slice(-3)).toEqual(['vastnog', 'potnog', 'eind']);
       expect(r.marge).toBe(r.M); expect(r.koppel).toMatch(/^Waarom €/); expect(r.koppel).toMatch(/onder budget/);
+      /* het bedrag onder budget in de koppelregel is dat van "Als je zo doorgaat" (de export-run op 7961872: €178 op beide) */
+      expect(r.zdv).not.toBeNull(); expect(+(r.koppel.match(/je blijft €([\d.]+) onder budget/) || [])[1].replace(/\./g, '')).toBe(-r.zdv);
       expect(r.voet).toMatch(/^De marge is geld zonder bestemming\. Het is een verwachting op je uitgavenpatroon: elke boeking tot 23 dec kan hem groter of kleiner maken\.$/);
       expect(r.over).toBe(false); expect(r.band).toBe(true); expect(r.sal).toBe(true);
     }
