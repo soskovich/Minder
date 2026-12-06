@@ -30363,7 +30363,7 @@ function margeGrafiek(M){ const R=margeDagReeks(M), W=320, H=150, padL=4, padR=5
   const mk=(d,txt,kl,attr)=>R.dagen.includes(d)?`<g ${attr}><line x1="${X(d).toFixed(1)}" x2="${X(d).toFixed(1)}" y1="${padT}" y2="${H-padB}" stroke="${kl}" stroke-width="1" stroke-dasharray="2 2"/><text x="${(X(d)+2).toFixed(1)}" y="${H-padB+12}" font-size="9" fill="${kl}">${esc(txt)}</text></g>`:'';
   const salD=M.salTx.length?String(M.salTx[0].date).slice(0,10):null;
   const G=M.S.grootste;
-  const rechts=`<text data-margeeindv x="${W-padR+4}" y="${Y(M.eind).toFixed(1)}" font-size="10" font-weight="700" fill="var(--txt)">${esc(euro0(M.eind))}</text><text data-margeeindo x="${W-padR+4}" y="${(Math.max(Y(M.onder),Y(M.eind)+11)).toFixed(1)}" font-size="9" fill="var(--mut2)">${esc(euro0(M.onder))}</text>`;
+  const rechts=`<text data-margeeindv="${M.eind}" x="${W-padR+4}" y="${Y(M.eind).toFixed(1)}" font-size="10" font-weight="700" fill="var(--txt)">${esc(euro0(M.eind))}</text><text data-margeeindo="${M.onder}" x="${W-padR+4}" y="${(Math.max(Y(M.onder),Y(M.eind)+11)).toFixed(1)}" font-size="9" fill="var(--mut2)">${esc(euro0(M.onder))}</text>`;
   return `<svg data-margegrafiek viewBox="0 0 ${W} ${H}" width="100%" style="display:block;max-width:100%" role="img" aria-label="Je geld per dag">${band}${doel}
     ${mk(salD, salD?`salaris +${euro0(M.salaris)}`:'', 'var(--green)', 'data-margesalaris')}${G?mk(G.datum, `${G.naam} ${euro0(G.bedrag)}`, 'var(--mut)', 'data-margegrootste'):''}
     <path data-margegemeten d="${pad(R.gemeten)}" fill="none" stroke="var(--teal)" stroke-width="2"/>

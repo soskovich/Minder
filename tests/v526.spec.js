@@ -9,7 +9,7 @@ const MAIN_HTML = (() => { try { return execSync('git show 278655e:index.html', 
 
 const tegels = (page) => page.evaluate(() => { go('maand'); gripKiesTab('zien'); closeSheet();
   const d = (k) => { const e = document.querySelector(`#gripMeters [data-meter="${k}"]`); return e ? { t: e.innerText.replace(/\s+/g, ' ').trim(), ring: e.querySelector('.gm-ring').innerText.trim(), v: e.querySelector('.gm-v').innerText.trim(), s: e.querySelector('.gm-s').innerText.trim() } : null; };
-  return { budget: d('budget'), lagen: d('lagen'), fundament: d('fundament'), doelen: d('doelen'), beleggen: d('beleggen'), n: document.querySelectorAll('#gripMeters [data-meter]').length }; });
+  return { budget: d('budget'), marge: d('marge'), lagen: d('lagen'), fundament: d('fundament'), doelen: d('doelen'), beleggen: d('beleggen'), n: document.querySelectorAll('#gripMeters [data-meter]').length }; });
 
 test.describe('v526', () => {
   test.beforeEach(async ({ page }) => { await page.setViewportSize({ width: 390, height: 844 }); });
@@ -19,7 +19,8 @@ test.describe('v526', () => {
     const r = await tegels(page);
     expect(r.n).toBe(3);
     expect(r.doelen).toBe(null); expect(r.beleggen).toBe(null);   // Doelen en Beleggen zijn vervangen
-    expect(r.budget).not.toBe(null);
+    /* v541: in de periode staat op de plek van Budget de tegel Marge */
+    expect(r.budget).toBe(null); expect(r.marge).not.toBe(null);
     /* v537: Lagen is Reserveren, Doelen en Groeien: 1 van 3 op plan (Doelen), groot de laag die het meest achter ligt (Reserveren, niet
        gestort); Groeien "nog niet" is geen achterstand en gaat na Reserveren */
     expect(r.lagen.ring).toBe('1/3');

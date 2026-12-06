@@ -99,13 +99,14 @@ test('v508 d: dag 1 van de periode, potjes verwacht minstens de historische basi
     const lift = V.potjes.reduce((a, x) => a + (x.basisLift || 0), 0);
     /* v529 (deel 1/2): de Zien-kop (data-zienkopnetto) en de oude Begrijpen-groepbrug (#gripGroepKaart) zijn weg. Het netto staat in de
        Budget-tegel (data-meternetto); Begrijpen toont het VERSCHIL (verwacht − budget = netto − buiten, data-begwaarom). */
-    const M = gripMeterBudget(); go('maand'); gripKiesTab('zien'); const teg = +document.querySelector('[data-meternetto]').dataset.meternetto;
+    const M = gripMeterBudget(); go('maand'); gripKiesTab('zien'); const tegE = document.querySelector('#gripMeters [data-meternetto]'), teg = tegE ? +tegE.dataset.meternetto : null, marge = !!document.querySelector('#gripMeters [data-meter="marge"]');   // v541: de Marge-tegel
     gripKiesTab('begrijpen'); const w = document.getElementById('gripBegWaarom');
-    return { el: V.el, eind: V.variabel.eind, basis, lift, netto: M.netto, buiten: M.buiten, teg, verschil: w ? +w.dataset.begwaarom : null }; });
+    return { el: V.el, eind: V.variabel.eind, basis, lift, netto: M.netto, buiten: M.buiten, teg, marge, verschil: w ? +w.dataset.begwaarom : null }; });
   expect(r.el).toBe(1);
   expect(r.lift, 'invoer: op dag 1 ligt wat er uit is onder het gewone tempo').toBeGreaterThan(0);
   expect(Math.abs(r.eind - r.basis) / r.basis).toBeLessThanOrEqual(0.1);
-  expect(r.teg).toBe(r.netto);
+  /* v541: het netto staat in de periode niet meer als tegel op Grip (de Marge-tegel staat op die plek); Begrijpen draagt het verschil */
+  expect(r.teg).toBe(null); expect(r.marge).toBe(true);
   expect(r.verschil).toBe(r.netto - r.buiten);   // op dag 1 is buiten 0, dus verschil == netto
   /* op 26 nov (met EUR 60 buiten budget) is het verschil van Begrijpen het netto min dat buiten-budget */
   await S.boot(page, '2026-11-26');

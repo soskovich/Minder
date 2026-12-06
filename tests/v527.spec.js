@@ -137,10 +137,12 @@ test('B4 a: de stand op het einde van de periode is saldo min wat nog komt, en d
   expect(r.St.vast).toBe(r.vast);
   /* v529 (deel 1): de stand staat niet meer als "Stand op 23 dec" bovenaan Begrijpen, maar als "Totaal saldo op <eind>" in "Als je zo
      doorgaat" op Zien (data-zdsaldo = periodeStandEind().eind, data-zdonder = de ondergrens). */
-  const g = await page.evaluate(() => { go('maand'); gripKiesTab('zien'); const el = document.querySelector('#gripZoDoorgaat [data-zdsaldo]'); return el ? { eind: +el.dataset.zdsaldo, onder: +el.dataset.zdonder, t: document.getElementById('gripZoDoorgaat').innerText } : null; });
+  /* v541 (deel 3): "Totaal saldo op" is weg uit "Als je zo doorgaat"; verwacht en ondergrens staan als eindwaarden in het Marge-sheet */
+  const g = await page.evaluate(() => { go('maand'); gripKiesTab('zien'); const zd = document.getElementById('gripZoDoorgaat'); openMarge();
+    const v = document.querySelector('#margeSheet [data-margeeindv]'), o = document.querySelector('#margeSheet [data-margeeindo]'); const res = { eind: +v.dataset.margeeindv, onder: +o.dataset.margeeindo, zd: zd.innerText, zdSaldo: !!zd.querySelector('[data-zdsaldo]') }; closeSheet(); return res; });
   expect(g.eind).toBe(r.St.eind);
   expect(g.onder).toBe(r.St.onder);
-  expect(g.t).toMatch(/Totaal saldo op 23 dec/i); expect(g.t).toMatch(/ondergrens/); expect(g.t).toMatch(/zonder je salaris/);
+  expect(g.zd).not.toMatch(/Totaal saldo op/i); expect(g.zdSaldo).toBe(false);
 });
 
 test('B4 b: de ondergrens neemt per potje het hoogste van ruimte en verwachting, ook als het patroon boven de ruimte ligt', async ({ page }) => {

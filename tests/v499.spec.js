@@ -128,14 +128,18 @@ test('v499 f: verwacht saldo eind periode, een bron', async ({ page }) => {
     renderMaand(); gripKiesTab('begrijpen'); const br = document.querySelector('[data-brugsaldoeind]');
     const PV = periodeVerloop(periodeStandNu()); const V = maandVooruit();
     gripKiesTab('zien'); const zd = document.querySelector('#gripZoDoorgaat [data-zdsaldo]'); const SE = periodeStandEind();
-    return { stand: zd ? +zd.dataset.zdsaldo : null, se: SE ? { eind: SE.eind, start: SE.start } : null, ins: ins ? +ins.getAttribute('data-inssaldoeind') : null, brug: br ? +br.getAttribute('data-brugsaldoeind') : null, pv: PV.eind, bron: PV.bron, nog: V.nogVerwacht };
+    openMarge(); const mg = document.querySelector('#margeSheet [data-margeeindv]'), stap = document.querySelector('#margeSheet [data-margestap="eind"]'); closeSheet(); const MD = margeData();
+    return { salVerwacht: MD.salVerwacht, salExtra: MD.salVerwacht ? MD.salaris : 0, zd: !!zd, mgEind: mg ? +mg.dataset.margeeindv : null, stap: stap ? +stap.dataset.margebedrag : null, stand: zd ? +zd.dataset.zdsaldo : null, se: SE ? { eind: SE.eind, start: SE.start } : null, ins: ins ? +ins.getAttribute('data-inssaldoeind') : null, brug: br ? +br.getAttribute('data-brugsaldoeind') : null, pv: PV.eind, bron: PV.bron, nog: V.nogVerwacht };
   });
   /* v529 (deel 1): het verwachte saldo staat niet meer op Inzichten, niet onder de bridge en niet als "Stand op <eind>" op Begrijpen,
      maar EEN keer als "Totaal saldo op <eind>" in "Als je zo doorgaat" op Zien (data-zdsaldo = periodeStandEind().eind). Die stand
      leest dezelfde vooruitblik (saldo nu min V.nogVerwacht); periodeVerloop() blijft die vooruitblik lezen. */
   expect(r.ins).toBeNull(); expect(r.brug).toBeNull();
-  expect(r.stand).not.toBeNull();
-  expect(r.stand).toBe(r.se.eind);
+  /* v541 (deel 3): "Totaal saldo op" staat niet meer in "Als je zo doorgaat"; het verwachte eind staat een keer, als eindwaarde in het
+     Marge-sheet (de grafiek en de laatste stap van de waterval lezen dezelfde margeData().eind = periodeStandEind().eind) */
+  expect(r.zd).toBe(false); expect(r.stand).toBeNull();
+  /* is het salaris van deze periode nog niet binnen, dan rekent de marge met je vaste salaris ("salaris verwacht") en ligt zijn eind daar hoger */
+  expect(r.mgEind).toBe(r.se.eind + r.salExtra); expect(r.stap).toBe(Math.round(r.se.eind + r.salExtra));
   expect(r.se.eind).toBe(r.se.start - Math.round(r.nog));
   expect(r.bron).toBe('vooruitblik');                                 // het saldo eind leest de vooruitblik van de motor, geen eigen tempo
 });
