@@ -138,7 +138,7 @@ test('B4 a: de stand op het einde van de periode is saldo min wat nog komt, en d
   /* v529 (deel 1): de stand staat niet meer als "Stand op 23 dec" bovenaan Begrijpen, maar als "Totaal saldo op <eind>" in "Als je zo
      doorgaat" op Zien (data-zdsaldo = periodeStandEind().eind, data-zdonder = de ondergrens). */
   /* v541 (deel 3): "Totaal saldo op" is weg uit "Als je zo doorgaat"; verwacht en ondergrens staan als eindwaarden in het Marge-sheet */
-  const g = await page.evaluate(() => { go('maand'); gripKiesTab('zien'); const zd = document.getElementById('gripZoDoorgaat'); openMarge();
+  const g = await page.evaluate(() => { go('maand'); gripKiesTab('zien'); const zd = document.getElementById('gripBudgetBalk'); openMarge();   // v542: de budgetbalk (was #gripZoDoorgaat)
     const v = document.querySelector('#margeSheet [data-margeeindv]'), o = document.querySelector('#margeSheet [data-margeeindo]'); const res = { eind: +v.dataset.margeeindv, onder: +o.dataset.margeeindo, zd: zd.innerText, zdSaldo: !!zd.querySelector('[data-zdsaldo]') }; closeSheet(); return res; });
   expect(g.eind).toBe(r.St.eind);
   expect(g.onder).toBe(r.St.onder);
@@ -180,7 +180,7 @@ test('B4 d: de kaart en de tabel lopen niet over op 390px en hun kolommen overla
   await S.boot(page);
   /* v529 (deel 1): de stand-kaart is "Als je zo doorgaat" op Zien (#gripZoDoorgaat); de ondergrens-tabel staat onveranderd in de
      patroon-sheet (openGripPatroon). */
-  const r = await page.evaluate(() => { go('maand'); gripKiesTab('zien'); const k = document.getElementById('gripZoDoorgaat');
+  const r = await page.evaluate(() => { go('maand'); gripKiesTab('zien'); const k = document.getElementById('gripBudgetBalk');   // v542: de budgetbalk vervangt #gripZoDoorgaat; hij mag ook niet overlopen
     const kaart = { ov: k.scrollWidth - k.clientWidth };
     openGripPatroon(); const sh = document.getElementById('gripPatroonSheet');
     const tab = [...sh.querySelectorAll('[data-patroonrij],[data-patroontotaal]')].map((rw) => { const n = rw.firstElementChild.getBoundingClientRect(), ru = rw.querySelector('[data-kol="ruimte"]').getBoundingClientRect(), ve = rw.querySelector('[data-kol="verwacht"]').getBoundingClientRect(); return Math.max(0, n.right - ru.left, ru.right - ve.left); });

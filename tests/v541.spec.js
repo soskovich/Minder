@@ -150,10 +150,11 @@ test.describe('v541', () => {
     expect(i).toMatch(/21 dec/); expect(i).toMatch(/23 dec/);
   });
 
-  test('k · "Als je zo doorgaat" draagt geen "Totaal saldo op" meer; de budget-uitkomst en "Waar het vandaan komt" blijven', async ({ page }) => {
+  test('k · de budget-uitkomst staat in de budgetbalk (v542, was "Als je zo doorgaat"), zonder "Totaal saldo op"', async ({ page }) => {
     await boot(page);
-    const r = await page.evaluate(() => { go('maand'); render(); const e = document.querySelector('#gripZoDoorgaat'); return { t: e.innerText, zd: !!e.querySelector('[data-zdsaldo]'), v: !!e.querySelector('[data-zdverschil]'), w: !!e.querySelector('[data-zdwaarvandaan]') }; });
-    expect(r.t).not.toMatch(/Totaal saldo op/); expect(r.zd).toBe(false); expect(r.v).toBe(true); expect(r.w).toBe(true);
+    /* v542: "Als je zo doorgaat" is de budgetbalk onder de tegels (#gripBudgetBalk, data-budgetbalk = verwacht − budget, dezelfde begBrug) */ 
+    const r = await page.evaluate(() => { go('maand'); render(); const e = document.querySelector('#gripBudgetBalk'); return { t: e.innerText, oud: !!document.querySelector('#gripZoDoorgaat'), v: !!e.querySelector('[data-bbkop]') }; });
+    expect(r.t).not.toMatch(/Totaal saldo op/); expect(r.oud).toBe(false); expect(r.v).toBe(true);
   });
 
   test('l · het Marge-sheet: kop met stand, twee kaarten, de som, de koppelregel en de voetnoot; past op 360 en 390', async ({ page }) => {
@@ -165,7 +166,7 @@ test.describe('v541', () => {
           stappen: [...s.querySelectorAll('[data-margestap]')].map((e) => e.dataset.margestap), marge: +s.querySelector('[data-margesom="marge"]').innerText.replace(/[^\d-−]/g, '').replace('−', '-'),
           aanvoer: s.querySelector('[data-margesom="aanvoer"]').innerText, koppel: s.querySelector('[data-margekoppel]').innerText, voet: s.querySelector('[data-margevoet]').innerText,
           over: sh.scrollWidth > sh.clientWidth + 1, M: Math.round(M.marge), band: !!s.querySelector('[data-margedoelband]'), sal: !!s.querySelector('[data-margesalaris]'),
-          zdv: (() => { closeSheet(); go('maand'); render(); const z = document.querySelector('#gripZoDoorgaat'); return z ? +z.dataset.zodoorgaat : null; })() }; });
+          zdv: (() => { closeSheet(); go('maand'); render(); const z = document.querySelector('#gripBudgetBalk'); return z ? +z.dataset.budgetbalk : null; })() }; });   // v542: de budgetbalk
       expect(r.stand).toBe('Rustig'); expect(r.kaarten).toEqual([true, true]);
       expect(r.stappen.slice(0, 4)).toEqual(['begin', 'salaris', 'vast', 'potjes']);
       expect(r.stappen).toContain('doel'); expect(r.stappen.slice(-3)).toEqual(['vastnog', 'potnog', 'eind']);

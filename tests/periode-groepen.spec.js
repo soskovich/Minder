@@ -122,8 +122,8 @@ for (const dag of ['2026-11-26', '2026-12-01']) {
       const ins = { uit: +k.dataset.insuit, bud: +k.dataset.insbudget, el: +k.dataset.insel, dagen: +k.dataset.insdagen, tempo: +k.dataset.instempo, T: { uit: T.potUit, bud: T.potBud, tempo: T.tempo, tempoBud: T.tempoBud, kas: Math.round(+T.U.per[CONTANT_CAT] || 0) },
         balk: parseFloat((k.querySelector('[data-insseg="potjes"]') || { style: {} }).style.width || '0') };
       go('maand'); gripKiesTab('zien'); const M = gripMeterBudget();
-      const zd = document.querySelector('#gripZoDoorgaat');
-      const grip = { budget: M.budget, verwacht: M.verwacht, netto: M.netto, verschil: zd ? +zd.dataset.zodoorgaat : null };
+      /* v542: "Als je zo doorgaat" is de budgetbalk onder de tegels (#gripBudgetBalk, data-budgetbalk = verwacht − budget, dezelfde begBrug) */ const zd = document.querySelector('#gripBudgetBalk');
+      const grip = { budget: M.budget, verwacht: M.verwacht, netto: M.netto, verschil: zd ? +zd.dataset.budgetbalk : null };
       const over = +document.querySelector('#gripSlim [data-dagenover]').dataset.dagenover;
       return { PS: { uit: PS.uit, pot: PS.potDeel, vast: PS.vast, ct: PS.contant, tempo: PS.potTempo, el: PS.el, dagen: PS.dagen }, PB: { tot: PB.totaal, vast: PB.vast.totaal, pot: PB.potjes.totaal, ct: PB.contant }, ins, grip, over, HV: huidigVenster() }; });
     test(`potjes 1 · ${dag}: de kop van Inzichten is de periodestand`, async ({ page }) => {

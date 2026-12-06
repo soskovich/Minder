@@ -31,9 +31,10 @@ test.describe('v541b', () => {
   test('b · de koppelregel in drie delen: vast − budget − inleg, salaris − vast (= vergoedingen en eenmalig van Inzichten), budget − projectie; samen met de rest de marge', async ({ page }) => {
     await boot(page); await vast5000(page);
     const r = await page.evaluate(() => { const M = margeData(), K = M.koppel, T = periodeTegelData();
-      go('maand'); render(); const z = document.querySelector('#gripZoDoorgaat');
+      go('maand'); render(); const z = document.querySelector('#gripBudgetBalk');   // v542: de budgetbalk (was #gripZoDoorgaat)
+     
       openMarge(); const k = document.querySelector('[data-margekoppel]');
-      return { M: { marge: M.marge, salaris: M.salaris, inleg: M.inleg }, K, ink: T.ink, vast: inkVast(), tekst: k.innerText, delen: [...k.querySelectorAll('[data-koppeldeel]')].map((e) => e.dataset.koppeldeel), zdv: z ? +z.dataset.zodoorgaat : null }; });
+      return { M: { marge: M.marge, salaris: M.salaris, inleg: M.inleg }, K, ink: T.ink, vast: inkVast(), tekst: k.innerText, delen: [...k.querySelectorAll('[data-koppeldeel]')].map((e) => e.dataset.koppeldeel), zdv: z ? +z.dataset.budgetbalk : null }; });
     const K = r.K;
     expect(r.vast).toBe(5000); expect(K.extra).toBe(216);   // invoermeting: de storting draagt EUR 216 boven het vaste salaris
     expect(K.vastNa).toBeCloseTo(5000 - K.budget - r.M.inleg, 2);

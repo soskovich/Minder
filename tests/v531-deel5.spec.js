@@ -46,17 +46,17 @@ test('5b/deel 1 · de restant in de staaf vaste lasten heet "oude huur (gestopt)
 });
 
 test('5a · Zien "Waar het vandaan komt" draagt een richting bij beide bedragen', async ({ page }) => {
+  /* v542 (migratie): "Als je zo doorgaat" met "Waar het vandaan komt" is van Zien af; de budgetbalk onder de tegels draagt de oorzaken als
+     chips, en elke chip zegt zijn richting in woorden (minder/meer, boven/onder, niet gebruikt). */
   const d = exportData(); if (!d) { test.skip(); return; }
   await laad(page, d);
   const r = await page.evaluate(() => {
     go('maand'); window._gripTab = 'zien'; renderMaand();
-    const el = document.querySelector('[data-zdwaarvandaan]');
-    return el ? String(el.innerText).replace(/\s+/g, ' ').trim() : null;
+    return { oud: !!document.querySelector('[data-zdwaarvandaan]'), chips: [...document.querySelectorAll('#gripBudgetBalk [data-budgetchip]')].map((e) => e.innerText) };
   });
-  expect(r).toBeTruthy();
-  // op 29 nov: doorBudget −485 (onder), doorUitgaven −26 (onder); beide dragen een richting
-  expect(r).toContain('door je budget (onder)');
-  expect(r).toContain('door je uitgaven (onder)');
+  expect(r.oud).toBe(false);
+  expect(r.chips.length).toBeGreaterThan(0);
+  for (const c of r.chips) expect(c).toMatch(/minder uitgegeven|meer uitgegeven|boven budget|onder budget|niet gebruikt/);
 });
 
 test('5c · geen afgekapt staaflabel op de Begrijpen-brug (360 en 390px)', async ({ page }) => {

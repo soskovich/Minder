@@ -22,7 +22,7 @@ test('v541b · 6 dec op je back-up: marge 703 zonder de voorautorisatie, de kopp
   test.setTimeout(300000);
   await laad(page, d);
   const R = await page.evaluate(() => { const M = margeData(), T = periodeTegelData();
-    go('maand'); render(); const zd = document.querySelector('#gripZoDoorgaat');
+    go('maand'); render(); const zd = document.querySelector('#gripBudgetBalk');   // v542: de budgetbalk (was #gripZoDoorgaat)
     go('ins'); render(); const ki = document.querySelector('#insInkomen');
     openMarge(); const s = document.querySelector('#margeSheet'), k = s.querySelector('[data-margekoppel]');
     s.querySelector('[data-margesom="inleg"]').click();
@@ -30,7 +30,7 @@ test('v541b · 6 dec op je back-up: marge 703 zonder de voorautorisatie, de kopp
     const r = { begin: M.begin, netto: M.netto, aanvoer: M.aanvoer, inleg: M.inleg, marge: M.marge, salaris: M.salaris, K: M.koppel, kop: k.innerText,
       restRegel: !!s.querySelector('[data-margerest]'), rijen, vor: M.geboekt.filter((t) => vorautWeg(t)).length,
       kaart: ki ? { verg: +ki.dataset.inkverg, een: +ki.dataset.inkeenmalig } : { verg: T.ink.verg, een: T.ink.eenmalig },
-      zdv: zd ? +zd.dataset.zodoorgaat : null };
+      zdv: zd ? +zd.dataset.budgetbalk : null };
     closeSheet(); return r; });
   console.log('V541B ' + JSON.stringify({ begin: R.begin, netto: R.netto, aanvoer: R.aanvoer, marge: R.marge, K: R.K, kaart: R.kaart, rijen: R.rijen }));
   console.log('V541B KOPPEL ' + R.kop);

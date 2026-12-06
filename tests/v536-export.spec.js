@@ -39,7 +39,9 @@ const schermen = (page) => page.evaluate(() => {
      het verwachte eind staat sindsdien in het Marge-sheet) en zet "Tempo boven plan" bovenaan "Wat nu opvalt" (soort tempoplan). Die
      twee vallen aan beide kanten buiten de vergelijking; de rest van Zien blijft byte-gelijk aan de06e05. Dezelfde vorm als v537 en v540b.
      De Budget-tegel staat niet in #gripInhoud, dus de tegel Marge raakt deze vergelijking niet. */
-  for (const e of I.querySelectorAll('[data-weekmetingregel],[data-opvaltsoort="bijstel"],[data-opvaltsoort="afspraakmis"],[data-opvaltgeen],[data-zdsaldo],[data-opvaltsoort="tempoplan"]')) e.remove();
+  /* v542 (migratie): "Als je zo doorgaat" (#gripZoDoorgaat) is van Zien af en staat als budgetbalk boven de tabs (buiten #gripInhoud);
+     de kaart valt daarom aan beide kanten buiten de vergelijking. De balk zelf toetst v542-export. */
+  for (const e of I.querySelectorAll('[data-weekmetingregel],[data-opvaltsoort="bijstel"],[data-opvaltsoort="afspraakmis"],[data-opvaltgeen],[data-zdsaldo],[data-opvaltsoort="tempoplan"],#gripZoDoorgaat')) e.remove();
   uit.zien = clean(I.innerText).replace(/Wat nu opvalt/, 'Wat nu opvalt');
   return uit; });
 

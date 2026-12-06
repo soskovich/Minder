@@ -25,12 +25,12 @@ test('v541 · 4 dec op je back-up: de marge, de kasstroom en de koppelregel', as
   test.setTimeout(300000);
   await laad(page, d);
   const R = await page.evaluate(() => { const M = margeData();
-    go('maand'); render(); const t = document.querySelector('#gripMeters [data-meter="marge"]'), zd = document.querySelector('#gripZoDoorgaat');
+    go('maand'); render(); const t = document.querySelector('#gripMeters [data-meter="marge"]'), zd = document.querySelector('#gripBudgetBalk');   // v542: de budgetbalk (was #gripZoDoorgaat)
     openMarge(); const k = document.querySelector('[data-margekoppel]'); const kop = k ? k.innerText : null; closeSheet();
     return { begin: M.begin, netto: M.netto, aanvoer: M.aanvoer, inleg: M.inleg, marge: M.marge, eind: M.eind, onder: M.onder, stand: M.stand, potGemeten: M.potGemeten,
       opn: M.opnTx.map((x) => ({ d: String(x.date).slice(0, 10), a: x.amount })), koppel: M.koppel, salaris: M.salaris,
       tegel: t ? { v: +t.dataset.marge, st: t.dataset.margestand, tekst: t.innerText } : null, budgetTegel: !!document.querySelector('#gripMeters [data-meter="budget"]'),
-      zd: zd ? zd.innerText : '', zdv: zd ? +zd.dataset.zodoorgaat : null, kop }; });
+      zd: zd ? zd.innerText : '', zdv: zd ? +zd.dataset.budgetbalk : null, kop }; });
   console.log('V541 ' + JSON.stringify({ begin: R.begin, netto: R.netto, aanvoer: R.aanvoer, inleg: R.inleg, marge: R.marge, eind: R.eind, onder: R.onder, pot: R.potGemeten, stand: R.stand, koppel: R.koppel }));
   console.log('V541 KOPPEL ' + R.kop);
   const bij = (a, b) => expect(Math.abs(a - b), `${a} tegen ${b}`).toBeLessThanOrEqual(1);
@@ -51,7 +51,7 @@ test('v541 · 4 dec op je back-up: de marge, de kasstroom en de koppelregel', as
   expect(Math.abs(K.vastNa + K.extra - K.buiten)).toBeLessThan(0.02);
   /* het bedrag onder budget in de koppelregel is dat van "Als je zo doorgaat" (dezelfde begBrug, hetzelfde budget) */
   const kopOnder = +(R.kop.match(/€([\d.]+) onder budget\.$/) || [])[1].replace(/\./g, '');
-  expect(kopOnder).toBe(-R.zdv); expect(Math.round(K.onder)).toBe(-R.zdv); expect(R.zd).toMatch(/€178 onder budget/);
+  expect(kopOnder).toBe(-R.zdv); expect(Math.round(K.onder)).toBe(-R.zdv); expect(R.zd).toMatch(/€178 onder/);   // v542: de kop van de budgetbalk zegt "€178 onder"
   /* "Als je zo doorgaat" zonder "Totaal saldo op" */
-  expect(R.zd).not.toMatch(/Totaal saldo op/); expect(R.zd).toMatch(/onder budget|boven budget|op budget/);
+  expect(R.zd).not.toMatch(/Totaal saldo op/); expect(R.zd).toMatch(/€[\d.]+ (onder|boven)|op budget/);
 });

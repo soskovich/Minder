@@ -46,7 +46,7 @@ async function lees(page) {
       hoeStaJe: !!document.getElementById('gripZienStand'),
       signalen: !!document.getElementById('gripSignalen'),
       opvalt: !!document.getElementById('gripOpvalt'),
-      zodoorgaat: !!document.getElementById('gripZoDoorgaat'),
+      zodoorgaat: !!document.getElementById('gripZoDoorgaat'), budgetbalk: !!document.getElementById('gripBudgetBalk'),
       meta: !!document.getElementById('gripSlim'),
       opvaltItems: [...document.querySelectorAll('#gripOpvalt [data-opvalt]')].map(e => e.getAttribute('data-opvaltsoort')),
       // geen signaal uit een EERDERE maand: Betaalrekening op (spaargeld) staat er niet zolang de typische dag nog niet is bereikt
@@ -94,7 +94,8 @@ test('v529 deel 1: Zien draagt geen "Hoe sta je ervoor" en geen Signalen-lijst, 
   expect(r.zien.hoeStaJe).toBe(false);
   expect(r.zien.signalen).toBe(false);
   expect(r.zien.opvalt).toBe(true);
-  expect(r.zien.zodoorgaat).toBe(true);
+  /* v542: "Als je zo doorgaat" is de budgetbalk onder de tegels (#gripBudgetBalk, data-budgetbalk = verwacht − budget, dezelfde begBrug) */ 
+  expect(r.zien.zodoorgaat).toBe(false); expect(r.zien.budgetbalk).toBe(true);
   expect(r.zien.meta).toBe(true);
   // geen tempo-kaart of oude stand op Zien
   expect(r.zien.zienTekst).not.toMatch(/Hoe sta je ervoor/i);

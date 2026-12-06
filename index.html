@@ -16436,18 +16436,47 @@ function gripZienOpvaltItems(C){ const items=[];
 function gripZienWatNuOpvalt(C){ const items=gripZienOpvaltItems(C);
   const rij=x=>`<div class="row" data-opvalt="${esc(x.k||x.key||x.soort)}" data-opvaltsoort="${esc(x.soort)}" role="button" style="gap:8px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--line);cursor:pointer" onclick="${x.act}"><span class="small" style="flex:1;min-width:0"><span style="display:block;font-weight:700">${x.naam}</span>${x.sub?`<span style="display:block;color:var(--mut2);font-size:var(--fs-xs);line-height:1.35">${x.sub}</span>`:''}</span><span class="small" style="color:var(--teal);font-weight:700;white-space:nowrap">${esc(x.chev)}</span></div>`;
   return `<div class="card" id="gripOpvalt" data-opvaltn="${items.length}"><div class="hlabel" style="margin:0 0 2px">Wat nu opvalt</div>${items.length?items.map(rij).join(''):'<div class="small muted" data-opvaltgeen style="padding:4px 0">Niets dat deze periode opvalt.</div>'}</div>`; }
-function gripZienAlsJeZoDoorgaat(){ let B=null; try{ B=begBrug(maandVooruit()); }catch(_){}   // v541: de stand op het einde (periodeStandEind) staat hier niet meer
-  const P=(()=>{ try{ return periodeVan(vandaagYMD()); }catch(_){ return null; } })(); if(!P || P.soort!=='periode' || !B) return '';
-  const vs=B.verschil;
-  const kl=d=>d>0?'var(--red)':d<0?'var(--green)':'var(--txt)';
-  return `<div class="card" id="gripZoDoorgaat" data-zodoorgaat="${vs}"><div class="hlabel" style="margin:0">Als je zo doorgaat · op ${esc(dagKort(P.eind))}</div>
-    <div data-zdverschil="${vs}" style="font-family:var(--f-kop,inherit);font-size:var(--fs-xl,1.5rem);font-weight:800;line-height:1.1;margin:4px 0 2px;color:${kl(vs)}">${vs>0?`${euro0(vs)} boven budget`:vs<0?`${euro0(-vs)} onder budget`:'op budget'}</div>
-    <div class="small muted" style="margin-bottom:6px">budget ${euro0(B.Bud)} · verwacht ${euro0(B.P)}</div>
-    <div class="row" data-zdwaarvandaan role="button" style="gap:8px;align-items:baseline;padding:8px 0;border-top:1px solid var(--line);cursor:pointer" onclick="gripNaarBrug()"><span class="small" style="flex:1;min-width:0;font-weight:700">Waar het vandaan komt<span style="display:block;color:var(--mut2);font-size:var(--fs-xs);font-weight:500;line-height:1.35">${euro0(Math.abs(B.doorBudget))} door je budget ${B.doorBudget>0?'(boven)':B.doorBudget<0?'(onder)':'(op)'} · ${euro0(Math.abs(B.doorUitgaven))} door je uitgaven ${B.doorUitgaven>0?'(boven)':B.doorUitgaven<0?'(onder)':'(op)'}</span></span><span class="small" style="color:var(--teal);font-weight:700;white-space:nowrap">waarom ›</span></div>
-    </div>`; }
+/* ===== v542 (punt 2): DE BUDGETBALK ONDER DE DRIE TEGELS (mockup "Budgetbalk B1 v2", deel 3 links) =====
+   Vervangt de kaart "Als je zo doorgaat" op Zien; hij staat onder Marge · Lagen · Fundament en boven de tabs, dus op elke tab.
+   GEEN NIEUWE REKENBRON: budget, verwacht en de drie oorzaken komen uit begBrug(maandVooruit()) (dezelfde bron als de brug in Begrijpen en
+   als deel 3 van de koppelregel in het Marge-sheet, margeDataKern: koppel.onder = B.Bud − B.P), "al uitgegeven" uit uitgegevenStand over
+   de periode t/m vandaag (de bron van de tegels op Inzichten, periodeTegelData), en de dag uit periodeVan (de periode, niet de kalendermaand).
+   De chips, in deze volgorde: potjes = boven + onder + zonder potje, vaste lasten, budget zonder uitgave; alleen bij |bedrag| ≥ EUR 1. Ze
+   worden samen afgerond op het verschil (brugAfronden), dus ze tellen op tot de kop. De kleur van de kop: oranje boven budget, onder budget
+   groen als de potjes niet erboven eindigen en blauw als ze dat wel doen (het "onder" komt dan uit je budget en niet uit je uitgaven). */
+const BUDGETBALK_MIN=1;
+function budgetBalkData(B, uit, dag, dagen, eind){ if(!B) return null;
+  const st=k=>{ const x=(B.stappen||[]).find(s=>s.k===k); return x?(+x.waarde||0):0; };
+  const raw={potjes:st('boven')+st('onder')+st('zonder'), vast:st('vast'), bzu:st('bzu')}, vs=+B.verschil||0;
+  const af=brugAfronden(['potjes','vast','bzu'].map(k=>({k, v:raw[k]})), Math.round(vs));
+  const tekst={potjes:v=>v<0?`−${euro0(-v)} minder uitgegeven aan potjes`:`+${euro0(v)} meer uitgegeven aan potjes`,
+    vast:v=>v>0?`+${euro0(v)} vaste lasten boven budget`:`−${euro0(-v)} vaste lasten onder budget`,
+    bzu:v=>`${v<0?'−':'+'}${euro0(Math.abs(v))} budget niet gebruikt`};
+  const kleurChip=(k,v)=>k==='bzu'?'blue':v<0?'green':'amber';
+  const chips=['potjes','vast','bzu'].filter(k=>Math.abs(raw[k])>=BUDGETBALK_MIN).map(k=>({k, v:af[k], raw:raw[k], tekst:tekst[k](af[k]), kleur:kleurChip(k, raw[k])}));
+  const op=Math.abs(vs)<1, kleur=op?'txt':vs>0?'amber':(Math.round(raw.potjes)>0?'blue':'green');
+  return {Bud:B.Bud, P:B.P, vs, op, kop:op?'op budget':vs<0?`${euro0(Math.round(-vs))} onder`:`${euro0(Math.round(vs))} boven`, kleur, chips, raw, uit:+uit||0, dag, dagen, eind}; }
+function gripBudgetBalkData(){ let P=null; try{ P=periodeVan(vandaagYMD()); }catch(_){} if(!P || P.soort!=='periode') return null;
+  let B=null; try{ B=begBrug(maandVooruit()); }catch(_){} if(!B) return null;
+  const vd=vandaagYMD(), tot=vd<P.eind?vd:P.eind, dagen=Math.max(P.dagen,1), dag=Math.min(Math.max(salDagenTussen(P.start, vd)+1,1), dagen);
+  let U=null; try{ U=uitgegevenStand({start:P.start, eind:tot}); }catch(_){}
+  return budgetBalkData(B, U?U.totaal:0, dag, dagen, P.eind); }
+function budgetBalkHtml(D){ if(!D) return '';
+  const max=Math.max(D.Bud, D.P, D.uit, 1)*1.06, pc=v=>Math.max(0, Math.min(100, v/max*100)).toFixed(2);
+  const chip=c=>`<span data-budgetchip="${c.k}" data-bedrag="${c.v}" style="display:inline-block;font-size:11.5px;font-weight:700;border-radius:999px;padding:3px 9px;margin:0 4px 4px 0;white-space:nowrap;color:var(--${c.kleur});background:color-mix(in srgb,var(--${c.kleur}) 15%,transparent)">${esc(c.tekst)}</span>`;
+  return `<div class="card" id="gripBudgetBalk" data-budgetbalk="${D.vs}" data-bbbudget="${D.Bud}" data-bbverwacht="${D.P}" data-bbuit="${Math.round(D.uit*100)/100}" data-bbdag="${D.dag}" data-bbdagen="${D.dagen}" data-bbkleur="${D.kleur}" role="button" style="cursor:pointer;margin-bottom:10px" onclick="gripNaarBrug()">
+    <div class="row" style="justify-content:space-between;align-items:baseline;gap:8px"><span class="hlabel" style="margin:0">Budget op ${esc(dagKort(D.eind))}</span><span data-bbkop style="font-weight:800;font-size:var(--fs-lg,1.05rem);white-space:nowrap;color:var(--${D.kleur})">${esc(D.kop)}</span></div>
+    ${D.chips.length?`<div data-budgetchips style="margin-top:6px;line-height:1.2">${D.chips.map(chip).join('')}</div>`:''}
+    <div data-bbbalk style="position:relative;height:12px;border-radius:6px;background:var(--card2);margin:8px 0 4px">
+      <i data-bbverw style="position:absolute;left:0;top:0;bottom:0;width:${pc(D.P)}%;border-radius:6px;background:color-mix(in srgb,var(--teal) 35%,var(--card2))"></i>
+      <i data-bbuitbar style="position:absolute;left:0;top:0;bottom:0;width:${pc(D.uit)}%;border-radius:6px;background:var(--teal)"></i>
+      <em data-bbstreep style="position:absolute;top:-4px;bottom:-4px;left:${pc(D.Bud)}%;width:2px;margin-left:-1px;background:var(--txt)"></em>
+      <b data-bbvandaag style="position:absolute;top:-4px;bottom:-4px;left:${(D.dag/D.dagen*100).toFixed(2)}%;border-left:1.5px dashed var(--mut2)"></b></div>
+    <div class="small" data-bbonder style="color:var(--mut2);font-size:var(--fs-xs)">uit ${euro0(Math.round(D.uit))} · verwacht ${euro0(D.P)} · budget ${euro0(D.Bud)}</div></div>`; }
+function gripBudgetBalk(){ let D=null; try{ D=gripBudgetBalkData(); }catch(_){} return budgetBalkHtml(D); }
 function gripZienHtml(C, V){
   let era=false; try{ era=!!(V && V.periode); }catch(_){}
-  if(era) return gripZienMetaRegel(C)+(()=>{ try{ return weekmZienRegel(); }catch(_){ return ''; } })()+periodeStartKaart()+salVerdelingMeldingHtml()+salNietBinnenHtml()+salVoorstelKaartHtml()+gripZienWatNuOpvalt(C)+gripZienAlsJeZoDoorgaat()+gripGegevensKaart(C);
+  if(era) return gripZienMetaRegel(C)+(()=>{ try{ return weekmZienRegel(); }catch(_){ return ''; } })()+periodeStartKaart()+salVerdelingMeldingHtml()+salNietBinnenHtml()+salVoorstelKaartHtml()+gripZienWatNuOpvalt(C)+gripGegevensKaart(C);   // v542: "Als je zo doorgaat" is de budgetbalk onder de tegels
   return gripSlimRegel(C)+periodeStartKaart()+salVerdelingMeldingHtml()+salNietBinnenHtml()+salVoorstelKaartHtml()+salVolgendRegelHtml()+gripZienTabel()+gripOpenstaandKaart()+gripSignalenKaart(C)+gripGegevensKaart(C);
 }
 /* ===== BEGRIJPEN ===== */
@@ -17461,7 +17490,7 @@ function renderMaand(){
   /* v434: DE KOOPKNOP IS EEN VASTE BALK (.grip-koopbalk) die direct op de menubalk aansluit, met een dichte achtergrond, dus er
      schuift geen inhoud zichtbaar onder. Elke tab krijgt onderaan een opvulling van de hoogte van die balk plus 16px
      (gripKoopbalkMaat), zodat de laatste kaart helemaal leesbaar is als je naar beneden scrolt. */
-  $('#s-maand').innerHTML=`${gripMeters()}${gripTabsHtml()}<div id="gripInhoud" data-griptabinhoud="${tab}" style="padding-bottom:${GRIP_KOOPBALK_H+16}px">${inhoud}</div>
+  $('#s-maand').innerHTML=`${gripMeters()}${gripBudgetBalk()}${gripTabsHtml()}<div id="gripInhoud" data-griptabinhoud="${tab}" style="padding-bottom:${GRIP_KOOPBALK_H+16}px">${inhoud}</div>
     <div class="grip-koopbalk" id="gripKoopbalk" data-koopbalk>${koopbalkKnop()}</div>`;   // v519: "Vraag" met vragen aan en online
   gripKoopbalkMaat();
   try{ if(document.getElementById('gripLetOpSheet') && $('#sheetBg').classList.contains('show')) renderGripLetOp(); }catch(_){}
@@ -30315,7 +30344,7 @@ function margeDataKern(){
   const netto=eind-begin, aanvoer=netto+uitDoel+res+uitgeleend-terug+groeien;
   const lagen=((L&&L.lagen)||[]).map(l=>({k:l.k, naam:l.naam, plan:+l.plan||0, gestort:+l.gestort||0})), inleg=lagen.reduce((a,l)=>a+l.plan,0);
   const marge=aanvoer-inleg;
-  /* de koppelregel met de budgetkaart ("Als je zo doorgaat", begBrug): marge = (salaris − budget − inleg) + (budget − projectie) + rest */
+  /* de koppelregel met de budgetbalk (v542; tot v542 "Als je zo doorgaat", begBrug): marge = (salaris − budget − inleg) + (budget − projectie) + rest */
   let B=null; try{ B=begBrug(maandVooruit()); }catch(_){}
   /* v541b: het deel boven budget en inleg in twee delen: uit je vaste salaris (inkVast: vast − budget − inleg) en wat er deze periode
      boven je vaste salaris binnenkwam (salaris − vast: vergoedingen en eenmalig, dezelfde salSplitsing als "Binnen deze periode") */
