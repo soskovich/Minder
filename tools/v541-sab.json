@@ -1,0 +1,83 @@
+{
+ "specs": [
+  "tests/v541.spec.js"
+ ],
+ "timeout": 300,
+ "sabotages": [
+  {
+   "naam": "1 grens Rustig een euro verschoven (marge > 1)",
+   "zoek": "return marge>0?'rustig':'letop'; }",
+   "vervang": "return marge>1?'rustig':'letop'; }"
+  },
+  {
+   "naam": "2 grens Zorg een euro verschoven (aanvoer > 1)",
+   "zoek": "function margeStand(marge, aanvoer){ if(!(aanvoer>0)) return 'zorg';",
+   "vervang": "function margeStand(marge, aanvoer){ if(!(aanvoer>1)) return 'zorg';"
+  },
+  {
+   "naam": "3 het salaris van de volgende periode (20 dec) telt mee",
+   "zoek": "const salTx=geboekt.filter(t=>t.amount>0 && salK && recurKey(t)===salK && String(t.date).slice(0,10)!==salVolg);",
+   "vervang": "const salTx=geboekt.filter(t=>t.amount>0 && salK && recurKey(t)===salK);"
+  },
+  {
+   "naam": "4 besluit 3b: vlag en reserveringsrekening dubbel geteld",
+   "zoek": "  return Math.max(vlag, rek); }",
+   "vervang": "  return vlag+rek+(vlag>0?rek||-t.amount:0); }"
+  },
+  {
+   "naam": "5 tempo: de drempel weg",
+   "zoek": "toon:plan>0 && tempo-plan>=MARGE_TEMPO_DREMPEL}",
+   "vervang": "toon:plan>0 && tempo-plan>0}"
+  },
+  {
+   "naam": "6 0.3: de weekendregel weg",
+   "zoek": "if(v && /^\\d{4}-\\d{2}-\\d{2}$/.test(v)) return salWeekendNa(v);",
+   "vervang": "if(v && /^\\d{4}-\\d{2}-\\d{2}$/.test(v)) return v;"
+  },
+  {
+   "naam": "7 0.3: de instelling ook in periodeVan (de periodegrens verschuift)",
+   "zoek": "    const a=salarisVerwacht(ym, R), b=salarisVerwacht(nextYM(ym), R), start=a.datum, eind=rekDag(b.datum,-1);",
+   "vervang": "    const a=salarisVerwacht(ym, R), b0=salarisVerwacht(nextYM(ym), R), bt=salTonenDatum(nextYM(ym)), b=bt?Object.assign({}, b0, {datum:bt}):b0, start=a.datum, eind=rekDag(b.datum,-1);"
+  },
+  {
+   "naam": "8 besluit 1: opname weer als uitgave (contant begin = contant nu)",
+   "zoek": "const contantBegin=contantNu-opn+kasUit, begin=",
+   "vervang": "const contantBegin=contantNu, begin="
+  },
+  {
+   "naam": "9 besluit 1: de tekens van de contant-formule omgedraaid",
+   "zoek": "const contantBegin=contantNu-opn+kasUit, begin=",
+   "vervang": "const contantBegin=contantNu+opn-kasUit, begin="
+  },
+  {
+   "naam": "10 Groeien niet als inleg teruggeteld",
+   "zoek": "const netto=eind-begin, aanvoer=netto+uitDoel+res+uitgeleend-terug+groeien;",
+   "vervang": "const netto=eind-begin, aanvoer=netto+uitDoel+res+uitgeleend-terug;"
+  },
+  {
+   "naam": "11 uit een spaardoel als uitgave in de aanvoer",
+   "zoek": "const netto=eind-begin, aanvoer=netto+uitDoel+res+uitgeleend-terug+groeien;",
+   "vervang": "const netto=eind-begin, aanvoer=netto+res+uitgeleend-terug+groeien;"
+  },
+  {
+   "naam": "12 uitgeleend als uitgave in de aanvoer",
+   "zoek": "const netto=eind-begin, aanvoer=netto+uitDoel+res+uitgeleend-terug+groeien;",
+   "vervang": "const netto=eind-begin, aanvoer=netto+uitDoel+res-terug+groeien;"
+  },
+  {
+   "naam": "13 Totaal saldo op terug in Als je zo doorgaat",
+   "zoek": "onclick=\"gripNaarBrug()\"><span class=\"small\" style=\"flex:1;min-width:0;font-weight:700\">Waar het vandaan komt",
+   "vervang": "onclick=\"gripNaarBrug()\"><span class=\"small\" data-zdsaldo=\"1\">Totaal saldo op 23 dec</span><span class=\"small\" style=\"flex:1;min-width:0;font-weight:700\">Waar het vandaan komt"
+  },
+  {
+   "naam": "14 koppelregel zonder inleg",
+   "zoek": "const buiten=r2(salaris-B.Bud-inleg), onderB",
+   "vervang": "const buiten=r2(salaris-B.Bud), onderB"
+  },
+  {
+   "naam": "15 de Budget-tegel blijft in de periode",
+   "zoek": "return `<div class=\"gm\" id=\"gripMeters\">${mt||b}${d}${l}</div>`;",
+   "vervang": "return `<div class=\"gm\" id=\"gripMeters\">${b}${d}${l}</div>`;"
+  }
+ ]
+}

@@ -2328,3 +2328,16 @@ Deel 5d/5e: "Wacht op oorzaak" is geen kaart meer (de oorzaakvraag staat alleen 
   Op dezelfde nagemaakte back-up viel ook `v536-export.spec.js` (Plan tegen de06e05), alleen op de slotregel en de vrij-regels, dus al sinds
   v540; hij is op dezelfde manier gemigreerd. `v538-export` valt daar op "er is een dure schuld" (de nagemaakte stand heeft geen lease), los
   van deze ronde.
+
+## v541 · Marge-tegel op Grip, salaris december rond 20 dec (foutenlijst 49)
+- **Marge** (`margeData()`, `margeStand()`, `margeTegel()`, `openMarge()`): vervangt de Budget-tegel in de salarisperiode. Netto kasstroom = eind − begin
+  over actieve eigen rekeningen + contant; contant begin = contant nu − opnames + contant gemeten uitgegeven (een opname is geen uitstroom). Aanvoer =
+  netto + spaardoel + reservering (gepland) + uitgeleend − terug + Groeien. Marge = aanvoer − inleg volgens plan. Stand Rustig / Let op / Zorg.
+- **Marge-sheet**: je geld per dag (gemeten, verwacht, "elk potje leeg", spaardoel-band, salaris en grootste vaste last), de kasstroom als waterval,
+  de som tot de marge, de koppelregel met de budgetkaart en de voetnoot.
+- **"Als je zo doorgaat"**: de regel "Totaal saldo op" is weg.
+- **"Tempo boven plan"** bovenaan Wat nu opvalt, vanaf EUR 10 per week, met de marge uit `margeData()`.
+- **0.3**: `SET.salVerwachtDatum` (Instellingen › Inkomen) stuurt alleen de getoonde salarisdatum, met de weekendregel (20 dec → 21 dec); de periode
+  blijft op de regel.
+- Deel 0 gemeten met `tests/wip/v541-meet.spec.js` op de back-up van 4 dec (door de gebruiker gedraaid): begin 4.614, netto −200, aanvoer 2.595,
+  inleg 1.866, marge 729; koppelregel rest EUR 1,74.
