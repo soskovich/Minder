@@ -1,6 +1,6 @@
 /* v536 (i) · op je eigen back-up van 2 dec, met de datum op ma 7 dec: de weekvraag en de stipjes voor "eerst 10 minuten" staan in
  * blok 3, en verder niets wat niet bij deze ronde hoort (Home, Inzichten, Plan en Begrijpen byte-gelijk aan main de06e05; Zien
- * byte-gelijk behalve de regel "Weekmeting" en de regels van het ritme in "Wat nu opvalt"). Zonder MINDER_EXPORT skipt hij.
+ * byte-gelijk behalve de regel "Weekmeting", de regels van het ritme in "Wat nu opvalt", en sinds v541 "Totaal saldo op" en "Tempo boven plan"). Zonder MINDER_EXPORT skipt hij.
  *   MINDER_EXPORT=C:/Users/Vincent/Downloads/minder-backup-2026-12-02.json TZ=Europe/Amsterdam npx playwright test tests/v536-export.spec.js
  * De back-up komt nooit in de repo. */
 const fs = require('fs');
@@ -35,7 +35,11 @@ const schermen = (page) => page.evaluate(() => {
   go('maand'); window._gripTab = 'begrijpen'; renderMaand(); uit.begrijpen = clean(document.getElementById('gripInhoud').innerText);
   window._gripTab = 'zien'; renderMaand();
   const I = document.getElementById('gripInhoud').cloneNode(true);
-  for (const e of I.querySelectorAll('[data-weekmetingregel],[data-opvaltsoort="bijstel"],[data-opvaltsoort="afspraakmis"],[data-opvaltgeen]')) e.remove();
+  /* v541 (migratie, gevraagd door de gebruiker): v541 haalt bewust de regel "Totaal saldo op" uit "Als je zo doorgaat" (data-zdsaldo,
+     het verwachte eind staat sindsdien in het Marge-sheet) en zet "Tempo boven plan" bovenaan "Wat nu opvalt" (soort tempoplan). Die
+     twee vallen aan beide kanten buiten de vergelijking; de rest van Zien blijft byte-gelijk aan de06e05. Dezelfde vorm als v537 en v540b.
+     De Budget-tegel staat niet in #gripInhoud, dus de tegel Marge raakt deze vergelijking niet. */
+  for (const e of I.querySelectorAll('[data-weekmetingregel],[data-opvaltsoort="bijstel"],[data-opvaltsoort="afspraakmis"],[data-opvaltgeen],[data-zdsaldo],[data-opvaltsoort="tempoplan"]')) e.remove();
   uit.zien = clean(I.innerText).replace(/Wat nu opvalt/, 'Wat nu opvalt');
   return uit; });
 

@@ -189,4 +189,22 @@ test.describe('v541', () => {
     const st = await page.evaluate(() => { openMarge(); return [...document.querySelectorAll('[data-margestap]')].map((e) => e.dataset.margestap); });
     expect(st).toContain('uitgeleend'); expect(st).toContain('groeien');
   });
+  test('n · nacontrole: "Potjes en contant" zonder opnemen, eigen kleur voor gepland en komt terug, terug als instroom, de regel Rest pas boven EUR 5', async ({ page }) => {
+    await boot(page);
+    const R = await page.evaluate(() => { const M0 = margeData();
+      const M = Object.assign({}, M0, { uitDoelPer: { Inrichting: 120 }, res: 40,
+        uitgeleendTx: [{ date: '2026-11-30', amount: -100 }], terugTx: [{ date: '2026-12-02', amount: 60 }] });
+      const box = document.createElement('div'); box.innerHTML = margeWaterval(M);
+      const kl = (k) => { const e = box.querySelector(`[data-margestap="${k}"] i`); return e ? e.style.background : null; };
+      const pot = box.querySelector('[data-margestap="potjes"]').innerText;
+      const sheet = (rest) => { const K = Object.assign({}, M0.koppel, { rest }); const b = document.createElement('div');
+        b.innerHTML = margeSheetHtml(Object.assign({}, M0, { koppel: K })); return !!b.querySelector('[data-margerest]'); };
+      return { pot, doel: kl('doel'), res: kl('res'), uit: kl('uitgeleend'), terug: kl('terug'), vast: kl('vast'),
+        r174: sheet(1.74), r5: sheet(5), r501: sheet(5.01), rmin6: sheet(-6) }; });
+    expect(R.pot).toMatch(/Potjes en contant/); expect(R.pot).not.toMatch(/opnemen/);
+    expect(R.vast).toBe('var(--red)');
+    expect(R.doel).toBe('var(--blue)'); expect(R.uit).toBe('var(--violet)'); expect(R.res).toBe('var(--teal)');
+    expect(R.terug).toBe('var(--green)');
+    expect(R.r174).toBe(false); expect(R.r5).toBe(false); expect(R.r501).toBe(true); expect(R.rmin6).toBe(true);
+  });
 });

@@ -78,6 +78,21 @@
    "naam": "15 de Budget-tegel blijft in de periode",
    "zoek": "return `<div class=\"gm\" id=\"gripMeters\">${mt||b}${d}${l}</div>`;",
    "vervang": "return `<div class=\"gm\" id=\"gripMeters\">${b}${d}${l}</div>`;"
+  },
+  {
+   "naam": "16 nacontrole: de regel heet weer Potjes en contant opnemen",
+   "zoek": "add('potjes', 'Potjes en contant', -M.potGemeten);",
+   "vervang": "add('potjes', 'Potjes en contant opnemen', -M.potGemeten);"
+  },
+  {
+   "naam": "17 nacontrole: gepland en komt terug weer in de kleur van uitgaven",
+   "zoek": "const kl=x.totaal?'var(--mut)':x.kl?x.kl:x.v<0?'var(--red)':'var(--green)';",
+   "vervang": "const kl=x.totaal?'var(--mut)':x.v<0?'var(--red)':'var(--green)';"
+  },
+  {
+   "naam": "18 nacontrole: de regel Rest weer vanaf EUR 1",
+   "zoek": "const MARGE_REST_TOON=5;",
+   "vervang": "const MARGE_REST_TOON=1;"
   }
  ]
 }

@@ -2,7 +2,8 @@
  * Zonder MINDER_EXPORT skipt hij. De back-up komt nooit in de repo.
  *   MINDER_EXPORT=C:/Users/Vincent/Downloads/minder-backup-2026-12-04.json TZ=Europe/Amsterdam npx playwright test tests/v541-export.spec.js --reporter=line
  * De verwachte waarden zijn de meting van de gebruiker met het meetblok (28f144e, besluit 1 gecorrigeerd): begin 4.614, netto −200,
- * aanvoer 2.595, inleg 1.866, marge 729, eind 4.414, ondergrens 3.806, tot op EUR 1. Sabotages in tools/v541-sab.json. */
+ * aanvoer 2.595, inleg 1.866, marge 729, eind 4.414, ondergrens 3.801, tot op EUR 1. De ondergrens is periodeStandEind().onder
+ * (3.801); de 3.806 uit het meetblok was een rekenfout in de opdracht (nacontrole van de gebruiker op 3ec7d87). Sabotages in tools/v541-sab.json. */
 const fs = require('fs');
 const { test, expect } = require('./klok');
 const { pinDatum } = require('./vaste-dag');
@@ -31,7 +32,7 @@ test('v541 · 4 dec op je back-up: de marge, de kasstroom en de koppelregel', as
   console.log('V541 ' + JSON.stringify({ begin: R.begin, netto: R.netto, aanvoer: R.aanvoer, inleg: R.inleg, marge: R.marge, eind: R.eind, onder: R.onder, pot: R.potGemeten, stand: R.stand, koppel: R.koppel }));
   console.log('V541 KOPPEL ' + R.kop);
   const bij = (a, b) => expect(Math.abs(a - b), `${a} tegen ${b}`).toBeLessThanOrEqual(1);
-  bij(R.begin, 4614); bij(R.netto, -200); bij(R.aanvoer, 2595); bij(R.inleg, 1866); bij(R.marge, 729); bij(R.eind, 4414); bij(R.onder, 3806);
+  bij(R.begin, 4614); bij(R.netto, -200); bij(R.aanvoer, 2595); bij(R.inleg, 1866); bij(R.marge, 729); bij(R.eind, 4414); bij(R.onder, 3801);
   /* besluit 1: de twee opnames van 25 nov (2 x 250) zijn een verschuiving naar contant, geen uitstroom */
   expect(R.opn.filter((x) => x.d === '2026-11-25' && Math.abs(x.a + 250) < 0.01).length).toBe(2);
   bij(R.potGemeten, 526.68);

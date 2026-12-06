@@ -2341,3 +2341,10 @@ Deel 5d/5e: "Wacht op oorzaak" is geen kaart meer (de oorzaakvraag staat alleen 
   blijft op de regel.
 - Deel 0 gemeten met `tests/wip/v541-meet.spec.js` op de back-up van 4 dec (door de gebruiker gedraaid): begin 4.614, netto −200, aanvoer 2.595,
   inleg 1.866, marge 729; koppelregel rest EUR 1,74.
+### v541 nacontrole (op 3ec7d87)
+- Waterval: "Potjes en contant opnemen" heet "Potjes en contant"; "uit je spaardoel, gepland" (--blue), "uit een reservering · gepland" (--teal) en "Uitgeleend · komt terug" (--violet) hebben een eigen kleur, terug van uitgeleend is instroom (groen).
+- De regel "Rest €X" onder de koppelregel alleen boven EUR 5 (`MARGE_REST_TOON`); de toets "sluit binnen €2" blijft.
+- `v541-export`: ondergrens 3.801 (periodeStandEind().onder), niet 3.806.
+- `v536-export` i gemigreerd: [data-zdsaldo] en "Tempo boven plan" vallen aan beide kanten buiten de vergelijking van Zien.
+- Test `v541` n; sabotages 16–18 erbij (18 van 18 rood).
+

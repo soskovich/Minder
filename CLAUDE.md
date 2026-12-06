@@ -141,7 +141,7 @@ genoemde versietag.)*
   marge ÷ aanvoer zonder tekst. Buiten de periode blijft Budget staan. Sheet `openMarge()`: dagen-grafiek, waterval, som, koppelregel "Waarom €X:
   je blijft €Y onder budget, en €Z van je inkomen zit niet in je budget en inleg" (marge = (salaris − budget − inleg) + (budget − projectie) + rest,
   rest alleen boven EUR 1, per bron) en de voetnoot. "Als je zo doorgaat" draagt geen "Totaal saldo op" meer. "Tempo boven plan" bovenaan Wat nu
-  opvalt (`margeTempo()`, vanaf EUR 10 per week op hele euro's). 0.3: `SET.salVerwachtDatum[ym]` (Instellingen › Inkomen, `salTonenDatum()`, met de
+  opvalt (`margeTempo()`, vanaf EUR 10 per week op hele euro's). Nacontrole: de waterval zegt "Potjes en contant" (opnames tellen niet), gepland uit een spaardoel (blauw) of reservering (teal) en uitgeleend (violet) hebben een eigen kleur en terug is instroom (groen); de regel "Rest" staat er pas boven EUR 5 (`MARGE_REST_TOON`); ondergrens op de back-up 3.801. 0.3: `SET.salVerwachtDatum[ym]` (Instellingen › Inkomen, `salTonenDatum()`, met de
   weekendregel) stuurt alleen de getoonde datum (metaregel, "Volgend salaris rond", het sheet), nooit `salarisVerwacht()` of `periodeVan()`. Specs
   `v541.spec.js`, `v541-export.spec.js` (MINDER_EXPORT), sabotages `tools/v541-sab.json`, meting `tests/wip/v541-meet.spec.js`.
 - **v540b: SPAARVRIJLINE() IS VAN HET SCHERM; VRIJ GELD STAAT OP PLAN ALLEEN IN DE REGEL VAN v540** (`v540b`, gevraagd door de gebruiker;
