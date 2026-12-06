@@ -16434,8 +16434,7 @@ function gripZienOpvaltItems(C){ const items=[];
 function gripZienWatNuOpvalt(C){ const items=gripZienOpvaltItems(C);
   const rij=x=>`<div class="row" data-opvalt="${esc(x.k||x.key||x.soort)}" data-opvaltsoort="${esc(x.soort)}" role="button" style="gap:8px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--line);cursor:pointer" onclick="${x.act}"><span class="small" style="flex:1;min-width:0"><span style="display:block;font-weight:700">${x.naam}</span>${x.sub?`<span style="display:block;color:var(--mut2);font-size:var(--fs-xs);line-height:1.35">${x.sub}</span>`:''}</span><span class="small" style="color:var(--teal);font-weight:700;white-space:nowrap">${esc(x.chev)}</span></div>`;
   return `<div class="card" id="gripOpvalt" data-opvaltn="${items.length}"><div class="hlabel" style="margin:0 0 2px">Wat nu opvalt</div>${items.length?items.map(rij).join(''):'<div class="small muted" data-opvaltgeen style="padding:4px 0">Niets dat deze periode opvalt.</div>'}</div>`; }
-function gripZienAlsJeZoDoorgaat(){ let B=null, M=null; try{ B=begBrug(maandVooruit()); }catch(_){} try{ M=gripMeterBudget(maandVooruit()); }catch(_){}
-  let S=null; try{ S=periodeStandEind(); }catch(_){}
+function gripZienAlsJeZoDoorgaat(){ let B=null; try{ B=begBrug(maandVooruit()); }catch(_){}   // v541: de stand op het einde (periodeStandEind) staat hier niet meer
   const P=(()=>{ try{ return periodeVan(vandaagYMD()); }catch(_){ return null; } })(); if(!P || P.soort!=='periode' || !B) return '';
   const vs=B.verschil;
   const kl=d=>d>0?'var(--red)':d<0?'var(--green)':'var(--txt)';
@@ -30273,7 +30272,11 @@ const MARGE_STAND={rustig:{t:'Rustig', kl:'var(--green)'}, letop:{t:'Let op', kl
 function margeReservering(t){ if(!t || !(t.amount<0) || uitDoelBedrag(t)>0) return 0; let ra=''; try{ ra=resAccId(); }catch(_){}
   const c=catOf(t), vlag=+uitReserveringBedrag(t)||0, rek=(ra && t.acc===ra && CATS[c] && CATS[c].type==='expense')?-t.amount:0;
   return Math.max(vlag, rek); }
-function margeData(){ return margeDataKern(); }
+/* een keer per datastand en dag (tegel, melding en sheet lezen hem in dezelfde render): de sleutel is die van periodeMemo, zonder kopie,
+   want geen lezer verandert de uitkomst */
+let _margeMemo={k:'', v:null};
+function margeData(){ const k=_dataGen+'|'+vandaagYMD()+'|'+voorbeeldSleutel()+'|'+JSON.stringify(SET.salVerwachtDatum||{});
+  if(_margeMemo.k!==k){ _margeMemo={k, v:margeDataKern()}; } return _margeMemo.v; }
 function margeDataKern(){
   let S=null; try{ S=periodeStandEind(); }catch(_){ S=null; } if(!S) return null;
   const T=S.T, P=S.P, vd=vandaagYMD(), r2=x=>Math.round((+x||0)*100)/100;

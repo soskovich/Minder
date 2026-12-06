@@ -34,6 +34,8 @@ const lees = (page) => page.evaluate(({ LEEF }) => {
   /* v529 (deel 1): de Zien-kop "Hoe sta je ervoor" (data-zienkopnetto) is weg; het netto staat alleen nog in de Budget-tegel (data-meternetto) */
   go('maand'); const teg = document.querySelector('[data-meternetto]');
   o.tegel = teg ? +teg.dataset.meternetto : null;
+  /* v541: in de periode staat op de plek van Budget de tegel Marge (margeData()); buiten de periode blijft Budget */
+  const mtg = document.querySelector('#gripMeters [data-meter="marge"]'); o.marge = mtg ? +mtg.dataset.marge : null; try { const MD = margeData(); o.margeData = MD ? Math.round(MD.marge) : null; } catch (_) { o.margeData = null; }
   const zienTxt = document.getElementById('gripInhoud').innerText;
   gripKiesTab('kiezen'); const kiesTxt = document.getElementById('gripInhoud').innerText;
   gripKiesTab('terugblik'); const terugTxt = document.getElementById('gripInhoud').innerText;
@@ -64,7 +66,9 @@ for (const dag of S.DAGEN) {
       expect(r.pb.contant).toBe(400);
       if (ERA(dag)) expect(r.mb.budget).toBe(r.pb.totaal);
       /* Grip: de kop en de tegel dragen hetzelfde netto, en dat is verwacht + buiten budget van DEZE eenheid - budget */
-      expect(r.tegel).toBe(r.mb.netto);
+      /* v541: in de periode is de Budget-tegel vervangen door de Marge-tegel (een element op een plek); ervoor blijft hij */
+      if (ERA(dag)) { expect(r.tegel).toBe(null); expect(r.marge).toBe(r.margeData); expect(r.marge).not.toBe(null); }
+      else { expect(r.tegel).toBe(r.mb.netto); expect(r.marge).toBe(null); }
       expect(r.mb.buiten).toBe(r.buitenPeriode);
       expect(r.mb.netto).toBe(r.mb.verwacht + r.mb.buiten - r.mb.budget);
       /* Inzichten: het totaal bovenaan is uitgegevenStand van dezelfde eenheid */
@@ -90,7 +94,7 @@ for (const dag of S.DAGEN) {
 
 /* b: 24 nov, de eerste dag van de periode. Inzichten zegt de periode, en de Grip-kop en de tegel dragen hetzelfde netto, met het
    buiten budget van de PERIODE (de leges van 20 nov horen bij de vorige periode). Sabotage: Grip leest de kalendermaand. */
-test('v507 b: 24 nov, Inzichten zegt de periode en Grip-kop en -tegel hetzelfde netto', async ({ page }) => {
+test('v507 b: 24 nov, Inzichten zegt de periode, het netto is van de periode en Grip draagt de Marge-tegel', async ({ page }) => {
   await S.boot(page, '2026-11-24');
   const r = await lees(page);
   expect(r.ins.tekst).toMatch(/^Deze periode · 24 nov – 23 dec ▾ · dag 1 van 30/);   // v527: de dagteller boven de tegels
@@ -98,7 +102,9 @@ test('v507 b: 24 nov, Inzichten zegt de periode en Grip-kop en -tegel hetzelfde 
   expect(kal, 'invoer: de kalendermaand draagt de leges van 20 nov, de periode niet').toBe(60);
   expect(r.buitenPeriode).toBe(0);
   expect(r.mb.buiten).toBe(0);
-  expect(r.tegel).toBe(r.mb.verwacht - r.mb.budget);
+  /* v541: de Budget-tegel staat in de periode niet meer op Grip; het netto zelf blijft verwacht − budget (buiten de periode 0) */
+  expect(r.mb.netto).toBe(r.mb.verwacht - r.mb.budget);
+  expect(r.tegel).toBe(null); expect(r.marge).toBe(r.margeData);
 });
 
 /* c: 23 dec, de laatste dag. De periode loopt nog, de stand klopt en niets deelt door nul resterende dagen. Sabotage: dagen-over op 0. */

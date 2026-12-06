@@ -90,10 +90,13 @@ for (const dag of ['2026-11-26', '2026-12-01']) {
          onbekend, en dat leest de Doelen/Lagen-meter (gripMeterDoelen), geen verzonnen EUR 0 */
       expect(r.md.onbekend).toBe(true); expect(r.md.geenMeting).toBe(true);
     });
-    test(`zwijg 3 · ${dag}: de Budget-tegel is nooit "nog niet te rekenen" zolang het periodebudget bekend is`, async ({ page }) => {
+    test(`zwijg 3 · ${dag}: het budget is nooit "nog niet te rekenen" zolang het periodebudget bekend is, en de tegel is Marge`, async ({ page }) => {
       await S.boot(page, dag);
-      const r = await page.evaluate(() => { const M = gripMeterBudget(); go('maand'); return { onb: !!M.onbekend, budget: M.budget, tekst: document.querySelector('[data-meter="budget"]').innerText }; });
+      /* v541: in de periode staat op de plek van Budget de Marge-tegel; de budgetmeter (gripMeterBudget) blijft bekend, en de tegel zegt een bedrag */
+      const r = await page.evaluate(() => { const M = gripMeterBudget(); go('maand'); const t = document.querySelector('#gripMeters [data-meter="marge"]');
+        return { onb: !!M.onbekend, budget: M.budget, budgetTegel: !!document.querySelector('#gripMeters [data-meter="budget"]'), tekst: t ? t.innerText : '' }; });
       expect(r.onb).toBe(false); expect(r.budget).toBeGreaterThan(0);
+      expect(r.budgetTegel).toBe(false); expect(r.tekst).toMatch(/vrij na je inleg/);
       expect(r.tekst).not.toMatch(/nog niet te rekenen/);
     });
     test(`zwijg 4 · ${dag}: verse data rekent gewoon door`, async ({ page }) => {
