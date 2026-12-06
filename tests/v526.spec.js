@@ -148,10 +148,11 @@ test.describe('v526', () => {
   });
 
   test('g: de twee regels onder de tegels zijn weg', async ({ page }) => {
+    /* v542 (migratie): de tekstcontrole laat de budgetbalk weg; zijn chip "budget niet gebruikt" is gevraagd en is niet de oude regel onder de tegels */
     await S.boot(page, '2026-11-27');
     const r = await page.evaluate(() => { go('maand'); gripKiesTab('zien'); const m = document.getElementById('s-maand');
       let TR = []; try { TR = gripMeterBudget().TR || []; } catch (_) {}
-      return { niet: m.querySelectorAll('[data-nietgebruikt]').length, nu: m.querySelectorAll('[data-meternuverwacht]').length, doelenTekst: /Doelen: opzij|niet gebruikt/.test(m.innerText), tr: TR.length,
+      return { niet: m.querySelectorAll('[data-nietgebruikt]').length, nu: m.querySelectorAll('[data-meternuverwacht]').length, doelenTekst: /Doelen: opzij|niet gebruikt/.test((() => { const c = m.cloneNode(true); for (const e of c.querySelectorAll('#gripBudgetBalk')) e.remove(); return c.innerText; })()), tr: TR.length,
         fn: typeof gripNietGebruiktRegel + typeof gripDoelenNuTekst }; });
     expect(r.niet).toBe(0); expect(r.nu).toBe(0); expect(r.doelenTekst).toBe(false);
     expect(r.fn).toBe('undefinedundefined');   // de twee functies zijn weg (geen lezer meer)

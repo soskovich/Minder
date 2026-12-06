@@ -132,8 +132,9 @@ ene staat en op het andere niet.
 genoemde versietag.)*
 - **v542: DE SALARISVERDELING TELT GEEN VOORAUTORISATIE, EN DE BUDGETBALK ONDER DE DRIE TEGELS VERVANGT "ALS JE ZO DOORGAAT"** (`v542`,
   gevraagd door de gebruiker, mockup "Budgetbalk B1 v2" deel 3 links; cache `minder-v542`). (1) `rekAfgegaan()`, `rekVoorstelRuw()` (de lussen
-  `venster`, `alPerVul` en `negPerKey`) en `overboekVerwacht()` (`eigenUit` en de binnen-lus) laten `vorautWeg(t)` weg, dezelfde poort als
-  `uitgegevenStand()` en `margeDataKern()`. GEMETEN op 6 dec (715388d tegen 42f29d2, door de gebruiker): Leefgeld `rekAfgegaan` 984,80 → 899,21 (−85,59);
+  `venster`, `alPerVul` en `negPerKey`) en `overboekVerwacht()` (`eigenUit` en de binnen-lus) laten weg wat `vorautWeg(t)` weglaat, dezelfde poort als
+  `uitgegevenStand()` en `margeDataKern()`, via `vorautWegSet()`/`vorautWegM()` (een set op `_dataGen`, leeg gemaakt in `telbaarVergeten()`): per
+  boeking `vorautWeg()` aanroepen is een lus over alle paren per render, GEMETEN 6.304 poort-evaluaties in `telbare-cache` d. GEMETEN op 6 dec (715388d tegen 42f29d2, door de gebruiker): Leefgeld `rekAfgegaan` 984,80 → 899,21 (−85,59);
   in het voorstel vervoer al 335 → 185 (−150, want `alPerVul` sloeg de vrijgave als bijschrijving al over), verwachtSaldo 145,93 → −31,56;
   `overboekVerwacht` gelijk (de vrijgave staat op vervoer). BIJWERKING, GEMELD EN NIET GEREPAREERD: de Betaalrekening verschuift ook (verwacht
   3.248,14 → 3.220,65, "overig:35/0" weg). Oorzaak is het `venster` van `rekParen()`: een oude voorautorisatie nam een bijschrijving van
@@ -148,7 +149,7 @@ genoemde versietag.)*
   uitgave, alleen bij |bedrag| ≥ `BUDGETBALK_MIN` (1), samen afgerond met `brugAfronden()` op het verschil; kleur oranje (`--amber`) boven,
   onder groen als potjes ≤ 0 en blauw als potjes > 0. Balk: donker uit, licht verwacht, streep budget, stippel vandaag. Een tik is
   `gripNaarBrug()`. `gripZienAlsJeZoDoorgaat()` is weg. Specs `v542.spec.js`, `v542-export.spec.js` (MINDER_EXPORT_6DEC en MINDER_EXPORT),
-  sabotages `tools/v542-sab.json` (11 van 11 rood); gemigreerd: `periode-groepen`, `v527`, `v529`, `v531-deel5` 5a, `v536-export` (de kaart aan
+  sabotages `tools/v542-sab.json` (11 van 11 rood); gemigreerd: `periode-groepen`, `v526` g (de tekstcontrole zonder de balk), `v527`, `v529`, `v531-deel5` 5a, `v536-export` (de kaart aan
   beide kanten weg), `v541` k/l, `v541-export`, `v541b`, `v541b-export`.
 - **v541b: DE MARGE TELT GEEN VOORAUTORISATIE, DE KOPPELREGEL HEEFT DRIE DELEN, EN DE INLEG PER LAAG STAAT IN HET MARGE-SHEET** (`v541b`, gevraagd
   door de gebruiker na de back-up van 6 dec; cache `minder-v541b`). (1) `margeDataKern()` laat in `geboekt` ook `vorautWeg(t)` weg (dezelfde poort als

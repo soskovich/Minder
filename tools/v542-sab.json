@@ -1,8 +1,8 @@
 {"specs": ["tests/v542.spec.js"], "timeout": 300,
  "sabotages": [
-  {"naam": "1a · rekAfgegaan zonder het filter", "zoek": "if(t.pending || t.acc!==acc || vorautWeg(t)) continue;", "vervang": "if(t.pending || t.acc!==acc) continue;"},
-  {"naam": "1b · rekVoorstelRuw: al deze periode zonder het filter", "zoek": "if(t.pending || vorautWeg(t) || !set.has(t.acc)", "vervang": "if(t.pending || !set.has(t.acc)"},
-  {"naam": "1c · overboekVerwacht: de binnen-lus zonder het filter", "zoek": "|| ketenIds.has(t.id) || vorautWeg(t)) continue;", "vervang": "|| ketenIds.has(t.id)) continue;"},
+  {"naam": "1a · rekAfgegaan zonder het filter", "zoek": "if(t.pending || t.acc!==acc || vorautWegM(t)) continue;", "vervang": "if(t.pending || t.acc!==acc) continue;"},
+  {"naam": "1b · rekVoorstelRuw: al deze periode zonder het filter", "zoek": "if(t.pending || vorautWegM(t) || !set.has(t.acc)", "vervang": "if(t.pending || !set.has(t.acc)"},
+  {"naam": "1c · overboekVerwacht: de binnen-lus zonder het filter", "zoek": "|| ketenIds.has(t.id) || vorautWegM(t)) continue;", "vervang": "|| ketenIds.has(t.id)) continue;"},
   {"naam": "2a · vaste lasten bij de potjes opgeteld", "zoek": "raw={potjes:st('boven')+st('onder')+st('zonder'), vast", "vervang": "raw={potjes:st('boven')+st('onder')+st('zonder')+st('vast'), vast"},
   {"naam": "2b · chipvolgorde omgedraaid", "zoek": "const chips=['potjes','vast','bzu'].filter(", "vervang": "const chips=['bzu','vast','potjes'].filter("},
   {"naam": "2c · dag-stippel uit de kalendermaand", "zoek": "dag=Math.min(Math.max(salDagenTussen(P.start, vd)+1,1), dagen);\n  let U=null;", "vervang": "dag=Math.min(+vd.slice(8,10), dagen);\n  let U=null;"},

@@ -2136,7 +2136,8 @@ const TELPOORTEN=[
    en een aanroeper die hem ooit sorteert zou de cache stil bederven. GEMETEN kost die slice 12 ms
    van de 1059 aanroepen op Grip, tegen de 582 ms die de memo weghaalt. */
 let _telbaar=null, _telbaarGen=-1;
-function telbaarVergeten(){ _telbaar=null; _telbaarGen=-1; _txm=null; _txmGen=-1; }   // v311: txOfMonth hangt aan dezelfde twee dingen, dus een tweede vergeet-functie zou uiteenlopen
+let _vorautSet=null, _vorautSetGen=-1;   // v542: de memo van vorautWegSet() (staat hier omdat telbaarVergeten hem leegmaakt)
+function telbaarVergeten(){ _telbaar=null; _telbaarGen=-1; _txm=null; _txmGen=-1; _vorautSet=null; _vorautSetGen=-1; }   // v311: txOfMonth hangt aan dezelfde twee dingen, dus een tweede vergeet-functie zou uiteenlopen
 function telbareTx(behalve){
   const k=behalve||'';
   if(_telbaarGen!==_dataGen || !_telbaar){ _telbaar={}; _telbaarGen=_dataGen; }
@@ -14473,7 +14474,7 @@ function rekOntvanger(t, BR, gebruikt){ const set=new Set(BR), d=new Date(t.date
   const r=(t.refNums||[]).find(n=>set.has(n)); return r||''; }
 /* de werkelijke uitgaven van een rekening in een maand (of tussen twee dagen): uitgaven netto (zonder uit-reservering), ook vast en
    contant, zonder een eenmalige uitgave die jij bevestigde en zonder een overboeking naar een eigen betaalrekening */
-function rekAfgegaan(acc, van, tot, paar, schoon){ let s=0; const uit={post:0, studie:0}; for(const t of TX){ if(t.pending || t.acc!==acc || vorautWeg(t)) continue;   // v542: een bevestigde voorautorisatie en haar vrijgave tellen niet (dezelfde poort als uitgegevenStand)
+function rekAfgegaan(acc, van, tot, paar, schoon){ let s=0; const uit={post:0, studie:0}; for(const t of TX){ if(t.pending || t.acc!==acc || vorautWegM(t)) continue;   // v542: een bevestigde voorautorisatie en haar vrijgave tellen niet (dezelfde poort als uitgegevenStand)
  const d=t.date.slice(0,10); if(d<van || d>tot) continue;
     if(paar && paar.has(t.id)) continue; const c=catOf(t); if((CATS[c]||{}).type!=='expense') continue; if(eenmaligBevestigd(t)) continue;
     /* v433: de buffer rekent over dezelfde uitgaven als "verwacht": zonder een gestopte of opgezegde post (ook een die afloopt), zonder
@@ -14633,7 +14634,7 @@ function rekVoorstelRuw(){ const BR=rekBetaal(), set=new Set(BR); if(!BR.length)
   const cur=thisYM(), VEN=rekAandeelVenster(BR), af=VEN.af, af6=af;
   const rvSpan=(n,t0)=>{ if(typeof PERF!=='undefined' && PERF.on){ PERF.ms[n]=(PERF.ms[n]||0)+(performance.now()-t0); PERF.n[n]=(PERF.n[n]||0)+1; } }; let _rvT=performance.now();
   /* v542: de voorautorisatie en haar vrijgave (vorautWeg, de poort van uitgegevenStand en margeDataKern) tellen in geen enkele lus van het voorstel */
-  const venster=TX.filter(t=>t.date.slice(0,7)>=af[0] && !vorautWeg(t)), paar=rekParen(venster, set);
+  const venster=TX.filter(t=>t.date.slice(0,7)>=af[0] && !vorautWegM(t)), paar=rekParen(venster, set);
   /* (1b) aandeel per categorie per rekening over het venster sinds de rekening-indeling */
   const per={}, totRek={};
   /* v482 (punt 1): naast het aandeel per categorie per rekening ook het RITME uit het venster (aantal, in hoeveel maanden,
@@ -14661,7 +14662,7 @@ function rekVoorstelRuw(){ const BR=rekBetaal(), set=new Set(BR); if(!BR.length)
      de maand (gemeten op het toestel: 29/30/31 okt elk ~EUR 207). Zo deed v481 het: de maandverwachting min al uitgegeven die maand. */
   /* v506 (punt 1): de aftrek staat NA maandVooruit(), want in de era is de verwachting die van de PERIODE en telt de aftrek vanaf de
      periodestart (zie alPerVul hieronder). Buiten de era blijft het de kalendermaand (v485). */
-  const alPerVul=cs=>{ const vdg=vandaagYMD(); for(const t of TX){ if(t.pending || vorautWeg(t) || !set.has(t.acc) || paar.has(t.id) || !piekInScope(t) || eenmaligBevestigd(t)) continue;
+  const alPerVul=cs=>{ const vdg=vandaagYMD(); for(const t of TX){ if(t.pending || vorautWegM(t) || !set.has(t.acc) || paar.has(t.id) || !piekInScope(t) || eenmaligBevestigd(t)) continue;
       const d=t.date.slice(0,10); if(d<cs || d>vdg) continue; const v=uitgaveNorm(t); if(!(v>0.005)) continue; const c=catOf(t); (alPer[c]=alPer[c]||{})[t.acc]=((alPer[c]||{})[t.acc]||0)+v; } };
   const ritmeVan=(c,acc)=>{ const r=(ritmeD[c]||{})[acc]||{n:0, som:0, maanden:new Set(), dagen:[]}, wm=Math.max(af.length,1), mp=r.maanden.size;
     const dg=r.dagen.slice().sort((a,b)=>a-b), spr=dg.length?dg[dg.length-1]-dg[0]:null;   // onderhoud2 (punt 1): de spreiding van de betaaldagen, voor "elke maand één betaling rond dezelfde dag" (vaste-dag-kandidaat)
@@ -14678,7 +14679,7 @@ function rekVoorstelRuw(){ const BR=rekBetaal(), set=new Set(BR); if(!BR.length)
   /* v492 (punt 1): ÉÉN index recurKey → afschrijvingen (aflopend op datum), zodat de SCH-lus niet per vaste post opnieuw ALLE
      boekingen doorloopt (gemeten: recurKey 25.000× in één rekVoorstelRuw → ~1 per boeking). Zelfde boekingen, zelfde volgorde als
      de oude filter, dus geen gedrag en geen getal verandert. */
-  const negPerKey={}, eersteMaandPerAcc={}; for(const t of TX){ const ym=t.date.slice(0,7); if(!eersteMaandPerAcc[t.acc] || ym<eersteMaandPerAcc[t.acc]) eersteMaandPerAcc[t.acc]=ym; if(t.pending || !(t.amount<0) || vorautWeg(t)) continue; const rk=recurKey(t); (negPerKey[rk]=negPerKey[rk]||[]).push(t); }
+  const negPerKey={}, eersteMaandPerAcc={}; for(const t of TX){ const ym=t.date.slice(0,7); if(!eersteMaandPerAcc[t.acc] || ym<eersteMaandPerAcc[t.acc]) eersteMaandPerAcc[t.acc]=ym; if(t.pending || !(t.amount<0) || vorautWegM(t)) continue; const rk=recurKey(t); (negPerKey[rk]=negPerKey[rk]||[]).push(t); }
   for(const _k in negPerKey) negPerKey[_k].sort((a,b)=>b.date.localeCompare(a.date));
   for(const x of SCH){ const L=negPerKey[x.key]||[];
     /* v441 (1a): de rekening is die van de EXTERNE betaling, nooit een interne tussenstap (noodfonds → Salarisrekening →
@@ -15372,9 +15373,9 @@ function overboekVerwacht(){ const SV=SET.salVerdeling; if(!SV || !SV.rek) retur
      afschrijving staat. Daarna samen nooit meer dan het saldo van de salarisrekening min de afgesproken rest (SV.rek[van]); is dat kleiner,
      dan naar rato van wat er per rekening nog verwacht werd. Een lege salarisrekening verwacht niets meer. Tot hier vroeg Minder EEN
      bijschrijving van OVERBOEK_GEZIEN_DEEL (90%) van de afspraak, en een overboeking van 86% of in twee delen bleef "nog niet gezien". */
-  const eigenUit=TX.filter(t=>!t.pending && t.amount<0 && !vorautWeg(t) && String(t.date).slice(0,10)>=rekDag(sal,-3));   // v542: geen voorautorisatie
+  const eigenUit=TX.filter(t=>!t.pending && t.amount<0 && !vorautWegM(t) && String(t.date).slice(0,10)>=rekDag(sal,-3));   // v542: geen voorautorisatie
   const ketenIds=spaarKetenIds();   // v534 (C8): GEMETEN op 2 dec telde de Betaalrekening EUR 3.490 binnen = 1.750 salaris + 740 + 1.000 van Instant Savings via Main
-  const L=doel.map(o=>{ let binnen=0; for(const t of TX){ if(t.acc!==o.naar || t.pending || !(t.amount>0) || ketenIds.has(t.id) || vorautWeg(t)) continue; const d=String(t.date).slice(0,10); if(d<sal || d>vandaag) continue;
+  const L=doel.map(o=>{ let binnen=0; for(const t of TX){ if(t.acc!==o.naar || t.pending || !(t.amount>0) || ketenIds.has(t.id) || vorautWegM(t)) continue; const d=String(t.date).slice(0,10); if(d<sal || d>vandaag) continue;
       const c=Math.round(t.amount*100); if(catOf(t)==='intern' || eigenUit.some(u=>u.acc!==o.naar && Math.round(-u.amount*100)===c && Math.abs(salDagenTussen(String(u.date).slice(0,10), d))<=3)) binnen+=t.amount; }
     return {o, binnen:Math.round(binnen*100)/100, nog:Math.max(0, o.bedrag-binnen)}; });
   const som=L.reduce((a,x)=>a+x.nog,0), sv=accBalance(van);
@@ -33851,6 +33852,12 @@ function vorautTerugKern(sleutel){ const e=(SET.vorautPaar||{})[sleutel]; if(!e)
 /* DE POORT-LEZER leest de VLAG en niet de vorm: de vorm is een kandidaat en de vlag is jouw keuze.
    Zonder vlag telt alles gewoon mee, en dat is de kant die TE VEEL telt in plaats van te weinig (v168):
    zichtbaar, en niet stil verdwenen. */
+/* v542: DE ENE SET VAN BOEKINGEN DIE vorautWeg() WEGLAAT, gememoiseerd op _dataGen (dezelfde vorm als telbareTx, v310). De lussen
+   van de salarisverdeling (rekAfgegaan, rekVoorstelRuw, overboekVerwacht) lopen over TX en vroegen vorautWeg per boeking bij elke
+   render; dat is per boeking een lus over alle paren, en GEMETEN in telbare-cache d 6.304 poort-evaluaties op een warme memo. Hetzelfde
+   predicaat, een keer per stand. */
+function vorautWegSet(){ if(_vorautSetGen!==_dataGen || !_vorautSet){ _vorautSet=new Set(TX.filter(t=>vorautWeg(t)).map(t=>t.id)); _vorautSetGen=_dataGen; } return _vorautSet; }
+function vorautWegM(t){ return !!(t && t.id) && vorautWegSet().has(t.id); }
 function vorautWeg(t){
   const P=(typeof SET!=='undefined'&&SET.vorautPaar)||null;
   if(!P || !t || !t.id) return false;
