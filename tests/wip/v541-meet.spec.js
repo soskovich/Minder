@@ -119,3 +119,92 @@ test('v541 deel 0 · meten op je back-up (geen toetsen)', async ({ page }) => {
   const mijn = { begin: v.begin, salaris: v.salaris, vast: v.vastBet, pot: v.potGemeten, uitDoel: v.uitDoel, groeien: v.groeien, uitgeleend: v.uitgeleend, nu: v.nu, vastNog: v.vastNog, potNog: v.potNog, eind: v.eind, onder: v.onder, netto: v.netto, aanvoer: v.aanvoer, inleg: v.inleg, marge: v.marge };
   for (const k in ver) { const dd = Math.round((mijn[k] - ver[k]) * 100) / 100; console.log(`V541 VERGELIJK ${k.padEnd(10)} verwacht ${ver[k]} · gemeten ${mijn[k]} · ${Math.abs(dd) <= 1 ? 'binnen EUR 1' : 'AFWIJKING ' + dd}`); }
 });
+
+/* v541 · NA DE BESLUITEN OP DEEL 0. Besluit 1: contant opnemen is geen uitstroom (contant begin = contant nu + opnames in de periode
+ * − contant gemeten uitgegeven). Besluit 3b: een betaling uit een reservering telt terug in de aanvoer als "gepland", naast een
+ * uitgave uit een spaardoel. Besluit 2: wat er dan van X overblijft, per boeking met de reden waarom uitgegevenStand() hem anders
+ * telt. Besluit 3a: de koppelregel met termen uit bestaande bronnen, en of hij tot op EUR 1 sluit. Alleen meten, niets toetsen. */
+test('v541 deel 0b · besluiten 1–3 op je back-up (geen toetsen)', async ({ page }) => {
+  const d = data(); if (!d) { test.skip(); return; }
+  test.setTimeout(300000);
+  await laad(page, d);
+  const R = await page.evaluate(() => {
+    const r2 = (x) => Math.round((+x || 0) * 100) / 100;
+    const vd = vandaagYMD(), S = periodeStandEind(), T = S.T, P = S.P, V = T.V, L = lagenTegelData();
+    const act = OWN.filter((a) => rekActief(a)), inPer = (t) => { const x = String(t.date).slice(0, 10); return x >= P.start && x <= vd; };
+    const geboekt = TX.filter((t) => act.includes(t.acc) && inPer(t) && !t.pending);
+    let rekNu = 0, sinds = 0;
+    for (const a of act) { const b = accBalance(a); if (b == null) continue; rekNu += b; const bd = accBalanceDatum(a);
+      for (const t of geboekt) if (t.acc === a && !(bd && String(t.date).slice(0, 10) > bd)) sinds += t.amount; }
+    const rekBegin = rekNu - sinds;
+    /* besluit 1 */
+    const C = contantRegelData(), contantNu = C ? +C.bedrag || 0 : 0;
+    const opnTx = geboekt.filter((t) => isOpnameTx(t)), opn = opnTx.reduce((a, t) => a - t.amount, 0);
+    const U = uitgegevenStand({ start: P.start, eind: vd });
+    const kasUit = U.kas ? +U.kas.uitgegeven || 0 : 0, kasCorr = U.kasCorrectie ? +U.kasCorrectie.bedrag || 0 : 0;
+    const contantBegin = contantNu + opn - kasUit;
+    const begin = rekBegin + contantBegin, nu = +totalBalance().sum || 0;
+    /* de benoemde termen */
+    const salK = salBron().key, salTx = geboekt.filter((t) => t.amount > 0 && recurKey(t) === salK), salaris = salTx.reduce((a, t) => a + t.amount, 0);
+    const resAcc = resAccId();
+    const resVan = (t) => { if (uitDoelBedrag(t) > 0) return { b: 0 }; const f = uitReserveringBedrag(t) || 0;
+      const c = catOf(t), op = (resAcc && t.acc === resAcc && t.amount < 0 && CATS[c] && CATS[c].type === 'expense') ? -t.amount : 0;
+      return { b: Math.max(f, op), vlag: f, rek: op }; };
+    let uitDoel = 0, res = 0, resVlag = 0, resRek = 0, uitgeleend = 0, terug = 0; const resRij = [];
+    for (const t of geboekt) { uitDoel += uitDoelBedrag(t); const r = resVan(t); if (r.b > 0) { res += r.b; resVlag += r.vlag; resRek += r.rek; resRij.push(`${t.date} ${t.name} ${r2(t.amount)} ${catOf(t)} vlag ${r2(r.vlag)} rek ${r2(r.rek)}`); }
+      if (catOf(t) === 'uitgeleend') { if (t.amount < 0) uitgeleend -= t.amount; else terug += t.amount; } }
+    const lg = (L.lagen || []).find((l) => l.k === 'groeien'), groeien = lg ? +lg.gestort || 0 : 0;
+    const vastBet = T.vastBet, vastNog = S.vastR, potNog = S.potR + S.zonderR, eind = S.eind;
+    /* eind: de verwachte stand ZONDER de opname-verschuiving: periodeStandEind telt contant als de stand nu, en die blijft staan */
+    const netto = eind - begin, aanvoer = netto + uitDoel + uitgeleend - terug + groeien + res;
+    const inleg = (L.lagen || []).reduce((a, l) => a + (+l.plan || 0), 0), marge = aanvoer - inleg;
+    const potGemeten = -((nu - begin) - salaris + vastBet + uitDoel + groeien + uitgeleend - terug + res);
+    /* besluit 2: per boeking wat de kasstroom (na de benoemde termen) telt tegen wat uitgegevenStand() telt */
+    const uTel = new Map(); for (const g of ['vast', 'potjes', 'zonder', 'buiten', 'kasNieuw']) for (const t of (U.tx[g] || [])) {
+      if (isOpnameTx(t)) continue;   // de opnames van de contant-telling dragen kas.uitgegeven, niet per boeking
+      const k = catOf(t); uTel.set(t.id, (CATS[k] && CATS[k].type === 'expense' && geenNormTx(t)) ? -t.amount : uitgaveNorm(t)); }
+    const salIds = new Set(salTx.map((t) => t.id));
+    const reden = (t) => { const c = catOf(t), ct = CATS[c] || {};
+      if (t.amount > 0 && ct.type === 'income') return 'inkomen naast je salaris';
+      if (ct.type === 'internal') return 'intern, zonder tegenkant op een actieve eigen rekening (' + c + ')';
+      try { if (ct.type === 'expense' && buitenUitgave(c)) return 'persoonlijk zonder potje (' + c + ')'; } catch (_) {}
+      if (ct.type !== 'expense') return 'geen uitgavencategorie (' + c + ')';
+      if (t.amount > 0) return 'terugstorting in ' + c;
+      return 'telt niet als uitgave (' + c + ')'; };
+    /* een overboeking tussen twee actieve eigen rekeningen heft zichzelf op in de kasstroom: hetzelfde bedrag de andere kant op, op een
+       andere actieve rekening, binnen 3 dagen. Die paren staan niet in de lijst (ze tellen netto nul) maar worden wel geteld. */
+    const gepaard = new Set(); let nPaar = 0;
+    for (const t of geboekt) { if (gepaard.has(t.id) || isOpnameTx(t) || salIds.has(t.id)) continue;
+      const m = geboekt.find((x) => !gepaard.has(x.id) && x.id !== t.id && x.acc !== t.acc && Math.abs(x.amount + t.amount) < 0.005 && Math.abs(salDagenTussen(String(x.date).slice(0, 10), String(t.date).slice(0, 10))) <= 3 && !(uTel.get(x.id) || uTel.get(t.id)));
+      if (m) { gepaard.add(t.id); gepaard.add(m.id); nPaar++; } }
+    const lijst = []; let kasSom = 0, uSom = 0;
+    for (const t of geboekt) { if (salIds.has(t.id) || isOpnameTx(t)) continue;
+      let k = -t.amount; k -= uitDoelBedrag(t); k -= resVan(t).b; if (catOf(t) === 'uitgeleend') k = 0; if (SET.bezitKoppel && SET.bezitKoppel[t.id]) k = 0;
+      const u = uTel.get(t.id) || 0; kasSom += k; uSom += u; const diff = k - u; if (Math.abs(diff) < 0.005 || gepaard.has(t.id)) continue;
+      lijst.push({ datum: t.date, naam: t.name, rek: String(t.acc).slice(-4), bedrag: r2(t.amount), cat: catOf(t), kas: r2(k), uitgegeven: r2(u), verschil: r2(diff), reden: reden(t) }); }
+    lijst.sort((a, b) => Math.abs(b.verschil) - Math.abs(a.verschil));
+    /* de interne paren tussen actieve eigen rekeningen heffen elkaar op: geef de netto som per reden */
+    const perReden = {}; for (const x of lijst) perReden[x.reden] = r2((perReden[x.reden] || 0) + x.verschil);
+    const BB = buitenBudget({ start: P.start, eind: vd });
+    const brug = begBrug(maandVooruit());
+    /* de koppelregel. X = wat de marge aan uitgaven telt min de verwachting van de budgetkaart. */
+    const margeUit = vastBet + potGemeten + vastNog + potNog;
+    const X = margeUit - brug.P;
+    const termUV = U.totaal - V.uitTotNu - (U.cent.buiten + U.cent.kasNieuw);   // wat uitgegevenStand en de verwachting anders tellen, buiten buitenBudget
+    const termLijst = lijst.reduce((a, x) => a + x.verschil, 0);
+    const termKas = kasUit + kasCorr;   // contant gemeten: zit in uitgegevenStand via kas.uitgegeven; de correctie telt daar niet
+    const som = (U.cent.buiten + U.cent.kasNieuw) + termUV + termLijst;
+    const nogVerschil = (vastNog + potNog) - (brug.P - V.uitTotNu);
+    const regel = (salaris - brug.Bud - inleg) + (brug.Bud - brug.P) - (som + nogVerschil);
+    return { begin: r2(begin), rekBegin: r2(rekBegin), contantNu: r2(contantNu), opn: r2(opn), opnTx: opnTx.map((t) => `${t.date} ${t.name} ${r2(t.amount)}`), kasUit: r2(kasUit), kasCorr: r2(kasCorr), contantBegin: r2(contantBegin),
+      salaris: r2(salaris), vastBet, potGemeten: r2(potGemeten), uitDoel: r2(uitDoel), res: r2(res), resVlag: r2(resVlag), resRek: r2(resRek), resRij, groeien: r2(groeien), uitgeleend: r2(uitgeleend), terug: r2(terug),
+      nu: r2(nu), vastNog, potNog, eind, onder: S.onder, netto: r2(netto), aanvoer: r2(aanvoer), inleg, marge: r2(marge),
+      brug: { Bud: brug.Bud, P: brug.P }, VuitTotNu: r2(V.uitTotNu), U: { totaal: U.totaal, cent: U.cent }, buitenBudget: BB,
+      X: r2(X), termen: { buitenBudget: r2(U.cent.buiten + U.cent.kasNieuw), uitgegevenTegenVerwachting: r2(termUV), boekingen: r2(termLijst), nogVerschil: r2(nogVerschil) },
+      kasSom: r2(kasSom), uSom: r2(uSom), nPaar, lijst, perReden, regel: r2(regel), sluit: Math.abs(regel - marge) <= 1, verschilRegel: r2(regel - marge) }; });
+  console.log('V541B KASSTROOM ' + JSON.stringify({ begin: R.begin, rekBegin: R.rekBegin, contantNu: R.contantNu, opn: R.opn, opnTx: R.opnTx, kasUit: R.kasUit, kasCorr: R.kasCorr, contantBegin: R.contantBegin, salaris: R.salaris, vastBet: R.vastBet, potGemeten: R.potGemeten, uitDoel: R.uitDoel, res: R.res, resVlag: R.resVlag, resRek: R.resRek, resRij: R.resRij, groeien: R.groeien, uitgeleend: R.uitgeleend, terug: R.terug, nu: R.nu, vastNog: R.vastNog, potNog: R.potNog, eind: R.eind, onder: R.onder, netto: R.netto, aanvoer: R.aanvoer, inleg: R.inleg, marge: R.marge }, null, 1));
+  console.log('V541B BRUG ' + JSON.stringify({ brug: R.brug, VuitTotNu: R.VuitTotNu, U: R.U, buitenBudget: R.buitenBudget, X: R.X, termen: R.termen, kasSom: R.kasSom, uSom: R.uSom, paren: R.nPaar }, null, 1));
+  console.log('V541B PER REDEN ' + JSON.stringify(R.perReden, null, 1));
+  for (const x of R.lijst) console.log(`V541B BOEKING ${x.datum} · ${x.naam} · ··${x.rek} · ${x.bedrag} · ${x.cat} · kas ${x.kas} · uitgegevenStand ${x.uitgegeven} · verschil ${x.verschil} · ${x.reden}`);
+  console.log(`V541B KOPPELREGEL marge ${R.marge} · regel ${R.regel} · ${R.sluit ? 'SLUIT (binnen EUR 1)' : 'SLUIT NIET, verschil ' + R.verschilRegel}`);
+});
