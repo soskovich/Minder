@@ -171,7 +171,7 @@ test.describe('v541', () => {
       expect(r.stappen).toContain('doel'); expect(r.stappen.slice(-3)).toEqual(['vastnog', 'potnog', 'eind']);
       expect(r.marge).toBe(r.M); expect(r.koppel).toMatch(/^Waarom €/); expect(r.koppel).toMatch(/onder budget/);
       /* het bedrag onder budget in de koppelregel is dat van "Als je zo doorgaat" (de export-run op 7961872: €178 op beide) */
-      expect(r.zdv).not.toBeNull(); expect(+(r.koppel.match(/je blijft €([\d.]+) onder budget/) || [])[1].replace(/\./g, '')).toBe(-r.zdv);
+      expect(r.zdv).not.toBeNull(); expect(+(r.koppel.match(/€([\d.]+) onder budget\.$/) || [])[1].replace(/\./g, '')).toBe(-r.zdv);   // v541b: het derde deel van de koppelregel
       expect(r.voet).toMatch(/^De marge is geld zonder bestemming\. Het is een verwachting op je uitgavenpatroon: elke boeking tot 23 dec kan hem groter of kleiner maken\.$/);
       expect(r.over).toBe(false); expect(r.band).toBe(true); expect(r.sal).toBe(true);
     }

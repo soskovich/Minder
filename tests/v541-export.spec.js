@@ -45,9 +45,12 @@ test('v541 · 4 dec op je back-up: de marge, de kasstroom en de koppelregel', as
   expect(Math.abs(K.rest), 'de rest van de koppelregel').toBeLessThanOrEqual(2);
   expect(Math.abs(R.marge - (K.buiten + K.onder + K.rest))).toBeLessThan(0.02);
   expect(Math.abs(K.buiten - (R.salaris - K.budget - R.inleg))).toBeLessThan(0.02);
-  expect(R.kop).toMatch(/^Waarom €729: je blijft €178 onder budget, en €549 van je inkomen zit niet in je budget en inleg\./);
+  /* v541b: de koppelregel in drie delen (vast 5.216 − budget 3.312 − inleg 1.866 = 38; salaris 5.727 − vast = 511; onder budget 178).
+     GEREKEND uit de meting van 7961872 (buiten 549 = salaris − budget − inleg), niet op de back-up van 4 dec gedraaid */
+  expect(R.kop).toMatch(/^Waarom €729: €38 over uit je vaste salaris na budget en inleg, €511 uit vergoedingen en eenmalig, en €178 onder budget\.$/);
+  expect(Math.abs(K.vastNa + K.extra - K.buiten)).toBeLessThan(0.02);
   /* het bedrag onder budget in de koppelregel is dat van "Als je zo doorgaat" (dezelfde begBrug, hetzelfde budget) */
-  const kopOnder = +(R.kop.match(/je blijft €([\d.]+) onder budget/) || [])[1].replace(/\./g, '');
+  const kopOnder = +(R.kop.match(/€([\d.]+) onder budget\.$/) || [])[1].replace(/\./g, '');
   expect(kopOnder).toBe(-R.zdv); expect(Math.round(K.onder)).toBe(-R.zdv); expect(R.zd).toMatch(/€178 onder budget/);
   /* "Als je zo doorgaat" zonder "Totaal saldo op" */
   expect(R.zd).not.toMatch(/Totaal saldo op/); expect(R.zd).toMatch(/onder budget|boven budget|op budget/);

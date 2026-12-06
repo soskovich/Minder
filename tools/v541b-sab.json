@@ -1,0 +1,10 @@
+{"specs": ["tests/v541b.spec.js", "tests/v541b-export.spec.js"], "timeout": 300,
+ "sabotages": [
+  {"naam": "1 · de voorautorisatie weer in de kasstroom", "zoek": " && inPer(t) && !vorautWeg(t));", "vervang": " && inPer(t));"},
+  {"naam": "2 · deel 2 uit baseIncome in plaats van het vaste salaris", "zoek": "extra=r2(salaris-vastS);", "vervang": "extra=r2(salaris-(+baseIncome()||0));"},
+  {"naam": "2b · deel 1 rekent met het salaris in plaats van het vaste salaris", "zoek": "vastNa=r2(vastS-B.Bud-inleg)", "vervang": "vastNa=r2(salaris-B.Bud-inleg)"},
+  {"naam": "2c · een deel van EUR 0 blijft in de zin", "zoek": ".filter(x=>Math.round(x[0])!==0)\n      .map(x=>`<span data-koppeldeel", "vervang": "\n      .map(x=>`<span data-koppeldeel"},
+  {"naam": "3 · Beschermen weggelaten uit de inleg per laag", "zoek": "lagenR=M.lagen.slice().sort(", "vervang": "lagenR=M.lagen.filter(l=>l.k!=='beschermen').sort("},
+  {"naam": "3b · de inleg per laag staat open bij openen", "zoek": "<div data-margeinleglagen style=\"display:none;", "vervang": "<div data-margeinleglagen style=\""},
+  {"naam": "3c · de link naar Lagen terug", "zoek": "<span class=\"small\" data-margeinlegpijl", "vervang": "<span data-margenaarlagen></span><span class=\"small\" data-margeinlegpijl"}
+ ]}

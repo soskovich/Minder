@@ -30283,7 +30283,9 @@ function margeDataKern(){
   const T=S.T, P=S.P, vd=vandaagYMD(), r2=x=>Math.round((+x||0)*100)/100;
   let L=null; try{ L=lagenTegelData(); }catch(_){}
   const act=OWN.filter(a=>rekActief(a)), inPer=t=>{ const x=String(t.date).slice(0,10); return x>=P.start && x<=vd; };
-  const geboekt=TX.filter(t=>act.includes(t.acc) && !t.pending && inPer(t));
+  /* v541b: een voorautorisatie en haar vrijgave (vorautWeg, v293/v457) tellen niet, net als in uitgegevenStand(): anders draagt de
+     kasstroom de reservering aan de pomp mee (gemeten 6 dec: Tango −150 en +64,41 naast de betaling −85,59, rest −84) */
+  const geboekt=TX.filter(t=>act.includes(t.acc) && !t.pending && inPer(t) && !vorautWeg(t));
   /* het beginsaldo: het saldo nu min de geboekte boekingen sinds de start, per rekening tot de dag van zijn saldo */
   let rekNu=0, sinds=0; for(const a of act){ const b=accBalance(a); if(b==null) continue; rekNu+=b; const bd=accBalanceDatum(a);
     for(const t of geboekt) if(t.acc===a && !(bd && String(t.date).slice(0,10)>bd)) sinds+=t.amount; }
@@ -30309,16 +30311,19 @@ function margeDataKern(){
   const potGemeten=-((nu-begin)-(salVerwacht?0:salaris)+vastBet+uitDoel+groeien+uitgeleend-terug+res);
   const eind=S.eind+salExtra, onder=S.onder+salExtra;
   const netto=eind-begin, aanvoer=netto+uitDoel+res+uitgeleend-terug+groeien;
-  const lagen=((L&&L.lagen)||[]).map(l=>({k:l.k, naam:l.naam, plan:+l.plan||0})), inleg=lagen.reduce((a,l)=>a+l.plan,0);
+  const lagen=((L&&L.lagen)||[]).map(l=>({k:l.k, naam:l.naam, plan:+l.plan||0, gestort:+l.gestort||0})), inleg=lagen.reduce((a,l)=>a+l.plan,0);
   const marge=aanvoer-inleg;
   /* de koppelregel met de budgetkaart ("Als je zo doorgaat", begBrug): marge = (salaris − budget − inleg) + (budget − projectie) + rest */
   let B=null; try{ B=begBrug(maandVooruit()); }catch(_){}
-  let koppel=null; if(B){ const buiten=r2(salaris-B.Bud-inleg), onderB=r2(B.Bud-B.P), rest=r2(marge-buiten-onderB);
+  /* v541b: het deel boven budget en inleg in twee delen: uit je vaste salaris (inkVast: vast − budget − inleg) en wat er deze periode
+     boven je vaste salaris binnenkwam (salaris − vast: vergoedingen en eenmalig, dezelfde salSplitsing als "Binnen deze periode") */
+  let vastS=0; try{ vastS=+inkVast()||0; }catch(_){} if(!(vastS>0)) vastS=salaris;
+  let koppel=null; if(B){ const buiten=r2(salaris-B.Bud-inleg), onderB=r2(B.Bud-B.P), rest=r2(marge-buiten-onderB), vastNa=r2(vastS-B.Bud-inleg), extra=r2(salaris-vastS);
     /* de rest per bron: de gemeten potjes uit je saldi tegen uitgegevenStand (de boekingen), en wat er overblijft (afronding van budget
        en projectie op hele euro's, en wat de budgetkaart anders telt) */
     let bb=0; try{ const BB=buitenBudget({start:P.start, eind:vd}); bb=r2(+BB.bedrag||0); }catch(_){}
     const xG=U?r2((vastBet+potGemeten)-U.totaal):0, afr=r2(rest+xG+bb);
-    koppel={budget:B.Bud, projectie:B.P, buiten, onder:onderB, rest, xG, bb, afr}; }
+    koppel={budget:B.Bud, projectie:B.P, buiten, onder:onderB, rest, xG, bb, afr, vast:r2(vastS), vastNa, extra}; }
   const stand=margeStand(marge, aanvoer);
   return {S, T, P, vd, begin:r2(begin), rekBegin:r2(rekNu-sinds), contantNu:r2(contantNu), contantBegin:r2(contantBegin), opn:r2(opn), opnTx, kasUit:r2(kasUit),
     salaris:r2(salaris), salTx, salVerwacht, salVolg, vastBet:r2(vastBet), potGemeten:r2(potGemeten), uitDoel:r2(uitDoel), uitDoelPer, uitDoelDag, res:r2(res), resTx,
@@ -30335,6 +30340,9 @@ function margeTegel(dial, ring0){ let M=null; try{ M=margeData(); }catch(_){} if
   const st=MARGE_STAND[M.stand], v=Math.round(M.marge);
   return `<div class="gm-dial" data-meter="marge" data-marge="${v}" data-margestand="${M.stand}" data-margering="${Math.round(M.ring*100)}" role="button" onclick="openMarge()"><div class="gm-l">Marge</div>${ring0(M.ring*100, st.kl)}<div class="gm-v" style="color:${st.kl}">${v>=0?'+':'−'}${euro0(Math.abs(v))}</div><div class="gm-s">vrij na je inleg</div></div>`; }
 /* ===== HET MARGE-SHEET ===== */
+/* v541b: alleen de DOM, niets bewaard; bij elk openen dicht */
+function margeInlegToggle(){ const e=document.querySelector('#margeSheet [data-margeinleglagen]'), p=document.querySelector('#margeSheet [data-margeinlegpijl]'); if(!e) return;
+  const open=e.style.display==='none'; e.style.display=open?'':'none'; if(p) p.textContent=open?'per laag ▴':'per laag ▾'; }
 function openMarge(){ const M=margeData(); if(!M) return; $('#sheet').innerHTML=`<div class="grab"></div>${margeSheetHtml(M)}`; showSheetBg(); }
 function margeDagReeks(M){ const P=M.P, vd=M.vd, el=Math.max(M.T.el,1), dagen=[];
   for(let d=P.start; d<=P.eind; d=rekDag(d,1)) dagen.push(d);
@@ -30401,8 +30409,16 @@ function margeSheetHtml(M){ const st=MARGE_STAND[M.stand], K=M.koppel;
   const koppel=K?(()=>{ const del=[[-K.bb, x=>`${euro(x)} buiten je budget`, 'bb'], [-K.xG, x=>`${euro(x)} verschil tussen je saldi en je boekingen`, 'xg'], [K.afr, x=>`${euro(x)} afronding van budget en verwachting op hele euro's`, 'afr']]
       .filter(x=>Math.abs(x[0])>=0.01).map(x=>`<span data-margerestdeel="${x[2]}">${x[1](x[0])}</span>`);
     const rest=Math.abs(K.rest)>MARGE_REST_TOON?`<div class="small" data-margerest="${K.rest}" style="color:var(--mut2);margin-top:4px;line-height:1.45">Rest ${euro(K.rest)}: ${del.join(', ')||'afronding'}.</div>`:'';
-    const inkTxt=K.buiten>=0?`en ${euro0(K.buiten)} van je inkomen zit niet in je budget en inleg`:`en je budget en inleg zijn samen ${euro0(-K.buiten)} meer dan je inkomen`;
-    return `<div class="small" data-margekoppel data-koppelonder="${K.onder}" data-koppelbuiten="${K.buiten}" data-koppelrest="${K.rest}" style="margin-top:10px;line-height:1.5">Waarom ${euro0(M.marge)}: je blijft ${euro0(Math.abs(K.onder))} ${K.onder>=0?'onder':'boven'} budget, ${inkTxt}.</div>${rest}`; })():'';
+    /* v541b: drie delen (vast salaris na budget en inleg, vergoedingen en eenmalig, onder budget); een deel van EUR 0 valt weg */
+    const delen=[[K.vastNa, x=>x>=0?`${euro0(x)} over uit je vaste salaris na budget en inleg`:`${euro0(-x)} tekort uit je vaste salaris na budget en inleg`, 'vast'],
+      [K.extra, x=>x>=0?`${euro0(x)} uit vergoedingen en eenmalig`:`${euro0(-x)} minder salaris dan je vaste salaris`, 'extra'],
+      [K.onder, x=>x>=0?`${euro0(x)} onder budget`:`${euro0(-x)} boven budget`, 'onder']].filter(x=>Math.round(x[0])!==0)
+      .map(x=>`<span data-koppeldeel="${x[2]}" data-bedrag="${x[0]}">${x[1](x[0])}</span>`);
+    const zin=delen.length>2?delen.slice(0,-1).join(', ')+', en '+delen[delen.length-1]:delen.join(' en ');
+    return `<div class="small" data-margekoppel data-koppelonder="${K.onder}" data-koppelbuiten="${K.buiten}" data-koppelvast="${K.vastNa}" data-koppelextra="${K.extra}" data-koppelrest="${K.rest}" style="margin-top:10px;line-height:1.5">Waarom ${euro0(M.marge)}${zin?`: ${zin}`:''}.</div>${rest}`; })():'';
+  /* v541b: de inleg per laag klapt open onder de regel (dicht is de standaard), uit lagenTegelData(), alle lagen ook Beschermen */
+  const LAAG_VOLG=['beschermen','reserveren','doelen','groeien'], lagenR=M.lagen.slice().sort((a,b)=>(LAAG_VOLG.indexOf(a.k)+1||9)-(LAAG_VOLG.indexOf(b.k)+1||9));
+  const inlegLagen=`<div data-margeinleglagen style="display:none;padding:0 0 4px 12px">${lagenR.map(l=>`<div class="row" data-margelaag="${esc(l.k)}" data-plan="${l.plan}" data-gestort="${l.gestort}" style="justify-content:space-between;gap:8px;padding:2px 0"><span class="small" style="min-width:0">${esc(l.naam)}</span><span class="small" style="white-space:nowrap"><b>${euro0(l.plan)}</b> <span style="color:var(--mut2)">· gestort ${euro0(l.gestort)}</span></span></div>`).join('')}</div>`;
   return `<div id="margeSheet" data-marge="${Math.round(M.marge)}" data-margestand="${M.stand}">
     <div class="row" style="justify-content:space-between;gap:8px;align-items:baseline"><div class="htitle" style="margin:0">Marge</div><span data-margestandlabel style="font-weight:700;color:${st.kl}">${st.t}</span></div>
     <div class="card" data-margedagen style="padding:11px 12px;margin-top:10px"><div class="hlabel" style="margin:0 0 6px">Je geld per dag · ${esc(dagKort(M.P.start))} – ${esc(dagKort(M.P.eind))}</div>${margeGrafiek(M)}
@@ -30416,7 +30432,7 @@ function margeSheetHtml(M){ const st=MARGE_STAND[M.stand], K=M.koppel;
         ${M.terug>0.004?som('− terug van uitgeleend', pm(-M.terug), '', 'data-margesom="terug"'):''}
         ${M.groeien>0.004?som('+ naar Groeien', pm(M.groeien), 'inleg', 'data-margesom="groeien"'):''}
         <div style="border-top:1px solid var(--line)">${som('<b>= Aanvoer uit je salaris</b>', euro0(M.aanvoer), '', 'data-margesom="aanvoer"')}</div>
-        ${som(`− je inleg volgens plan <span role="button" data-margenaarlagen onclick="closeSheet();openGripLagen()" style="color:var(--teal);font-weight:700;cursor:pointer">per laag in Lagen ›</span>`, '−'+euro0(M.inleg), '', 'data-margesom="inleg"')}
+        ${som(`− je inleg volgens plan <span class="small" data-margeinlegpijl style="color:var(--teal);font-weight:700">per laag ▾</span>`, '−'+euro0(M.inleg), '', 'data-margesom="inleg" role="button" onclick="margeInlegToggle()"')}${inlegLagen}
         <div style="border-top:1px solid var(--line)">${som('<b>= Marge</b> · dit staat in de tegel', pm(M.marge), '', 'data-margesom="marge"')}</div></div>
       ${koppel}</div>
     <div class="small" data-margevoet style="color:var(--mut2);line-height:1.5;margin:4px 2px 8px">De marge is geld zonder bestemming. Het is een verwachting op je uitgavenpatroon: elke boeking tot ${esc(dagKort(M.P.eind))} kan hem groter of kleiner maken.</div></div>`; }
