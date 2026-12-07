@@ -33856,7 +33856,7 @@ function vorautTerugKern(sleutel){ const e=(SET.vorautPaar||{})[sleutel]; if(!e)
    van de salarisverdeling (rekAfgegaan, rekVoorstelRuw, overboekVerwacht) lopen over TX en vroegen vorautWeg per boeking bij elke
    render; dat is per boeking een lus over alle paren, en GEMETEN in telbare-cache d 6.304 poort-evaluaties op een warme memo. Hetzelfde
    predicaat, een keer per stand. */
-function vorautWegSet(){ if(_vorautSetGen!==_dataGen || !_vorautSet){ _vorautSet=new Set(TX.filter(t=>vorautWeg(t)).map(t=>t.id)); _vorautSetGen=_dataGen; } return _vorautSet; }
+function vorautWegSet(){ if(_vorautSetGen!==_dataGen || !_vorautSet){ _vorautSet=new Set(TX.filter(x=>vorautWeg(x)).map(x=>x.id)); _vorautSetGen=_dataGen; } return _vorautSet; }
 function vorautWegM(t){ return !!(t && t.id) && vorautWegSet().has(t.id); }
 function vorautWeg(t){
   const P=(typeof SET!=='undefined'&&SET.vorautPaar)||null;
