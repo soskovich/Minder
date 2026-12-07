@@ -164,3 +164,68 @@ test.describe('3 - de voorautorisatie telt ook niet in de overige bronnen', () =
     expect(drie.resW).toBe(een.resW);
   });
 });
+
+/* Punt 4 · 50: het voorvoegsel BEA/GEA/ECOM gaat er alleen als los woord met een scheidingsteken af. cleanMerch() deed dat sinds v535;
+   de spiegel in sw.js (meldSleutel, v517) niet, dus daar werd "Beautystories" "UTYSTORIES" en vond een betaalmelding zijn potje niet. */
+const vm = require('vm');
+function swSleutel() { const ctx = { console, Date, URL, Promise, setTimeout, String, Math, Object, JSON, Map, Array, self: { addEventListener() {}, registration: {}, location: { origin: 'x' } } };
+  vm.createContext(ctx); vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8'), ctx); return ctx.meldSleutel; }
+const NAMEN = ['BEA, Beautystories', 'Beautystories', 'BEAUTYSTORIES', 'BEA Beautystories', 'BEA,Beautystories', 'BEA, Betaalpas Albert Heijn 456', 'GEA, Geldmaat', 'ECOM Ecomarkt', 'Gearshop', 'Ecomondo BV'];
+test.describe('4 · 50 - het BEA-voorvoegsel alleen als los woord', () => {
+  test('a - txNaam en cleanMerch: Beautystories blijft heel, een echte BEA-boeking verliest zijn voorvoegsel', async ({ page }) => {
+    await boot(page);
+    const r = await page.evaluate((N) => N.map((n) => txNaam({ name: n })), NAMEN);
+    expect(r).toEqual(['Beautystories', 'Beautystories', 'Beautystories', 'Beautystories', 'Beautystories', 'Albert Heijn 456', 'Geldmaat', 'Ecomarkt', 'Gearshop', 'Ecomondo']);
+  });
+  test('b - de spiegel in sw.js geeft dezelfde sleutel als de app', async ({ page }) => {
+    await boot(page);
+    const app = await page.evaluate((N) => N.map((n) => cleanMerch(n).toUpperCase()), NAMEN);
+    const sw = swSleutel();
+    expect(NAMEN.map((n) => sw(n))).toEqual(app);
+    expect(sw('BEA, Beautystories')).toBe('BEAUTYSTORIES');
+  });
+});
+
+/* Punt 4 · 52: "Verdeel volgens je plan" in Wijs toe vult de bedragen voor zoals de waterval van Plan het vrije geld verdeelt
+   (spaarVerdeelVoorstel, v319) en slaat niets op. Stand v535 op 3 dec met de storting van EUR 86,47 niet toegewezen. */
+test.describe('4 · 52 - Verdeel volgens je plan in Wijs toe', () => {
+  test('a - de knop vult voor volgens de verdeling van Plan, en schrijft niets', async ({ page }) => {
+    test.setTimeout(120000);
+    await stortStand(page);
+    await page.evaluate(() => openSpaarToewijs());
+    await expect(page.locator('#spaarToewijs [data-sptoeplan]')).toHaveCount(1);
+    const voor = await page.evaluate(() => JSON.stringify([SET.nfToegewezen, SET.goals, SET.stortingBestemming || {}]));
+    await page.click('#spaarToewijs [data-sptoeplan]');
+    const r = await page.evaluate(() => { const V = spaarVerdeelVoorstel(null, spaarToewijsData().vrij); const bij = {}; for (const x of V.regels) bij[x.id] = x.bij;
+      const veld = {}; document.querySelectorAll('#spaarToewijs [data-sptoeveld]').forEach((i) => { if (i.value) veld[i.dataset.sptoeveld] = numIn(i.value); });
+      return { bij, veld, som: V.som, opgeslagen: JSON.stringify([SET.nfToegewezen, SET.goals, SET.stortingBestemming || {}]), knop: document.querySelector('#spaarToewijs [data-sptoebevestig]').disabled }; });
+    expect(r.som, 'invoermeting: er valt iets te verdelen').toBeGreaterThan(0);
+    expect(r.veld).toEqual(r.bij);
+    expect(r.opgeslagen, 'de knop slaat niets op').toBe(voor);
+    expect(r.knop, 'Toewijzen staat nu aan: opslaan is een eigen tik').toBe(false);
+  });
+});
+
+/* Punt 4 · 55: een ingang naar de budgeteditor vanaf Begrijpen (Grip) en vanaf Plan; dezelfde link, dezelfde editor op de lopende maand. */
+test.describe('4 · 55 - Budget aanpassen vanaf Begrijpen en Plan', () => {
+  for (const [naam, open, sel] of [['Begrijpen', () => { go('maand'); gripKiesTab('begrijpen'); }, '[data-begbudgetlink] [data-budgetlink]'], ['Plan', () => go('vooruit'), '#s-vooruit [data-planbudgetlink] [data-budgetlink]']]) {
+    test(`${naam}: de link opent de budgeteditor van de lopende maand`, async ({ page }) => {
+      await boot(page);
+      await page.evaluate(open);
+      await expect(page.locator(sel)).toHaveCount(1);
+      await page.evaluate(() => { window.__be = null; const o = window.openBudgetEditor; window.openBudgetEditor = (m) => { window.__be = m; return o(m); }; });
+      await page.evaluate((s) => document.querySelector(s).click(), sel);
+      expect(await page.evaluate(() => window.__be)).toBe(await page.evaluate(() => thisYM()));
+    });
+  }
+});
+
+/* Punt 4 · 58: tests/wip/v529-export.spec.js is weggehaald. Hij toetste "Als je zo doorgaat" (weg sinds v542) en legde Home, Inzichten, Plan
+   en Vermogen naast 0ac682d (v528c), terwijl die schermen daarna in elke ronde bewust veranderden; zijn getallen hangen aan de back-up van
+   29 nov. De export-specs van v535 tot en met v542 dekken dezelfde schermen op nieuwere back-ups. */
+test('4 · 58 - v529-export is weg en geen spec verwijst er nog naar', async () => {
+  expect(fs.existsSync(path.join(__dirname, 'wip', 'v529-export.spec.js'))).toBe(false);
+  const dirs = [__dirname, path.join(__dirname, 'wip')];
+  const verwijst = dirs.flatMap((d) => fs.readdirSync(d).filter((f) => f.endsWith('.js') && f !== 'v543.spec.js').filter((f) => fs.readFileSync(path.join(d, f), 'utf8').includes('v529-export')));
+  expect(verwijst).toEqual([]);
+});

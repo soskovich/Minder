@@ -43,11 +43,14 @@ test('de link opent de editor op de lopende maand, ook als Inzichten op een ande
 
 /* v387: de kop van de kaart is weg; zijn sheet opent vanuit de bridge (begin en eind, grip-brug-tik.spec.js). */
 
-test('alleen Grip: Plan en Inzichten dragen de link niet', async ({ page }) => {
+/* v543 (punt 55, gevraagd door de gebruiker): Plan draagt de link nu ook (en Begrijpen op Grip); Inzichten en Home niet. Nog steeds EEN plek in de bron. */
+test('Inzichten en Home dragen de link niet; Plan wel, dezelfde link', async ({ page }) => {
   await boot(page);
-  for (const s of ['vooruit', 'ins', 'dash']) {
+  await page.evaluate(() => go('vooruit'));
+  expect(await page.evaluate(() => document.querySelectorAll('#s-vooruit [data-planbudgetlink] [data-budgetlink]').length)).toBe(1);
+  for (const s of ['ins', 'dash']) {
     await page.evaluate((x) => go(x), s);
-    expect(await page.evaluate(() => ({ l: document.querySelectorAll('[data-budgetlink]:not(#s-maand *)').length,
+    expect(await page.evaluate(() => ({ l: document.querySelectorAll('[data-budgetlink]:not(#s-maand *):not(#s-vooruit *)').length,
       t: [...document.querySelectorAll('.screen.active, section.active')].map((e) => e.innerText).join(' ').includes('Budget aanpassen') }))).toEqual({ l: 0, t: false });
   }
   const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'index.html'), 'utf8');

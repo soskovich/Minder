@@ -16929,8 +16929,10 @@ function gripBegrijpenNieuw(C, V){ const B=gripBeg();
      gebeurt het", de kaart "Stand op <eind>" en "Vaste lasten over 6 maanden" zijn vervallen; de regels zonder staaf staan ingeklapt
      onder "Andere patronen". Buiten de era (geen periode-forecast) de oude lijst. */
   let era=false; try{ era=!!(V && V.periode); }catch(_){}
-  if(era) return gripBegrijpenWaarom(V)+gripAnderePatronen(C);
-  return gripStandKaart()+gripBegrijpenLijst(C, V)+contantNaarKaart(); }
+  /* v543 (punt 55): de ingang naar de budgeteditor ook hier, onder de waterval (dezelfde GRIP_BUDGETLINK, een plek in de bron) */
+  const bl=`<div class="small" data-begbudgetlink style="margin:6px 2px 0;text-align:right">${GRIP_BUDGETLINK}</div>`;
+  if(era) return gripBegrijpenWaarom(V)+bl+gripAnderePatronen(C);
+  return gripStandKaart()+gripBegrijpenLijst(C, V)+bl+contantNaarKaart(); }
 /* v447: alleen ter uitleg, met "Contant gaat meestal naar" uit Wat Minder van jou weet: per potje wat het deze maand uitgaf en "incl.
    contant ≈ EUR X" (eigen uitgave plus jouw procent van het contant van deze maand). Het budget blijft in het potje Contant: hier
    verandert niets en er telt niets dubbel. */
@@ -20201,8 +20203,9 @@ function spaarVerdeelRijen(P){
 }
 /* Het voorstel: per bestemming het bedrag en de vol-datum die eruit volgt. Hij SCHRIJFT NIETS; de
    gevolgen staan op het scherm voordat je bevestigt (MECHANISM_SPEC.defaultEffect). */
-function spaarVerdeelVoorstel(P){
-  let V=null; try{ V=spaarVrij(); }catch(_){ return null; }
+function spaarVerdeelVoorstel(P, bedrag){
+  /* v543 (punt 52): bedrag is de SCOPE van de aanroeper (Wijs toe verdeelt wat daar niet toegewezen is); de verdeling zelf blijft deze */
+  let V=null; if(bedrag!=null) V={vrij:Math.max(Math.floor(+bedrag||0),0)}; else { try{ V=spaarVrij(); }catch(_){ return null; } }
   if(!V||!(V.vrij>0)) return null;
   P=P||allocatePlan();
   const mee=spaarVerdeelRijen(P);
@@ -21815,6 +21818,13 @@ function spaarToewijsReden(T){
   if(T.som>T.vrij+0.004) return `Je wijst ${euroC(T.som)} toe; er is ${euroC(T.vrij)} niet toegewezen`;
   if(!(T.som>0.004) && !Object.keys(T.W.stort).some(k=>T.W.stort[k])) return 'Kies een bestemming of vul een bedrag in'; return ''; }
 function openSpaarToewijs(){ window._spToe={bedrag:{}, stort:{}}; renderSpaarToewijs(); showSheetBg(); }
+/* v543 (punt 52): "Verdeel volgens je plan" vult de velden in zoals de waterval van Plan het vrije geld zou verdelen
+   (spaarVerdeelVoorstel(), v319, met als bedrag wat hier niet toegewezen is). Hij slaat NIETS op: Toewijzen blijft een eigen tik. */
+function spaarToewijsPlan(){ const T=spaarToewijsData(); let V=null; try{ V=spaarVerdeelVoorstel(null, T.vrij); }catch(_){}
+  const W=window._spToe||(window._spToe={bedrag:{}, stort:{}}); W.bedrag={};
+  const bij={}; if(V && V.regels) for(const r of V.regels) bij[r.id]=r.bij;
+  for(const d of T.doelen){ const b=bij[d.id]; if(b>0) W.bedrag[d.id]=numUit(b); }
+  renderSpaarToewijs(); }
 function spaarToewijsVeld(id, v){ (window._spToe||(window._spToe={bedrag:{}, stort:{}})).bedrag[id]=v; spaarToewijsVoet(); }
 function spaarToewijsStort(id, naar){ const W=window._spToe||(window._spToe={bedrag:{}, stort:{}}); W.stort[id]=(W.stort[id]===naar)?null:naar; renderSpaarToewijs(); }
 function spaarToewijsVoet(){ const T=spaarToewijsData(), e=document.getElementById('spaarToewijs'); if(!e) return;
@@ -21832,6 +21842,7 @@ function renderSpaarToewijs(){ const T=spaarToewijsData(); const dag=d=>`${+Stri
     <div style="font-weight:800;font-size:var(--fs-lg)">Niet toegewezen · ${euroC(T.vrij)}</div>
     <div class="small muted" style="margin:3px 0 4px;line-height:1.5">Kies waar dit geld voor is. Samen hooguit ${euroC(T.vrij)}; wat je leeg laat blijft niet toegewezen.</div>
     ${losH}<div class="small" style="font-weight:700;margin:10px 0 2px">Toewijzen aan</div>${veldH}
+    ${T.vrij>=1&&T.doelen.length?`<button class="btn sec" data-sptoeplan style="width:100%;margin-top:8px" onclick="spaarToewijsPlan()">Verdeel volgens je plan</button>`:''}
     <div class="small muted" data-sptoesom style="text-align:right;margin-top:6px">samen ${euroC(T.totaal)} van ${euroC(T.vrij)}</div>
     ${sheetVoet(`<button class="btn" data-sptoebevestig ${r?'disabled':''} onclick="spaarToewijsZet()">Toewijzen</button><button class="btn sec" onclick="openSpaarPlanAansl()">Terug</button>`, r)}</div>`; }
 /* het bedrag komt bovenop het opgeslagen veld (zoals spaarVrijToe): planToeVan() leest netto (min wat uit een doel besteed is), dus
@@ -25280,7 +25291,9 @@ function renderVooruit(){
   /* v246: planTotaalRegel() stond hier, tussen de bestemmingen en de reserveringen, en las
      daardoor alsof de reserveringen erin zaten. Hij hoort bij de waterval en staat sindsdien in
      renderPlan(), binnen dezelfde kaart, onder de sluitpost. */
-  $('#s-vooruit').innerHTML = doelZone + VOORUIT_FOOT;
+  /* v543 (punt 55): een ingang naar de budgeteditor ook op Plan (gevraagd door de gebruiker; draait de keuze van v364 om dat Plan er geen kreeg).
+     Dezelfde GRIP_BUDGETLINK en dezelfde editor op de lopende maand (v61): een extra ingang, geen tweede editor. */
+  $('#s-vooruit').innerHTML = doelZone + `<div class="small" data-planbudgetlink style="margin:4px 2px 0;text-align:right">${GRIP_BUDGETLINK}</div>` + VOORUIT_FOOT;
 }
 function hasAutoSaving(){ try{ const ms=months().slice(-3); let n=0; for(const mm of ms){ for(const t of txOfMonth(mm)){ if(catOf(t)==='sparen' || /(monthly|weekly) rule|round[\s-]?up|income sorter/i.test(t.name||'')) n++; } } return n>=2; }catch(_){ return false; } }
 /* v196: hier stond coachItems(), de vijf regels van het opgeheven coachscherm. Alle vijf leven

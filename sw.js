@@ -142,7 +142,7 @@ function meldViaBetaaldienstWeg(s) { return (s || '')
   .replace(/\s+VIA\s+(SEPA|IDEAL|WERO|TIKKIE|PAYPAL|KLARNA|SOFORT|BANCONTACT|APPLE\s*PAY|GOOGLE\s*PAY)\b[A-Za-z0-9/ .&-]*$/i, '')
   .replace(/\s+VIA\s*$/i, ''); }
 function meldSleutel(s) { let x = (s || '').replace(/\s+/g, ' ')
-  .replace(/^\s*(BEA|GEA|ECOM)[, ]*/i, '')
+  .replace(/^\s*(BEA|GEA|ECOM)(?:[\s,:;/*.-]+|$)/i, '')   // v543 (foutenlijst 50): dezelfde losse prefix als cleanMerch (v535); 'Beautystories' werd hier 'utystories'
   .replace(/\b(GOOGLE PAY|APPLE PAY|BETAALPAS|CONTACTLOOS|VIA TIKKIE)\b/gi, '')
   .replace(/\bNR[: ].*$/i, '');
   x = meldViaBetaaldienstWeg(x);

@@ -91,6 +91,36 @@
    "specs": [
     "tests/telbare-cache.spec.js"
    ]
+  },
+  {
+   "naam": "4.50 cleanMerch oude prefix",
+   "zoek": ".replace(/^\\s*(BEA|GEA|ECOM)(?:[\\s,:;/*.-]+|$)/i,'')",
+   "vervang": ".replace(/^\\s*(BEA|GEA|ECOM)[, ]*/i,'')"
+  },
+  {
+   "naam": "4.52 knop weg",
+   "zoek": "<button class=\"btn sec\" data-sptoeplan",
+   "vervang": "<button class=\"btn sec\" data-sptoeplanX"
+  },
+  {
+   "naam": "4.52 knop slaat op",
+   "zoek": "  for(const d of T.doelen){ const b=bij[d.id]; if(b>0) W.bedrag[d.id]=numUit(b); }\n  renderSpaarToewijs(); }",
+   "vervang": "  for(const d of T.doelen){ const b=bij[d.id]; if(b>0) W.bedrag[d.id]=numUit(b); }\n  spaarToewijsZet(); }"
+  },
+  {
+   "naam": "4.52 vult niet volgens plan",
+   "zoek": "if(b>0) W.bedrag[d.id]=numUit(b); }",
+   "vervang": "if(b>0) W.bedrag[d.id]=numUit(b+1); }"
+  },
+  {
+   "naam": "4.55 Begrijpen zonder link",
+   "zoek": "  if(era) return gripBegrijpenWaarom(V)+bl+gripAnderePatronen(C);\n  return gripStandKaart()+gripBegrijpenLijst(C, V)+bl+contantNaarKaart(); }",
+   "vervang": "  if(era) return gripBegrijpenWaarom(V)+gripAnderePatronen(C);\n  return gripStandKaart()+gripBegrijpenLijst(C, V)+contantNaarKaart(); }"
+  },
+  {
+   "naam": "4.55 Plan zonder link",
+   "zoek": "doelZone + `<div class=\"small\" data-planbudgetlink",
+   "vervang": "doelZone + `<div class=\"small\" data-planbudgetlinkX"
   }
  ]
 }
