@@ -51,6 +51,17 @@ test('v542 · 6 dec: de voorautorisatie telt niet in de salarisverdeling, en de 
   bij(R.uit, 1074.96, 0.01); expect(R.dag).toBe(13); expect(R.dagen).toBe(30);
   expect(Math.round(R.onder)).toBe(120);   // deel 3 van de koppelregel = de kop
   expect(R.oud).toBe(false); expect(R.zien).not.toMatch(/Als je zo doorgaat/);
+  /* punt 3: Verzekeringen als vaste last (gemeten door de gebruiker met potAardSimuleer('verzekering','vast')): vaste lasten +235 → +65,
+     budget zonder uitgave −170 → 0, boven/onder en verwacht 3.160 gelijk, marge 703 gelijk; daarna twee chips, potjes −185 en vaste lasten +65 */
+  const Q = await page.evaluate(() => { const st = (B) => { const g = (x) => { const s = B.stappen.find((y) => y.k === x); return s ? s.waarde : 0; }; return { vast: g('vast'), bzu: g('bzu'), boven: g('boven'), onder: g('onder'), P: B.P }; };
+    go('maand'); gripKiesTab('begrijpen'); const rij = document.querySelector('[data-begbzu="verzekering"]');
+    const na = potAardSimuleer('verzekering', 'vast', () => ({ B: st(begBrug(maandVooruit())), marge: margeData().marge, chips: gripBudgetBalkData().chips.map((c) => [c.k, c.v]) }));
+    return { klik: !!(rij && rij.getAttribute('onclick')), na }; });
+  console.log('V542 6DEC P3 ' + JSON.stringify(Q));
+  expect(Q.klik).toBe(true);
+  expect(Q.na.B).toEqual({ vast: 65, bzu: 0, boven: 237, onder: -422, P: 3160 });
+  bij(Q.na.marge, 703);
+  expect(Q.na.chips).toEqual([['potjes', -185], ['vast', 65]]);
 });
 
 test('v542 · 4 dec: de budgetbalk', async ({ page }) => {

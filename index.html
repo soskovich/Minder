@@ -16665,13 +16665,13 @@ function begStaafDetail(B, V){
   const reeks=x=>{ if(!Array.isArray(x.maanden)) return ''; const MN=ym=>MNAMES[+String(ym).slice(5,7)-1], ms=[3,2,1].map(i=>valtOpYmPlus(thisYM(),-i));
     return x.maanden.map((m,i)=>`${MN(ms[i])} ${euro0(Math.round(m))}`).join(' · '); };
   const potReden=x=>{ const s=symVan(x.k); if(s) return `<span data-begwaarom role="button" style="color:var(--teal);font-weight:700;cursor:pointer" onclick="gripNaarSymptoom('${q(s.id)}')">waarom ›</span>`; return `<span style="color:var(--mut2)">op je patroon</span>`; };
-  const wi=(naam,d,sub,attr)=>`<div class="row" ${attr||''} style="gap:8px;align-items:baseline;padding:6px 0;border-top:1px solid var(--line)"><span style="flex:1;min-width:0"><span style="font-size:13px;font-weight:700">${esc(naam)}</span>${sub?`<span class="small" style="display:block;color:var(--mut2);line-height:1.4">${sub}</span>`:''}</span><span style="font-weight:800;white-space:nowrap">${tk(d)}</span></div>`;
+  const wi=(naam,d,sub,attr)=>`<div class="row" ${attr||''} style="gap:8px;align-items:baseline;padding:6px 0;border-top:1px solid var(--line)${/onclick=/.test(attr||'')?';cursor:pointer':''}"><span style="flex:1;min-width:0"><span style="font-size:13px;font-weight:700">${esc(naam)}</span>${sub?`<span class="small" style="display:block;color:var(--mut2);line-height:1.4">${sub}</span>`:''}</span><span style="font-weight:800;white-space:nowrap">${tk(d)}</span></div>`;
   // vaste lasten
   const vastR=B.restRegels.map(x=>wi(x.naam, x.d, `staat nog in je potje ${esc(x.potnaam)}, komt niet meer`, `data-begvastrest="${esc(x.k)}"`)).join('')
     +wi('overige vaste lasten', B.overigVast, 'betaald plus wat er deze periode nog komt', 'data-begvastoverig')
     +begVastGestegenHtml();
   // budget zonder uitgave
-  const bzuR=B.bzuP.sort((a,b)=>a.b-b.b).map(x=>wi(x.naam, x.v-x.b, 'variabel deel · in 3 periodes nooit gebruikt', `data-begbzu="${esc(x.k)}"`)).join('')||'<div class="small muted" style="padding:6px 0">Geen potje dat 3 periodes niet gebruikt is.</div>';
+  const bzuR=B.bzuP.sort((a,b)=>a.b-b.b).map(x=>wi(x.naam, x.v-x.b, 'variabel deel · in 3 periodes nooit gebruikt<span data-begbzuvast style="display:block">Wordt dit als vaste last betaald? Tik om het potje als vaste last te tellen.</span>', `data-begbzu="${esc(x.k)}" role="button" onclick="openGripPotje('${q(x.k)}')"`)).join('')||'<div class="small muted" style="padding:6px 0">Geen potje dat 3 periodes niet gebruikt is.</div>';
   // boven / onder: de twee grootste, dan "N kleine"
   const potDet=(pots, kant)=>{ const L=pots.slice().sort((a,b)=>Math.abs(b.d)-Math.abs(a.d)); const top=L.slice(0,2), klein=L.slice(2);
     return top.map(x=>wi(x.naam, x.d, `potje ${euro0(x.b)} · op patroon ${euro0(x.v)} · ${esc(reeks(x))} · ${potReden(x)}`, `data-beg${kant}="${esc(x.k)}"`)).join('')

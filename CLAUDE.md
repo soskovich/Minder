@@ -148,8 +148,11 @@ genoemde versietag.)*
   "€X onder" / "€X boven" / "op budget" (|verschil| < 1); chips in de volgorde potjes (boven + onder + zonder), vaste lasten, budget zonder
   uitgave, alleen bij |bedrag| ≥ `BUDGETBALK_MIN` (1), samen afgerond met `brugAfronden()` op het verschil; kleur oranje (`--amber`) boven,
   onder groen als potjes ≤ 0 en blauw als potjes > 0. Balk: donker uit, licht verwacht, streep budget, stippel vandaag. Een tik is
-  `gripNaarBrug()`. `gripZienAlsJeZoDoorgaat()` is weg. Specs `v542.spec.js`, `v542-export.spec.js` (MINDER_EXPORT_6DEC en MINDER_EXPORT),
-  sabotages `tools/v542-sab.json` (11 van 11 rood); gemigreerd: `periode-groepen`, `v526` g (de tekstcontrole zonder de balk), `v527`, `v529`, `v531-deel5` 5a, `v536-export` (de kaart aan
+  `gripNaarBrug()`. `gripZienAlsJeZoDoorgaat()` is weg. (3) In Begrijpen is de regel per potje bij "budget zonder uitgave" (`data-begbzu`) een tik naar
+  `openGripPotje(k)` (daar staat "Is dit een vaste last? ›", `openPotAard`), met eronder "Wordt dit als vaste last betaald? Tik om het potje als vaste
+  last te tellen." (`data-begbzuvast`). GEMETEN op 6 dec (`potAardSimuleer('verzekering','vast')`): vaste lasten +235 → +65, budget zonder uitgave
+  −170 → 0, boven/onder en verwacht 3.160 gelijk, marge 703 gelijk; de balk houdt dan twee chips. Specs `v542.spec.js`, `v542-export.spec.js` (MINDER_EXPORT_6DEC en MINDER_EXPORT),
+  sabotages `tools/v542-sab.json` (12 van 12 rood); gemigreerd: `periode-groepen`, `v526` g (de tekstcontrole zonder de balk), `v527`, `v529`, `v531-deel5` 5a, `v536-export` (de kaart aan
   beide kanten weg), `v541` k/l, `v541-export`, `v541b`, `v541b-export`.
 - **v541b: DE MARGE TELT GEEN VOORAUTORISATIE, DE KOPPELREGEL HEEFT DRIE DELEN, EN DE INLEG PER LAAG STAAT IN HET MARGE-SHEET** (`v541b`, gevraagd
   door de gebruiker na de back-up van 6 dec; cache `minder-v541b`). (1) `margeDataKern()` laat in `geboekt` ook `vorautWeg(t)` weg (dezelfde poort als

@@ -94,3 +94,27 @@ test.describe('v542 · punt 2: de budgetbalk', () => {
     }
   });
 });
+
+test.describe('v542 · punt 3: budget zonder uitgave naar een vaste last', () => {
+  test('h · de regel per potje bij "budget zonder uitgave" opent het potje met "Is dit een vaste last?"; als vaste last valt de staaf weg en verwacht blijft', async ({ page }) => {
+    await S.boot(page, { dag: '2026-12-06' });
+    const r = await page.evaluate(() => { go('maand'); gripKiesTab('begrijpen');
+      const B0 = begBrug(maandVooruit()), k = (B0.bzuP[0] || {}).k;
+      const rij = document.querySelector(`[data-begbzu="${k}"]`), tekst = rij ? rij.innerText : '';
+      rij.click(); const sheet = !!document.querySelector('#sheet [data-potaardvraag="vast"]'), pot = window._gripPotje; closeSheet();
+      const st = (B) => { const g = (x) => { const s = B.stappen.find((y) => y.k === x); return s ? s.waarde : 0; }; return { vast: g('vast'), bzu: g('bzu'), boven: g('boven'), onder: g('onder'), zonder: g('zonder'), P: B.P, Bud: B.Bud }; };
+      const voor = st(B0), M0 = margeData().marge;
+      const na = potAardSimuleer(k, 'vast', () => st(begBrug(maandVooruit())));
+      const M1 = potAardSimuleer(k, 'vast', () => margeData().marge);
+      openPotAard(k); document.querySelector('[data-potaardzet]').click();
+      const chips = gripBudgetBalkData().chips.map((c) => c.k);
+      return { k, tekst, sheet, pot, voor, na, M0, M1, chips }; });
+    expect(r.k).toBeTruthy();   // invoermeting: er IS een potje zonder uitgave
+    expect(r.tekst).toMatch(/Wordt dit als vaste last betaald\? Tik om het potje als vaste last te tellen\./);
+    expect(r.pot).toBe(r.k); expect(r.sheet).toBe(true);
+    expect(r.na.bzu).toBe(0); expect(r.na.vast).toBe(r.voor.vast + r.voor.bzu);
+    expect([r.na.boven, r.na.onder, r.na.zonder, r.na.P, r.na.Bud]).toEqual([r.voor.boven, r.voor.onder, r.voor.zonder, r.voor.P, r.voor.Bud]);
+    expect(r.M1).toBeCloseTo(r.M0, 2);
+    expect(r.chips).not.toContain('bzu');
+  });
+});

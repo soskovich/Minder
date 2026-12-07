@@ -10,5 +10,6 @@
   {"naam": "2e · blauw ook bij potjes gelijk aan nul", "zoek": "(Math.round(raw.potjes)>0?'blue':'green')", "vervang": "(Math.round(raw.potjes)>=0?'blue':'green')"},
   {"naam": "2f · de tik opent geen Begrijpen", "zoek": "style=\"cursor:pointer;margin-bottom:10px\" onclick=\"gripNaarBrug()\">", "vervang": "style=\"cursor:pointer;margin-bottom:10px\">"},
   {"naam": "2g · Als je zo doorgaat terug op Zien", "zoek": "+gripZienWatNuOpvalt(C)+gripGegevensKaart(C);", "vervang": "+gripZienWatNuOpvalt(C)+'<div class=\"card\" id=\"gripZoDoorgaat\">Als je zo doorgaat</div>'+gripGegevensKaart(C);"},
-  {"naam": "2h · uit uit de kalendermaand in plaats van de periode", "zoek": "U=uitgegevenStand({start:P.start, eind:tot}); }catch(_){}\n  return budgetBalkData(", "vervang": "U=uitgegevenStand({m:thisYM()}); }catch(_){}\n  return budgetBalkData("}
+  {"naam": "2h · uit uit de kalendermaand in plaats van de periode", "zoek": "U=uitgegevenStand({start:P.start, eind:tot}); }catch(_){}\n  return budgetBalkData(", "vervang": "U=uitgegevenStand({m:thisYM()}); }catch(_){}\n  return budgetBalkData("},
+  {"naam": "3 · de regel bij budget zonder uitgave niet aanklikbaar", "zoek": " role=\"button\" onclick=\"openGripPotje('${q(x.k)}')\"`)).join('')", "vervang": "`)).join('')"}
  ]}
