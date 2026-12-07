@@ -125,9 +125,11 @@ test('q: stilstaand geld · een losse storting met een bestemming is bestemd, zo
   }, { MAIN: S.MAIN, SPAAR: S.SPAAR });
   expect(r.voor.stil, 'invoer: zonder bestemming staat er geld stil').toBeGreaterThan(50);
   expect(r.voor.sig).toBe(true);
-  expect(r.na.stil).toBe(0); expect(r.na.los).toBe(r.voor.stil);
+  /* v543 (gemigreerd): de keuze wijst de storting nu ook toe (stortingBestemmingZet -> spaarToeBij), dus hij staat in doelen en niet meer
+     als losse aftrek; het gevolg voor stilstaand is hetzelfde (0) en het signaal zwijgt. Wat de keuze niet kon toewijzen zou als los aftrekken. */
+  expect(r.na.stil).toBe(0); expect(r.na.los).toBe(0);
   expect(r.na.sig).toBe(false); expect(r.na.rente).toBe(false);
-  expect(r.na.som).toContain('losse storting met een bestemming');
+  expect(r.na.som).not.toContain('losse storting met een bestemming');
 });
 
 test('r: "Buffer laten staan" meet tot je volgende salaris en noemt elke opname', async ({ page }) => {

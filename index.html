@@ -6079,7 +6079,8 @@ function stilstaandDelen(){ try{ const s=totalSaved(); if(s.missing) return null
        zolang planMap hem nog niet als toegewezen leest. Stilstaand is dus spaarsaldo − noodfonds − doelen − reserveringen, met zo'n storting
        bij zijn laag (en de plan-inleg van de periode, v506). GEMELD op 2 dec: EUR 1.428 heette stilstaand terwijl het een bestemming had.
        Wat de plan-inleg al opnam telt niet twee keer (los gaat alleen af van wat er dan nog stilstaat). */
-    let los=0; try{ for(const L of losseStortingen()) if(L.keuze && L.keuze.naar && L.keuze.naar!=='vrij') los+=+L.bedrag||0; }catch(_){}
+    /* v543: wat de keuze al toewees zit in nf/doelen; alleen het deel zonder toewijzing gaat hier nog af (anders twee keer) */
+    let los=0; try{ for(const L of losseStortingen()) if(L.keuze && L.keuze.naar && L.keuze.naar!=='vrij') los+=Math.max((+L.bedrag||0)-(+L.keuze.toe||0),0); }catch(_){}
     const stil0=saldo-nf-doelen-inleg-res, losAf=Math.round(Math.min(Math.max(los,0), Math.max(stil0,0))), stil=stil0-losAf;
     return {saldo, nf, doelen, inleg, planInleg:Math.round(planInleg), opzij, res, los:losAf, stil, som:`spaarsaldo ${euro0(saldo)} − noodfonds ${euro0(nf)} − doelen ${euro0(doelen)} − plan-inleg deze periode ${euro0(inleg)} − reserveringen ${euro0(res)}${losAf?` − losse storting met een bestemming ${euro0(losAf)}`:''}`}; }catch(_){ return null; } }
 function stilstaandSurplus(){ const D=stilstaandDelen(); if(!D || D.wacht) return null; return Math.max(D.stil,0); }
@@ -20873,12 +20874,42 @@ function stortingHint(t){ let K=[]; try{ K=opnameKoppelingen(); }catch(_){ retur
     for(const dl of delen){ const b=dl.bron; if(!b || b==='noodfonds' || b===OPN_AANVULLING) continue; const g=(SET.goals||[]).find(x=>x&&x.id===b); if(!g) continue;
       const rest=Math.round((dl.bedrag-(k.perDoel[b]||0))*100)/100; if(Math.abs(rest-v)<=STORT_HINT_MARGE) return {doel:b, naam:g.naam||'je doel', opname:k.t.id, datum:String(k.t.date).slice(0,10), rest}; } }
   return null; }
+/* v543 (foutenlijst 45): DE KEUZE WIJST HET GELD OOK TOE. GEMETEN tot v543: deze route schreef alleen {naar, op} en verhoogde de
+   toewijzing van de bestemming niet (dat deed alleen Wijs toe, v539, via spaarToeBij). lagenGestort() telde de storting bij de laag,
+   maar de stand van het noodfonds of doel bleef staan en Plan las het bedrag als niet toegewezen: "€86 naar je noodfonds" en daarna
+   nergens te zien. Nu wijst hij toe zoals Wijs toe, met dezelfde schrijver: hooguit het bedrag, hooguit wat niet toegewezen is
+   (spaarPlanAansl().vrij) en hooguit de ruimte tot het doel. Wat niet past blijft vrij, en dat staat er (stortingLandtRegel()). */
+function stortingToeRuimte(id){ const pid=id==='noodfonds'?PLAN_NF:id; const p=planMap()[pid]; if(!p) return 0;
+  const doel=Math.round(+p.doel||0); return doel>0?Math.max(Math.round((doel-planToeVan(pid))*100)/100,0):Infinity; }
 function stortingBestemmingZet(id, naar){ const S=losseStortingen().find(x=>x.id===id); if(!S) return;
   if(!(naar==='noodfonds' || naar==='vrij' || (SET.goals||[]).some(g=>g&&g.id===naar))) return;
-  const herstel=setSnap(['stortingBestemming']); SET.stortingBestemming=Object.assign({}, SET.stortingBestemming||{}, {[id]:{naar, op:vandaagYMD()}}); save();
-  const nm=naar==='noodfonds'?'je noodfonds':naar==='vrij'?'vrij spaargeld':(((SET.goals||[]).find(g=>g.id===naar)||{}).naam||'je doel');
-  keuzeKlaar(`${euro0(S.bedrag)} op je spaarrekening gaat naar ${nm}`, herstel); }
-function stortingBestemmingKaart(){ const L=losseStortingen().filter(x=>!x.keuze); if(!L.length) return '';
+  const herstel=setSnap(['stortingBestemming','goals','nfToegewezen','toewijzingMaand']);
+  const rec={naar, op:vandaagYMD()};
+  if(naar!=='vrij'){ const pid=naar==='noodfonds'?PLAN_NF:naar; let vrij=0; try{ const A=spaarPlanAansl(); vrij=A?Math.max(+A.vrij||0,0):0; }catch(_){}
+    const ruimte=stortingToeRuimte(naar), toe=Math.round(Math.max(Math.min(S.bedrag, vrij, ruimte),0)*100)/100;
+    rec.voor=planToeVan(pid); rec.toe=toe; rec.reden=toe>=S.bedrag-0.004?'':(ruimte<S.bedrag-0.004?'vol':'vrij');
+    if(toe>0){ spaarToeBij(pid, toe); try{ toewijzingNoteer(toe); }catch(_){} }
+    rec.na=planToeVan(pid); }
+  SET.stortingBestemming=Object.assign({}, SET.stortingBestemming||{}, {[id]:rec}); save();
+  keuzeKlaar(stortingLandtTekst(S.bedrag, rec), herstel); }
+function stortingNaam(naar){ return naar==='noodfonds'?'Noodfonds':naar==='vrij'?'Vrij spaargeld':(((SET.goals||[]).find(g=>g.id===naar)||{}).naam||'je doel'); }
+/* De ENE zin over waar een storting met een bestemming landt: "€86 → Noodfonds, stand €2.929 → €3.015", of waarom (een deel) niet.
+   Een keuze van voor v543 draagt geen toe: die is nooit toegewezen en blijft vrij, en dat staat er ook. */
+function stortingLandtTekst(bedrag, k){ if(!k) return ''; const nm=stortingNaam(k.naar);
+  if(k.naar==='vrij') return `${euro0(bedrag)} → vrij spaargeld`;
+  const toe=+k.toe||0, rest=Math.round((bedrag-toe)*100)/100;
+  if(k.toe==null) return `${euro0(bedrag)} → ${nm} gekozen, maar niet toegewezen; het blijft vrij`;
+  const stand=`stand ${euro0(+k.voor||0)} → ${euro0(+k.na||0)}`;
+  if(rest<=0.004) return `${euro0(bedrag)} → ${nm}, ${stand}`;
+  const waarom=k.reden==='vol'?`${nm} zit op zijn doel`:`er is niet meer niet toegewezen`;
+  return toe>0?`${euro0(toe)} → ${nm}, ${stand}; ${euro0(rest)} blijft vrij, want ${waarom}`:`${waarom}; ${euro0(bedrag)} blijft vrij`; }
+function stortingLandtRegel(S){ const k=S.keuze; if(!k) return ''; const t=stortingLandtTekst(S.bedrag, k);
+  const blijft=k.naar!=='vrij' && (k.toe==null || (+k.toe||0)<S.bedrag-0.004);
+  return `<div class="small" data-stortland="${esc(S.id)}" data-stortlandtoe="${k.toe==null?'':+k.toe}" style="padding:6px 0;border-top:1px solid var(--line);line-height:1.45">${esc(t)}${blijft?` · <span style="color:var(--teal);cursor:pointer;font-weight:600" data-stortlandwijs onclick="openSpaarToewijs()">Wijs toe ›</span>`:''}</div>`; }
+function stortingBestemmingKaart(){ const A=losseStortingen(), L=A.filter(x=>!x.keuze), G=A.filter(x=>x.keuze);
+  /* v543: een gekozen storting zegt in een regel waar het geld landde, de hele periode; niets stil */
+  const gek=G.length?`<div class="small muted" style="margin:${L.length?'10px':'0'} 0 2px;font-weight:700">Gekozen</div>${G.map(stortingLandtRegel).join('')}`:'';
+  if(!L.length) return gek?`<div class="card" id="gripStortBestemming" data-stortn="0"><div class="hlabel" style="margin:0 0 4px">Stortingen met een bestemming</div>${gek}</div>`:'';
   const dag=d=>`${+String(d).slice(8,10)} ${MNAMES[+String(d).slice(5,7)-1]}`;
   const blok=S=>{ const ids=esc(S.id), knop=(k,l)=>`<button class="btn sec" data-stortnaar="${esc(k)}" style="width:100%" onclick="stortingBestemmingZet('${ids}','${esc(k)}')">${esc(l)}</button>`;
     const doelen=(SET.goals||[]).filter(g=>g && g.id);
@@ -20886,7 +20917,7 @@ function stortingBestemmingKaart(){ const L=losseStortingen().filter(x=>!x.keuze
       <div class="small" style="line-height:1.5">${euro0(S.bedrag)} op je spaarrekening (${esc(dag(S.datum))}), niet uit je salarisverdeling. Waar gaat dit heen?</div>
       ${S.hint?`<div class="small" data-storthint="${esc(S.hint.doel)}" style="color:var(--mut2);margin-top:2px">${euroC(S.bedrag)} = wat over was van je opname van ${esc(dag(S.hint.datum))} uit ${esc(S.hint.naam)}</div>`:''}
       <div data-stortopties style="display:flex;flex-direction:column;gap:6px;margin-top:8px">${knop('noodfonds','Noodfonds')}${doelen.map(g=>knop(g.id, g.naam||'Doel')).join('')}${knop('vrij','Vrij spaargeld')}</div></div>`; };
-  return `<div class="card" id="gripStortBestemming" data-stortn="${L.length}"><div class="hlabel" style="margin:0 0 4px">Waar gaat dit heen?</div>${L.map(blok).join('')}</div>`; }
+  return `<div class="card" id="gripStortBestemming" data-stortn="${L.length}"><div class="hlabel" style="margin:0 0 4px">Waar gaat dit heen?</div>${L.map(blok).join('')}${gek}</div>`; }
 function opnameDubbelKaart(){ let L=[]; try{ L=opnameDubbelVragen(); }catch(_){ return ''; } if(!L.length) return '';
   const dag=d=>`${+String(d).slice(8,10)} ${MNAMES[+String(d).slice(5,7)-1]}`;
   const blok=V=>{ const ids=esc(V.id); const deels=V.rest>0.004?`<button class="btn sec" data-opndubbelkies="deels" style="width:100%" onclick="opnameDubbelKies('${ids}','deels')">Deels: ${euro0(V.deelDoel)} uit ${esc(V.doelNaam)}, de rest ${V.nfBron==='noodfonds'?'uit je noodfonds':'aanvulling'}</button>`:'';
@@ -21809,9 +21840,10 @@ function spaarToeBij(id, b){ b=Math.round((+b||0)*100)/100; if(!(b>0)) return;
 function spaarToewijsZet(){ const T=spaarToewijsData(); if(spaarToewijsReden(T)) return;
   const herstel=setSnap(['stortingBestemming','goals','nfToegewezen','toewijzingMaand','planVerplaatsLog']);
   for(const S of T.los){ const n=T.W.stort[S.id]; if(!n) continue; if(!(n==='noodfonds' || n==='vrij' || (SET.goals||[]).some(g=>g&&g.id===n))) continue;
-    const toe=T.stortToeVan[S.id]||0;
-    SET.stortingBestemming=Object.assign({}, SET.stortingBestemming||{}, {[S.id]:{naar:n, op:vandaagYMD(), toe}});
-    if(toe>0) spaarToeBij(n==='noodfonds'?PLAN_NF:n, toe); }
+    const toe=T.stortToeVan[S.id]||0, pid=n==='noodfonds'?PLAN_NF:n, voor=n==='vrij'?0:planToeVan(pid);
+    if(toe>0) spaarToeBij(pid, toe);
+    /* v543: voor en na erbij, zodat stortingLandtRegel() dezelfde zin kan zeggen als bij de keuze op Grip */
+    SET.stortingBestemming=Object.assign({}, SET.stortingBestemming||{}, {[S.id]:n==='vrij'?{naar:n, op:vandaagYMD(), toe}:{naar:n, op:vandaagYMD(), toe, voor, na:planToeVan(pid), reden:toe>=S.bedrag-0.004?'':'vrij'}}); }
   const PM=planMap(), nm=id=>id===PLAN_NF?'Noodfonds':((PM[id]||{}).naam||''), log=[], vd=vandaagYMD();
   for(const d of T.doelen){ const v=Math.max(Math.round(numIn(T.W.bedrag[d.id]||'')*100)/100,0); if(v>0){ const voor=planToeVan(d.id); spaarToeBij(d.id, v); log.push({id:'pv'+Date.now().toString(36)+log.length, op:vd, van:PV_VRIJ, naar:d.id, vanNaam:'Niet toegewezen', naarNaam:nm(d.id), bedrag:v, voor:{naar:voor}, na:{naar:planToeVan(d.id)}, bron:'wijstoe'}); } }
   /* v539: vastgelegd met datum, in dezelfde log als verplaatsen (SET.planVerplaatsLog: de ⓘ op Plan en de verschuivingen tussen doelen) */

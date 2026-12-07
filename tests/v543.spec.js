@@ -53,3 +53,69 @@ test.describe('1 - de ene bedrag-parser', () => {
     expect(r.reden).toContain('is geen bedrag');
   });
 });
+
+/* Punt 2 (foutenlijst 45): de storting van EUR 86,47 op 3 dec (v535-stand, GECONSTRUEERD naar de vorm van het toestel). */
+const S535 = require('./v535-stand');
+async function stortStand(page, nfVol) {
+  await S535.boot(page, { dag: '2026-12-03' });
+  await page.evaluate(({ MAIN, SPAAR, nfVol }) => {
+    const add = (acc, a, n) => { const t = { id: 'v535st' + acc.slice(-4) + (a < 0 ? 'u' : 'i'), date: '2026-12-03', amount: a, acc, name: n, desc: 'From Main to Instant Savings', typ: '', ref: '', src: 'csv', accName: '', refNums: [] }; categorize(t); TX.push(t); return t; };
+    add(MAIN, -86.47, 'Instant Savings'); window.__st = add(SPAAR, 86.47, 'Salarisrekening').id;
+    save(); try { buildAccMeta(); } catch (_) {} try { runMemoVergeten(); } catch (_) {}
+    if (nfVol) { SET.nfToegewezen = Math.round(planMap()[PLAN_NF].doel); save(); }
+    const A = spaarPlanAansl(); SET.manualBal[SPAAR] = Math.round((accBalance(SPAAR) + A.toe + 86.47 - A.saldo) * 100) / 100;
+    save(); try { runMemoVergeten(); } catch (_) {} render();
+  }, { MAIN: S535.MAIN, SPAAR: S535.SPAAR, nfVol: !!nfVol });
+}
+const kaart = (page) => page.evaluate(() => { const d = document.createElement('div'); d.innerHTML = stortingBestemmingKaart(); const r = d.querySelector(`[data-stortland="${window.__st}"]`);
+  return { regel: r ? r.textContent : null, wijs: !!(r && r.querySelector('[data-stortlandwijs]')), vraag: !!d.querySelector(`[data-stortvraag="${window.__st}"]`) }; });
+
+test.describe('2 - een storting met een bestemming zegt waar het geld landt', () => {
+  test('a - deel 0: een keuze zonder toewijzing (de vorm van voor v543) laat de stand staan, en zegt dat nu', async ({ page }) => {
+    test.setTimeout(120000);
+    await stortStand(page);
+    const r = await page.evaluate(() => { const voor = planToeVan(PLAN_NF);
+      SET.stortingBestemming = { [window.__st]: { naar: 'noodfonds', op: '2026-12-03' } }; save(); try { runMemoVergeten(); } catch (_) {}
+      return { voor, na: planToeVan(PLAN_NF), vrij: spaarPlanAansl().vrij }; });
+    expect(r.na, 'de oude keuze verhoogde niets').toBe(r.voor);
+    expect(r.vrij).toBeCloseTo(86.47, 2);
+    const k = await kaart(page);
+    expect(k.regel).toMatch(/€\s?86 → Noodfonds gekozen, maar niet toegewezen; het blijft vrij/);
+    expect(k.wijs, 'met de ingang Wijs toe').toBe(true);
+  });
+  test('b - kiezen op Grip wijst toe: stand omhoog, niet toegewezen omlaag, en de regel noemt beide standen', async ({ page }) => {
+    test.setTimeout(120000);
+    await stortStand(page);
+    const voor = await page.evaluate(() => ({ toe: +SET.nfToegewezen || 0, nf: planToeVan(PLAN_NF), vrij: spaarPlanAansl().vrij, keuze: JSON.stringify(SET.stortingBestemming || {}) }));
+    expect(voor.keuze, 'niets voorgeselecteerd').toBe('{}');
+    expect((await kaart(page)).vraag).toBe(true);
+    await page.evaluate(() => stortingBestemmingZet(window.__st, 'noodfonds'));
+    const na = await page.evaluate(() => ({ toe: +SET.nfToegewezen || 0, nf: planToeVan(PLAN_NF), vrij: spaarPlanAansl().vrij, k: SET.stortingBestemming[window.__st] }));
+    expect(Math.round((na.toe - voor.toe) * 100) / 100).toBe(86.47);
+    expect(na.k.toe).toBe(86.47);
+    expect(na.vrij, 'alleen de afronding van planMap (hele euro) blijft over').toBeLessThan(1);
+    const k = await kaart(page);
+    expect(k.regel).toContain('→ Noodfonds, stand');
+    expect(k.regel).toContain(`${await page.evaluate((v) => euro0(v), voor.nf)} → ${await page.evaluate((v) => euro0(v), na.nf)}`);
+    expect(k.wijs).toBe(false);
+  });
+  test('c - noodfonds op zijn doel: niets stil, de regel zegt dat het vrij blijft en waarom', async ({ page }) => {
+    test.setTimeout(120000);
+    await stortStand(page, true);
+    const nf0 = await page.evaluate(() => planToeVan(PLAN_NF));
+    await page.evaluate(() => stortingBestemmingZet(window.__st, 'noodfonds'));
+    expect(await page.evaluate(() => planToeVan(PLAN_NF))).toBe(nf0);
+    const k = await kaart(page);
+    expect(k.regel).toMatch(/Noodfonds zit op zijn doel; €\s?86 blijft vrij/);
+    expect(k.wijs).toBe(true);
+  });
+  test('d - stilstaand telt een toegewezen storting niet twee keer', async ({ page }) => {
+    test.setTimeout(120000);
+    await stortStand(page);
+    await page.evaluate(() => stortingBestemmingZet(window.__st, 'noodfonds'));
+    /* invoer: er staat ook ander geld stil (EUR 2.000 erbij), anders is los per constructie 0 en meet dit niets */
+    const r = await page.evaluate(({ SPAAR }) => { SET.manualBal[SPAAR] = +SET.manualBal[SPAAR] + 2000; save(); try { runMemoVergeten(); } catch (_) {} const D = stilstaandDelen(); return { stil: D.stil, los: D.los }; }, { SPAAR: S535.SPAAR });
+    expect(r.stil, 'invoer: er staat geld stil').toBeGreaterThan(100);
+    expect(r.los, 'de toegewezen storting gaat niet nog eens af').toBe(0);
+  });
+});

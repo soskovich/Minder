@@ -33,6 +33,26 @@
    "naam": "1 wijs toe zonder reden",
    "zoek": "  for(const d of T.doelen){ const r=String(T.W.bedrag[d.id]||'').trim(); if(r && bedragIn(r)==null) return bedragVeldReden(r); }\n",
    "vervang": "\n"
+  },
+  {
+   "naam": "2 de regel weg",
+   "zoek": "function stortingLandtRegel(S){ const k=S.keuze; if(!k) return '';",
+   "vervang": "function stortingLandtRegel(S){ const k=S.keuze; return '';"
+  },
+  {
+   "naam": "2 de keuze wijst weer niet toe",
+   "zoek": "    if(toe>0){ spaarToeBij(pid, toe); try{ toewijzingNoteer(toe); }catch(_){} }",
+   "vervang": "    if(false){ spaarToeBij(pid, toe); }"
+  },
+  {
+   "naam": "2 geen ruimtegrens (vol noodfonds slikt alles)",
+   "zoek": "Math.max(Math.min(S.bedrag, vrij, ruimte),0)",
+   "vervang": "Math.max(Math.min(S.bedrag, vrij),0)"
+  },
+  {
+   "naam": "2 stilstaand telt dubbel",
+   "zoek": "los+=Math.max((+L.bedrag||0)-(+L.keuze.toe||0),0);",
+   "vervang": "los+=+L.bedrag||0;"
   }
  ]
 }
