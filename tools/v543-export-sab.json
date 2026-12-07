@@ -1,0 +1,5 @@
+{"specs": ["tests/v536-export.spec.js", "tests/v537-export.spec.js"], "timeout": 600, "sabotages": [
+ {"naam": "Plan: tweede, niet-gemigreerde regel naast de link", "zoek": "${GRIP_BUDGETLINK}</div>` + VOORUIT_FOOT;", "vervang": "${GRIP_BUDGETLINK}</div><div class=\"small\">Extra regel</div>` + VOORUIT_FOOT;"},
+ {"naam": "Plan: de link zonder zijn data-attribuut", "zoek": "<div class=\"small\" data-planbudgetlink style", "vervang": "<div class=\"small\" style"},
+ {"naam": "Begrijpen: de link zonder zijn data-attribuut", "zoek": "<div class=\"small\" data-begbudgetlink style", "vervang": "<div class=\"small\" style"}
+]}

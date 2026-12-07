@@ -30,9 +30,14 @@ const schermen = (page) => page.evaluate(() => {
      toegewezen"; die regel gaat uit de tekst en zijn "nog terug" wordt apart vergeleken (uit.planNog). Dezelfde vorm als v537-export. */
   go('vooruit'); const pv = document.querySelector('#s-vooruit');
   if (pv) { const sp = pv.querySelector('#spaarPlanRegel'); uit.planNog = sp ? Math.round((+sp.getAttribute('data-spaarplannog') || 0) * 100) / 100 : 0; if (uit.planNog < 0.5) uit.planNog = 0;
-    for (const e of pv.querySelectorAll('[data-spaarslot], [data-spaarvrij], [data-spaarnietsluit], .spaar-vrij, #spaarPlanRegel')) e.remove(); }
+    /* v543 (migratie, gevraagd door de gebruiker na de export-run op d3d5c3b): Plan draagt sinds v543 de link "Budget aanpassen ›"
+       (data-planbudgetlink, punt 55: de budgeteditor heeft een ingang op Plan). Die link valt aan beide kanten buiten de vergelijking;
+       de oude commit heeft hem niet, dus daar haalt dit niets weg. De rest van Plan blijft byte-gelijk. */
+    for (const e of pv.querySelectorAll('[data-spaarslot], [data-spaarvrij], [data-spaarnietsluit], .spaar-vrij, #spaarPlanRegel, [data-planbudgetlink]')) e.remove(); }
   uit.plan = clean(pv && pv.innerText);
-  go('maand'); window._gripTab = 'begrijpen'; renderMaand(); uit.begrijpen = clean(document.getElementById('gripInhoud').innerText);
+  /* v543: Begrijpen draagt sinds v543 ook "Budget aanpassen ›" (data-begbudgetlink, punt 55). Die regel valt aan beide kanten
+     buiten de vergelijking, net als de link op Plan hierboven; de rest van Begrijpen blijft byte-gelijk. */
+  go('maand'); window._gripTab = 'begrijpen'; renderMaand(); { const gi = document.getElementById('gripInhoud'); for (const e of gi.querySelectorAll('[data-begbudgetlink]')) e.remove(); uit.begrijpen = clean(gi.innerText); }
   window._gripTab = 'zien'; renderMaand();
   const I = document.getElementById('gripInhoud').cloneNode(true);
   /* v541 (migratie, gevraagd door de gebruiker): v541 haalt bewust de regel "Totaal saldo op" uit "Als je zo doorgaat" (data-zdsaldo,
