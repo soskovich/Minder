@@ -53,6 +53,44 @@
    "naam": "2 stilstaand telt dubbel",
    "zoek": "los+=Math.max((+L.bedrag||0)-(+L.keuze.toe||0),0);",
    "vervang": "los+=+L.bedrag||0;"
+  },
+  {
+   "naam": "3 rekSaldoOp zonder poort",
+   "zoek": "t.date.slice(0,10)>ymd && !vorautWegM(t)).reduce",
+   "vervang": "t.date.slice(0,10)>ymd).reduce"
+  },
+  {
+   "naam": "3 totSalarisData zonder poort",
+   "zoek": "if(t.pending || t.acc!==acc || vorautWegM(t)) continue; const d=t.date.slice(0,10); if(d>PV.werkelijk",
+   "vervang": "if(t.pending || t.acc!==acc) continue; const d=t.date.slice(0,10); if(d>PV.werkelijk"
+  },
+  {
+   "naam": "3 salMoment2 zonder poort",
+   "zoek": "  for(const t of TX){ if(t.pending || vorautWegM(t)) continue; const d=t.date.slice(0,10); if(d<PV.start || d>PV.eind) continue; if(res",
+   "vervang": "  for(const t of TX){ if(t.pending) continue; const d=t.date.slice(0,10); if(d<PV.start || d>PV.eind) continue; if(res"
+  },
+  {
+   "naam": "3 netWorthSeries zonder poort",
+   "zoek": "  for(const t of TX){ if(vorautWegM(t)) continue; const m=t.date.slice(0,7);",
+   "vervang": "  for(const t of TX){ const m=t.date.slice(0,7);"
+  },
+  {
+   "naam": "3 aanslSomVanaf zonder poort",
+   "zoek": "String(t.date)>=vanaf && !vorautWegM(t)).reduce",
+   "vervang": "String(t.date)>=vanaf).reduce"
+  },
+  {
+   "naam": "3 periodeStandNu zonder poort",
+   "zoek": "if(isFixed(t) || vorautWegM(t)) continue; const s=insTxSoort(t);",
+   "vervang": "if(isFixed(t)) continue; const s=insTxSoort(t);"
+  },
+  {
+   "naam": "3 per boeking vorautWeg (prestatie)",
+   "zoek": "function vorautWegM(t){ return !!(t && t.id) && vorautWegSet().has(t.id); }",
+   "vervang": "function vorautWegM(t){ return vorautWeg(t); }",
+   "specs": [
+    "tests/telbare-cache.spec.js"
+   ]
   }
  ]
 }

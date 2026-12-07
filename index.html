@@ -15342,7 +15342,9 @@ function periodeStartKaart(){ let M=null; try{ M=periodeMoment(); }catch(_){} if
   if(M.soort==='onbevestigd') return `<div class="card" data-periodeonbevestigd style="padding:10px 14px"><div class="small" style="font-weight:700;line-height:1.45">Nieuwe periode · ${esc(periodeLabel(M.start, M.eind))}</div>${gripSub('nog niet bevestigd')}<div style="margin-top:6px"><button class="btn sec" data-periodebevestig onclick="openPeriodeStart()">Bevestigen of aanpassen ›</button></div></div>`;
   return ''; }
 /* (5) TERUGBLIK een maand na Akkoord: per rekening de onttrekkingen voor tegen na, en het laagste saldo verwacht tegen werkelijk */
-function rekSaldoOp(acc, ymd){ const b=accBalance(acc); if(b==null) return null; return b-TX.filter(t=>t.acc===acc && !t.pending && t.date.slice(0,10)>ymd).reduce((a,t)=>a+t.amount,0); }
+/* v543 (foutenlijst 56): de zes lussen over TX die v541b deel C noemde laten de voorautorisatie weg (vorautWegM(), dezelfde set als v542):
+   het saldo van de bank draagt A en V niet, dus een saldo terugrekenen met A en V erin zit er A+V naast. */
+function rekSaldoOp(acc, ymd){ const b=accBalance(acc); if(b==null) return null; return b-TX.filter(t=>t.acc===acc && !t.pending && t.date.slice(0,10)>ymd && !vorautWegM(t)).reduce((a,t)=>a+t.amount,0); }
 /* ===== v435: TWEE CONTROLEMOMENTEN PER SALARISPERIODE EN EEN WAARSCHUWING TUSSENDOOR =====
    Alle drie lezen de periode van je afspraak (SET.salVerdeling.salYM) via salPeriodeVan(), en per rekening het model van
    rekVoorstel() (r.uitDag: wat er vanaf morgen per dag verwacht afgaat). Minder verplaatst niets. */
@@ -15541,7 +15543,7 @@ function totSalarisData(acc){ const SP=salPeriode(); if(!SP || SP.stil || SP.laa
      verschoof (gemeld: EUR 100) werd niet teruggeteld en de stand zakte mee (EUR 1.511 → EUR 1.411). De stand op de salarisdag =
      saldo nu − alles wat er NA de salarisdag nog op deze rekening gebeurde (ELKE boeking, ook intern); dat getal is per constructie
      ongevoelig voor wat er na de salarisdag nog beweegt. */
-  let naSal=null; try{ const PV=salAfspraakPeriode(); if(PV && PV.werkelijk){ const sb=accBalance(acc); if(sb!=null){ let na=0; for(const t of TX){ if(t.pending || t.acc!==acc) continue; const d=t.date.slice(0,10); if(d>PV.werkelijk && d<=vandaag) na+=t.amount; } naSal=Math.round(sb-na); } } }catch(_){}
+  let naSal=null; try{ const PV=salAfspraakPeriode(); if(PV && PV.werkelijk){ const sb=accBalance(acc); if(sb!=null){ let na=0; for(const t of TX){ if(t.pending || t.acc!==acc || vorautWegM(t)) continue; const d=t.date.slice(0,10); if(d>PV.werkelijk && d<=vandaag) na+=t.amount; } naSal=Math.round(sb-na); } } }catch(_){}
   return {acc, naam:r.naam, saldo:Math.round(saldo), saldoExact:saldo, vast:Math.round(T.vast), vastExact:T.vast, vastRij, vastNaSal, pot:Math.round(T.pot), potExact:T.pot, potDelen:r.potDelen||[], potZelden:r.potZelden||[], kas:Math.round(T.kas), kasExact:T.kas, bel:Math.round(T.bel), belExact:T.bel, over:Math.round(T.over), overExact:T.over, overboek:salOverboekVan(acc), eind:Math.round(b), eindExact:b, laagst:Math.round(laagst), laagstDag, nul, eindDag:eind, afspraak, naSal, herkomst:saldoHerkomst(acc), venster:P.venster||null, gat:(()=>{ /* v506: de dagen tussen het saldo van deze rekening en het venster staan niet in het saldo en tellen niet mee */ let sd=null; try{ sd=accBalanceDatum(acc); }catch(_){} if(!sd){ try{ sd=importTotYmd(); }catch(_){} } sd=sd?String(sd).slice(0,10):null; if(!sd || sd>=vandaag) return null; return {van:rekDag(sd,1), tot:vandaag}; })(), sim:(()=>{ const S=voorbeeldSaldoDelen(acc); return {salVerd:S.salVerd, vast:S.vast, ruw:saldo-S.salVerd-S.vast}; })()}; }
 function openTotSalaris(acc){ if(!totSalarisData(acc)){ openSalVerdeling('salverdeling'); return; } window._totsal=acc; window._totsalPot=false; window._totsalKeuze=''; window._totsalPotD=''; renderTotSalaris(); showSheetBg(); }
 /* onderhoud2 (punt 1): de "vaste dag"-vraag staat ALLEEN bij een potje waar elke maand één betaling rond dezelfde dag valt: een
@@ -15768,7 +15770,7 @@ function salMoment2(){ const SV=SET.salVerdeling, PV=salAfspraakPeriode(); if(!P
     return {acc, naam:rekNaam(acc), advies, buffer:buf, laagst:laagst==null?null:Math.round(laagst), laagstVerwacht:lv, eind:eindS==null?null:Math.round(eindS), ont, oordeel, gedekt, gedektTot, grootste:Math.round(grootste), voorstel, bron, nx}; });
   /* v441 sectie 2c: opzij (naar je spaarrekening) en reserveringen apart meten, elk netto in de periode; v500 (punt 3): opzij via opzijEenheid */
   let resW=0; let res=''; try{ res=resAccId(); }catch(_){}
-  for(const t of TX){ if(t.pending) continue; const d=t.date.slice(0,10); if(d<PV.start || d>PV.eind) continue; if(res && t.acc===res) resW+=t.amount; }
+  for(const t of TX){ if(t.pending || vorautWegM(t)) continue; const d=t.date.slice(0,10); if(d<PV.start || d>PV.eind) continue; if(res && t.acc===res) resW+=t.amount; }   // v543: zonder voorautorisatie
   let OE=null; try{ OE=opzijEenheid({soort:'periode', ym:PV.ym, start:PV.start, eind:PV.eind}); }catch(_){}
   const P=N?N.P:rekVoorstel(), salaris=P && P.ok?P.salaris:SV.salaris, som=R.reduce((a,x)=>a+x.voorstel,0);
   return {PV, volg, schaal, R, N, OE, opzijW:OE?OE.netto:0, opzijAdvies:SV.opzij, resW:Math.round(resW), resAdvies:Math.round(SV.reserveringen||0), salaris, som, opzijVolg:N?N.opzij:salaris-som}; }
@@ -23511,7 +23513,7 @@ function deleteAsset(id){ SET.assets=(SET.assets||[]).filter(x=>x.id!==id); save
 function netWorthSeries(){
   const ms=months(); if(ms.length<2) return [];
   const cur=totalBalance().sum; const flow={}; ms.forEach(m=>flow[m]=0);
-  for(const t of TX){ const m=t.date.slice(0,7); if(flow[m]!==undefined) flow[m]+=t.amount; }
+  for(const t of TX){ if(vorautWegM(t)) continue; const m=t.date.slice(0,7); if(flow[m]!==undefined) flow[m]+=t.amount; }   // v543: zonder voorautorisatie
   const balEnd={}; let runs=cur;
   for(let i=ms.length-1;i>=0;i--){ balEnd[ms[i]]=runs; runs-=flow[ms[i]]; }
   const overig=(SET.assets||[]).reduce((s,a)=>s+bezitWaardeNu(a),0)+leaseAutoTotal();
@@ -30192,7 +30194,7 @@ function periodeStandNu(){
   let PB=null; try{ PB=periodeBudget(); }catch(_){}
   /* v497 (punt 2): het tempo gaat alleen over het VARIABELE deel. De teller is de variabele uitgave (potje/zonder, NIET de vaste
      lasten: die horen bij vast, niet bij het potjes-tempo), de noemer is PB.potjes.totaal (het variabele budget). */
-  let pu=0, zp=0; for(const t of TX){ const d=t.date.slice(0,10); if(d<P.start || d>vandaag) continue; if(isFixed(t)) continue; const s=insTxSoort(t); if(!s) continue; const v=uitgaveNorm(t); if(s==='potje') pu+=v; else if(s==='zonder') zp+=v; }
+  let pu=0, zp=0; for(const t of TX){ const d=t.date.slice(0,10); if(d<P.start || d>vandaag) continue; if(isFixed(t) || vorautWegM(t)) continue; const s=insTxSoort(t); if(!s) continue; const v=uitgaveNorm(t); if(s==='potje') pu+=v; else if(s==='zonder') zp+=v; }
   const uit=Math.round(pu+zp), el=Math.max(salDagenTussen(P.start, vandaag)+1, 1), dagen=Math.max(P.dagen,1);
   const potDeel=PB?PB.potjes.totaal:(BP.perDagSom+BP.perKeerSom), vast=PB?PB.vast.totaal:0, contant=PB?PB.contant:BP.contant;
   const potTempo=Math.round(potDeel*el/dagen), totaal=PB?PB.totaal:BP.totaal;
@@ -40700,7 +40702,7 @@ function aanslGeboekt(soort){ return /CLBD|ITBD/i.test(String(soort||'')); }
    wat er in DAT venster sindsdien bijkwam. Een oude boeking die een nieuwe koppeling binnenhaalt valt buiten het venster, dus een nieuwe
    koppeling hoeft niet opnieuw te beginnen, ook niet met alleen een verwacht saldo (XPCD). Alleen een vastlegging van voor v461 (zonder
    venster) begint na een nieuwe koppeling nog opnieuw. */
-function aanslSomVanaf(acc, vanaf){ return TX.filter(t=>t.acc===acc && !t.pending && String(t.date)>=vanaf).reduce((a,t)=>a+Math.round((+t.amount||0)*100),0); }
+function aanslSomVanaf(acc, vanaf){ return TX.filter(t=>t.acc===acc && !t.pending && String(t.date)>=vanaf && !vorautWegM(t)).reduce((a,t)=>a+Math.round((+t.amount||0)*100),0); }
 function aansluitingVastleggen(snap, opnieuw){ const C=SET.controles=SET.controles||{}, A=C.aansluiting=C.aansluiting||{}, nu=Date.now();
   const vanaf=ymdVan(new Date(nu-AANSL_VENSTER_DAGEN*864e5));
   for(const acc in (snap||{})){ const s=snap[acc]; if(!s || s.saldo==null || isNaN(+s.saldo)) continue;

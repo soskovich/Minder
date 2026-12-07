@@ -119,3 +119,48 @@ test.describe('2 - een storting met een bestemming zegt waar het geld landt', ()
     expect(r.los, 'de toegewezen storting gaat niet nog eens af').toBe(0);
   });
 });
+
+/* Punt 3 (foutenlijst 56): de zes lussen over TX laten de voorautorisatie weg. Stand v538 (GECONSTRUEERD, zoals v542): Tango op Leefgeld
+   (of op de rekening die de functie leest) op 5 dec A −150, V +64,41 en B −85,59 met de vlag, tegen alleen B. */
+const S538 = require('./v538-stand');
+async function voraut(page, drie, opts) {
+  opts = opts || {};
+  await S538.boot(page, { dag: opts.dag || '2026-12-06' });
+  return page.evaluate(({ drie, opRes }) => { const acc = opRes ? resAccId() : OWN.find((a) => rekNaam(a) === 'Leefgeld');
+    const mk = (id, d, a, cat) => { const t = { id, date: d, amount: a, acc, name: 'Tango Purmerend', desc: 'BEA, Betaalpas Tango Purmerend ' + id, typ: '', ref: '', src: 'csv', accName: '', refNums: [] }; categorize(t); t.id = id; TX.push(t); OVR[id] = cat || 'vervoer'; return t; };
+    if (drie) { mk('v543A', '2026-12-05', -150); mk('v543V', '2026-12-05', 64.41); }
+    mk('v543B', '2026-12-05', -85.59);
+    if (drie) { SET.vorautPaar = Object.assign({}, SET.vorautPaar || {}); SET.vorautPaar.v543A = { weg: ['v543A', 'v543V'], op: vandaagYMD(), bron: 'jij', partij: 'tango' }; }
+    save(); try { buildAccMeta(); } catch (_) {} try { runMemoVergeten(); } catch (_) {}
+    const o = { acc, weg: drie ? [vorautWeg(TX.find((t) => t.id === 'v543A')), vorautWeg(TX.find((t) => t.id === 'v543V'))] : null };
+    o.saldoOp = rekSaldoOp(acc, '2026-12-01');
+    o.aansl = aanslSomVanaf(acc, '2026-12-01');
+    o.nw = JSON.stringify(netWorthSeries());   // de reeks ankert op nu: het verschil zit in de maanden ervoor
+    let T = null; try { T = totSalarisData(acc); } catch (e) { T = { fout: String(e) }; } o.naSal = T ? T.naSal : null;
+    const P = periodeStandNu(); o.uit = P ? P.uit : null;
+    let M = null; try { M = salMoment2(); } catch (_) {} o.resW = M ? M.resW : null;
+    return o; }, { drie, opRes: !!opts.opRes });
+}
+test.describe('3 - de voorautorisatie telt ook niet in de overige bronnen', () => {
+  test('a - rekSaldoOp, aanslSomVanaf, netWorthSeries, totSalarisData en periodeStandNu: A, V en B met de vlag geven hetzelfde als alleen B', async ({ page }) => {
+    test.setTimeout(120000);
+    const een = await voraut(page, false), drie = await voraut(page, true);
+    expect(drie.weg, 'invoermeting: A en V dragen de vlag').toEqual([true, true]);
+    expect(een.saldoOp, 'invoermeting: een saldo').not.toBeNull();
+    expect(drie.saldoOp).toBeCloseTo(een.saldoOp, 2);
+    expect(drie.aansl).toBe(een.aansl);
+    expect(drie.nw).toBe(een.nw);
+    expect(een.naSal, 'invoermeting: na je salaris is te meten').not.toBeNull();
+    expect(drie.naSal).toBe(een.naSal);
+    expect(een.uit, 'invoermeting: periodeStandNu').not.toBeNull();
+    expect(drie.uit).toBe(een.uit);
+  });
+  test('b - salMoment2 op de laatste dag: een voorautorisatie op je reserveringsrekening telt niet in wat erop kwam', async ({ page }) => {
+    test.setTimeout(120000);
+    const dag = await (async () => { await S538.boot(page, { dag: '2026-12-06' }); return page.evaluate(() => { const PV = salAfspraakPeriode(); return PV ? PV.eind : null; }); })();
+    expect(dag, 'invoermeting: een afspraakperiode').not.toBeNull();
+    const een = await voraut(page, false, { dag, opRes: true }), drie = await voraut(page, true, { dag, opRes: true });
+    expect(een.resW, 'invoermeting: salMoment2 rekent').not.toBeNull();
+    expect(drie.resW).toBe(een.resW);
+  });
+});
