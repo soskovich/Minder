@@ -1,0 +1,38 @@
+{
+ "specs": [
+  "tests/v543.spec.js"
+ ],
+ "timeout": 240,
+ "sabotages": [
+  {
+   "naam": "1 oude parser terug (punt is altijd decimaal)",
+   "zoek": "  else if(/^-?\\d{1,3}(\\.\\d{3})+$/.test(s)) s=s.replace(/\\./g,'');\n",
+   "vervang": "\n"
+  },
+  {
+   "naam": "1 ongeldig wordt 0 in plaats van null",
+   "zoek": "  if(!/^-?(\\d+(\\.\\d*)?|\\.\\d+)$/.test(s)) return null;",
+   "vervang": "  if(!/^-?(\\d+(\\.\\d*)?|\\.\\d+)$/.test(s)) return 0;"
+  },
+  {
+   "naam": "1 budget abc wist weer",
+   "zoek": "  if(String(val).trim()!=='' && bedragIn(val)==null) return;\n",
+   "vervang": "\n"
+  },
+  {
+   "naam": "1 eenmalig rondt weer af",
+   "zoek": "  const bedrag=Math.round((b||0)*100)/100;",
+   "vervang": "  const bedrag=Math.round(b||0);"
+  },
+  {
+   "naam": "1 schuld rondt weer af",
+   "zoek": "const rest=Math.round(numIn(v('dRest'))*100)/100;",
+   "vervang": "const rest=Math.round(numIn(v('dRest')));"
+  },
+  {
+   "naam": "1 wijs toe zonder reden",
+   "zoek": "  for(const d of T.doelen){ const r=String(T.W.bedrag[d.id]||'').trim(); if(r && bedragIn(r)==null) return bedragVeldReden(r); }\n",
+   "vervang": "\n"
+  }
+ ]
+}

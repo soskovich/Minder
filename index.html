@@ -786,10 +786,24 @@ const euroK=n=>{ const a=Math.abs(+n||0); const s=(+n<0&&Math.round(a)>0)?'-':''
    notatie aan die het zelf niet accepteert. Leeg blijft leeg: een nul invullen die je niet hebt
    getypt zou een waarde claimen die je niet hebt gegeven. */
 const numUit=n=>(n===''||n==null)?'':String(n).replace('.',',');
-const numIn=s=>{ s=String(s==null?'':s).trim().replace(/[\s ]/g,'');
-  if(!s) return 0;
-  if(s.indexOf(',')>=0) s=s.replace(/\./g,'').replace(',','.');
-  const n=parseFloat(s); return isFinite(n)?n:0; };
+/* v543: DE ENE PARSER VOOR EEN BEDRAG (foutenlijst 46). bedragIn() geeft een getal of null: null is leeg OF
+   geen bedrag, en dan slaat een veld niets op (bedragVeldReden()). Regels: een komma is het decimaalteken en dan
+   is elke punt een duizendtal ('1.234,50' is 1234,5); zonder komma is een punt het decimaalteken ('12.50',
+   '3.5'), BEHALVE in de vorm van een duizendtal ('1.234', '12.500.000', groepen van precies drie): GEMETEN tot
+   v543 werd '1.234' 1,234 en daarna als 1 opgeslagen. Wat na het opschonen geen getal is ('abc', '12x', '1,2,3',
+   ',') is null en niet 0: GEMETEN wiste 'abc' in de budgeteditor het potje. Een JS-getal gaat ongemoeid door,
+   want een veld dat de app zelf vult kan 12.345 dragen en dat is geen duizendtal.
+   numIn() blijft de lezer met 0 als terugval voor wie een getal nodig heeft; hij leest bedragIn() en rekent niets zelf. */
+const bedragIn=s=>{ if(typeof s==='number') return isFinite(s)?s:null;
+  s=String(s==null?'':s).trim().replace(/[\s €]/g,'');
+  if(!s) return null;
+  if(s.indexOf(',')>=0){ if(s.indexOf(',')!==s.lastIndexOf(',')) return null; s=s.replace(/\./g,'').replace(',','.'); }
+  else if(/^-?\d{1,3}(\.\d{3})+$/.test(s)) s=s.replace(/\./g,'');
+  if(!/^-?(\d+(\.\d*)?|\.\d+)$/.test(s)) return null;
+  const n=parseFloat(s); return isFinite(n)?n:null; };
+/* Wat een bedragveld zegt als er iets staat dat geen bedrag is: een reden en geen stille nul. */
+const bedragVeldReden=v=>`"${String(v).trim()}" is geen bedrag. Schrijf bijvoorbeeld 12,50.`;
+const numIn=s=>{ const n=bedragIn(s); return n==null?0:n; };
 const MNAMES=['jan','feb','mrt','apr','mei','jun','jul','aug','sep','okt','nov','dec'];
 const MFULL=['januari','februari','maart','april','mei','juni','juli','augustus','september','oktober','november','december'];
 
@@ -2318,6 +2332,8 @@ function effectiveBudgets(m){
 function setCatBudget(k,val){ // bestaand potje wijzigen = vanaf volgende maand; nieuw potje = meteen actief
   const exists = +(SET.budgets||{})[k] > 0;
   const voor = +(SET.budgets||{})[k]||0;   // v235: de stand vóór deze wijziging, voor de vastlegging
+  /* v543: geen bedrag is geen nul. Tot v543 wiste 'abc' het potje (numIn gaf 0); nu verandert er niets. */
+  if(String(val).trim()!=='' && bedragIn(val)==null) return;
   const v = (String(val).trim()===''||numIn(val)<=0) ? 0 : numIn(val);
   if(exists){ SET.budgetsNext=SET.budgetsNext||{}; if(v===(+(SET.budgets||{})[k]||0)) delete SET.budgetsNext[k]; else SET.budgetsNext[k]=v; }
   else { budgetVoorWijz(k, 0, v); SET.budgets=SET.budgets||{}; if(v>0) SET.budgets[k]=v; else delete SET.budgets[k]; }
@@ -2924,6 +2940,7 @@ function contantOpslaan(waarde, bron){
   if(waarde!=null) ruw=String(waarde).trim();
   else { const el=$('#contInput'); if(!el) return; ruw=String(el.value||'').trim(); }
   if(ruw===''){ toast('Vul in hoeveel je geteld hebt'); return; }
+  if(bedragIn(ruw)==null){ toast(bedragVeldReden(ruw)); return; }   // v543: geen bedrag is geen telling van nul
   const geteld=Math.max(numIn(ruw),0);
   const V=contantVerwacht(), dag=vandaagYMD();
   const ref='contant|'+dag;
@@ -21759,7 +21776,10 @@ function spaarToewijsData(){ let A=null; try{ A=spaarPlanAansl(); }catch(_){} co
   let stortToe=0; const stortToeVan={}; for(const S of los){ const n=W.stort[S.id]; if(!n || n==='vrij') continue; const t=r2(Math.max(Math.min(S.bedrag, vrij-som-stortToe),0)); stortToeVan[S.id]=t; stortToe+=t; }
   som=r2(som);
   return {A, vrij, doelen, los, W, som, stortToe:r2(stortToe), stortToeVan, totaal:r2(som+stortToe), rest:r2(vrij-som-stortToe)}; }
-function spaarToewijsReden(T){ if(T.som>T.vrij+0.004) return `Je wijst ${euroC(T.som)} toe; er is ${euroC(T.vrij)} niet toegewezen`;
+function spaarToewijsReden(T){
+  /* v543: een veld met iets wat geen bedrag is telt niet stil als nul */
+  for(const d of T.doelen){ const r=String(T.W.bedrag[d.id]||'').trim(); if(r && bedragIn(r)==null) return bedragVeldReden(r); }
+  if(T.som>T.vrij+0.004) return `Je wijst ${euroC(T.som)} toe; er is ${euroC(T.vrij)} niet toegewezen`;
   if(!(T.som>0.004) && !Object.keys(T.W.stort).some(k=>T.W.stort[k])) return 'Kies een bestemming of vul een bedrag in'; return ''; }
 function openSpaarToewijs(){ window._spToe={bedrag:{}, stort:{}}; renderSpaarToewijs(); showSheetBg(); }
 function spaarToewijsVeld(id, v){ (window._spToe||(window._spToe={bedrag:{}, stort:{}})).bedrag[id]=v; spaarToewijsVoet(); }
@@ -23148,7 +23168,7 @@ function openDebt(id,pre){
 function debtVloer(d){ return (d && d.type==='financiallease') ? Math.max(+d.slot||0,0) : 0; }   // lease zakt niet onder de slottermijn
 function debtRestSet(id,nieuw){
   const ds=SET.debts||[]; const i=ds.findIndex(x=>x.id===id); if(i<0) return null;
-  const d=ds[i]; const r=Math.max(Math.round(+nieuw||0),0);
+  const d=ds[i]; const r=Math.max(Math.round(numIn(nieuw)*100)/100,0);   // v543: de ene parser, met centen
   d.rest=r; d.restOp=vandaagYMD(); delete d.restOpBron;   // v334: een ingevulde stand is een nieuw startpunt
   if(r>(+d.start||0)) d.start=r;    // anders zou "afgelost = start − rest" negatief worden
   save(); return r;
@@ -23182,6 +23202,7 @@ function debtAfboeken(id){
 function saveDebtRest(id){
   const el=document.getElementById('duRest'); const v=el?el.value:'';
   if(String(v).trim()===''){ toast('Vul de restschuld in'); return; }
+  if(bedragIn(v)==null){ toast(bedragVeldReden(v)); return; }   // v543
   const d0=(SET.debts||[]).find(x=>x.id===id);
   if(d0 && Math.round(numIn(v)||0)===schuldRestNu(d0)){ closeSheet(); return; }   // v334: hetzelfde getal is geen nieuwe stand
   const r=debtRestSet(id,v); if(r===null) return;
@@ -23189,14 +23210,16 @@ function saveDebtRest(id){
 }
 function saveDebt(id){
   const v=x=>(document.getElementById(x)||{}).value;
-  const naam=(v('dNaam')||'').trim(); const rest=Math.round(numIn(v('dRest'))||0); const start=Math.round(numIn(v('dStart'))||0)||rest;
+  /* v543: de bedragen lopen door bedragIn(); een veld met iets wat geen bedrag is slaat niets op, en de restschuld houdt centen */
+  for(const f of ['dRest','dStart','dMnd','dSlot','dDag','dAankoop']){ const r=String(v(f)||'').trim(); if(r && bedragIn(r)==null){ toast(bedragVeldReden(r)); return; } }
+  const naam=(v('dNaam')||'').trim(); const rest=Math.round(numIn(v('dRest'))*100)/100; const start=Math.round(numIn(v('dStart'))*100)/100||rest;
   if(!naam || rest<=0){ toast('Vul een naam en restschuld in'); return; }
   const d={id:id||('d'+Date.now().toString(36)), naam, start, rest, perMaand:Math.round(numIn(v('dMnd'))||0), rente:numIn(v('dRente')), type:(v('dType')||'lening'), slot:Math.round(numIn(v('dSlot'))||0),
     autoBezit:!!((document.getElementById('dAuto')||{}).checked), dagwaarde:Math.round(numIn(v('dDag'))||0), aankoop:Math.round(numIn(v('dAankoop'))||0), bouwjaar:Math.round(numIn(v('dBouwjaar'))||0), afschr:(numIn(v('dAfschr'))||0)};
   /* v334: het veld toont de restschuld MET de gekoppelde aflossing. Staat daar hetzelfde getal, dan is er
      niets opnieuw ingevuld en blijven de oude stand en zijn datum staan; anders is het een nieuw startpunt. */
   { const oud=(SET.debts||[]).find(x=>x.id===id);
-    if(oud && rest===schuldRestNu(oud)){ d.rest=Math.max(+oud.rest||0,0); if(oud.restOp){ d.restOp=oud.restOp; if(oud.restOpBron) d.restOpBron=oud.restOpBron; } }
+    if(oud && Math.round(rest)===schuldRestNu(oud)){ d.rest=Math.max(+oud.rest||0,0); if(oud.restOp){ d.restOp=oud.restOp; if(oud.restOpBron) d.restOpBron=oud.restOpBron; } }
     else d.restOp=vandaagYMD(); }
   SET.debts=SET.debts||[]; const i=SET.debts.findIndex(x=>x.id===id);
   if(i>=0) SET.debts[i]=d; else SET.debts.push(d);
@@ -32012,7 +32035,10 @@ function loanContantToon(id){
   const knop=$('[data-contantbevestig]'); if(knop) knop.disabled = G.kies || !(G.b>0);
   voetRedenZet(!(G.b>0)?'Vul het bedrag in':(G.kies?overschotReden(K, G.rest):''));
 }
-function loanContantBevestig(id){ const I=loanContantInvoer(); if(loanContantOntvangen(id, I.bedrag, I.geteld, window._ovK)) openLoan(id); }
+function loanContantBevestig(id){ const I=loanContantInvoer();
+  /* v543: een veld met iets wat geen bedrag is slaat niets op */
+  for(const e of [$('#lcBedrag'), $('#lcGeteld')]){ const r=e?String(e.value).trim():''; if(r && bedragIn(r)==null){ toast(bedragVeldReden(r)); return; } }
+  if(loanContantOntvangen(id, I.bedrag, I.geteld, window._ovK)) openLoan(id); }
 /* DE BANKROUTE (v343): een bijschrijving die hoger is dan wat er open staat. Het geld staat al op je
    rekening, dus het gevolg is wat er ten opzichte van VOOR deze boeking verandert: de vordering gaat naar
    nul en de rest is van jou, of een schuld. Hetzelfde overschot als bij contant, met txId in plaats van inId. */
@@ -33347,7 +33373,10 @@ function saveIrregular(id){
   if(!naam){ toast('Vul een omschrijving in'); return; }
   const maand=String(v('irMaand')||'').trim();
   if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(maand)){ toast('Kies een maand'); return; }
-  const bedrag=Math.round(numIn(v('irBedrag'))||0);
+  /* v543: de ene parser, met centen (vakantiegeld is geen rond bedrag), en een ongeldige invoer slaat niets op */
+  const ruwB=String(v('irBedrag')||'').trim(), b=bedragIn(ruwB);
+  if(ruwB && b==null){ toast(bedragVeldReden(ruwB)); return; }
+  const bedrag=Math.round((b||0)*100)/100;
   if(!bedrag){ toast('Vul een bedrag in'); return; }
   const g={ id:id||('ir'+Date.now().toString(36)), naam, ym:maand, amount:bedrag };
   SET.irregularIncome=irrLijst().slice();
