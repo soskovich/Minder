@@ -1,0 +1,34 @@
+{
+ "specs": [
+  "tests/v543b-doel.spec.js",
+  "tests/v543b-doel-export.spec.js"
+ ],
+ "timeout": 240,
+ "sabotages": [
+  {
+   "naam": "0 besteden uit de overname",
+   "zoek": "const g=Object.assign({}, id?oud:{}, {id:",
+   "vervang": "const g=Object.assign({}, id?(({besteden,...r})=>r)(oud):{}, {id:"
+  },
+  {
+   "naam": "0 de oude overname (alleen vier velden)",
+   "zoek": "const g=Object.assign({}, id?oud:{}, {id:",
+   "vervang": "const g=Object.assign({}, id?{allocMode:oud.allocMode,perMaand:oud.perMaand,pct:oud.pct,woning:oud.woning,startDatum:oud.startDatum,startStand:oud.startStand}:{}, {id:"
+  },
+  {
+   "naam": "0 Al gespaard weer op hele euro's",
+   "zoek": "const nu=Math.max(Math.round((numIn(v('gNu'))||0)*100)/100,0);",
+   "vervang": "const nu=Math.max(Math.round(numIn(v('gNu'))||0),0);"
+  },
+  {
+   "naam": "0 het veld toont weer bruto",
+   "zoek": "if(id && d.besteden){ try{ return planToeVan(id); }catch(_){} }",
+   "vervang": ""
+  },
+  {
+   "naam": "0 PV_VRIJ uit de bestemmingen",
+   "zoek": "  }).join('')+(S.van===PV_VRIJ?'':(()=>{",
+   "vervang": "  }).join('')+(true?'':(()=>{"
+  }
+ ]
+}

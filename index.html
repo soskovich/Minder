@@ -6674,6 +6674,8 @@ function goalKrijgtRegel(id){
   const link=`<span style="color:var(--teal);font-weight:700;cursor:pointer;white-space:nowrap" onclick="closeSheet();openVerdeling()">verdeling aanpassen ›</span>`;
   return `<div class="small" data-goalkrijgt="${X==null?'':X}" style="margin-top:12px;line-height:1.5">${X==null?`Een nieuw doel krijgt geld ${zelf?'zodra je het in je verdeling een bedrag geeft':'op zijn plek in de volgorde'}`:`Krijgt <b>${euro0(X)}/mnd</b>`} · ${wijze} · ${link}</div>`;
 }
+/* v543b (c): het veld "Al gespaard": bij een doel op besteden de netto stand (planToeVan(), wat Plan toont), anders het veld zelf */
+function goalNuVeld(id, d){ if(!d || d.gespaard==null || d.gespaard==='') return ''; if(id && d.besteden){ try{ return planToeVan(id); }catch(_){} } return +d.gespaard||0; }
 function renderGoalSheet(id, g, modeOverride){
   const isNew=!g; const d=g||{naam:'',doel:'',gespaard:''};
   /* v373: DE VERDEELMODUS IS UIT DE DOEL-EDITOR (gevraagd door de gebruiker). Het bedrag per doel staat op een plek, de
@@ -6691,7 +6693,7 @@ function renderGoalSheet(id, g, modeOverride){
     ${id?(function(){ try{ return planOrdeVeld(id); }catch(_){ return ''; } })():''}
     ${krijgt}
     ${g?goalWoningBlok(g):''}
-    <label class="fld" style="margin-top:10px">Al gespaard (€)</label><input id="gNu" type="text" inputmode="decimal" value="${d.gespaard||''}" placeholder="0" style="width:100%">
+    <label class="fld" style="margin-top:10px">Al gespaard (€)</label><input id="gNu" type="text" inputmode="decimal" data-goalnu="${goalNuVeld(id, d)}" value="${numUit(goalNuVeld(id, d))}" placeholder="0" style="width:100%">
     ${g?`<div class="small" data-goalpauze style="margin-top:12px;text-align:center;color:var(--mut2);cursor:pointer" onclick="planTogglePause('${id}');renderGoalSheet('${id}',(SET.goals||[]).find(x=>x.id==='${id}'),null)">${planPaused(id)?'Pauze opheffen':'Pauzeren'}</div>`:''}
     ${g?`<div class="small" style="margin-top:12px;text-align:center;color:var(--red);cursor:pointer" onclick="deleteGoal('${id}')">Doel verwijderen</div>`:''}
     ${sheetVoet(`<button class="btn" style="width:100%" onclick="saveGoal('${id||''}')">${ICON('check')} Opslaan</button>`, '', '14px')}`;
@@ -6721,17 +6723,23 @@ function saveGoal(id){
   if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(sd)){ toast('Kies een streefdatum'); return; }
   /* v373: geen verdeelmodus meer in de editor; het bedrag per doel staat in de verdeling. Wat een oud doel nog aan
      allocMode/perMaand/pct draagt blijft als data staan (planDoelModus() leest het na de overgang niet meer). */
-  const g={id:id||('g'+Date.now().toString(36)), naam, doel, gespaard:Math.round(numIn(v('gNu'))||0)};
-  for(const k of ['allocMode','perMaand','pct','woning']) if(oud[k]!=null) g[k]=oud[k];   // v538: woning is je antwoord op "Is dit voor een woning?"
+  /* v543b (foutenlijst 64): ELK VELD VAN HET OUDE DOEL GAAT MEE, daarna de velden die de editor toont (naam, doelbedrag, stand,
+     streefdatum). GEMETEN tot v543b: saveGoal() bouwde een nieuw object en nam alleen allocMode, perMaand, pct en woning over, dus
+     besteden viel weg; Inrichting ongewijzigd opslaan zette de stand van 956,53 op 3.115. Wat er nu meegaat: besteden, startDatum,
+     startStand, woning, allocMode, perMaand, pct en elk ander veld dat een doel draagt. "Al gespaard" rekent in centen. */
+  const nu=Math.max(Math.round((numIn(v('gNu'))||0)*100)/100,0);
+  const g=Object.assign({}, id?oud:{}, {id:id||('g'+Date.now().toString(36)), naam, doel, gespaard:nu});
   g.streefdatum=sd;
   /* v248: het beginmoment van de lijn waar het streepje op rust. ALLEEN BIJ AANMAKEN. Wijzig je
      later je stand of je bedrag, dan blijft de oorsprong staan waar hij stond: hij is historie en
      geen invoer. Een doel van vóór v248 houdt dus geen velden en valt terug op zijn id. */
-  if(id){ if(oud.startDatum) g.startDatum=oud.startDatum; if(oud.startStand!=null) g.startStand=+oud.startStand||0; }
-  else  { g.startDatum=vandaagYMD(); g.startStand=Math.max(Math.round(+g.gespaard||0),0); }
+  if(!id){ g.startDatum=vandaagYMD(); g.startStand=nu; }   // bij wijzigen komen startDatum en startStand mee uit het oude doel
   SET.goals=SET.goals||[]; const i=SET.goals.findIndex(x=>x.id===id);
-  toewijzingNoteer(g.gespaard-(i>=0?Math.max(Math.round(+SET.goals[i].gespaard||0),0):0));   // v370: een hogere stand is een toewijzing van nu
+  const oudBruto=i>=0?Math.max(+SET.goals[i].gespaard||0,0):0;
   if(i>=0) SET.goals[i]=g; else SET.goals.push(g);
+  /* v543b (c): bij een doel op besteden toont de editor de netto stand (planToeVan) en schrijft hij via planToeZet(): bruto = netto + uitDoelSom() */
+  if(g.besteden) planToeZet(g.id, nu);
+  toewijzingNoteer(Math.round(((+g.gespaard||0)-oudBruto)*100)/100);   // v370: een hogere stand is een toewijzing van nu
   save(); closeSheet(); render(); toast(`${ICON('check')} Doel opgeslagen`);
 }
 function deleteGoal(id){ SET.goals=(SET.goals||[]).filter(x=>x.id!==id); planForget(id); save(); closeSheet(); render(); }
@@ -22511,7 +22519,8 @@ function planVerplaatsStand(){
   const per={}; for(const p of P){ if(p.type!=='goal'&&p.type!=='noodfonds') continue; const t=TL.per[p.id]||{};
     per[p.id]={id:p.id, naam:p.type==='noodfonds'?'Noodfonds':p.naam, type:p.type, toe:planToeVan(p.id), doel:Math.max(Math.round(+p.doel||0),0),
       vol:p.status==='bereikt'?0:(t.vol!=null?t.vol:null), warn:!!t.warn, streefdatum:p.streefdatum||'', alloc:Math.max(Math.round(+p.alloc||0),0)}; }
-  return {per, allesVol:K.allesVol, P};
+  let vrij=0, nogTerug=0; try{ const A=spaarPlanAansl(P); if(A){ vrij=pvR2(A.vrij); nogTerug=pvR2(A.nogTerug); } }catch(_){}
+  return {per, allesVol:K.allesVol, P, vrij, nogTerug};
 }
 /* het gevolg: voor en na, per doel. null zolang er geen geldige keuze is. */
 function planVerplaatsGevolg(van, naar, b){
@@ -22538,6 +22547,11 @@ function pvGevolgHTML(G){
       <div class="row" style="gap:8px"><b style="flex:1;min-width:0;overflow-wrap:anywhere">${esc(z.naam)}</b><b style="white-space:nowrap">${euroC(a.toe)} → ${euroC(z.toe)}</b></div>
       <span style="display:block;color:var(--mut)" data-pvvol>${a.vol===z.vol?`blijft ${esc(pvVolTekst(z.vol))}`:`${esc(pvVolTekst(a.vol))} → ${esc(pvVolTekst(z.vol))}`}${schuif}</span>${streef}${nfTerug}</div>`);
   }
+  /* v543b (d): naar of van "niet toegewezen": die regel staat erbij, en "nog terug" als die mee verandert (de toewijzing die je
+     vrijmaakt staat niet meer op je spaarrekening, dan lost hij eerst nog terug af) */
+  if(G.naar===PV_VRIJ || G.van===PV_VRIJ){
+    rijen.push(`<div class="small" data-pvgevolg="${PV_VRIJ}" data-pvtoe="${G.na.vrij}" style="padding:7px 0;border-top:1px solid var(--line);line-height:1.45"><div class="row" style="gap:8px"><b style="flex:1;min-width:0">Niet toegewezen</b><b style="white-space:nowrap">${euroC(G.voor.vrij)} → ${euroC(G.na.vrij)}</b></div></div>`);
+    if(Math.abs(G.voor.nogTerug-G.na.nogTerug)>0.004) rijen.push(`<div class="small" data-pvgevolg="nogterug" data-pvtoe="${G.na.nogTerug}" style="padding:7px 0;border-top:1px solid var(--line);line-height:1.45"><div class="row" style="gap:8px"><b style="flex:1;min-width:0">Nog terug naar je spaarrekening</b><b style="white-space:nowrap">${euroC(G.voor.nogTerug)} → ${euroC(G.na.nogTerug)}</b></div></div>`); }
   const av=G.voor.allesVol, zv=G.na.allesVol;
   const alles=av===zv
     ?`<div class="small" data-pvallesvol="gelijk" style="margin-top:8px;color:var(--mut)">Alles vol blijft ${av!=null?esc(etaDatum(av)):'gelijk'} · verplaatsen verandert het totaal niet</div>`
@@ -22578,7 +22592,8 @@ function renderPlanVerplaats(){
       return `<div class="row small" data-pvnaar="${p.id}" data-pvvol style="gap:8px;padding:8px 0;border-top:1px solid var(--line);color:var(--mut2)"><span style="width:16px;height:16px;border-radius:50%;border:1.5px solid var(--line);flex-shrink:0"></span><span style="flex:1;min-width:0">Noodfonds <span style="display:block">vol (${euroC(toe)} van ${euroC(d)}) · <span role="button" data-pvverhoog style="color:var(--teal);font-weight:700;cursor:pointer" onclick="closeSheet();openNoodfondsPanel()">verhoog eerst het doel ›</span></span></span></div>`;
     const gek=S.naar===p.id;
     return `<div class="row small" data-pvnaar="${p.id}" data-gekozen="${gek?1:0}" role="button" onclick="planVerplaatsNaar('${p.id}')" style="gap:8px;padding:8px 0;border-top:1px solid var(--line);cursor:pointer"><span style="width:16px;height:16px;border-radius:50%;border:1.5px solid ${gek?'var(--teal)':'var(--bar)'};${gek?'background:var(--teal);':''}flex-shrink:0"></span><span style="flex:1;min-width:0;font-weight:600;overflow-wrap:anywhere">${esc(naamVan(p.id))}</span><span style="white-space:nowrap;color:var(--mut)">${euroC(toe)} van ${euroC(d)}</span></div>`;
-  }).join('');
+  }).join('')+(S.van===PV_VRIJ?'':(()=>{ const gek=S.naar===PV_VRIJ;   // v543b (d): "niet toegewezen" is ook een bestemming; niets voorgekozen
+    return `<div class="row small" data-pvnaar="${PV_VRIJ}" data-gekozen="${gek?1:0}" role="button" onclick="planVerplaatsNaar('${PV_VRIJ}')" style="gap:8px;padding:8px 0;border-top:1px solid var(--line);cursor:pointer"><span style="width:16px;height:16px;border-radius:50%;border:1.5px solid ${gek?'var(--teal)':'var(--bar)'};${gek?'background:var(--teal);':''}flex-shrink:0"></span><span style="flex:1;min-width:0">Niet toegewezen<span style="display:block;color:var(--mut)">${euroC(vrijNu)} niet toegewezen · verlaagt alleen de toewijzing</span></span></div>`; })());
   const M=S.naar?planVerplaatsMax(S.van, S.naar):{max:planToeVan(S.van)};
   $('#sheet').innerHTML=`<div class="grab"></div><div id="planVerplaats" data-pvvan="${S.van}">
     <div style="font-weight:800;font-size:var(--fs-lg)">Toewijzing verplaatsen</div>
@@ -22596,7 +22611,7 @@ function planVerplaatsZet(){
   const voor={van:planToeVan(van), naar:planToeVan(naar)};
   /* het exacte herstel: de twee toewijzingen zoals ze waren (ook een nfToegewezen boven het doel, of een die er nog niet was) */
   const g0=JSON.parse(JSON.stringify((SET.goals||[]).filter(g=>g&&(g.id===van||g.id===naar)))), hadNf=Object.prototype.hasOwnProperty.call(SET,'nfToegewezen'), nf0=SET.nfToegewezen;
-  if(van!==PV_VRIJ) planToeZet(van, voor.van-b); planToeZet(naar, voor.naar+b);
+  if(van!==PV_VRIJ) planToeZet(van, voor.van-b); if(naar!==PV_VRIJ) planToeZet(naar, voor.naar+b);   // v543b (d): naar niet toegewezen verlaagt alleen de bron
   const rec={id:'pv'+Date.now().toString(36), op:vandaagYMD(), van, naar, vanNaam:naam(van), naarNaam:naam(naar), bedrag:b, voor, na:{van:planToeVan(van), naar:planToeVan(naar)}};
   SET.planVerplaatsLog=(SET.planVerplaatsLog||[]).concat([rec]).slice(-PV_LOG_MAX);
   save(); window._pv=null;
