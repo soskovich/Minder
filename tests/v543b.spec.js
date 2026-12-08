@@ -35,17 +35,69 @@ test.describe('1 - een toewijzing rekent in centen (foutenlijst 62)', () => {
   test('a - 991 − 34,31 = 956,69, niet 957, op elke plek van de keten', async ({ page }) => {
     await boot(page, { tx: AANK });
     const r = await page.evaluate(() => { const P = allocatePlan(), TK = planTekort(P), SE = planStandEind(P), A = spaarPlanAansl(P, SE), id = 'ginr';
-      return { map: planMap()[id].gespaard, tk: TK.toe, se: SE.per[id].geld, toe: A.toe, doel: A.doelen.find((d) => d.id === id).toegewezen, vrijOud: A.vrij, vrijDoel: vrijDoel(id) }; });
+      return { map: planMap()[id].gespaard, tk: TK.toe, se: SE.per[id].geld, toe: A.toe, doel: A.doelen.find((d) => d.id === id).toegewezen, vrijOud: A.vrijOud, vrijDoel: vrijDoel(id) }; });
     expect(r).toEqual({ map: 956.69, tk: 956.69, se: 956.69, toe: 956.69, doel: 956.69, vrijOud: 34.31, vrijDoel: 956.69 });
   });
   test('b - het noodfonds draagt zijn centen: 2.929,12 blijft 2.929,12', async ({ page }) => {
     await boot(page, { gespaard: 0, bal: { [SAV]: 3000 }, set: { nfToegewezen: 2929.12, nfDoelVast: 4000 } });
-    const r = await page.evaluate(() => ({ nf: planMap()[PLAN_NF].gespaard, bij: nfGespaardBij(4000), vrij: spaarPlanAansl().vrij }));
+    const r = await page.evaluate(() => ({ nf: planMap()[PLAN_NF].gespaard, bij: nfGespaardBij(4000), vrij: spaarPlanAansl().vrijOud }));
     expect(r).toEqual({ nf: 2929.12, bij: 2929.12, vrij: 70.88 });
   });
   test('c - een schrijver bewaart centen: verdelen tot een doel telt op zonder afronding', async ({ page }) => {
     await boot(page, { gespaard: 100.5 });
     const g = await page.evaluate(() => { planToeZet('ginr', planToeVan('ginr') + 10.25); return SET.goals[0].gespaard; });
     expect(g).toBe(110.75);
+  });
+});
+
+/* De overboeking van je spaarrekening naar Leefgeld, op dag D+1, met het saldo dat erbij hoort */
+const OVERB = (bedrag, dag) => [{ id: 'o1', date: dag, amount: -bedrag, acc: SAV, name: 'From Savings to Leefgeld' }, { id: 'o2', date: dag, amount: bedrag, acc: LEEF, name: 'From Savings to Leefgeld' }];
+const stand = (page) => page.evaluate(() => { const A = spaarPlanAansl(), o = (A.overTeMakenPer || {}).ginr || null;
+  go('maand'); window._gripTab = 'zien'; renderMaand();
+  return { vrijOud: A.vrijOud, vrij: A.vrij, over: A.nogOverTeMaken, o: o && { bedrag: o.bedrag, rek: Object.keys(o.rek).map(rekNaam), n: o.aankopen.length },
+    wijs: spaarToewijsData().vrij, pv: pvVrij(), regel: spaarSluitPlanRegel().replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim(),
+    mel: [...document.querySelectorAll('[data-opvaltsoort="overtemaken"]')].map((e) => e.innerText.replace(/\s+/g, ' ').trim()) }; });
+
+test.describe('2 - niet toegewezen in twee delen: vrij en nog over te maken (foutenlijst 63)', () => {
+  test('a - aankoop uit het doel op D, nog geen overboeking: een melding met het bedrag en de rekening, en Wijs toe biedt het niet aan', async ({ page }) => {
+    await boot(page, { tx: AANK, bal: { [SAV]: 991 } });
+    const r = await stand(page);
+    expect(r.vrijOud).toBe(34.31); expect(r.over).toBe(34.31); expect(r.vrij).toBe(0);
+    expect(r.o.bedrag).toBe(34.31); expect(r.o.n).toBe(2); expect(r.o.rek.length).toBe(1);
+    expect(r.wijs).toBe(0); expect(r.pv).toBe(0); expect(r.regel).not.toMatch(/niet toegewezen/);
+    expect(r.mel.length).toBe(1); expect(r.mel[0]).toContain(`€34,31 aan Inrichting woning betaald van ${r.o.rek[0]}`); expect(r.mel[0]).toMatch(/maak €34,31 over van je spaarrekening/);
+  });
+  test('b - de overboeking op D+1 koppelt achteraf: niets meer over te maken, de melding is weg', async ({ page }) => {
+    await boot(page, { tx: AANK.map((t) => Object.assign({}, t, { date: '2026-12-07' })).concat(OVERB(34.31, '2026-12-08')), bal: { [SAV]: 956.69 } });
+    const r = await stand(page);
+    expect(r.over).toBe(0); expect(r.o).toBe(null); expect(r.mel).toEqual([]);
+    const K = await page.evaluate(() => opnameKoppelingen().filter((k) => k.bestedingen.length).map((k) => k.bestedingen.map((b) => [b.bedrag, !!b.achteraf])));
+    expect(K).toEqual([[[26.36, true], [7.95, true]]]);
+  });
+  test('c - gedeeltelijk gedekt: het restbedrag', async ({ page }) => {
+    await boot(page, { tx: AANK.map((t) => Object.assign({}, t, { date: '2026-12-07' })).concat(OVERB(20, '2026-12-08')), bal: { [SAV]: 971 } });
+    const r = await stand(page);
+    expect(r.over).toBe(14.31); expect(r.o.bedrag).toBe(14.31); expect(r.mel[0]).toMatch(/maak €14,31 over/);
+  });
+  test('d - nog over te maken EUR 4,99 geeft geen melding, en wel de regel in het sheet', async ({ page }) => {
+    await boot(page, { tx: [{ id: 'a9', date: '2026-12-08', amount: -4.99, acc: LEEF, name: 'Action 1408', uit: true }], bal: { [SAV]: 991 } });
+    const r = await stand(page);
+    expect(r.over).toBe(4.99); expect(r.mel).toEqual([]);
+    const sh = await page.evaluate(() => { openSpaarPlanAansl(); const e = document.querySelector('[data-spaardeel="overtemaken"]'); const t = e ? e.innerText.replace(/\s+/g, ' ') : ''; closeSheet(); return t; });
+    expect(sh).toMatch(/Besteed uit Inrichting woning, nog over te maken €4,99/);
+  });
+  test('e - de som blijft gelijk, ook met echt vrij geld ernaast; Wijs toe en de Plan-regel bieden alleen het vrije deel', async ({ page }) => {
+    await boot(page, { tx: AANK, bal: { [SAV]: 1091 } });
+    const r = await stand(page);
+    expect(r.vrijOud).toBe(134.31); expect(r.over).toBe(34.31); expect(r.vrij).toBe(100);
+    expect(r.wijs).toBe(100); expect(r.pv).toBe(100); expect(r.regel).toMatch(/€100 niet toegewezen/);
+  });
+  test('f - meer rekeningen: de melding noemt ze, het sheet zegt per rekening wat er naartoe moet', async ({ page }) => {
+    await boot(page, { tx: AANK.concat([{ id: 'a3', date: '2026-12-08', amount: -29, acc: MAIN, name: 'IKEA BV', uit: true }]), gespaard: 991, bal: { [SAV]: 991 } });
+    const r = await stand(page);
+    expect(r.over).toBe(63.31);
+    const sh = await page.evaluate(() => { openOverTeMaken('ginr'); const t = document.querySelector('#overTeMaken').innerText.replace(/\s+/g, ' '); closeSheet(); return t; });
+    expect(sh).toMatch(/€34,31 naar /); expect(sh).toMatch(/€29 naar /); expect(sh).toMatch(/Totaal €63,31/);
+    expect(r.mel[0]).toMatch(/ en /);
   });
 });

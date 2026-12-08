@@ -46,7 +46,7 @@ test('b · na Wijs toe EUR 86 aan Inrichting staat er op Plan niets meer over de
   expect(p.vrij).toBe(null); expect(p.nietsluit).toBe(null); expect(p.slot).toBe(false);
   expect(p.tekst).not.toMatch(/niet toegewezen|niet verklaard|Spaarrekeningen €/);
   const d = await diag(page);
-  expect(d.status).toBe('klopt'); expect(d.tekst).toMatch(/doelen\s*€991\n/); expect(d.tekst).toMatch(/vrij\s*€0,47/);   // een toewijzing is in hele euro's
+  expect(d.status).toBe('klopt'); expect(d.tekst).toMatch(/doelen\s*€991,47\n/); expect(d.tekst).toMatch(/vrij\s*€0\n/);   // v543b: een toewijzing draagt zijn centen (foutenlijst 62)
 });
 
 test('c · niet verklaard boven EUR 1: melding op Plan met een tik naar de oorzaak; Diagnose ✗ met het verschil', async ({ page }) => {
