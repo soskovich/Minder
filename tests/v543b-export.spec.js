@@ -58,3 +58,15 @@ test('v543b · 8 dec na de overboeking: niets meer over te maken, geen melding',
      bestaande keten en geen deel van deze ronde; hij staat op de foutenlijst. */
   expect(K).toEqual([['2026-12-08', 7.95, false], ['2026-12-08', 26.36, false], ['2026-12-07', 11.17, true]]);
 });
+test('v543b · 8 dec: de stortingen van 2 en 4 dec staan niet onder "Gekozen", en de EUR 86,47 is niet toe te wijzen', async ({ page }) => {
+  const d = lees(); if (!d) { test.skip(); return; }
+  test.setTimeout(180000);
+  await laad(page, d, '2026-12-08');
+  const R = await page.evaluate(() => { const L = losseStortingen(), vrij = stortingVrijNu();
+    return { vrij, los: L.map((S) => [S.id, S.bedrag, S.keuze ? (S.keuze.toe == null ? null : S.keuze.toe) : 'open', stortingTeDoen(S, vrij), stortingLandtTekst(S.bedrag, S.keuze, vrij)]),
+      kaart: stortingBestemmingKaart() }; });
+  console.log('V543B 8DEC STORT ' + JSON.stringify(R));
+  expect(R.vrij).toBe(0);
+  for (const s of R.los) { expect(s[3]).toBe(false); expect(s[4]).not.toMatch(/€0 → €0/); expect(s[4]).not.toMatch(/blijft vrij/); }
+  expect(R.kaart).not.toMatch(/Gekozen/);
+});

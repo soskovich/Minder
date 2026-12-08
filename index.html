@@ -20947,20 +20947,31 @@ function stortingBestemmingZet(id, naar){ const S=losseStortingen().find(x=>x.id
 function stortingNaam(naar){ return naar==='noodfonds'?'Noodfonds':naar==='vrij'?'Vrij spaargeld':(((SET.goals||[]).find(g=>g.id===naar)||{}).naam||'je doel'); }
 /* De ENE zin over waar een storting met een bestemming landt: "€86 → Noodfonds, stand €2.929 → €3.015", of waarom (een deel) niet.
    Een keuze van voor v543 draagt geen toe: die is nooit toegewezen en blijft vrij, en dat staat er ook. */
-function stortingLandtTekst(bedrag, k){ if(!k) return ''; const nm=stortingNaam(k.naar);
+/* v543b (foutenlijst 61): een record zonder voor/na (de keuze van 6 dec droeg alleen toe) toont geen stand: "stand €0 → €0" was geen
+   stand maar een ontbrekend veld. "Blijft vrij" staat er alleen als er nu vrij geld is (spaarPlanAansl().vrij, het vrije deel, zonder
+   wat nog over te maken is); anders "gekozen, niet toegewezen". */
+function stortingVrijNu(){ try{ const A=spaarPlanAansl(); return A?Math.max(+A.vrij||0,0):0; }catch(_){ return 0; } }
+function stortingLandtTekst(bedrag, k, vrijNu){ if(!k) return ''; const nm=stortingNaam(k.naar);
   if(k.naar==='vrij') return `${euro0(bedrag)} → vrij spaargeld`;
+  const vrij=(vrijNu==null?stortingVrijNu():+vrijNu||0)>0.004;
   const toe=+k.toe||0, rest=Math.round((bedrag-toe)*100)/100;
-  if(k.toe==null) return `${euro0(bedrag)} → ${nm} gekozen, maar niet toegewezen; het blijft vrij`;
-  const stand=`stand ${euro0(+k.voor||0)} → ${euro0(+k.na||0)}`;
-  if(rest<=0.004) return `${euro0(bedrag)} → ${nm}, ${stand}`;
+  if(k.toe==null) return vrij?`${euro0(bedrag)} → ${nm} gekozen, maar niet toegewezen; het blijft vrij`:`${euro0(bedrag)} → ${nm} gekozen, niet toegewezen`;
+  const stand=(k.voor!=null && k.na!=null)?`, stand ${euro0(+k.voor||0)} → ${euro0(+k.na||0)}`:'';
+  if(rest<=0.004) return `${euro0(bedrag)} → ${nm}${stand}`;
   const waarom=k.reden==='vol'?`${nm} zit op zijn doel`:`er is niet meer niet toegewezen`;
-  return toe>0?`${euro0(toe)} → ${nm}, ${stand}; ${euro0(rest)} blijft vrij, want ${waarom}`:`${waarom}; ${euro0(bedrag)} blijft vrij`; }
-function stortingLandtRegel(S){ const k=S.keuze; if(!k) return ''; const t=stortingLandtTekst(S.bedrag, k);
-  const blijft=k.naar!=='vrij' && (k.toe==null || (+k.toe||0)<S.bedrag-0.004);
+  if(!vrij) return toe>0?`${euro0(toe)} → ${nm}${stand}; ${euro0(rest)} niet toegewezen, want ${waarom}`:`${euro0(bedrag)} → ${nm} gekozen, niet toegewezen`;
+  return toe>0?`${euro0(toe)} → ${nm}${stand}; ${euro0(rest)} blijft vrij, want ${waarom}`:`${waarom}; ${euro0(bedrag)} blijft vrij`; }
+/* v543b: een gekozen storting vraagt alleen nog iets als niet alles is toegewezen EN er nu vrij geld is om toe te wijzen (Wijs toe) */
+function stortingTeDoen(S, vrijNu){ const k=S&&S.keuze; if(!k || k.naar==='vrij') return false;
+  return (k.toe==null || (+k.toe||0)<S.bedrag-0.004) && (vrijNu==null?stortingVrijNu():+vrijNu||0)>0.004; }
+function stortingLandtRegel(S, vrijNu){ const k=S.keuze; if(!k) return ''; if(vrijNu==null) vrijNu=stortingVrijNu();
+  const blijft=stortingTeDoen(S, vrijNu); if(!blijft) return '';   // v543b: afgehandeld of niets toe te wijzen: geen regel
+  const t=stortingLandtTekst(S.bedrag, k, vrijNu);
   return `<div class="small" data-stortland="${esc(S.id)}" data-stortlandtoe="${k.toe==null?'':+k.toe}" style="padding:6px 0;border-top:1px solid var(--line);line-height:1.45">${esc(t)}${blijft?` · <span style="color:var(--teal);cursor:pointer;font-weight:600" data-stortlandwijs onclick="openSpaarToewijs()">Wijs toe ›</span>`:''}</div>`; }
-function stortingBestemmingKaart(){ const A=losseStortingen(), L=A.filter(x=>!x.keuze), G=A.filter(x=>x.keuze);
-  /* v543: een gekozen storting zegt in een regel waar het geld landde, de hele periode; niets stil */
-  const gek=G.length?`<div class="small muted" style="margin:${L.length?'10px':'0'} 0 2px;font-weight:700">Gekozen</div>${G.map(stortingLandtRegel).join('')}`:'';
+function stortingBestemmingKaart(){ const A=losseStortingen(), L=A.filter(x=>!x.keuze), vrijNu=stortingVrijNu(), G=A.filter(x=>x.keuze && stortingTeDoen(x, vrijNu));
+  /* v543b (foutenlijst 61): "Gekozen" toont alleen een storting waar je nog iets moet doen (Wijs toe); een afgehandelde verdwijnt.
+     Niets te kiezen en niets te doen: geen kaart. */
+  const gek=G.length?`<div class="small muted" style="margin:${L.length?'10px':'0'} 0 2px;font-weight:700">Gekozen</div>${G.map(S=>stortingLandtRegel(S, vrijNu)).join('')}`:'';
   if(!L.length) return gek?`<div class="card" id="gripStortBestemming" data-stortn="0"><div class="hlabel" style="margin:0 0 4px">Stortingen met een bestemming</div>${gek}</div>`:'';
   const dag=d=>`${+String(d).slice(8,10)} ${MNAMES[+String(d).slice(5,7)-1]}`;
   const blok=S=>{ const ids=esc(S.id), knop=(k,l)=>`<button class="btn sec" data-stortnaar="${esc(k)}" style="width:100%" onclick="stortingBestemmingZet('${ids}','${esc(k)}')">${esc(l)}</button>`;

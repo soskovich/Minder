@@ -34,6 +34,31 @@
    "naam": "2 geen cap op het oude vrij",
    "zoek": "    const c=Math.min(open, rest); rest-=c; const doel=uitDoelVan(t);",
    "vervang": "    const c=open; rest-=c; const doel=uitDoelVan(t);"
+  },
+  {
+   "naam": "3 de stand weer zonder voor/na (stand €0 → €0)",
+   "zoek": "  const stand=(k.voor!=null && k.na!=null)?`, stand ${euro0(+k.voor||0)} → ${euro0(+k.na||0)}`:'';",
+   "vervang": "  const stand=`, stand ${euro0(+k.voor||0)} → ${euro0(+k.na||0)}`;"
+  },
+  {
+   "naam": "3 vrij altijd 0: blijft vrij nooit",
+   "zoek": "  const vrij=(vrijNu==null?stortingVrijNu():+vrijNu||0)>0.004;",
+   "vervang": "  const vrij=false;"
+  },
+  {
+   "naam": "3 blijft vrij altijd (de oude tekst)",
+   "zoek": "  if(k.toe==null) return vrij?`${euro0(bedrag)} → ${nm} gekozen, maar niet toegewezen; het blijft vrij`:`${euro0(bedrag)} → ${nm} gekozen, niet toegewezen`;",
+   "vervang": "  if(k.toe==null) return `${euro0(bedrag)} → ${nm} gekozen, maar niet toegewezen; het blijft vrij`;"
+  },
+  {
+   "naam": "3 Gekozen toont weer elke gekozen storting",
+   "zoek": "G=A.filter(x=>x.keuze && stortingTeDoen(x, vrijNu));",
+   "vervang": "G=A.filter(x=>x.keuze);"
+  },
+  {
+   "naam": "3 een afgehandelde regel staat er weer",
+   "zoek": "  const blijft=stortingTeDoen(S, vrijNu); if(!blijft) return '';   // v543b",
+   "vervang": "  const blijft=stortingTeDoen(S, vrijNu);   // v543b"
   }
  ]
 }

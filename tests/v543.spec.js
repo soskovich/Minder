@@ -94,10 +94,13 @@ test.describe('2 - een storting met een bestemming zegt waar het geld landt', ()
     expect(Math.round((na.toe - voor.toe) * 100) / 100).toBe(86.47);
     expect(na.k.toe).toBe(86.47);
     expect(na.vrij, 'alleen de afronding van planMap (hele euro) blijft over').toBeLessThan(1);
+    /* v543b (foutenlijst 61): een storting die helemaal is toegewezen is afgehandeld en staat niet meer onder "Gekozen"; de zin waar
+       het geld landde is dezelfde, en staat in de melding van keuzeKlaar() */
     const k = await kaart(page);
-    expect(k.regel).toContain('→ Noodfonds, stand');
-    expect(k.regel).toContain(`${await page.evaluate((v) => euro0(v), voor.nf)} → ${await page.evaluate((v) => euro0(v), na.nf)}`);
-    expect(k.wijs).toBe(false);
+    expect(k.regel).toBe(null); expect(k.wijs).toBe(false);
+    const zin = await page.evaluate(() => { const S = losseStortingen().find((x) => x.id === window.__st); return stortingLandtTekst(S.bedrag, S.keuze); });
+    expect(zin).toContain('→ Noodfonds, stand');
+    expect(zin).toContain(`${await page.evaluate((v) => euro0(v), voor.nf)} → ${await page.evaluate((v) => euro0(v), na.nf)}`);
   });
   test('c - noodfonds op zijn doel: niets stil, de regel zegt dat het vrij blijft en waarom', async ({ page }) => {
     test.setTimeout(120000);
