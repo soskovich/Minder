@@ -101,3 +101,28 @@ test.describe('2 - niet toegewezen in twee delen: vrij en nog over te maken (fou
     expect(r.mel[0]).toMatch(/ en /);
   });
 });
+
+test.describe('3 - de lijst "Gekozen" bij stortingen (foutenlijst 61)', () => {
+  test('a - een record zonder voor/na toont geen stand', async ({ page }) => {
+    await boot(page);
+    const t = await page.evaluate(() => [stortingLandtTekst(86, { naar: 'ginr', toe: 86 }, 0), stortingLandtTekst(86, { naar: 'ginr', toe: 86, voor: 905, na: 991 }, 0)]);
+    expect(t[0]).toBe('€86 → Inrichting woning'); expect(t[0]).not.toMatch(/stand/);
+    expect(t[1]).toBe('€86 → Inrichting woning, stand €905 → €991');
+  });
+  test('b - een keuze zonder toe zegt alleen "blijft vrij" als er vrij geld is', async ({ page }) => {
+    await boot(page);
+    const t = await page.evaluate(() => ({ nul: stortingLandtTekst(86.47, { naar: 'noodfonds' }, 0), vrij: stortingLandtTekst(86.47, { naar: 'noodfonds' }, 40),
+      deel0: stortingLandtTekst(86, { naar: 'ginr', toe: 50, voor: 0, na: 50, reden: 'vrij' }, 0) }));
+    expect(t.nul).toBe('€86 → Noodfonds gekozen, niet toegewezen'); expect(t.nul).not.toMatch(/vrij/);
+    expect(t.vrij).toMatch(/blijft vrij/);
+    expect(t.deel0).not.toMatch(/blijft vrij/);
+  });
+  test('c - "Gekozen" toont alleen een storting waar je nog iets moet doen', async ({ page }) => {
+    await boot(page);
+    const r = await page.evaluate(() => { const S = (k) => ({ id: 'x', bedrag: 86.47, datum: '2026-12-02', keuze: k });
+      return { af: stortingTeDoen(S({ naar: 'ginr', toe: 86.47 }), 100), geenVrij: stortingTeDoen(S({ naar: 'noodfonds' }), 0), open: stortingTeDoen(S({ naar: 'noodfonds' }), 100),
+        regelAf: stortingLandtRegel(S({ naar: 'ginr', toe: 86.47 }), 100), regelOpen: stortingLandtRegel(S({ naar: 'noodfonds' }), 100) }; });
+    expect(r.af).toBe(false); expect(r.geenVrij).toBe(false); expect(r.open).toBe(true);
+    expect(r.regelAf).toBe(''); expect(r.regelOpen).toMatch(/Wijs toe ›/);
+  });
+});
