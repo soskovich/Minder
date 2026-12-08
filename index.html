@@ -2677,7 +2677,7 @@ function schuldAflossingDoel(doelid){ let s=0; const uit=SET.uitDoel||{};
   return Math.round(s*100)/100; }
 function besteedDoel(doelid){ return Math.round((uitDoelSom(doelid)+schuldAflossingDoel(doelid))*100)/100; }
 function vrijDoel(doelid){ const g=(SET.goals||[]).find(x=>x&&x.id===doelid); if(!g) return null;
-  return Math.round((Math.max(Math.round(+g.gespaard||0),0) - besteedDoel(doelid) - toegezegdDoel(doelid))*100)/100; }
+  return Math.round((toeCent(g.gespaard) - besteedDoel(doelid) - toegezegdDoel(doelid))*100)/100; }
 function zetSchuldDoel(schuldId, doelid){ const d=(SET.debts||[]).find(x=>String(x.id)===String(schuldId)); if(!d) return;
   if(!doelid) delete d.doel; else d.doel=String(doelid); save(); try{ render(); }catch(_){}
   try{ if(document.getElementById('sheetBg') && document.getElementById('sheetBg').classList.contains('show')) openSchuldDetail(schuldId); }catch(_){} }
@@ -6891,8 +6891,12 @@ function setPlanAlloc(id,patch){
    precies de 3.000 die de klem wegnam, en dus vier maanden grendel in plaats van twee.
    HIJ WORDT NIET TWEE KEER UITGEDRUKT (v104): de klem bestaat uit een `Math.min` en een
    nul-doel-tak, en die twee samen zijn precies wat er bij de eerste herziening uiteen zou lopen. */
+/* v543b (foutenlijst 62): EEN TOEWIJZING REKENT IN CENTEN. Tot v543b rondde de keten (planMap, planTekort, planStandEind,
+   spaarPlanAansl en de schrijvers van een toewijzing) een toewijzing of stand op hele euro's af voor ermee gerekend werd: Inrichting
+   956,53 telde als 957, en nog terug op 8 dec was 29,45 in plaats van 29,10. Afronden gebeurt alleen bij het tonen (euro0()). */
+function toeCent(v){ return Math.max(Math.round((+v||0)*100)/100,0); }
 function nfGespaardBij(doel){
-  const toe=Math.max(Math.round(+SET.nfToegewezen||0),0), d=Math.max(Math.round(+doel||0),0);
+  const toe=toeCent(SET.nfToegewezen), d=Math.max(Math.round(+doel||0),0);
   return d>0?Math.min(toe,d):toe;
 }
 function planMap(){
@@ -6903,7 +6907,7 @@ function planMap(){
      bestond alleen om het verschil te melden dat daaruit ontstond. Nu is elke voortgang in het
      plan een TOEGEWEZEN bedrag, ook die van het noodfonds. De gemeten buffer blijft bestaan waar
      hij thuishoort: bufferMaanden() en de bufferregel op Maand lezen onverkort spaarSaldo(). */
-  const nfToe=Math.max(Math.round(+SET.nfToegewezen||0),0);   // v315: de klem erop staat in nfGespaardBij()
+  const nfToe=toeCent(SET.nfToegewezen);   // v543b: centen; v315: de klem erop staat in nfGespaardBij()
   /* v173: zonder bekend spaarsaldo heeft migrateNfToegewezen() nooit kunnen draaien, dus die 0 is
      geen toewijzing van jou maar een gat. Een voortgang, een tempo en een einddatum die daarop
      gerekend zijn liegen; de rij zwijgt dan over alle drie. */
@@ -19280,8 +19284,8 @@ function terugzetKies(k){
   const D=terugzetData(); if(!D) { render(); return; }
   const r={bedrag:D.B, keuze:k, bron:D.bron.map(b=>({id:b.id, type:b.type, naam:b.naam, af:b.af})), delen:terugzetDelen(D.B,k), op:vandaagYMD()};
   if(k==='niet'){ r.voor={};
-    for(const b of r.bron){ if(b.type==='noodfonds'){ const nu=Math.max(Math.round(+SET.nfToegewezen||0),0); r.voor[b.id]=nu; SET.nfToegewezen=Math.max(nu-b.af,0); }
-      else { const g=(SET.goals||[]).find(x=>x.id===b.id); if(g){ const nu=Math.max(Math.round(+g.gespaard||0),0); r.voor[b.id]=nu; g.gespaard=Math.max(nu-b.af,0); } } } }
+    for(const b of r.bron){ if(b.type==='noodfonds'){ const nu=toeCent(SET.nfToegewezen); r.voor[b.id]=nu; SET.nfToegewezen=toeCent(nu-b.af); }
+      else { const g=(SET.goals||[]).find(x=>x.id===b.id); if(g){ const nu=toeCent(g.gespaard); r.voor[b.id]=nu; g.gespaard=toeCent(nu-b.af); } } } }
   SET.terugzet=Object.assign({}, terugzetRecs(), {[ym]:r}); window._terugzetWijzig=false;
   save(); try{ if(document.getElementById('terugzetKaart')) closeSheet(); }catch(_){} render();
 }
@@ -19995,11 +19999,11 @@ function spaarVrij(){
   let doel=0; try{ doel=Math.round(noodfondsModel().doel||0); }catch(_){}
   let S={cur:0,missing:true}; try{ S=spaarSaldo(); }catch(_){}
   if(S.missing) return {vrij:0,saved:0,doel,toegewezen:0};
-  const saved=Math.round(S.cur||0);
-  const nf=Math.max(Math.round(+SET.nfToegewezen||0),0);
-  const toegewezen=(SET.goals||[]).reduce((a,g)=>a+Math.max(Math.round(+g.gespaard||0),0),0)
+  const saved=Math.round((S.exact!=null?+S.exact:+S.cur||0)*100)/100;   // v543b: centen
+  const nf=toeCent(SET.nfToegewezen);
+  const toegewezen=(SET.goals||[]).reduce((a,g)=>a+toeCent(g.gespaard),0)
     + (doel>0?Math.min(nf,doel):nf);
-  return {vrij:Math.max(saved-toegewezen,0), saved, doel, toegewezen, savedExact:(S.exact!=null?+S.exact:+S.cur||0)};
+  return {vrij:toeCent(saved-toegewezen), saved, doel, toegewezen:Math.round(toegewezen*100)/100, savedExact:(S.exact!=null?+S.exact:+S.cur||0)};
 }
 /* Bestemming: het bovenste lopende item dat een toegewezen bedrag draagt. Sinds v172 is dat ook
    het noodfonds. Een aflos-item niet: dat leidt zijn voortgang af uit de restschuld en mag je niet
@@ -20030,7 +20034,7 @@ function spaarOver(){
   const V=spaarVrij(); let dekt=0; try{ dekt=terugzetDekt(); }catch(_){}
   const ex=(V.savedExact!=null?V.savedExact:V.saved);
   let zonder=Math.round((V.toegewezen-dekt-ex)*100)/100; if(!(zonder>=0.5)) zonder=0;
-  return {over:Math.max(V.toegewezen-V.saved,0), saved:V.saved, doel:V.doel, toegewezen:V.toegewezen, dekt, zonder, savedExact:ex};
+  return {over:Math.max(Math.round((V.toegewezen-V.saved)*100)/100,0), saved:V.saved, doel:V.doel, toegewezen:V.toegewezen, dekt, zonder, savedExact:ex};
 }
 /* Een correctie verplaatst hele euro's: een toewijzing is een heel bedrag (planMap). */
 const zonderHeel=V=>Math.ceil((+V.zonder||0)-1e-9);
@@ -20147,8 +20151,8 @@ function spaarOverZet(){
   const r={id:'zg'+Date.now().toString(36), M:D.ym, bedrag:D.B, exact:D.V.zonder, keuze:o.soort==='verlaag'?'verlaag':o.k,
     bron:o.bron.map(b=>({id:b.id, type:b.type, naam:b.naam, af:b.af})), op:vandaagYMD()};
   if(o.soort==='verlaag'){ r.voor={};
-    for(const b of r.bron){ if(b.type==='noodfonds'){ const nu=Math.max(Math.round(+SET.nfToegewezen||0),0); r.voor[b.id]=nu; SET.nfToegewezen=Math.max(nu-b.af,0); }
-      else { const g=(SET.goals||[]).find(x=>x.id===b.id); if(g){ const nu=Math.max(Math.round(+g.gespaard||0),0); r.voor[b.id]=nu; g.gespaard=Math.max(nu-b.af,0); } } } }
+    for(const b of r.bron){ if(b.type==='noodfonds'){ const nu=toeCent(SET.nfToegewezen); r.voor[b.id]=nu; SET.nfToegewezen=toeCent(nu-b.af); }
+      else { const g=(SET.goals||[]).find(x=>x.id===b.id); if(g){ const nu=toeCent(g.gespaard); r.voor[b.id]=nu; g.gespaard=toeCent(nu-b.af); } } } }
   else r.delen=terugzetDelen(D.B, o.k);
   SET.terugzetGat=terugzetGatRecs().concat([r]); window._zgKeuze=null;
   save(); closeSheet(); render();
@@ -20179,10 +20183,10 @@ function spaarSaldoOnbekendRegel(L){ L=L||lagenData(); if(!L.saldoMiss || L.geen
 function spaarVrijToe(id){
   const V=spaarVrij(); if(!(V.vrij>0)) return;
   if(id===PLAN_NF){
-    const nu=Math.max(Math.round(+SET.nfToegewezen||0),0);
-    const rest=Math.max(V.doel-nu,0); if(rest<=0) return;
+    const nu=toeCent(SET.nfToegewezen);
+    const rest=toeCent(V.doel-nu); if(rest<=0) return;
     const bij=Math.min(V.vrij,rest);
-    SET.nfToegewezen=nu+bij; toewijzingNoteer(bij); save(); render();
+    SET.nfToegewezen=toeCent(nu+bij); toewijzingNoteer(bij); save(); render();
     toast(`${ICON('check')} ${euro0(bij)} toegewezen aan je noodfonds`);
     return;
   }
@@ -20287,9 +20291,9 @@ function spaarVerdeelDoen(){
   const V=spaarVerdeelVoorstel();
   if(!V){ closeSheet(); render(); return; }
   for(const r of V.regels){
-    if(r.id===PLAN_NF){ SET.nfToegewezen=Math.max(Math.round(+SET.nfToegewezen||0),0)+r.bij; continue; }
+    if(r.id===PLAN_NF){ SET.nfToegewezen=toeCent(toeCent(SET.nfToegewezen)+r.bij); continue; }
     const g=(SET.goals||[]).find(x=>x.id===r.id); if(!g) continue;
-    g.gespaard=Math.round((+g.gespaard||0)+r.bij);
+    g.gespaard=toeCent((+g.gespaard||0)+r.bij);
   }
   toewijzingNoteer(V.som);   // v370: zie planInlegLopend()
   save(); closeSheet(); render();
@@ -20978,7 +20982,7 @@ function planTekort(P, aftrek){
   const r2=v=>Math.round(v*100)/100;
   const saldo=r2((S.exact!=null?+S.exact:+S.cur||0)-(+aftrek||0));
   const items=P.filter(p=>(p.type==='goal'||p.type==='noodfonds') && !p.nfOnbekend);
-  const toeVan={}; let toe=0; for(const p of items){ const t=Math.max(Math.round(+p.gespaard||0),0); toeVan[p.id]=t; toe+=t; }
+  const toeVan={}; let toe=0; for(const p of items){ const t=toeCent(p.gespaard); toeVan[p.id]=t; toe=r2(toe+t); }
   const T=r2(Math.max(toe-saldo,0));
   const voorkeur=(function(){ try{ return opnameBronNaarDoel(thisYM()); }catch(_){ return {}; } })();   // v524 (onderdeel 2): jouw per-opname bron-keuzes dragen het tekort als eerste
   const auto=spaarOverItems(P).filter(p=>toeVan[p.id]!=null);
@@ -21032,7 +21036,7 @@ function planStandEind(P){
   for(const p of P){
     const doel=Math.max(Math.round(+p.doel||0),0), uit=p.nfOnbekend||p.type==='aflossen';
     const n=Math.max(nog[p.id]||0,0), zg=Math.max(zgAf[p.id]||0,0);
-    const geld=uit?0:Math.max(Math.round((Math.round(+p.gespaard||0)-n-zg)*100)/100,0);
+    const geld=uit?0:toeCent(toeCent(p.gespaard)-n-zg);   // v543b: centen
     const tb=Math.max(Math.round((TND.per[p.id]||0)*100)/100,0);   // v470: in centen, want wat er ontbreekt (planTekort()) is in centen
     const tbGedaan=uit?0:Math.max(Math.round(((TNDb.per[p.id]||0)-tb)*100)/100,0);
     const inleg=(p.status==='gepauzeerd'||p.nfOnbekend)?0:Math.max(Math.round(+p.alloc||0),0);
@@ -21091,7 +21095,7 @@ function lagenStandMeet(){
   const out={op:vandaagYMD()};
   try{ const L=lagenData(); out.stand={beschermen:L.beschermen, reserveren:L.res, doelen:L.doelen, groeien:L.groeien, kop:L.kop, vrij:L.vrij}; }catch(_){}
   try{ out.doelen={}; for(const g of (SET.goals||[])){ if(!g||!g.id) continue;
-    out.doelen[g.id]={naam:g.naam||'Doel', gespaard:Math.max(Math.round(+g.gespaard||0),0), besteed:besteedDoel(g.id), toegezegd:toegezegdDoel(g.id), vrij:vrijDoel(g.id)}; } }catch(_){}
+    out.doelen[g.id]={naam:g.naam||'Doel', gespaard:toeCent(g.gespaard), besteed:besteedDoel(g.id), toegezegd:toegezegdDoel(g.id), vrij:vrijDoel(g.id)}; } }catch(_){}
   try{ const G=lagenGestort(); if(G) out.gestort=G.lagen.map(l=>({k:l.k, plan:Math.round(+l.plan||0), gestort:Math.round((+l.gestort||0)*100)/100})); }catch(_){}
   try{ const m=bufferMaanden(); out.bufferMaanden=(m==null?null:Math.round(m*100)/100); }catch(_){}
   try{ const D=dekking(12); out.dekking=D.graad; }catch(_){}
@@ -21345,7 +21349,7 @@ function lagenKpiKern(k, L, T){
   if(k==='doelen'){
     let vrij=0, gespaard=0; const achterL=[]; let TL=null; try{ TL=planTijdlijnData(L.P||allocatePlan()); }catch(_){}
     for(const g of (SET.goals||[])){ if(!g||!g.id) continue;
-      const vd=vrijDoel(g.id), rg=Math.max(Math.round(+g.gespaard||0),0); vrij+=(vd==null?0:vd); gespaard+=rg;
+      const vd=vrijDoel(g.id), rg=toeCent(g.gespaard); vrij+=(vd==null?0:vd); gespaard+=rg;
       if(g.besteden || !g.streefdatum) continue;
       const doel=Math.round(+g.doel||0), p=(L.P||[]).find(x=>x.id===g.id); let mt=0; try{ mt=Math.max((doelMaandenTot(g.streefdatum)||0)+1,0); }catch(_){}
       /* wat er volgens Plan nog vóór de streefdatum binnenkomt: maakt Plan het doel vol vóór de streefdatum (planTijdlijnData,
@@ -21735,7 +21739,7 @@ function spaarPlanAansl(P, SE){
   P=P||allocatePlan(); SE=SE||planStandEind(P);
   const TK=SE.TK||planTekort(P), nog=TK.nog, zgAf=TK.zg, doelen=[]; let geld=0, toe=0, terug=0, zonder=0, keuzeTerug=0;
   for(const p of P){ if(p.type==='aflossen' || p.nfOnbekend) continue;
-    const x=SE.per[p.id]||{}, t=Math.max(Math.round(+p.gespaard||0),0), n=Math.max(nog[p.id]||0,0), z=Math.max(zgAf[p.id]||0,0), g=+x.geld||0;
+    const x=SE.per[p.id]||{}, t=toeCent(p.gespaard), n=Math.max(nog[p.id]||0,0), z=Math.max(zgAf[p.id]||0,0), g=+x.geld||0;
     const kz=Math.max(TK.keuze[p.id]||0,0);
     doelen.push({id:p.id, naam:p.naam, type:p.type, toegewezen:t, n, zg:z, geld:g, keuze:kz, sinds:p.type==='goal'?(p.startDatum||''):''});
     geld+=g; toe+=t; terug+=n; zonder+=z; keuzeTerug+=kz; }
@@ -21892,8 +21896,8 @@ function terugzetNaarDoel(P, TK){
   /* v470: volgt "nog terug" het saldo, dan gaat er deze maand alleen terug wat er per doel echt ontbreekt; de rest staat er al */
   if(TK.saldo) for(const id in ruw){ ruw[id]=Math.round(Math.min(ruw[id], TK.nog[id]||0)*100)/100; if(!(ruw[id]>0)) delete ruw[id]; }
   if(!Object.keys(ruw).length) return {per, door, onverdeeld:0, bron:{}};
-  for(const p of P){ const g=Math.round(+p.gespaard||0), a=Math.max(Math.round(+p.alloc||0),0), dl=Math.round(+p.doel||0);
-    ruimte[p.id]=(p.type==='aflossen'||p.status==='gepauzeerd'||p.nfOnbekend)?0:Math.max(Math.round(dl-Math.max(g-(nog[p.id]||0)-(zg[p.id]||0),0)-a),0); }
+  for(const p of P){ const g=toeCent(p.gespaard), a=Math.max(Math.round(+p.alloc||0),0), dl=Math.round(+p.doel||0);
+    ruimte[p.id]=(p.type==='aflossen'||p.status==='gepauzeerd'||p.nfOnbekend)?0:toeCent(dl-Math.max(g-(nog[p.id]||0)-(zg[p.id]||0),0)-a); }
   let onverdeeld=0;
   P.forEach((p,i)=>{ const t=ruw[p.id]||0; if(!(t>0)) return;
     const keep=Math.min(t, ruimte[p.id]||0); if(keep>0){ per[p.id]=(per[p.id]||0)+keep; ruimte[p.id]-=keep; }
@@ -22693,7 +22697,7 @@ function doelBestedenBlok(p){
   const g=(SET.goals||[]).find(x=>x && x.id===p.id); if(!g) return '';
   const aan=!!g.besteden; let body='';
   if(aan){
-    const besteed=uitDoelSom(p.id), gesp0=Math.max(Math.round(+g.gespaard||0),0), rest=Math.max(gesp0-besteed,0);
+    const besteed=uitDoelSom(p.id), gesp0=toeCent(g.gespaard), rest=toeCent(gesp0-besteed);
     const tx=(TX||[]).filter(t=>uitDoelVan(t)===p.id).sort((a,b)=>String(a.date).localeCompare(String(b.date)));
     const dag=d=>`${+String(d).slice(8,10)} ${MNAMES[+String(d).slice(5,7)-1]}`;
     body=`<div class="small" data-besteedstand="${besteed}" data-besteedrest="${rest}" style="margin-top:6px;font-weight:700">besteed ${euro0(besteed)} · nog ${euro0(rest)}</div>
@@ -22713,9 +22717,9 @@ function toggleDoelBesteden(id){ const g=(SET.goals||[]).find(x=>x && x.id===id)
    blijft: het doel blijft open op de reststand. */
 function doelBestedenKlaar(id, keuze){
   const g=(SET.goals||[]).find(x=>x && x.id===id); if(!g) return;
-  const besteed=uitDoelSom(id), rest=Math.max(Math.round(((Math.max(Math.round(+g.gespaard||0),0))-besteed)*100)/100,0);
+  const besteed=uitDoelSom(id), rest=toeCent(toeCent(g.gespaard)-besteed);
   g.besteden=false; g.gespaard=rest;
-  if(keuze==='noodfonds'){ SET.nfToegewezen=Math.max(Math.round(+SET.nfToegewezen||0),0)+rest; deleteGoal(id); return; }   // deleteGoal haalt het doel uit SET.goals, slaat op en sluit de sheet
+  if(keuze==='noodfonds'){ SET.nfToegewezen=toeCent(toeCent(SET.nfToegewezen)+rest); deleteGoal(id); return; }   // deleteGoal haalt het doel uit SET.goals, slaat op en sluit de sheet
   if(keuze==='afsluiten'){ deleteGoal(id); return; }   // de rest wordt niet toegewezen (vrij)
   save(); try{ renderPlanDoel(); }catch(_){}
 }

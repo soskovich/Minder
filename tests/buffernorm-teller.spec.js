@@ -411,9 +411,9 @@ test.describe('4 - de deling en het venster van de afronding', () => {
       .toContain('som van de toewijzingen: 5500   tegen de teller van sectie 1: 4981   verschil: -519');
     expect(s, 'een aflos-item hoort er niet bij').toContain('Aflos-items staan er niet bij');
     expect(s, 'en de app zegt er nu iets over').toContain(
-      'toewijzingBovenSaldo() = verschil 519 (som 5500 tegen saldo 4981)');
+      'toewijzingBovenSaldo() = verschil 519 (som 5500 tegen saldo 4981.2)');   // v543b: spaarVrij().saved draagt centen
     expect(s, 'die meetwaarde komt uit spaarOver() en niet uit een eigen som (v104)')
-      .toContain('spaarOver() EN NIET UIT EEN EIGEN SOM (v104): over 519, toegewezen 5500, saldo 4981');
+      .toContain('spaarOver() EN NIET UIT EEN EIGEN SOM (v104): over 518.8, toegewezen 5500, saldo 4981.2');   // v543b: spaarVrij() rekent in centen, dus ook over
     expect(s, 'de twee sommen sluiten aan').toContain('sluit aan op de som hierboven: JA');
     expect(s, 'en de volgorde van wie inlevert staat erbij').toContain('levert in');
   });
