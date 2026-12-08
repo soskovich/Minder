@@ -1,9 +1,39 @@
 {
- "specs": ["tests/v543b.spec.js"],
+ "specs": [
+  "tests/v543b.spec.js",
+  "tests/v543b-export.spec.js"
+ ],
  "timeout": 240,
  "sabotages": [
-  {"naam": "1 spaarPlanAansl rondt de toewijzing weer op hele euro's",
+  {
+   "naam": "1 spaarPlanAansl rondt de toewijzing weer op hele euro's",
    "zoek": "const x=SE.per[p.id]||{}, t=toeCent(p.gespaard), n=",
-   "vervang": "const x=SE.per[p.id]||{}, t=Math.max(Math.round(+p.gespaard||0),0), n="}
+   "vervang": "const x=SE.per[p.id]||{}, t=Math.max(Math.round(+p.gespaard||0),0), n="
+  },
+  {
+   "naam": "2 de koppeling achteraf uit opnameKoppelingen weg",
+   "zoek": "  for(const x of best.slice().reverse()){ const dx=dt(x), v=Math.round(uitDoelBedrag(x)*100)-(gekoppeld.get(x.id)||0); if(!(v>0)) continue;",
+   "vervang": "  for(const x of [].reverse()){ const dx=dt(x), v=Math.round(uitDoelBedrag(x)*100)-(gekoppeld.get(x.id)||0); if(!(v>0)) continue;"
+  },
+  {
+   "naam": "2 Wijs toe leest weer het oude vrij",
+   "zoek": "function spaarToewijsData(){ let A=null; try{ A=spaarPlanAansl(); }catch(_){} const vrij=A?Math.max(Math.round((+A.vrij||0)*100)/100,0):0;",
+   "vervang": "function spaarToewijsData(){ let A=null; try{ A=spaarPlanAansl(); }catch(_){} const vrij=A?Math.max(Math.round((+A.vrijOud||0)*100)/100,0):0;"
+  },
+  {
+   "naam": "2 de Plan-regel leest weer het hele vrij",
+   "zoek": "const S=Object.assign({}, S0, {vrij:Math.round(Math.max(S0.vrij-over,0)*100)/100});",
+   "vervang": "const S=S0;"
+  },
+  {
+   "naam": "2 de melding uit Wat nu opvalt weg",
+   "zoek": "  try{ for(const o of overTeMakenMeldingen()) items.push(o); }catch(_){}",
+   "vervang": ""
+  },
+  {
+   "naam": "2 geen cap op het oude vrij",
+   "zoek": "    const c=Math.min(open, rest); rest-=c; const doel=uitDoelVan(t);",
+   "vervang": "    const c=open; rest-=c; const doel=uitDoelVan(t);"
+  }
  ]
 }

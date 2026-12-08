@@ -8068,7 +8068,8 @@ function maandVerband(R){
   /* 2) niet-toegewezen geld dekt het gat. v187: aansluiting is geen eigen regel meer, dus lezen we
      spaarVrij() rechtstreeks - dezelfde bron als de regel had. Het verband blijft, want hoeveel
      maanden van je tekort dat dekt zegt geen van beide schermen los. */
-  let aan=null; try{ const V=spaarVrij(); if(V && V.saved>0) aan={vrij:V.vrij}; }catch(_){}
+  let aan=null; try{ const V=spaarVrij(); if(V && V.saved>0){ let over=0; try{ const A=spaarPlanAansl(); over=A?Math.max(+A.nogOverTeMaken||0,0):0; }catch(_){}
+    aan={vrij:Math.round(Math.max(V.vrij-over,0)*100)/100}; } }catch(_){}   // v543b: geld dat nog over moet is geen dekking
   const doel=R.find(r=>r.key==='doel'&&r.status==='tekort'&&r.tekortPerMaand>0);
   if(aan&&aan.vrij>0&&doel){
     const n=Math.floor(aan.vrij/doel.tekortPerMaand);
@@ -16434,7 +16435,9 @@ function gripZienMetaRegel(C){ const n=C.kies.length; let HV=null; try{ HV=huidi
   let salDat=''; try{ const P=periodeVan(vandaagYMD()); salDat=salTonenDatum(nextYM(P.ym))||''; /* v541 (0.3): de getoonde datum, niet de periodegrens */ }catch(_){}
   return `<div class="row small" id="gripSlim" style="justify-content:space-between;gap:8px;margin:0 2px 10px"><span data-dagenover="${over}"${salDat?` data-salrond="${esc(salDat)}"`:''} style="color:var(--mut)">nog ${over} ${over===1?'dag':'dagen'}${salDat?` · salaris rond ${esc(dagKort(salDat))}`:''}</span>${n?`<span data-keuzesopen="${n}" role="button" style="color:var(--teal);font-weight:700;cursor:pointer" onclick="gripKiesTab('kiezen')">${n} ${n===1?'keuze':'keuzes'} open ›</span>`:'<span data-keuzesopen="0" style="color:var(--mut2)">geen keuzes open</span>'}</div>`; }
 function gripZienOpvaltItems(C){ const items=[];
-  try{ const tp=margeTempoItem(); if(tp) items.push(tp); }catch(_){}   // v541 (deel 4): bovenaan, de marge uit dezelfde functie als de tegel
+  try{ const tp=margeTempoItem(); if(tp) items.push(tp); }catch(_){}   // v543b: hieronder de over te maken bedragen
+  try{ for(const o of overTeMakenMeldingen()) items.push(o); }catch(_){}
+  // v541 (deel 4): bovenaan, de marge uit dezelfde functie als de tegel
   let T=null; try{ T=periodeTegelData(); }catch(_){}
   if(T){
     /* a. een potje van elke dag dat nu boven tempo zit */
@@ -16458,6 +16461,27 @@ function gripZienOpvaltItems(C){ const items=[];
   let bijIds=new Set(); try{ for(const x of weekmBijstel()){ bijIds.add(x.a.id); items.push({soort:'bijstel', k:x.cat, naam:`${esc(x.naam)} twee weken mis`, sub:`wk 1 ${euro0(x.stips[0].sp)} van ${euro0(x.stips[0].wl)} · wk 2 ${euro0(x.stips[1].sp)} van ${euro0(x.stips[1].wl)} · een andere vorm in Kiezen`, act:`gripKiesTab('kiezen')`, chev:'›'}); } }catch(_){}
   try{ const A=gripAfsprakenPeriode(); if(A) for(const x of A.afspraken) if(x.mis && !bijIds.has(x.a.id)) items.push({soort:'afspraakmis', k:x.cat, naam:`${esc(x.naam)} dreigt mis`, sub:`${euro0(x.spNu)} van ${euro0(x.proNu)} tot nu · ${esc(x.cn)} ≤ ${euro0(x.lat)} per periode`, act:`gripKiesTab('kiezen')`, chev:'›'}); }catch(_){}
   return items; }
+/* v543b (c): PER DOEL EEN MELDING, vanaf OVER_TE_MAKEN_MELD, uit spaarPlanAansl().overTeMakenPer en nergens anders. Hij verdwijnt zodra
+   de koppeling rond is (de overboeking van je spaarrekening gekoppeld aan de aankopen). Niets voorgekozen, geen overboeking door Minder. */
+const OVER_TE_MAKEN_MELD=5;
+function overTeMakenRekTekst(o){ const R=Object.keys(o.rek||{}).sort((a,b)=>o.rek[b]-o.rek[a]);
+  const nm=a=>{ try{ return rekNaam(a); }catch(_){ return a; } };
+  return R.length<=1?(R[0]?nm(R[0]):''):R.map(a=>`${nm(a)}`).join(' en '); }
+function overTeMakenMeldingen(){ let A=null; try{ A=spaarPlanAansl(); }catch(_){} if(!A) return [];
+  return Object.values(A.overTeMakenPer||{}).filter(o=>o.bedrag>=OVER_TE_MAKEN_MELD).sort((a,b)=>b.bedrag-a.bedrag).map(o=>{ const rk=overTeMakenRekTekst(o);
+    return {soort:'overtemaken', k:'overtemaken:'+o.doel, naam:`${euroC(o.bedrag)} aan ${esc(o.naam)} betaald${rk?` van ${esc(rk)}`:''}`,
+      sub:`maak ${euroC(o.bedrag)} over van je spaarrekening`, act:`openOverTeMaken('${esc(o.doel)}')`, chev:'›', bedrag:o.bedrag, doel:o.doel}; }); }
+function openOverTeMaken(doel){ let A=null; try{ A=spaarPlanAansl(); }catch(_){} const o=A&&(A.overTeMakenPer||{})[doel]; if(!o){ closeSheet(); return; }
+  const dag=d=>`${+String(d).slice(8,10)} ${MNAMES[+String(d).slice(5,7)-1]}`, nm=a=>{ try{ return rekNaam(a); }catch(_){ return a; } };
+  const rij=x=>`<div class="row small" data-overaankoop="${esc(x.t.id)}" data-bedrag="${x.bedrag}" style="gap:8px;padding:6px 0;border-top:1px solid var(--line)"><span style="flex:1;min-width:0">${esc(dag(x.t.date))} · ${esc(opnTxNaam(x.t))} <span class="muted">· ${esc(nm(x.t.acc))}${x.deel?' · deel':''}</span></span><b style="white-space:nowrap">${euroC(x.bedrag)}</b></div>`;
+  const R=Object.keys(o.rek).sort((a,b)=>o.rek[b]-o.rek[a]);
+  $('#sheet').innerHTML=`<div class="grab"></div><div id="overTeMaken" data-overdoel="${esc(doel)}" data-bedrag="${o.bedrag}">
+    <div style="font-weight:800;font-size:var(--fs-lg)">${euroC(o.bedrag)} aan ${esc(o.naam)}, nog over te maken</div>
+    <div class="small muted" style="margin:3px 0 8px;line-height:1.5">Deze aankopen tel je uit ${esc(o.naam)}, maar je betaalde ze van ${esc(overTeMakenRekTekst(o)||'je rekening')}. Het geld staat nog op je spaarrekening. Minder maakt niets over; dat doe je zelf bij je bank.</div>
+    ${o.aankopen.map(rij).join('')}
+    <div class="row small" data-overtotaal="${o.bedrag}" style="gap:8px;padding:6px 0;border-top:1px solid var(--line);font-weight:700"><span style="flex:1">Totaal</span><span>${euroC(o.bedrag)}</span></div>
+    ${R.length>1?`<div class="small" data-overperrek style="margin-top:6px">${R.map(a=>`${euroC(o.rek[a])} naar ${esc(nm(a))}`).join(' · ')}</div>`:''}
+    ${sheetVoet('<button class="btn sec" onclick="closeSheet()">Sluiten</button>','')}</div>`; showSheetBg(); }
 function gripZienWatNuOpvalt(C){ const items=gripZienOpvaltItems(C);
   const rij=x=>`<div class="row" data-opvalt="${esc(x.k||x.key||x.soort)}" data-opvaltsoort="${esc(x.soort)}" role="button" style="gap:8px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--line);cursor:pointer" onclick="${x.act}"><span class="small" style="flex:1;min-width:0"><span style="display:block;font-weight:700">${x.naam}</span>${x.sub?`<span style="display:block;color:var(--mut2);font-size:var(--fs-xs);line-height:1.35">${x.sub}</span>`:''}</span><span class="small" style="color:var(--teal);font-weight:700;white-space:nowrap">${esc(x.chev)}</span></div>`;
   return `<div class="card" id="gripOpvalt" data-opvaltn="${items.length}"><div class="hlabel" style="margin:0 0 2px">Wat nu opvalt</div>${items.length?items.map(rij).join(''):'<div class="small muted" data-opvaltgeen style="padding:4px 0">Niets dat deze periode opvalt.</div>'}</div>`; }
@@ -20836,6 +20860,17 @@ function opnameKoppelingen(){ let vk=''; try{ vk=voorbeeldSleutel(); }catch(_){}
       .sort((p,q)=>{ const ap=p.keten.aankomst.get(x.acc).date, aq=q.keten.aankomst.get(x.acc).date; return ap<aq?1:ap>aq?-1:0; });
     const K=kand[0]; if(!K || Math.round(v*100)>K.rest[x.acc]+50) continue;
     K.rest[x.acc]-=Math.round(v*100); K.bestedingen.push({t:x, bedrag:v, doel:uitDoelVan(x)}); K.som+=v; }
+  /* v543b (foutenlijst 63): ACHTERAF. Je betaalt een aankoop uit een doel van je betaalrekening en maakt het geld daarna over van je
+     spaarrekening (8 dec: EUR 63,45 van Buffer Rust naar Leefgeld voor de aankopen van 7 en 8 dec). De pas hierboven kijkt alleen naar
+     geld dat VOOR de aankoop aankwam. Een aankoop zonder koppeling hoort bij de eerste aankomst op zijn rekening in de OPN_KETEN_DAGEN
+     dagen erna die nog ruimte heeft (achteraf:true); de nieuwste aankoop eerst. Past hij niet helemaal, dan dekt de aankomst het deel
+     dat past (deel:true): wat overblijft is nog over te maken (overTeMakenKern()). */
+  const gekoppeld=new Map(); for(const K of uit) for(const b of K.bestedingen) gekoppeld.set(b.t.id, Math.round(b.bedrag*100));
+  for(const x of best.slice().reverse()){ const dx=dt(x), v=Math.round(uitDoelBedrag(x)*100)-(gekoppeld.get(x.id)||0); if(!(v>0)) continue;
+    const kand=uit.filter(K=>{ const a=K.keten.aankomst.get(x.acc); return a && a.date>dx && rekDag(dx, OPN_KETEN_DAGEN)>=a.date && K.rest[x.acc]>0; })
+      .sort((p,q)=>{ const ap=p.keten.aankomst.get(x.acc).date, aq=q.keten.aankomst.get(x.acc).date; return ap<aq?-1:ap>aq?1:0; });
+    const K=kand[0]; if(!K) continue; const c=Math.min(v, K.rest[x.acc]);
+    K.rest[x.acc]-=c; K.bestedingen.push({t:x, bedrag:c/100, doel:uitDoelVan(x), achteraf:true, deel:c<v}); K.som+=c/100; gekoppeld.set(x.id, (gekoppeld.get(x.id)||0)+c); }
   for(const K of uit){ K.som=Math.round(K.som*100)/100; for(const b of K.bestedingen) K.perDoel[b.doel]=Math.round(((K.perDoel[b.doel]||0)+b.bedrag)*100)/100; }
   _opnKoppelMemo={k:key, v:uit}; return uit; }
 /* B1: de dubbel-vraag. Per opname het deel van de bestedingen uit doel X dat NIET al gedekt is door een deel van de opname met bron X,
@@ -21234,7 +21269,10 @@ function spaarSlot(L){ L=L||lagenData(); const nv=+L.nietVerklaard||0;
    Wijs toe ›" (de toewijzing van v539, openSpaarToewijs()), en wat niet sluit is een melding met een tik naar de oorzaak (openSpaarSlot()).
    De rekenregel (spaarSlot(), lagenData()) is ongewijzigd. Sluit het en is vrij hooguit EUR 10, dan staat er niets. */
 const SPAAR_VRIJ_MELD=10;
-function spaarSluitPlanRegel(L){ L=L||lagenData(); if(L.saldoMiss || L.geenSpaar) return ''; const S=spaarSlot(L); let h='';
+function spaarSluitPlanRegel(L){ L=L||lagenData(); if(L.saldoMiss || L.geenSpaar) return ''; const S0=spaarSlot(L); let h='';
+  /* v543b: de handeling Wijs toe biedt alleen het vrije deel aan; wat uit een doel besteed is en nog over moet telt hier niet */
+  let over=0; try{ const A=spaarPlanAansl(); over=A?Math.max(+A.nogOverTeMaken||0,0):0; }catch(_){}
+  const S=Object.assign({}, S0, {vrij:Math.round(Math.max(S0.vrij-over,0)*100)/100});
   if(!S.sluit) h+=`<div class="row small" data-spaarnietsluit="${S.nietVerklaard}" role="button" onclick="openSpaarSlot()" style="gap:8px;margin:6px 0 4px;padding:8px 10px;border-radius:10px;background:var(--card2);cursor:pointer"><span style="flex:1;min-width:0;color:var(--amber);font-weight:700">Je spaargeld sluit niet: ${euro0(Math.abs(S.nietVerklaard))} niet verklaard</span><span style="color:var(--teal);font-weight:700">›</span></div>`;
   if(S.vrij>SPAAR_VRIJ_MELD) h+=`<div class="row small" data-spaarvrij="${S.vrij}" style="gap:8px;margin:6px 0 4px;padding:8px 10px;border-radius:10px;background:var(--card2)"><span style="flex:1;min-width:0">${euro0(S.vrij)} niet toegewezen</span><span role="button" data-spaarvrijwijstoe onclick="openSpaarToewijs()" style="color:var(--teal);font-weight:700;cursor:pointer;white-space:nowrap">Wijs toe ›</span></div>`;
   return h; }
@@ -21726,6 +21764,28 @@ function planBijnaVol(x){ return !!x && x.doel>0 && x.S<x.doel && x.S>=PLAN_BIJN
    nul: wat je deze maand terugstortte haalt terugzetDekt() er al af. Is het meer, dan zeggen de keuze en het saldo iets anders.
    SINDS v472 IS ALLEEN EEN SALDO DAT BIJ DE LAATSTE SYNC NIET LUKTE (psd2Falend()) GEEN VERGELIJKINGSPUNT (`geenSaldo`, de rekeningen
    bij naam, status verklaard). Een transactiefout hoort bij de aansluiting per rekening (v465) en raakt deze vergelijking niet meer. */
+/* ===== v543b (foutenlijst 63): "NIET TOEGEWEZEN" IN TWEE DELEN =====
+   GEMETEN op 7 dec: een aankoop uit een doel (uitDoel) betaal je van je betaalrekening, dus het geld blijft op je spaarrekening staan
+   terwijl de stand van het doel daalt. Het saldo boven de toewijzingen heette "niet toegewezen", en Wijs toe bood het aan: de EUR 29 van
+   Action en Praxis ging zo terug naar Inrichting (planVerplaatsLog pvmxdodo8u0), en na de overboeking van 8 dec stond hij als "nog terug".
+   NOG OVER TE MAKEN: de aankopen met uitDoel waar opnameKoppelingen() (v534, met de pas achteraf) nog geen overboeking van je
+   spaarrekening aan koppelt, nieuwste eerst, samen hooguit het oude vrij (het geld moet op je spaarrekening staan). VRIJ is de rest.
+   De som blijft gelijk: vrij + nogOverTeMaken = vrijOud. Venster: vanaf de start van de vorige periode (opnamePerioden(), hetzelfde
+   venster als de opnames waaraan gekoppeld wordt), tot vandaag. Per doel: het bedrag, de rekeningen waarvan betaald, de aankopen. */
+function overTeMakenKern(vrijOud){ const per={}; let rest=Math.max(Math.round((+vrijOud||0)*100),0); const cap=rest;
+  if(!(cap>0)) return {totaal:0, per};
+  let sav; try{ sav=new Set(n26SavingsAccounts()); }catch(_){ sav=new Set(); }
+  let van=''; try{ van=opnamePerioden().start||''; }catch(_){}
+  const vd=vandaagYMD(), dt=x=>String(x.date).slice(0,10), gek=new Map();
+  try{ for(const K of opnameKoppelingen()) for(const b of K.bestedingen) gek.set(b.t.id, (gek.get(b.t.id)||0)+Math.round(b.bedrag*100)); }catch(_){}
+  const L=telbareTx().filter(t=>uitDoelBedrag(t)>0 && !sav.has(t.acc) && dt(t)<=vd && (!van || dt(t)>=van))
+    .sort((a,b)=>dt(a)<dt(b)?1:dt(a)>dt(b)?-1:0);
+  for(const t of L){ if(!(rest>0)) break; const open=Math.round(uitDoelBedrag(t)*100)-(gek.get(t.id)||0); if(!(open>0)) continue;
+    const c=Math.min(open, rest); rest-=c; const doel=uitDoelVan(t);
+    const D=per[doel]=per[doel]||{doel, naam:(((SET.goals||[]).find(g=>g&&g.id===doel))||{}).naam||'je doel', c:0, rek:{}, aankopen:[], sinds:dt(t)};
+    D.c+=c; D.rek[t.acc]=(D.rek[t.acc]||0)+c; D.aankopen.push({t, bedrag:c/100, deel:c<open}); if(dt(t)<D.sinds) D.sinds=dt(t); }
+  for(const id in per){ const D=per[id]; D.bedrag=D.c/100; for(const a in D.rek) D.rek[a]=D.rek[a]/100; delete D.c; }
+  return {totaal:(cap-rest)/100, per}; }
 function spaarPlanAansl(P, SE){
   let S=null; try{ S=spaarSaldo(); }catch(_){} if(!S || S.missing) return null;
   P=P||allocatePlan(); SE=SE||planStandEind(P);
@@ -21737,8 +21797,10 @@ function spaarPlanAansl(P, SE){
     geld+=g; toe+=t; terug+=n; zonder+=z; keuzeTerug+=kz; }
   const r2=v=>Math.round(v*100)/100;
   const saldo=r2(S.exact!=null?+S.exact:+S.cur||0); geld=r2(geld);
-  const X=r2(saldo-geld), vrij=r2(Math.max(saldo-toe,0)), tekort=r2(Math.max(toe-saldo,0));
-  const rest=r2(X-(vrij-tekort+terug+zonder));
+  const X=r2(saldo-geld), vrijOud=r2(Math.max(saldo-toe,0)), tekort=r2(Math.max(toe-saldo,0));
+  const rest=r2(X-(vrijOud-tekort+terug+zonder));   // de slotsom leest het hele verschil, dus vrijOud
+  let OT={totaal:0, per:{}}; try{ OT=overTeMakenKern(vrijOud); }catch(_){}
+  const nogOverTeMaken=r2(OT.totaal), vrij=r2(vrijOud-nogOverTeMaken);
   let dekt=0; try{ dekt=terugzetDekt(); }catch(_){}
   /* v470: volgt "nog terug" het saldo (TK.saldo), dan is `al` wat de keuze nog verwacht en wat al op je spaarrekening staat: dat telt
      als gespaard en is geen tegenspraak meer. Zonder transacties blijft het de meting van v469. */
@@ -21755,14 +21817,14 @@ function spaarPlanAansl(P, SE){
   let PT={per:{}, totaal:0}; try{ PT=planTerug(P, TK); }catch(_){}
   const sluit=Math.abs(rest)<1, status=geenSaldo.length?'verklaard':(!sluit||(!TK.saldo&&al>=1))?'wacht':'klopt';
   return {saldo, geld, X, vrij, tekort, terug, zonder, rest, al, dekt, doelen, rek, geenSaldo, extra, sluit, status, bron:TK.saldo?'saldo':'keuze', keuzeTerug:r2(keuzeTerug),
-    nogTerug:PT.totaal, nogTerugPer:PT.per, reden:TK.reden||'', toe:r2(toe),
+    nogTerug:PT.totaal, nogTerugPer:PT.per, reden:TK.reden||'', toe:r2(toe), vrijOud, nogOverTeMaken, overTeMakenPer:OT.per,
     puurVrij:terug<0.005 && zonder<0.005 && tekort<0.005 && Math.abs(rest)<0.005};
 }
 /* v472 (punt 2, gevraagd door de gebruiker): EEN REGEL BOVENAAN PLAN IN PLAATS VAN TWEE. "Verschil met je spaarrekening" (v469) en
    "Terug te zetten" (spaarOverLine(), v470) toonden hetzelfde verschil op twee plekken; spaarOverLine() en zijn sheet openInhalen() zijn
    weg (verplaatsen, niet kopieren). Deze regel draagt de twee delen: nog terug (planTerug(), de ene bron) en niet toegewezen (saldo
    boven de toewijzingen). Samen minder dan EUR 0,50 is geen regel. (v540b: spaarVrijLine() staat niet meer op het scherm.) */
-function spaarPlanDelen(A){ const nog=Math.max(+A.nogTerug||0,0), vrij=Math.max(+A.vrij||0,0); return {nog, vrij, som:Math.round((nog+vrij)*100)/100}; }
+function spaarPlanDelen(A){ const nog=Math.max(+A.nogTerug||0,0), vrij=Math.max(+A.vrij||0,0), over=Math.max(+A.nogOverTeMaken||0,0); return {nog, vrij, over, som:Math.round((nog+vrij+over)*100)/100}; }   // v543b: som is het hele verschil, met nog over te maken
 function spaarPlanRegel(P, SE){
   /* v540: het deel "niet toegewezen" staat niet meer in deze regel: het staat als "EUR X niet toegewezen · Wijs toe ›" in Per laag
      (spaarSluitPlanRegel(), alleen boven EUR 10). Deze regel draagt alleen nog terug. */
@@ -21786,6 +21848,8 @@ function openSpaarPlanAansl(){
   h+=rij('data-spaardeel="terug"',A.bron==='saldo'?'nog terug: toegewezen en niet op je spaarrekening':'nog terug volgens je terugzetkeuze (telt pas als het er weer staat)',D.nog);
   h+=A.doelen.filter(d=>(A.nogTerugPer[d.id]||0)>0).map(d=>`<div class="row small" data-terugdoel="${esc(d.id)}" data-terug="${A.nogTerugPer[d.id]}" style="gap:8px;padding:2px 0 4px 12px;color:var(--mut)"><span style="flex:1;min-width:0">${esc(d.type==='noodfonds'?'Noodfonds':d.naam)}</span><span style="white-space:nowrap">${euroC(A.nogTerugPer[d.id])}</span></div>`).join('');
   h+=rij('data-spaardeel="vrij"','niet toegewezen aan een doel',D.vrij);
+  /* v543b: wat uit een doel besteed is en nog van je spaarrekening over moet: een eigen regel per doel, niet in "niet toegewezen" */
+  h+=Object.values(A.overTeMakenPer||{}).map(o=>`<div class="row small" data-spaardeel="overtemaken" data-overdoel="${esc(o.doel)}" data-bedrag="${o.bedrag}" role="button" onclick="openOverTeMaken('${esc(o.doel)}')" style="gap:8px;padding:6px 0;border-top:1px solid var(--line);cursor:pointer"><span style="flex:1;min-width:0">Besteed uit ${esc(o.naam)}, nog over te maken</span><b style="white-space:nowrap">${euroC(o.bedrag)}</b><span style="color:var(--mut)">›</span></div>`).join('');
   /* v539 (punt 5): "Wijs toe ›" bij niet toegewezen: per bestemming een bedrag, niets voorgeselecteerd, hooguit dit bedrag samen
      (openSpaarToewijs). Ook een eerdere losse storting zonder bestemming krijgt daar alsnog een. */
   let losOpen=[]; try{ losOpen=losseStortingen().filter(x=>!x.keuze); }catch(_){}
@@ -21796,7 +21860,7 @@ function openSpaarPlanAansl(){
     : A.al>=1 ? `${euroC(A.al)} verwachtte je terugzetkeuze nog terug, maar het staat al op je spaarrekening. Dat telt daarom als gespaard.`
     : !A.sluit ? `${euroC(A.rest)} is niet bij naam te verklaren. Dat staat als controle in Diagnose.`
     : D.nog>=0.005 ? `Het verschil zet je terug met een storting op je spaarrekening. Staat het geld er weer, dan is het weg.` : '';
-  $('#sheet').innerHTML=`<div class="grab"></div><div id="spaarPlanSheet" data-x="${A.X}" data-som="${D.som}" data-nog="${D.nog}" data-vrij="${D.vrij}" data-terugbron="${A.bron}" data-status="${A.status}">
+  $('#sheet').innerHTML=`<div class="grab"></div><div id="spaarPlanSheet" data-x="${A.X}" data-som="${D.som}" data-nog="${D.nog}" data-vrij="${D.vrij}" data-over="${D.over}" data-terugbron="${A.bron}" data-status="${A.status}">
     <div style="font-weight:800;font-size:var(--fs-lg)">Je spaarrekening tegen je doelen</div>
     <div class="small muted" style="margin:3px 0 8px;line-height:1.5">Wat er op je spaarrekening staat, wat daarvan voor je doelen is, en waaruit het verschil bestaat.</div>
     ${h}${noot?`<div class="small" data-spaarnoot style="margin-top:8px;line-height:1.5">${noot}</div>`:''}
@@ -40855,7 +40919,7 @@ function runControlesKern(bron, RT){ const t0=performance.now(), nu=Date.now(), 
      op een spaarrekening is er geen vergelijking (verklaard, met de rekeningen). */
   try{ const A=spaarPlanAansl(); if(A) U.push({id:'spaarplan', soort:2, status:A.status, onderwerp:'rekeningen', raakt:[], bedrag:Math.abs(A.X),
       reden:A.geenSaldo.length?`geen vergelijking: het saldo van ${A.geenSaldo.map(r=>r.naam).join(', ')} is bij de laatste sync niet opgehaald`:'', titel:'Spaarrekening tegen Plan',
-      tekst:`saldo ${euroC(A.saldo)} = gespaard voor je doelen ${euroC(A.geld)} + niet toegewezen ${euroC(A.vrij)} + nog terug ${euroC(A.terug)} + zonder geld ${euroC(A.zonder)} - tekort ${euroC(A.tekort)}${Math.abs(A.rest)>=0.005?` + niet verklaard ${euroC(A.rest)}`:''}${A.al>=1?` · ${euroC(A.al)} verwacht de terugzetkeuze nog terwijl het er al staat`:''}`}); }catch(_){}
+      tekst:`saldo ${euroC(A.saldo)} = gespaard voor je doelen ${euroC(A.geld)} + niet toegewezen ${euroC(A.vrij)} + nog over te maken ${euroC(A.nogOverTeMaken||0)} + nog terug ${euroC(A.terug)} + zonder geld ${euroC(A.zonder)} - tekort ${euroC(A.tekort)}${Math.abs(A.rest)>=0.005?` + niet verklaard ${euroC(A.rest)}`:''}${A.al>=1?` · ${euroC(A.al)} verwacht de terugzetkeuze nog terwijl het er al staat`:''}`}); }catch(_){}
   /* v540: soort 2, "Spaargeld sluit" (spaarSluitData(), de ene rekenregel van v534) */
   try{ const D=spaarSluitData(); if(D && !D.onbekend) U.push({id:'spaarslot', soort:2, status:D.sluit?'klopt':'wacht', onderwerp:'rekeningen', raakt:[], bedrag:Math.abs(D.nietVerklaard),
       titel:'Spaargeld sluit', tekst:D.tekst}); }catch(_){}
