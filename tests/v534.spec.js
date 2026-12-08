@@ -20,7 +20,7 @@ test('a: voor het herstel sluit de slotregel met vrij EUR 1.740 zichtbaar, en Ki
   expect(P.t).not.toMatch(/Spaarrekeningen €[\d.,]+ =/);
   expect(P.t).toMatch(/€1\.740 niet toegewezen\s*Wijs toe ›/);
   const som = await page.evaluate(() => { openJeCijfers(); const e = document.querySelector('#jeCijfers [data-spaarsluit]'); const t = e ? e.innerText : ''; closeSheet(); return t; });
-  expect(som).toMatch(/✓ Spaargeld sluit/); expect(som).toMatch(/Spaarrekeningen samen\s*€4\.101/); expect(som).toMatch(/noodfonds\s*€1\.101/); expect(som).toMatch(/doelen\s*€1\.260/); expect(som).toMatch(/vrij\s*€1\.740/);
+  expect(som).toMatch(/✓ Spaargeld sluit/); expect(som).toMatch(/Spaarrekeningen samen\s*€4\.101/); expect(som).toMatch(/noodfonds\s*€1\.100,88/); expect(som).toMatch(/doelen\s*€1\.260/); expect(som).toMatch(/vrij\s*€1\.739,77/);   // v543b: in centen, de controle toont euroC
   /* Beschermen staat niet op "op plan" naast een negatief bedrag of een storting onder het plan */
   const lab = await page.evaluate(() => { const T = lagenTegelData(); const b = T.lagen.find((l) => l.k === 'beschermen'); return { label: lagenKpi('beschermen').label, gestort: b.gestort, plan: b.plan }; });
   expect(lab.gestort).toBeLessThan(lab.plan);

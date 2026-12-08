@@ -1,0 +1,9 @@
+{
+ "specs": ["tests/v543b.spec.js"],
+ "timeout": 240,
+ "sabotages": [
+  {"naam": "1 spaarPlanAansl rondt de toewijzing weer op hele euro's",
+   "zoek": "const x=SE.per[p.id]||{}, t=toeCent(p.gespaard), n=",
+   "vervang": "const x=SE.per[p.id]||{}, t=Math.max(Math.round(+p.gespaard||0),0), n="}
+ ]
+}

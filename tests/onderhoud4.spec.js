@@ -109,7 +109,8 @@ test('l: na "Aanvulling, niet terugzetten": nog terug EUR 0, Noodfonds EUR 2.927
     const P = allocatePlan(), M = planMap(), G = lagenGestort();
     return { terug: planTerug(P).totaal, nf: M[PLAN_NF].gespaard, iw: M.iw.gespaard, sp: spaarSaldo().exact, nfT: SET.nfToegewezen, AS: terugAansluiting('2026-11'), A: terugzetActief('2026-11').map((T) => T.r.bedrag),
       besch: G.lagen.find((l) => l.k === 'beschermen').gestort, doelen: G.lagen.find((l) => l.k === 'doelen').gestort, meer: G.meer }; });
-  expect(r.terug).toBe(0); expect(r.nf).toBe(2927); expect(r.nfT).toBe(2927.12); expect(r.iw).toBe(3000); expect(r.sp).toBe(5927.12);
+  expect(r.terug).toBe(0); expect(r.nf).toBe(2927.12);   // v543b: de toewijzing van het noodfonds draagt zijn centen
+  expect(r.nfT).toBe(2927.12); expect(r.iw).toBe(3000); expect(r.sp).toBe(5927.12);
   expect(r.AS).toBe(null);                           // er is niets meer uit dat terug moet
   expect(r.A).toEqual([0]);
   expect(r.besch).toBe(1590.12); expect(r.doelen).toBe(0); expect(r.meer).toBe(471.12);   // blok 2 en Waarom sluiten erop aan
