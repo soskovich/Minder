@@ -20836,7 +20836,25 @@ function setOpnameBron(id, bron){ SET.opnameBron=SET.opnameBron||{};
 const OPN_KETEN_DAGEN=3, OPN_DUBBEL_DEEL=0.5;
 /* de naam van de bank, niet txNaam(): die haalt een BEA-voorvoegsel weg en maakt van "Beautystories" "utystories" (gemeten, foutenlijst v534) */
 function opnTxNaam(t){ return String((t&&t.name)||'').trim()||txNaam(t); }
+/* onderhoud7 (punt 68): EEN TERUGKERENDE EIGEN OVERBOEKING IS GEEN SCHAKEL. GEMETEN 8 dec: de opname van EUR 1.000 (2 dec, op Main) liep via
+   de vaste wekelijkse overboeking van EUR 25 van Main naar Leefgeld (4 dec, sinds mei elke week) door naar Leefgeld, en daardoor hing Action
+   EUR 17,97 (7 dec) aan 2 dec en niet aan de overboeking van EUR 63,45 van 8 dec die hem dekt. Een overboeking die terugkomt (hetzelfde
+   bedrag van dezelfde eigen rekening naar dezelfde eigen rekening, op minstens TERUG_OVERBOEK_MIN verschillende dagen) loopt op zijn eigen
+   ritme en vervoert dus geen geld van een opname. De naam doet niet mee: de sleutel is van, naar en bedrag. Een paar is een afschrijving op
+   een eigen rekening met een even grote bijschrijving op een andere eigen rekening binnen een dag (dezelfde toets als de keten zelf). */
+const TERUG_OVERBOEK_MIN=3;
+let _terugOvbMemo=null;
+function terugkerendeOverboekingen(T){ T=T||telbareTx(); const k=_dataGen+'|'+T.length; if(_terugOvbMemo && _terugOvbMemo.k===k) return _terugOvbMemo.v;
+  const eig=new Set(OWN||[]), dt=x=>String(x.date).slice(0,10), bij=new Map();
+  for(const z of T){ if(!(z.amount>0) || (eig.size && !eig.has(z.acc))) continue; const c=Math.round(z.amount*100); if(!bij.has(c)) bij.set(c, []); bij.get(c).push(z); }
+  const dagen=new Map();
+  for(const y of T){ if(!(y.amount<0) || (eig.size && !eig.has(y.acc))) continue; const c=Math.round(-y.amount*100), L=bij.get(c); if(!L) continue;
+    const z=L.find(z=>z.acc!==y.acc && dt(z)>=dt(y) && dt(z)<=rekDag(dt(y),1)); if(!z) continue;
+    const key=y.acc+'|'+z.acc+'|'+c; if(!dagen.has(key)) dagen.set(key, new Set()); dagen.get(key).add(dt(y)); }
+  const v=new Set(); for(const [key,D] of dagen) if(D.size>=TERUG_OVERBOEK_MIN) v.add(key);
+  _terugOvbMemo={k, v}; return v; }
 function opnameKeten(t, T, sav){ T=T||telbareTx(); if(!sav){ try{ sav=new Set(n26SavingsAccounts()); }catch(_){ sav=new Set(); } }
+  const terug=terugkerendeOverboekingen(T);
   const dt=x=>String(x.date).slice(0,10), d=dt(t), tot=rekDag(d, OPN_KETEN_DAGEN), A=Math.round(-t.amount*100), eig=new Set(OWN||[]);
   const land=T.find(x=>x.amount>0 && x.acc!==t.acc && !sav.has(x.acc) && (!eig.size || eig.has(x.acc)) && Math.round(x.amount*100)===A && dt(x)>=d && dt(x)<=tot);
   const aankomst=new Map(); if(!land) return {land:null, rek:new Set(), aankomst};
@@ -20846,6 +20864,7 @@ function opnameKeten(t, T, sav){ T=T||telbareTx(); if(!sav){ try{ sav=new Set(n2
   while(rij.length){ const acc=rij.shift(), van=aankomst.get(acc);
     for(const y of T){ if(y.acc!==acc || !(y.amount<0) || dt(y)<van.date || dt(y)>tot || Math.round(-y.amount*100)>Math.round(van.bedrag*100)+50) continue;
       const z=T.find(z=>z.amount>0 && z.acc!==acc && !sav.has(z.acc) && !aankomst.has(z.acc) && !gebruikt.has(z) && (!eig.size || eig.has(z.acc)) && Math.round(z.amount*100)===-Math.round(y.amount*100) && dt(z)>=dt(y) && dt(z)<=rekDag(dt(y),1));
+      if(z && terug.has(acc+'|'+z.acc+'|'+Math.round(-y.amount*100))) continue;   // onderhoud7: een terugkerende overboeking is geen schakel
       if(z){ gebruikt.add(z); txs.push(z.id); aankomst.set(z.acc, {date:dt(z), bedrag:Math.round(z.amount*100)/100}); rij.push(z.acc); } } }
   return {land, rek:new Set(aankomst.keys()), aankomst, txs}; }
 /* v534 (C8): de bijschrijvingen op je rekeningen die het geld van een opname van je spaarrekening zijn (de landing en wat er doorging):
