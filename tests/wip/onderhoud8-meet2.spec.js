@@ -1,0 +1,14 @@
+const fs = require('fs');
+const { test } = require('../klok');
+const { pinDatum } = require('../vaste-dag');
+test('0b', async ({ page }) => { const p = process.env.MINDER_EXPORT_9DEC; if (!p) { test.skip(); return; } const d = JSON.parse(fs.readFileSync(p, 'utf8'));
+  await page.route('**/sw.js', (r) => r.abort());
+  const ls = { minder_tx: JSON.stringify(d.tx || []), minder_ovr: JSON.stringify(d.ovr || {}), minder_own: JSON.stringify(d.own || []), minder_accmeta: JSON.stringify(d.accmeta || {}), minder_plan: JSON.stringify(d.plan || {}), minder_set: JSON.stringify(d.set || {}) };
+  await page.addInitScript((o) => { if (!sessionStorage.getItem('rep')) { for (const k in o) localStorage.setItem(k, o[k]); sessionStorage.setItem('rep', '1'); } }, ls);
+  await pinDatum(page, '2026-12-09'); await page.goto('/index.html');
+  const R = await page.evaluate(() => { const E = allesEruitGing(), C = eruitVergelijk(E);
+    const f = (W) => { const per = W.U.per, g = W.U.groep; const tx = Object.entries(W.U.tx).flatMap(([gg, l]) => l.filter((t) => gg !== 'vast' && gg !== 'potjes').map((t) => [gg, t.date, txNaam(t), t.desc, t.amount, catOf(t), eenmaligLabel(t), geenNorm(catOf(t))]));
+      return { per, groep: g, cent: W.U.cent, soortPotjes: W.soort.potjes, tx, G: potjesIndeling(W).G }; };
+    return { nu: f(E), vo: f(C.W) }; });
+  console.log('O8b ' + JSON.stringify(R));
+});
