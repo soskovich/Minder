@@ -6,9 +6,9 @@
  "timeout": 400,
  "sabotages": [
   {
-   "naam": "76 potjesIndeling loopt weer over alle sleutels van U.per",
-   "zoek": "if(!(grp[k]==='potjes' || grp[k]==='kasNieuw')) continue; ",
-   "vervang": ""
+   "naam": "76 potjesIndeling telt weer elke sleutel van U.per (ook zonder potje)",
+   "zoek": "  for(const k in per){ const v=Math.round(per[k]*100)/100;",
+   "vervang": "  Object.assign(per, Object.fromEntries(Object.entries(U.per||{}).filter(([k])=>k!=='~vast')));\n  for(const k in per){ const v=Math.round(per[k]*100)/100;"
   },
   {
    "naam": "76 het sheet leest weer potSoortEffectief in plaats van de set van het tempo",

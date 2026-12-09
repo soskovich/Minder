@@ -30995,7 +30995,7 @@ function uitgegevenStand(o){ o=o||{}; const m=o.m||null;
   const totaal=r2(c.vast+c.potjes+c.zonder+c.buiten+c.kasNieuw);
   /* de afgeronde delen tellen op tot het afgeronde totaal (brugAfronden: de grootste-rest-methode) */
   const R=brugAfronden(['vast','potjes','zonder','buiten','kasNieuw'].map(k=>({k, v:c[k]})), Math.round(totaal));
-  return {o, cent:c, r:R, totaal, totaalR:Math.round(totaal), eenmaligR:Math.round(c.eenmalig), reisAf:r2(reisAf), per, groep, tx, kas, kasCorrectie}; }
+  return {o, cent:c, r:R, totaal, totaalR:Math.round(totaal), eenmaligR:Math.round(c.eenmalig), reisAf:r2(reisAf), per, tx, kas, kasCorrectie}; }
 /* het label van het venster: "oktober", of "24 nov – 23 dec" */
 function uitgegevenLabel(o){ if(o.m) return ymFull(o.m).split(' ')[0]; return `${dagKort(o.start)} – ${dagKort(o.eind)}`; }
 /* v505 (punt 3): wat er deze maand (of periode) BUITEN het budget uitging en dus niet in "verwacht" zit: buiten je potjes (eenmalig en
@@ -31635,14 +31635,19 @@ function eruitVergelijk(E){ E=E||allesEruitGing(); if(!E) return null; const Q=v
   return {Q, el, W:eruitVenster(Q.start, tot)}; }
 /* de potjes per indeling. onderhoud8 (punt 76): Dagelijks is PRECIES de set van het tempo op de tegel (periodeTegelData().dagRij:
    PB.potjes.perDag plus Contant), in BEIDE vensters, Per keer de rest. Alleen wat in dat venster in de groep potjes valt telt mee
-   (U.groep potjes of kasNieuw, de som van W.soort.potjes): een categorie zonder potje in een venster (vorige periode: Happy Hairstud
+   (een categorie met een boeking in U.tx.potjes of U.tx.kasNieuw, Contant via U.kas.groep: de som van W.soort.potjes): een categorie zonder potje in een venster (vorige periode: Happy Hairstud
    EUR 30 in Verzorging, dat toen nog geen potje had) staat op de kaart onder Zonder potje en niet in het sheet. Tot onderhoud8 liep
    deze functie over alle sleutels van U.per met potSoortEffectief(); dan telde die EUR 30 als dagelijks en verdeelde brugAfronden() het
    verschil met de potjes-regel over drie groepen ("Eenmalig -EUR 10" zonder boeking, punt 75). Een boeking met het label eenmalig telt in
    geen potje (geenNormTx), dus Eenmalig is hier per constructie leeg; hij staat er voor een potje dat zo'n boeking ooit draagt. */
 function potDagSet(T){ T=T||periodeTegelData(); return new Set(((T&&T.dagRij)||[]).map(x=>x.k)); }
-function potjesIndeling(W, dagSet){ dagSet=dagSet||potDagSet(); const per=W.U.per||{}, grp=W.U.groep||{}, dag={}, keer={};
-  for(const k in per){ if(k==='~vast') continue; if(!(grp[k]==='potjes' || grp[k]==='kasNieuw')) continue; const v=+per[k]||0; if(Math.abs(v)<0.005) continue; (dagSet.has(k)?dag:keer)[k]=v; }
+function potjesIndeling(W, dagSet){ dagSet=dagSet||potDagSet(); const U=W.U, per={}, dag={}, keer={};
+  /* per boeking uit de groep potjes (en kasNieuw), met hetzelfde bedrag als uitgegevenStand (uitgaveNorm); de opnames van Contant tellen via
+     kas.uitgegeven. Zo telt een categorie die in een venster over een maandgrens deels zonder potje stond alleen met zijn potjes-deel. */
+  const opn=new Set(U.kas?(U.kas.opnTx||[]):[]);
+  for(const g of ['potjes','kasNieuw']) for(const t of (U.tx[g]||[])){ if(opn.has(t)) continue; const k=catOf(t); per[k]=(per[k]||0)+uitgaveNorm(t); }
+  if(U.kas && (U.kas.groep==='potjes' || U.kas.groep==='kasNieuw')) per[CONTANT_CAT]=(per[CONTANT_CAT]||0)+(+U.kas.uitgegeven||0);
+  for(const k in per){ const v=Math.round(per[k]*100)/100; if(Math.abs(v)<0.005) continue; (dagSet.has(k)?dag:keer)[k]=v; }
   const som=o=>Object.values(o).reduce((a,v)=>a+v,0), eTx=(W.U.tx.potjes||[]).filter(t=>eenmaligLabel(t)), eenm=eTx.reduce((a,t)=>a+uitgaveNorm(t),0);
   const G=brugAfronden([{k:'dag', v:som(dag)}, {k:'keer', v:som(keer)}, {k:'eenmalig', v:eenm}], W.soort.potjes);
   /* punt 75: een groep met alleen afrondingsverschil bestaat niet (geen boekingen of minder dan EUR 1) */
