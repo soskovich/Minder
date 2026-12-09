@@ -85,11 +85,11 @@ async function era67(page, o) {
     try { applyOwnAccounts(); } catch (_) {} save(); try { buildAccMeta(); } catch (_) {} try { runMemoVergeten(); } catch (_) {} render();
   }, Object.assign({ MAIN }, o));
 }
-const kaart67 = (page) => page.evaluate(() => { go('ins'); renderIns(); const el = document.getElementById('insEruit'), E = allesEruitGing(), C = eruitVergelijk(E), T = periodeTegelData();
+const kaart67 = (page) => page.evaluate(() => { try { localStorage.setItem('minder_eruitOpen', '1'); } catch (_) {} /* onderhoud8 (punt 73): opengeklapt */ go('ins'); renderIns(); const el = document.getElementById('insEruit'), E = allesEruitGing(), C = eruitVergelijk(E), T = periodeTegelData();
   const rij = (k) => { const r = el.querySelector(`[data-eruitrij="${k}"]`); return r ? [+r.dataset.eruitbedrag, r.dataset.eruitvorig == null ? null : +r.dataset.eruitvorig] : null; };
   const nu = potjesIndeling(E), vo = C && potjesIndeling(C.W);
   return { Q: C && [C.Q.start, C.Q.eind, C.W.start, C.W.tot], rijen: ['potjes', 'vast', 'uitinkomen', 'doel', 'eenmalig', 'totaal'].map(rij), soorten: Object.keys(E.soort).filter((k) => E.soort[k]),
-    zin: (el.querySelector('[data-eruitzin]') || {}).innerText || '', geen: !!el.querySelector('[data-eruitgeenvorige]'), kop2: el.querySelector('[data-eruitkop2]').innerText,
+    zin: (el.querySelector('[data-eruitzin]') || {}).innerText || '', geen: !!el.querySelector('[data-eruitgeenvorige]'), kop2: !!el.querySelector('[data-eruitkop2]'),
     dag: nu.G.dag, keer: nu.G.keer, dagV: vo && vo.G.dag, keerV: vo && vo.G.keer, tempoUit: T.tempoUit, potUit: T.potUit, verh: [...el.querySelectorAll('[data-eruitverh]')].map((x) => x.dataset.eruitverh + ': ' + x.innerText) }; });
 
 test.describe('punt 67 - alles wat eruit ging tegen vorige periode', () => {
@@ -109,7 +109,7 @@ test.describe('punt 67 - alles wat eruit ging tegen vorige periode', () => {
     expect(p).toEqual([304, 250]); expect(v).toEqual([10, 10]); expect(d).toEqual([400, 0]); expect(e).toEqual([0, 0]);
     expect(ui).toEqual([p[0] + v[0], p[1] + v[1]]);   // zonder het spaardoel
     expect(t).toEqual([714, 260]);
-    expect(K.kop2).toBe('dag 15 van 30 · vorige periode op dag 15 €260 · +€454');
+    expect(K.kop2).toBe(false);   // onderhoud8 (punt 73): de regel "dag X van Y · vorige periode op dag X" is vervallen
     expect(K.zin).toBe('Het verschil komt uit Inrichting woning. Zonder spaardoel ging er €314 uit, €54 meer dan vorige periode.');
   });
   test('f - Dagelijks en Per keer met de indeling van potSoortEffectief, in beide vensters; Dagelijks = tempoUit van de tegel', async ({ page }) => {

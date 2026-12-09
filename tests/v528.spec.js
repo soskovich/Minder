@@ -170,6 +170,7 @@ test('Home: geen los dagkopje onderaan de ingeklapte lijst', async ({ page }) =>
 test('Inzichten · Alles wat eruit ging: som = onafhankelijke som, Potjes/Vaste = tegels', async ({ page }) => {
   await era(page, '2026-11-27');
   const r = await page.evaluate(() => {
+    try { localStorage.setItem('minder_eruitOpen', '1'); } catch (_) {}   // onderhoud8 (punt 73): de tabel staat in de opengeklapte kaart
     go('ins'); renderIns();
     const T = periodeTegelData(), E = allesEruitGing();
     const som = Object.values(E.soort).reduce((a, v) => a + v, 0);
