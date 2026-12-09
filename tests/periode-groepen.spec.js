@@ -119,7 +119,7 @@ for (const dag of ['2026-11-26', '2026-12-01']) {
        en de periodeteller via de metaregel (#gripSlim data-dagenover). periodeTegelData blijft de ENE bron (v527), dus de aansluiting
        Grip ↔ Inzichten wordt op die bron en de overgebleven Grip-oppervlakken getoetst. */
     const stand = (page) => page.evaluate(() => { const PS = periodeStandNu(), PB = periodeBudget(), T = periodeTegelData(); go('ins'); const k = document.querySelector('#insMaand');
-      const ins = { uit: +k.dataset.insuit, bud: +k.dataset.insbudget, el: +k.dataset.insel, dagen: +k.dataset.insdagen, tempo: +k.dataset.instempo, T: { uit: T.potUit, bud: T.potBud, tempo: T.tempo, tempoBud: T.tempoBud, kas: Math.round(+T.U.per[CONTANT_CAT] || 0) },
+      const ins = { uit: +k.dataset.insuit, bud: +k.dataset.insbudget, el: +k.dataset.insel, dagen: +k.dataset.insdagen, tempo: +k.dataset.instempo, T: { uit: T.potUit, bud: T.potBud, tempo: T.tempo, tempoBud: T.tempoBud, tempoUit: T.tempoUit, kas: Math.round(+T.U.per[CONTANT_CAT] || 0) },
         balk: parseFloat((k.querySelector('[data-insseg="potjes"]') || { style: {} }).style.width || '0') };
       go('maand'); gripKiesTab('zien'); const M = gripMeterBudget();
       /* v542: "Als je zo doorgaat" is de budgetbalk onder de tegels (#gripBudgetBalk, data-budgetbalk = verwacht − budget, dezelfde begBrug) */ const zd = document.querySelector('#gripBudgetBalk');
@@ -148,9 +148,11 @@ for (const dag of ['2026-11-26', '2026-12-01']) {
       expect(r.PS.tempo).toBe(Math.round(r.PS.pot * r.PS.el / r.PS.dagen));
       expect(r.ins.tempo).toBe(Math.round(r.ins.T.tempoBud * r.ins.el / r.ins.dagen));   // v527: het tempo van de tegel gaat over de potjes van elke dag en contant
     });
-    test(`potjes 5 · ${dag}: de balk van de kop past in zijn breedte en volgt uit / potjes`, async ({ page }) => {
+    /* onderhoud7 (punt 66): de balk leest dezelfde twee getallen als de subregel (tempoUit tegen het budget van de dag-potjes en contant,
+       tempoBud); stond: potUit tegen alle potjes. */
+    test(`potjes 5 · ${dag}: de balk van de kop past in zijn breedte en volgt tempoUit / tempoBud`, async ({ page }) => {
       await S.boot(page, dag); const r = await stand(page);
-      expect(r.ins.balk).toBeLessThanOrEqual(100); expect(Math.abs(r.ins.balk - Math.min(r.ins.uit / Math.max(r.ins.bud, 1) * 100, 100))).toBeLessThan(0.01);
+      expect(r.ins.balk).toBeLessThanOrEqual(100); expect(Math.abs(r.ins.balk - (r.ins.T.tempoBud > 0 ? Math.min(r.ins.T.tempoUit / r.ins.T.tempoBud * 100, 100) : 0))).toBeLessThan(0.01);
     });
     test(`potjes 6 · ${dag}: de Budget-tegel rekent met het periodebudget`, async ({ page }) => {
       await S.boot(page, dag); const r = await stand(page); const M = await page.evaluate(() => gripMeterBudget());

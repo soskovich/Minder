@@ -30,6 +30,16 @@
    "naam": "67 Uit inkomen telt Uit spaardoelen mee",
    "zoek": "const uitIn=S.potjes+S.vast, uitInV=V?V.potjes+V.vast:0;",
    "vervang": "const uitIn=S.potjes+S.vast+S.doel, uitInV=V?V.potjes+V.vast+V.doel:0;"
+  },
+  {
+   "naam": "66 de subregel leest potUit",
+   "zoek": "tempo: ${euro0(T.tempoUit)} van ${euro0(T.tempo)} tot vandaag",
+   "vervang": "tempo: ${euro0(T.potUit)} van ${euro0(T.tempo)} tot vandaag"
+  },
+  {
+   "naam": "67 percentages ook bij een import van voor de periode",
+   "zoek": "const verh=onv?{}:{",
+   "vervang": "const verh=false?{}:{"
   }
  ]
 }

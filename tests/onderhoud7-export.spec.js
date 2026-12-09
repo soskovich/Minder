@@ -74,3 +74,13 @@ test('punt 67 · 8 dec, dag 1–15 tegen 26 okt – 9 nov: de kaart, de verhoudi
   expect(R.sheet.drijf[1]).toBe('+€126 Vervoer & auto · Tango €86 · Tamoil €73 · Stparkeergelden Via Rive €50 tegen €19');
   expect(R.sheet.check).toBe('Indeling checken: Shell (€13,50) stond vorige keer bij Vices, nu bij Vervoer & auto.');
 });
+
+test('punt 66 · 8 dec: de Potjes-tegel zegt tempo: €411 van €730 tot vandaag, €319 onder tempo, groot €758', async ({ page }) => {
+  const d = lees(); if (!d) { test.skip(); return; }
+  test.setTimeout(180000);
+  await laad(page, d, '2026-12-08');
+  const r = await page.evaluate(() => { go('ins'); renderIns(); const k = document.getElementById('insMaand');
+    openInsPotjesPeriode(); const sh = !!document.querySelector('#insPotjesSheet [data-inscontantinbegrepen]'); closeSheet();
+    return { sub: k.querySelector('[data-instemposub]').innerText, status: k.querySelector('[data-instempotxt]').innerText, groot: k.querySelector('[data-insgetal]').innerText, sh }; });
+  expect(r).toEqual({ sub: 'tempo: €411 van €730 tot vandaag', status: '€319 onder tempo', groot: '€758', sh: true });
+});

@@ -30376,12 +30376,15 @@ function insPeriodeTegels(){ const T=periodeTegelData(); if(!T) return '';
   const kop=`<div class="ins-filt" id="insFilter" data-insper="nu" data-inssoort="alle" data-insdagteller role="button" onclick="openInsFilter()"><span><b>Deze periode</b> · ${esc(P.label)} <span class="muted">▾</span> <span class="small muted">· dag ${T.el} van ${T.dagen}</span>${onb?` <span data-insonbevestigd role="button" onclick="event.stopPropagation();openPeriodeStart()" style="cursor:pointer;font-weight:600;color:var(--amber)">· ● nog niet bevestigd</span>`:''}</span></div>${noot}`;
   /* v527e: drie gelijke tegels naast elkaar (mockup v5, deel 1): label · groot getal · subregel · dunne balk · statusregel. De uitleg
      "tempo over de potjes van elke dag en contant" staat sinds v527e bovenaan de sheet Potjes (openInsPotjesPeriode), niet op de tegel. */
-  const pct=Math.min(T.potUit/Math.max(T.potBud,1)*100,100), tp=T.potBud>0?Math.min(T.tempo/Math.max(T.potBud,1)*100,100):0;
+  /* onderhoud7 (punt 66): de subregel, de balk en het streepje lezen dezelfde twee getallen: wat er uit de dag-potjes en contant ging
+     (tempoUit) tegen het tempo tot vandaag. Hun verschil is de statusregel (tempoD). Beide op de schaal van het budget van die potjes
+     voor de hele periode (tempoBud). Het grote getal blijft alle potjes (potUit); "contant inbegrepen" staat in het sheet. */
+  const pct=T.tempoBud>0?Math.min(T.tempoUit/T.tempoBud*100,100):0, tp=T.tempoBud>0?Math.min(T.tempo/T.tempoBud*100,100):0;
   const pot=`<div class="ins-tg" id="insMaand" data-insmaand="periode" data-instegel="potjes" data-insperiode="${esc(P.label)}" data-insuit="${T.potUit}" data-insbudget="${T.potBud}" data-instempo="${T.tempo}" data-instempouit="${T.tempoUit}" data-instempoverschil="${T.tempoD}" data-insel="${T.el}" data-insdagen="${T.dagen}" role="button" onclick="openInsPotjesPeriode()">
     <span class="tn">Potjes</span>
     <span class="tb" data-insgetal>${euro0(T.potUit)}</span>
-    <span class="ts">van ${euro0(T.potBud)}${T.contantB>0?' · contant inbegrepen':''}</span>
-    <div class="ins-tb2" id="insMbBalk"><i data-insseg="potjes" style="width:${pct.toFixed(2)}%"></i>${T.potBud>0?`<u data-instempostreep style="left:${tp.toFixed(2)}%"></u>`:''}</div>
+    <span class="ts" data-instemposub data-tempouit="${T.tempoUit}" data-tempo="${T.tempo}">tempo: ${euro0(T.tempoUit)} van ${euro0(T.tempo)} tot vandaag</span>
+    <div class="ins-tb2" id="insMbBalk"><i data-insseg="potjes" data-balkpct="${pct.toFixed(2)}" style="width:${pct.toFixed(2)}%"></i>${T.tempoBud>0?`<u data-instempostreep data-streeppct="${tp.toFixed(2)}" style="left:${tp.toFixed(2)}%"></u>`:''}</div>
     <span class="tlab ${T.tempoD>0?'w':'g'}" data-instempotxt>${insTempoTxt(T.tempoD)}</span></div>`;
   const vastPct=Math.min(T.vastBet/Math.max((+T.vastBet||0)+(+T.vastNog||0),1)*100,100);
   const vast=T.vastNog==null?'':`<div class="ins-tg" id="insVast" data-instegel="vast" data-insvastbetaald="${T.vastBet}" data-insvastnog="${T.vastNog}" role="button" onclick="openInsVast()">
@@ -30411,7 +30414,7 @@ function openInsPotjesPeriode(){ const T=periodeTegelData(); if(!T) return;
   const keerAan=T.keerRij.filter(x=>x.uit>0), keerNul=T.keerRij.filter(x=>x.uit<=0);
   const keerR=keerAan.map(x=>`<div class="row" data-potkeer="${esc(x.k)}" data-potuit="${x.uit}" data-potbud="${x.bud}" style="justify-content:space-between;gap:8px;padding:7px 0;border-top:1px solid var(--line)"><span style="font-size:13px;min-width:0;overflow-wrap:anywhere">${esc(x.naam)} <span class="muted">${euro0(x.bud)}</span></span><b style="white-space:nowrap">${euro0(x.uit)}</b></div>`).join('')
     +(keerNul.length?`<div class="row" data-potkeernul="${keerNul.length}" style="justify-content:space-between;gap:8px;padding:7px 0;border-top:1px solid var(--line)"><span class="small" style="min-width:0;overflow-wrap:anywhere">${esc(keerNul.map(x=>`${x.naam} ${euro0(x.bud)}`).join(' · '))}</span><b style="white-space:nowrap">${euro0(0)}</b></div>`:'');
-  $('#sheet').innerHTML=`<div class="grab"></div><div id="insPotjesSheet" data-inswaarde="${T.potUit}">${insSheetKop('Potjes · '+esc(T.P.label), `dag ${T.el} van ${T.dagen} · ${euro0(T.potUit)} van ${euro0(T.potBud)}`, null)}
+  $('#sheet').innerHTML=`<div class="grab"></div><div id="insPotjesSheet" data-inswaarde="${T.potUit}">${insSheetKop('Potjes · '+esc(T.P.label), `dag ${T.el} van ${T.dagen} · ${euro0(T.potUit)} van ${euro0(T.potBud)}${T.contantB>0?' · <span data-inscontantinbegrepen>contant inbegrepen</span>':''}`, null)}
     <div class="small muted" data-inspotjesuitleg style="margin:8px 0 2px;line-height:1.5">Tempo over de potjes van elke dag${T.contantB>0?' en contant':''}.</div>
     <div class="hlabel" style="margin:12px 0 2px">Elke dag · tempo op dag ${T.el}</div>${dagR||'<div class="small muted">Geen potje van elke dag.</div>'}
     ${T.keerRij.length?`<div class="hlabel" style="margin:14px 0 2px">Per keer · geen tempo</div>${keerR}`:''}
@@ -31709,7 +31712,9 @@ function insEruitGing(){
   const doelNaam=doelNamen.length===1?doelNamen[0]:doelNamen.length>1?doelNamen.length+' doelen':'je spaardoelen';
   const N=eruitNoemers(E);
   const pl=(a,b)=>b>0?`${pctTxt(a,b)}`:'–';
-  const verh={
+  /* ligt je laatste import voor de periode, dan zijn de uitgaven onbekend en is een percentage geen meting (v59/v73/v173) */
+  let onv=false; try{ const imp=importTotYmd(); onv=!!(imp && imp<String(E.P.start)); }catch(_){}
+  const verh=onv?{}:{
     potjes:N.sal>0?`${pl(S.potjes,N.sal)} van salaris · plan ${pl(N.potPlan,N.sal)}`:'',
     vast:N.sal>0?`${pl(S.vast,N.sal)} van salaris · plan ${pl(N.vastPlan,N.sal)}`:'',
     doel:S.doel>0?`${esc(doelNaam)} · ${N.spaar>0?pl(S.doel,N.spaar)+' van spaargeld '+esc(dagKort(E.P.start)):'spaargeld '+esc(dagKort(E.P.start))+' onbekend'}`:'',

@@ -142,4 +142,21 @@ test.describe('punt 67 - alles wat eruit ging tegen vorige periode', () => {
   });
 });
 
+/* ===== punt 66 · de Potjes-tegel: subregel, balk en streepje lezen tempoUit tegen het tempo ===== */
+test.describe('punt 66 - de subregel van de Potjes-tegel', () => {
+  test('i - "tempo: tempoUit van tempo tot vandaag", het verschil is de statusregel; balk en streepje op dezelfde schaal', async ({ page }) => {
+    await era67(page);
+    const r = await page.evaluate(() => { go('ins'); renderIns(); const k = document.getElementById('insMaand'), T = periodeTegelData(), sub = k.querySelector('[data-instemposub]');
+      openInsPotjesPeriode(); const sh = document.getElementById('insPotjesSheet').innerText; closeSheet();
+      return { sub: sub.innerText, a: +sub.dataset.tempouit, b: +sub.dataset.tempo, d: +k.dataset.instempoverschil, status: k.querySelector('[data-instempotxt]').innerText, groot: k.querySelector('[data-insgetal]').innerText,
+        balk: +k.querySelector('[data-insseg="potjes"]').dataset.balkpct, streep: +k.querySelector('[data-instempostreep]').dataset.streeppct, T: { uit: T.tempoUit, tempo: T.tempo, bud: T.tempoBud, pot: T.potUit }, tegelTxt: k.innerText, sh }; });
+    expect(r.sub).toBe(`tempo: €${r.T.uit} van €${r.T.tempo} tot vandaag`);
+    expect(r.a - r.b).toBe(r.d);
+    expect(r.status).toBe(r.d > 0 ? `€${r.d} boven tempo` : r.d < 0 ? `€${-r.d} onder tempo` : 'op tempo');
+    expect(r.groot).toBe(`€${r.T.pot}`);   // het grote getal blijft alle potjes
+    expect(r.balk).toBeCloseTo(Math.min(r.T.uit / r.T.bud * 100, 100), 2); expect(r.streep).toBeCloseTo(Math.min(r.T.tempo / r.T.bud * 100, 100), 2);
+    expect(r.tegelTxt).not.toMatch(/contant inbegrepen/);
+  });
+});
+
 module.exports = { MAIN, LEEF, SAV };
