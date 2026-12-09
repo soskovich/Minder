@@ -54,6 +54,9 @@ test('v517 app e: alle bedragen op Inzichten, Grip en Plan zijn gelijk aan d5e11
   const { planLagenInvariant } = require('./plan-lagen-invariant');
   await K.boot(page, { set: { meldAan: true, meldBetaal: true, meldBetaalId: 'dev1', meldPotjes: { boodschappen: true } } });
   const n = await bedragen(page); const g = Object.assign({}, VOOR.v516); delete n.plan; delete g.plan;
+  /* onderhoud8 (punt 74): de kaart Verschuivingen is weg; zijn bedragen (verschWeg, zie v516-bedragen.js) gaan van het ijkpunt af */
+  expect(n.verschKaart).toBe(false); g.ins = [...g.ins]; for (const w of n.verschWeg) { const i = g.ins.lastIndexOf(w); expect(i, 'ijk: ' + w).toBeGreaterThanOrEqual(0); g.ins.splice(i, 1); }
+  delete n.verschKaart; delete n.verschWeg;
   expect(n).toEqual(g);
   expect(await planLagenInvariant(page)).toMatchObject({ ok: true });
 });
