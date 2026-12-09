@@ -21437,8 +21437,12 @@ function lagenKpiRegel(k, L, T, PW){
      "besteed uit Inrichting ... geen tekort" staat. */
   let labTekst=K.label;
   if(k==='doelen' && K.label==='achter'){ if((K.achterL||[]).length) labTekst=`${K.achterL.map(a=>a.naam).join(' en ')} achter`;
-    else { let tl={}; try{ tl=((T||lagenTegelData()||{}).lagen||[]).find(l=>l.k==='doelen')||{}; }catch(_){} labTekst=`storting achter · ${euro0(+tl.gestort||0)} van ${euro0(+tl.plan||0)}`; } }
-  const badge=`<span data-lagenkpilabel="${esc(K.label)}" data-lagenkpilabeltekst="${esc(labTekst)}" style="font-weight:700;color:${kleur};background:color-mix(in srgb,${kleur} 14%,transparent);border-radius:8px;padding:1px 7px">${esc(labTekst)}</span>`;
+    else { let tl={}; try{ tl=((T||lagenTegelData()||{}).lagen||[]).find(l=>l.k==='doelen')||{}; }catch(_){}
+      /* onderhoud7 (punt 65): bij een plan van EUR 0 voor de laag (Inrichting op besteden, zonder inleg) en niets netto eruit is
+         "storting achter · EUR 0 van EUR 0" geen achterstand: geen label. Ging er netto geld uit (gestort onder nul, v539b: -EUR 86 van
+         EUR 0), dan blijft de regel: dat is een onttrekking en geen nul. De regels "besteed uit" blijven; zonder die regels staat er niets. */
+      labTekst=(Math.round(+tl.plan||0)>0 || Math.round(+tl.gestort||0)<0)?`storting achter · ${euro0(+tl.gestort||0)} van ${euro0(+tl.plan||0)}`:null; } }
+  const badge=labTekst==null?'':`<span data-lagenkpilabel="${esc(K.label)}" data-lagenkpilabeltekst="${esc(labTekst)}" style="font-weight:700;color:${kleur};background:color-mix(in srgb,${kleur} 14%,transparent);border-radius:8px;padding:1px 7px">${esc(labTekst)}</span>`;
   let body='';
   if(k==='doelen'){
     /* v530b: de kop ("EUR vrij van EUR gespaard") staat op de laag-kop zelf (planLagenKaart); de KPI-regel toont per doel dat
@@ -21449,6 +21453,7 @@ function lagenKpiRegel(k, L, T, PW){
     const pre=k==='beschermen'?'Noodfonds · ':'';   // v530b: de maat staat alleen hier, met de laag ervoor
     body=`<span data-lagenkpitekst>${pre}${esc(K.tekst)}</span><div class="small" data-lagenkpideze="${K.deze.gestort}" data-lagenkpiplan="${K.deze.plan}" style="color:var(--mut);margin-top:1px">deze periode ${euro0(K.deze.gestort)} van ${euro0(K.deze.plan)}</div>`;
   }
+  if(labTekst==null && !body) return '';
   return `<div class="small" data-lagenkpi="${esc(k)}" data-lagenkpistand="${esc(K.label)}" role="button" onclick="event.stopPropagation();openLagenKpi('${esc(k)}')" style="padding-left:18px;margin-top:5px;line-height:1.45;cursor:pointer">${badge} ${body} <span style="color:var(--teal);font-weight:700">›</span></div>`;
 }
 /* Het sheet: de invoergetallen en de boekingen erachter. Geen getal zonder herkomst. */

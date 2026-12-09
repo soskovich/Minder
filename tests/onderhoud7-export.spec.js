@@ -105,3 +105,18 @@ test('punt 60 · 8 dec: het symptoom van een potje draagt geen "telt ook mee in"
   const t = await page.evaluate(() => { go('maand'); closeSheet(); gripKiesTab('begrijpen'); gripNaarSymptoom('sig:vices'); const e = document.getElementById('gripSymptoom'); return e ? e.innerText : null; });
   expect(t).toMatch(/Vices boven je potje/); expect(t).not.toMatch(/telt ook mee in/);
 });
+
+test('punt 65 · 8 dec: Doelen met plan EUR 0 en het label achter: geen "storting achter · €0 van €0", wel de regel besteed uit', async ({ page }) => {
+  const d = lees(); if (!d) { test.skip(); return; }
+  test.setTimeout(180000);
+  await laad(page, d, '2026-12-08');
+  const r = await page.evaluate(() => { const T = lagenTegelData(), tl = T.lagen.find((l) => l.k === 'doelen');
+    /* de stand van het label "achter" zonder doel dat achter ligt (zo stond hij bij een netto onttrekking); het plan is echt EUR 0 */
+    const echt = lagenKpi; window.lagenKpi = (k, L, TT) => { const K = echt(k, L, TT); if (K && k === 'doelen') { K.label = 'achter'; K.achterL = []; } return K; };
+    const regel = lagenKpiRegel('doelen', lagenData(), T, lagenPeriode()); const zonder = (() => { const k2 = window.lagenKpi; window.lagenKpi = (k, L, TT) => { const K = k2(k, L, TT); if (K) K.besteed = []; return K; }; const x = lagenKpiRegel('doelen', lagenData(), T, lagenPeriode()); window.lagenKpi = k2; return x; })();
+    window.lagenKpi = echt; return { plan: tl.plan, gestort: Math.round(tl.gestort), stand: (regel.match(/data-lagenkpistand="([^"]+)"/) || [])[1], regel: regel.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim(), zonder }; });
+  expect(r.plan).toBe(0); expect(r.stand).toBe('achter');   // invoer: het label is werkelijk achter
+  expect(r.regel).not.toMatch(/storting achter/); expect(r.regel).toMatch(/besteed uit Inrichting woning €2\.158/);
+  expect(r.zonder).toBe('');
+  expect(r.gestort).toBeGreaterThanOrEqual(0);   // invoer: niets netto eruit (bij een onttrekking blijft de regel, v539b)
+});

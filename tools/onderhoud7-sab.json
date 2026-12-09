@@ -2,7 +2,8 @@
  "specs": [
   "tests/onderhoud7.spec.js",
   "tests/onderhoud7-export.spec.js",
-  "tests/v543b-export.spec.js"
+  "tests/v543b-export.spec.js",
+  "tests/v535.spec.js"
  ],
  "timeout": 300,
  "sabotages": [
@@ -40,6 +41,16 @@
    "naam": "67 percentages ook bij een import van voor de periode",
    "zoek": "const verh=onv?{}:{",
    "vervang": "const verh=false?{}:{"
+  },
+  {
+   "naam": "59 de kleine potjes weer zonder waarom",
+   "zoek": "const s=symVan(x.k); return s?`<span data-begwaarom",
+   "vervang": "const s=null; return s?`<span data-begwaarom"
+  },
+  {
+   "naam": "65 storting achter ook bij plan 0",
+   "zoek": "labTekst=(Math.round(+tl.plan||0)>0 || Math.round(+tl.gestort||0)<0)?",
+   "vervang": "labTekst=(true)?"
   }
  ]
 }
