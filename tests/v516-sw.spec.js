@@ -23,9 +23,9 @@ test.use({ channel: 'chromium', serviceWorkers: 'allow', permissions: ['notifica
 
   test('v516 k: na de nieuwe sw.js staat alleen de cache van sw.js, en de app laadt offline', async ({ page, context }) => {
     const nieuw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
-    const huidig = nieuw.match(/const CACHE='(minder-v\d+[a-z]*)';/)[1];   // v519: uit sw.js zelf, zodat een ophoging de spec niet laat omvallen
+    const huidig = nieuw.match(/const CACHE='(minder-[a-z0-9]+)';/)[1];   // v519: uit sw.js zelf, zodat een ophoging de spec niet laat omvallen; onderhoud7: ook minder-onderhoud7
     expect(huidig).not.toBe('minder-v515');
-    const oud = nieuw.replace(/const CACHE='minder-v\d+[a-z]*';/, "const CACHE='minder-v515';");
+    const oud = nieuw.replace(/const CACHE='minder-[a-z0-9]+';/, "const CACHE='minder-v515';");
     await context.route('**/sw.js', (r) => r.fulfill({ status: 200, contentType: 'text/javascript', body: oud }));
     await K.boot(page, { metSw: true }); await klaar(page);
     expect(await opnieuw(page, () => caches.keys())).toEqual(['minder-v515']);
