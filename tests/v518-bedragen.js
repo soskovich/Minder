@@ -49,8 +49,11 @@ async function bedragen(page) {
     uit.salv = (document.getElementById('sheet').innerText.match(re) || []);
     uit.gepland = {}; for (const el of document.querySelectorAll('[data-salvhoe]')) uit.gepland[el.dataset.salvhoe] = [...el.querySelectorAll('[data-salvhoevast]')].map(x => x.innerText.split('·')[0].trim());
     closeSheet();
-    try { if (uit.insVastKop) { const P = verschuivingParen(), af = P.map((p, i) => i).filter(i => P[i].b < thisYM()), i = af.length ? af[af.length - 1] : P.length - 1, V = verschuiving(P[i].a, P[i].b);
-      uit.insVastStap = V.grootste && V.grootste.k === '~vast' ? V.grootste.waarde : null; } } catch (_) {}
+    /* onderhoud8 (punt 74): de kaart Verschuivingen staat niet meer op Inzichten (uit.verschKaart). De rekensom blijft: de grootste stap van het
+       standaardpaar (dezelfde keuze als de kaart had) moet nog steeds Vast zijn, met zijn bedrag. */
+    uit.verschKaart = !!document.querySelector('#s-ins #insVersch');
+    try { const P = verschuivingParen(), af = P.map((p, i) => i).filter(i => P[i].b < thisYM()), i = af.length ? af[af.length - 1] : P.length - 1, V = verschuiving(P[i].a, P[i].b);
+      uit.insVastStap = V.grootste && V.grootste.k === '~vast' ? V.grootste.waarde : null; } catch (_) {}
     return uit;
   });
 }

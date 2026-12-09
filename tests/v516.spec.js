@@ -115,8 +115,11 @@ test('v516 l: alle bedragen op Inzichten, Grip en Plan zijn gelijk aan c9f8a00 (
   // v524: Plan is herzien (lagen-dashboard); de 'plan'-sleutel wordt na de back-upcontrole opnieuw vastgelegd (volgende ronde).
   // Hier sluit Plan via de lagen-invariant (plan-lagen-invariant.js); de overige schermen blijven byte-gelijk aan c9f8a00.
   const { planLagenInvariant } = require('./plan-lagen-invariant');
-  const zonderPlan = (o) => { const c = Object.assign({}, o); delete c.plan; return c; };
-  const goldenZonderPlan = (g) => { const c = Object.assign({}, g); delete c.plan; return c; };
+  /* onderhoud8 (punt 74): de kaart Verschuivingen staat niet meer op Inzichten; zijn bedragen (verschWeg, uit dezelfde rekensom) gaan van het
+     ijkpunt af, de laatste voorkomens (de kaart stond onderaan). Er mag niets bijkomen en verder niets wegvallen. */
+  let weg = [];
+  const zonderPlan = (o) => { const c = Object.assign({}, o); delete c.plan; expect(c.verschKaart).toBe(false); weg = c.verschWeg; delete c.verschKaart; delete c.verschWeg; return c; };
+  const goldenZonderPlan = (g) => { const c = Object.assign({}, g); delete c.plan; const L = [...c.ins]; for (const w of weg) { const i = L.lastIndexOf(w); if (i < 0) throw new Error('ijk: ' + w + ' stond niet in het ijkpunt'); L.splice(i, 1); } c.ins = L; return c; };
   await K.boot(page, { set: MELD });
   expect(zonderPlan(await bedragen(page))).toEqual(goldenZonderPlan(VOOR.v516));
   expect(await planLagenInvariant(page)).toMatchObject({ ok: true });

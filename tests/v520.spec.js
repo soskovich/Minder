@@ -148,6 +148,7 @@ test('k. met vragen aan zijn alle bedragen op de schermen byte-gelijk aan f1e0d7
   const nu = await B.bedragen(page);
   for (const k of ['home', 'ins', 'grip-zien', 'grip-begrijpen', 'grip-kiezen', 'grip-terugblik', 'vermogen', 'salv']) { const [a, b] = require('./v535-ijk').ijk(k, nu[k], VOOR[k], nu, VOOR); expect(a, k).toEqual(b); }   // v535: Kiezen gesorteerd (5a), Terugblik zonder de lopende tussenstand en de maand van voor de era (deel 1), zie v535-ijk.js   // v524: 'plan' is nu de lagen-invariant
   expect(await require('./plan-lagen-invariant').planLagenInvariant(page)).toMatchObject({ ok: true });
-  expect(nu.insVastKop, 'onderhoud1: de kop noemt Vast met de stap').toBe(`· Vast +€${nu.insVastStap}`);   // onderhoud1: de enige toevoeging op Inzichten
+  expect(nu.verschKaart, 'onderhoud8 (punt 74): de kaart Verschuivingen staat niet op Inzichten').toBe(false);
+  expect(nu.insVastStap, 'onderhoud1: de grootste stap is Vast (de rekensom blijft)').toBeGreaterThan(0);
   expect(nu.gepland).toEqual(VOOR.gepland);
 });
