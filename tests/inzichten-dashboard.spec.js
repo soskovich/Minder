@@ -117,9 +117,9 @@ test.describe('e · geen handeling op Inzichten', () => {
   /* v382: de ingangen van de nieuwe vorm. Elk opent een sheet, wisselt een weergave (de verschuivingen, het filter)
      of verwijst naar Grip. */
   const MAG = ['openInsFilter', 'openInsTegel', 'openInsZonder', 'openWeekSheet', 'openWekelijks', 'openBudgetWijz', 'openVerwachtEind',   // v438: de kaart Verwacht saldo eind <maand> opent dezelfde sheet als op Home (lezen)
-    'openInsVastBetaald', 'openInsPotjes', 'openVerschRij',   // v488; onderhoud1: een rij van Verschuivingen opent de boekingen van die rij (lezen)
+    'openInsVastBetaald', 'openInsPotjes',   // v488; onderhoud8 (punt 74): openVerschRij en de schakelaars van Verschuivingen zijn weg
     // v488: "vast" en "potjes" onder Uitgegeven openen de boekingen (lezen)
-    'verschuivingToggle', 'verschuivingKies', 'insNaarGrip', 'toggleCollap', 'showTip', 'event.stopPropagation'];
+    'insNaarGrip', 'toggleCollap', 'showTip', 'event.stopPropagation'];
   const MAG_SHEET = MAG.concat(['openWeekUitleg', 'openSetSub', 'closeSheet',   // v436: de uitleg van de week wijst naar Instellingen → Potjes
     'openMonthSpend', 'openCategory', 'openCsvDubbel', 'openMt940Dubbel', 'insFilterZet', 'openInsPotje', 'openSheet', 'wekKies']);
   /* DE UITZONDERING, met reden: in de sheet "Welke potjes zijn wekelijks?" schrijft "Bevestigen" (wekBevestig)
@@ -130,10 +130,9 @@ test.describe('e · geen handeling op Inzichten', () => {
   const aanroepen = (root) => [...root.querySelectorAll('[onclick]')].flatMap((e) => e.getAttribute('onclick').split(';').map((x) => x.trim().split('(')[0]).filter(Boolean));
   test('het scherm draagt alleen tikken die iets openen, een weergave wisselen of naar Grip verwijzen', async ({ page }) => {
     await open(page); await kies(page);
-    await page.evaluate(() => verschuivingToggle());
     const r = await page.evaluate((src) => { const f = new Function('root', 'return (' + src + ')(root)'); return f(document.getElementById('s-ins')); }, aanroepen.toString());
     // v436: de patroontegels (openInsPatroon) zijn weg; het label staat bij de signalen in Zien
-    for (const x of ['openInsFilter', 'openInsTegel', 'openWeekSheet', 'verschuivingToggle', 'verschuivingKies'])
+    for (const x of ['openInsFilter', 'openInsTegel', 'openWeekSheet'])
       expect(r, x + ' staat werkelijk op het scherm').toContain(x);
     expect(r.filter((x) => !MAG.includes(x))).toEqual([]);
     expect(await page.$$eval('#s-ins .btn, #s-ins button', (e) => e.length)).toBe(0);
@@ -157,7 +156,6 @@ test.describe('e · geen handeling op Inzichten', () => {
       openInsZonder(); sh(); openInsPotje('uiteten'); sh(); openWeekSheet(); sh();
       openWeekUitleg(); sh();
       openWekelijks(); wekKies('uiteten', false); uit.push(...f(document.getElementById('sheet'))); closeSheet();
-      verschuivingToggle(); verschuivingKies(0);
       openInsFilter(); const filt = f(document.getElementById('sheet')); closeSheet();
       Storage.prototype.setItem = orig;
       return { uit, filt, schrijf, gelijk: voor === localStorage.getItem('minder_set'), npat: insPatronen('alle').length };
@@ -343,10 +341,9 @@ test.describe('k · hoogtes op 360 en 390px', () => {
       const h = w === 360 ? 640 : 844;
       await open(page, null, { width: w, height: h });
       await kies(page);
-      await page.evaluate(() => verschuivingToggle());   // ook open loopt hij niet over
       const r = await page.evaluate(() => { const s = document.getElementById('s-ins'); const b = (id) => { const e = document.getElementById(id); const q = e.getBoundingClientRect(); return { top: Math.round(q.top + scrollY), h: Math.round(q.height) }; };
         const over = [...s.querySelectorAll('*')].filter((e) => { const q = e.getBoundingClientRect(); return q.width > 0 && (q.right > innerWidth + 0.5 || q.left < -0.5); }).length;
-        const nav = document.querySelector('.nav'); return { over, sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth, maand: b('insMaand'), week: b('insWeek'), versch: b('insVersch'), vouw: innerHeight - (nav ? nav.getBoundingClientRect().height : 0) }; });
+        const nav = document.querySelector('.nav'); return { over, sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth, maand: b('insMaand'), week: b('insWeek'), vouw: innerHeight - (nav ? nav.getBoundingClientRect().height : 0) }; });
       console.log(w, JSON.stringify(r));
       expect(r.over).toBe(0); expect(r.sw).toBeLessThanOrEqual(r.cw);
       expect(r.maand.top + r.maand.h).toBeLessThanOrEqual(r.vouw);

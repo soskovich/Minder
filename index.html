@@ -27929,7 +27929,7 @@ function openCategory(k, m){
     ${catSparkline(k)}`});
 }
 /* onderhoud1 (punt 1): DE SHEET VAN EEN LIJST BOEKINGEN, die openCategory() altijd al tekende; nu ook de rij van een verschuiving
-   (openVerschRij), zodat die geen eigen scherm krijgt. Kop: icoon, naam, aantal en periode, het netto bedrag (de som van de rijen). */
+   (openVerschRij, vervallen bij onderhoud8 punt 74), zodat die geen eigen scherm krijgt. Kop: icoon, naam, aantal en periode, het netto bedrag (de som van de rijen). */
 function catLijstSheet(o){ const items=(o.items||[]).slice().sort((a,b)=>b.date.localeCompare(a.date));
   const tot=items.reduce((s,t)=>s-t.amount,0);   // netto: een terugstorting verlaagt het categorietotaal
   $('#sheet').innerHTML=`<div class="grab"></div>
@@ -30234,7 +30234,7 @@ function insPatronen(soort){
 /* ===== INZICHTEN OP EEN SCHERM (v382, gevraagd door de gebruiker, mockup "Inzichten met de weektegel") =====
    Van boven naar beneden: het filter, DE MAANDKAART (insMaandKaart: wat er uit is tegen het maandbudget, een balk van
    vijf delen en het trap-tempo), DE WEEKTEGEL (insWeekTegel: wat je deze week nog kunt uitgeven), DE PATRONEN als
-   2x2 tegels (vervallen bij v436, het label staat nu bij de signalen in Zien) en DE VERSCHUIVINGEN tussen twee maanden, dichtgeklapt (insVerschuiving). Op 390x844
+   2x2 tegels (vervallen bij v436, het label staat nu bij de signalen in Zien) en DE VERSCHUIVINGEN tussen twee maanden, dichtgeklapt (insVerschuiving; vervallen bij onderhoud8 punt 74). Op 390x844
    past het zonder scrollen. VERVALLEN: het kop-inzicht met de teller naar de patronen, "Over de maanden", "Tegen je
    potje" met "verwacht einde maand" per rij, de drie tegels Uitgegeven / Nog te betalen vast / Nog in potjes en de
    somregel met "− EUR 187" (die laatste las als een aftrekking en was een uitgave buiten je potjes). Elk getal staat
@@ -31427,55 +31427,9 @@ function vastOorzaak(UA, UB, a, stap){ if(!UA || !UB || !(Math.abs(stap)>=1)) re
     return eerder?`${nm} valt deze periode`:`${nm} ${euro0(r(best.vb))} nieuw`; }
   if(best.vb<0.005) return `${nm} valt deze periode niet`;
   return `${nm} ${euro0(r(best.va))} \u2192 ${euro0(r(best.vb))}`; }
-/* onderhoud1 (punt 1): een tik op een rij opent de boekingen van die rij in de tweede periode (de periode na de pijl), in de sheet van een
-   categorie (catLijstSheet, dezelfde als openCategory). Vast: de vaste-lastenboekingen; Overige potjes: de categorieen in die stap; een
-   begin- of eindrij: alle boekingen van die maand die in het totaal tellen. De lopende maand stopt bij vandaag, zoals de stap. */
-function openVerschRij(k, a, b, kant){ const m=kant==='a'?a:b, W=verschuivingVenster(m);   // v528: het venster per kant (okt vol, nov 1–23)
-  const U=uitgegevenStand(W.totDag!=null?{m, totDag:W.totDag}:{m}), alle=[].concat(U.tx.vast, U.tx.potjes, U.tx.zonder, U.tx.buiten, U.tx.kasNieuw);
-  let p30=false; try{ const Pn=periodeVan(vandaagYMD()); p30=!!(Pn && Pn.soort==='periode' && volleperiodes()<2); }catch(_){}
-  const losK=new Set(verschuiving(a, b, p30).stappen.map(s=>s.k)), vast=new Set(U.tx.vast);
-  const past=t=>k==='~alle'?true:k==='~vast'?vast.has(t):k==='~rest'?(!vast.has(t) && !losK.has(catOf(t))):(!vast.has(t) && catOf(t)===k);
-  const items=alle.filter(past);
-  let ander=null; if(k!=='~alle'){ const o=kant==='a'?b:a, Wo=verschuivingVenster(o), UO=uitgegevenStand(Wo.totDag!=null?{m:o, totDag:Wo.totDag}:{m:o}), vo=new Set(UO.tx.vast);
-    const po=t=>k==='~vast'?vo.has(t):k==='~rest'?(!vo.has(t) && !losK.has(catOf(t))):(!vo.has(t) && catOf(t)===k);
-    ander={m:o, totDag:Wo.totDag, som:[].concat(UO.tx.vast, UO.tx.potjes, UO.tx.zonder, UO.tx.buiten, UO.tx.kasNieuw).filter(po).reduce((s,t)=>s-t.amount,0)}; }
-  const nm=k==='~vast'?'Vast':k==='~rest'?'Overige potjes':k==='~alle'?'Uitgegeven':((CATS[k]||{name:k}).name), icon=k==='~vast'?ICON('lock'):((CATS[k]||{}).icon||ICON('cart'));
-  const mn=ym=>MNAMES[+String(ym).slice(5,7)-1], tot=W.totDag!=null?` t/m ${W.totDag}`:'';
-  catLijstSheet({icon, name:nm, label:monthLabel(m)+tot, items, attr:` data-verschrij="${esc(k)}" data-verschrijm="${m}"`,
-    extra:ander?`<div class="small muted" data-verschrijander="${Math.round(ander.som)}" style="margin:0 2px 10px;line-height:1.5">In ${esc(mn(ander.m))}${ander.totDag!=null?` t/m ${ander.totDag}`:''}: ${euro0(Math.round(ander.som))}</div>`:''}); }
-function verschuivingKies(i){ window._verschPaar=i; window._verschOpen=true; const el=document.getElementById('insVersch'); if(el) el.outerHTML=insVerschuiving(); }
-function verschuivingToggle(){ window._verschOpen=!window._verschOpen; const el=document.getElementById('insVersch'); if(el) el.outerHTML=insVerschuiving(); }
-function insVerschuiving(){
-  const P=verschuivingParen(); if(!P.length) return '';
-  /* Standaard het laatste paar afgeronde maanden; is er geen, dan het paar met de lopende maand. v528: november is afgerond zodra zijn
-     einde (de korte maand 1–23) voorbij is, dus het standaardpaar is okt → nov in plaats van sep → okt. */
-  const af=P.map((p,i)=>i).filter(i=>verschuivingAfgerond(P[i].b));
-  const i=window._verschPaar!=null&&P[window._verschPaar]?window._verschPaar:(af.length?af[af.length-1]:P.length-1);
-  let p30=false; try{ const Pn=periodeVan(vandaagYMD()); p30=!!(Pn && Pn.soort==='periode' && volleperiodes()<2); }catch(_){}
-  const V=verschuiving(P[i].a, P[i].b, p30), mn=ym=>MNAMES[+String(ym).slice(5,7)-1];
-  const kopG=V.grootste?` · ${esc(V.grootste.label)} <b style="color:${V.grootste.waarde>0?'var(--red)':'var(--green)'}">${V.grootste.waarde>0?'+':'−'}${euro0(Math.abs(V.grootste.waarde))}</b>`:'';
-  const oorz=V.oorzaak?`<span class="small" data-verschoorzaak style="display:block;color:var(--mut)">Vast: ${esc(V.oorzaak)}</span>`:'';
-  const kop=`<div class="row" style="gap:8px;align-items:center;cursor:pointer" role="button" data-verschkop onclick="verschuivingToggle()"><span style="flex:1;min-width:0"><span class="hlabel" style="margin:0">Verschuivingen</span><span class="small" data-verschkopg${V.per30?' data-versch30':''} style="display:block;color:var(--mut)">${mn(V.a)} → ${mn(V.b)}${V.per30?' · per 30 dagen':''}${kopG}</span>${oorz}</span><span style="color:var(--teal);font-weight:700">${window._verschOpen?'‹':'›'}</span></div>`;
-  if(!window._verschOpen) return `<div class="card" id="insVersch" data-versch="dicht" style="padding:11px 13px">${kop}</div>`;
-  const knop=P.map((p,j)=>`<span class="${j===i?'on':''}" data-verschpaar="${p.a}:${p.b}" onclick="verschuivingKies(${j})">${mn(p.a)} → ${mn(p.b)}</span>`).join('');
-  let run=V.begin; const lv=[V.begin, V.eind]; for(const s of V.stappen){ run+=s.waarde; lv.push(run); }
-  const lo=Math.min(...lv), hi=Math.max(...lv, 1);
-  let basis=0; if(lo>0 && hi-lo<hi*0.5){ const stap=Math.pow(10,Math.floor(Math.log10(hi)))/2; basis=Math.max(Math.floor((lo-(hi-lo)*0.6)/stap)*stap,0); }
-  const sx=v=>((v-basis)/(hi-basis)*100);
-  const balk=(van,tot,kl)=>{ const l=Math.min(sx(van),sx(tot)), w=Math.max(Math.abs(sx(tot)-sx(van)),0.8); return `<i style="left:${l.toFixed(2)}%;width:${w.toFixed(2)}%;background:${kl}"></i>`; };
-  let r=V.begin;
-  /* onderhoud1 (punt 1): elke rij is een tikdoel met een zichtbare chevron; de tik opent de boekingen van die rij (openVerschRij) */
-  const tik=(k,kant)=>` role="button" style="cursor:pointer" onclick="openVerschRij('${esc(k).replace(/'/g,"\\'")}','${V.a}','${V.b}'${kant?`,'${kant}'`:''})"`;
-  const rij=(lab,bar,v,attr)=>`<div class="ins-bw"${attr}><span class="n">${lab} <span style="color:var(--teal);font-weight:700">›</span></span><span class="t">${bar}</span><span class="a">${v}</span></div>`;
-  let h=rij(esc(mn(V.a)), balk(basis, V.begin, 'var(--mut2)'), euro0(V.begin), ` data-verschbegin="${V.begin}"`+tik('~alle','a'));
-  for(const s of V.stappen){ const v0=r; r+=s.waarde;
-    h+=rij(esc(s.label), balk(v0, r, s.waarde>0?'var(--red)':(s.waarde<0?'var(--green)':'var(--mut2)')), s.waarde===0?'±'+euro0(0):`${s.waarde>0?'+':'−'}${euro0(Math.abs(s.waarde))}`, ` data-verschstap="${s.waarde}" data-verschk="${esc(s.k)}"`+tik(s.k)); }
-  const bLab=V.bKort?`${esc(mn(V.b))} <span style="color:var(--mut);font-weight:500" data-verschbkort>${esc(V.bKort)}${V.per30?', per 30 dagen':''}</span>`:(esc(mn(V.b))+(V.lopend?` t/m ${V.dag}`:''));   // v528: de korte maand (nov 1–23) in de eindrij
-  h+=rij(bLab, balk(basis, V.eind, 'var(--mut2)'), euro0(V.eind), ` data-verscheind="${V.eind}"`+tik('~alle'));
-  return `<div class="card" id="insVersch" data-versch="open" style="padding:11px 13px">${kop}
-    <div class="ins-tog" style="margin:10px 0 8px">${knop}</div>${h}
-    <div class="small" style="color:var(--mut2);margin-top:6px;line-height:1.45">Rood = meer uitgegeven dan de maand ervoor · groen = minder${basis>0?` · de as begint bij ${euro0(basis)}`:''}${V.lopend?` · ${mn(V.b)} tot en met vandaag tegen dezelfde dagen van ${mn(V.a)}`:''}</div></div>`;
-}
+/* onderhoud8 (punt 74): de kaart Verschuivingen staat niet meer op Inzichten. insVerschuiving(), verschuivingKies(), verschuivingToggle() en
+   openVerschRij() waren alleen van die kaart en zijn weg. verschuiving(), verschuivingParen(), verschuivingVenster(), verschuivingAfgerond()
+   en vastOorzaak() blijven: ze zijn de rekensom (v505: dezelfde bron als uitgegevenStand) en specs lezen ze als meting. */
 
 /* ===== HET DETAIL VAN EEN POTJE OP INZICHTEN (v382) =====
    Via "in potjes ›". Wat er uit is tegen het potje, met EEN tempostreep (het potje naar rato: potjesbedrag x dag /
@@ -31872,10 +31826,9 @@ function renderIns(){
   /* v527e: de drie tegels (Potjes, Deze week, Vaste lasten) staan naast elkaar in een grid van drie gelijke kolommen, direct onder de
      filterregel; daaronder blijft alles zoals het was (Binnen deze periode, Verschuivingen, de link naar Grip)
      v528: onder de tegels "Alles wat eruit ging", boven "Binnen deze periode" */
-  if(PT){ $('#s-ins').innerHTML = PT.kop + `<div class="ins-tegels">${PT.pot}${insWeekTegel(true)}${PT.vast}</div>` + insEruitGing() + PT.ink + insHistorieRegel() + insVerschuiving() + insGripLink(); return; }
+  if(PT){ $('#s-ins').innerHTML = PT.kop + `<div class="ins-tegels">${PT.pot}${insWeekTegel(true)}${PT.vast}</div>` + insEruitGing() + PT.ink + insHistorieRegel() + insGripLink(); return; }
   $('#s-ins').innerHTML = insFilterKnop(P,soort) + insMaandKaart(P,soort)
-    + (P.key==='nu' ? insWeekTegel() + insHistorieRegel() : '')   // v436: de patroontegels zijn weg; het label staat bij de signalen op Grip
-    + insVerschuiving();
+    + (P.key==='nu' ? insWeekTegel() + insHistorieRegel() : '');   // v436: de patroontegels zijn weg; onderhoud8 (punt 74): Verschuivingen is weg
 }
 
 

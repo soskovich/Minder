@@ -1,0 +1,11 @@
+const fs = require('fs');
+const { test } = require('../klok');
+const { pinDatum } = require('../vaste-dag');
+test('probe', async ({ page }) => { const p = process.env.MINDER_EXPORT_9DEC; if (!p) { test.skip(); return; } const d = JSON.parse(fs.readFileSync(p, 'utf8'));
+  await page.route('**/sw.js', (r) => r.abort());
+  const ls = { minder_tx: JSON.stringify(d.tx || []), minder_ovr: JSON.stringify(d.ovr || {}), minder_own: JSON.stringify(d.own || []), minder_accmeta: JSON.stringify(d.accmeta || {}), minder_plan: JSON.stringify(d.plan || {}), minder_set: JSON.stringify(d.set || {}) };
+  await page.addInitScript((o) => { if (!sessionStorage.getItem('rep')) { for (const k in o) localStorage.setItem(k, o[k]); sessionStorage.setItem('rep', '1'); } }, ls);
+  await pinDatum(page, '2026-12-09'); await page.goto('/index.html');
+  const R = await page.evaluate(new Function(process.env.PROBE));
+  console.log('PROBE ' + JSON.stringify(R));
+});

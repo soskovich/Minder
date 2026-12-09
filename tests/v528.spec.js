@@ -238,34 +238,25 @@ test('Inzichten · Alles wat eruit ging: een boeking met Eenmalig én spaardoel 
 });
 
 // ========================= VERSCHUIVINGEN =========================
+/* onderhoud8 (punt 74): de kaart Verschuivingen staat niet meer op Inzichten. De rekensom verschuiving() blijft en wordt hier direct
+   gelezen: het standaardpaar (het laatste afgeronde paar uit verschuivingParen) en de per-30-omrekening van v528b. */
+const standaardPaar = () => { const P = verschuivingParen(), af = P.filter((p) => verschuivingAfgerond(p.b)); return af.length ? af[af.length - 1] : P[P.length - 1]; };
 for (const dag of ['2026-11-27', '2026-11-29']) {
-  test(`Verschuivingen opent op okt → nov op ${dag}, met november als 1–23 nov`, async ({ page }) => {
+  test(`Verschuivingen: het standaardpaar is okt → nov op ${dag}, met november als 1–23 nov, en de kaart staat niet op Inzichten`, async ({ page }) => {
     await era(page, dag);
-    const r = await page.evaluate(() => {
-      window._verschPaar = null; window._verschOpen = true;
-      go('ins'); renderIns();
-      const el = document.getElementById('insVersch'); const html = el ? el.innerHTML : '';
-      const kopg = el ? (el.querySelector('[data-verschkopg]') || {}).textContent || '' : '';
-      const bkort = el ? (el.querySelector('[data-verschbkort]') || {}).textContent || '' : '';
-      // de aktieve knop in de pairs-toggle
-      const on = el ? [...el.querySelectorAll('.ins-tog span.on')].map((s) => s.textContent) : [];
-      return { kopg, bkort, on };
-    });
-    expect(r.kopg).toMatch(/okt → nov/);
-    expect(r.bkort).toMatch(/1–23 nov/);
-    expect(r.on.join('')).toMatch(/okt → nov/);
+    const r = await page.evaluate((sp) => { const standaardPaar = eval(sp); go('ins'); renderIns();
+      const p = standaardPaar(), V = verschuiving(p.a, p.b, false); return { paar: [p.a, p.b], bkort: V.bKort, kaart: !!document.getElementById('insVersch') }; }, '(' + standaardPaar.toString() + ')');
+    expect(r.paar).toEqual(['2026-10', '2026-11']);
+    expect(r.bkort).toBe('1–23 nov');
+    expect(r.kaart).toBe(false);
   });
 }
 
-test('Verschuivingen opent op jul → aug op 15 sep 2026 (geen era, november niet relevant)', async ({ page }) => {
+test('Verschuivingen: het standaardpaar is jul → aug op 15 sep 2026 (geen era, november niet relevant)', async ({ page }) => {
   await era(page, '2026-09-15');
-  const r = await page.evaluate(() => {
-    window._verschPaar = null; window._verschOpen = false;
-    go('ins'); renderIns();
-    const el = document.getElementById('insVersch');
-    return { kopg: el ? (el.querySelector('[data-verschkopg]') || {}).textContent || '' : '', era: (() => { try { const P = periodeVan(vandaagYMD()); return P ? P.soort : null; } catch (_) { return null; } })() };
-  });
-  expect(r.kopg).toMatch(/jul → aug/);
+  const r = await page.evaluate((sp) => { const standaardPaar = eval(sp); go('ins'); renderIns(); const p = standaardPaar(); return { paar: [p.a, p.b], kaart: !!document.getElementById('insVersch') }; }, '(' + standaardPaar.toString() + ')');
+  expect(r.paar).toEqual(['2026-07', '2026-08']);
+  expect(r.kaart).toBe(false);
 });
 
 /* v528b: een vaste last is één maandtermijn, geen dagbedrag. In de korte maand nov (1–23) wordt EUR 1.500 vaste last NIET
@@ -273,26 +264,18 @@ test('Verschuivingen opent op jul → aug op 15 sep 2026 (geen era, november nie
 test('Verschuivingen: een vaste last van €1.500 in een korte maand van 23 dagen geeft €1.500, niet €1.957', async ({ page }) => {
   const build = `const h = add('huur-nov', '2026-11-15', -1500, 'Huur', 'SEPA Incasso Huur', o.MAIN, 'huur'); SET.fixOvrM = SET.fixOvrM || {}; SET.fixOvrM[recurKey(h)] = 'fixed';`;
   await per30Wereld(page, '2026-11-27', build);
-  const r = await page.evaluate(() => {
-    window._verschPaar = null; window._verschOpen = true; go('ins'); renderIns();
-    const el = document.getElementById('insVersch'), stap = el ? el.querySelector('[data-verschk="~vast"]') : null;
-    return { p30: !!(el && el.querySelector('[data-versch30]')), vast: stap ? +stap.getAttribute('data-verschstap') : null,
-      kopg: el ? (el.querySelector('[data-verschkopg]') || {}).textContent || '' : '' };
-  });
+  const r = await page.evaluate(() => { const V = verschuiving('2026-10', '2026-11', true), s = V.stappen.find((x) => x.k === '~vast');
+    return { p30: V.per30, vast: s ? s.waarde : null, grootste: V.grootste && [V.grootste.label, V.grootste.waarde] }; });
   expect(r.p30).toBe(true);                    // de omrekening per 30 dagen staat aan
   expect(r.vast).toBe(1500);                   // en raakt de vaste last NIET (1500 × 30/23 ≈ 1957)
-  expect(r.kopg).toMatch(/Vast \+€\s?1\.500/);
+  expect(r.grootste).toEqual(['Vast', 1500]);
 });
 
 /* v528b (tegenproef): een variabel potje wordt WEL per 30 dagen omgerekend. EUR 230 in 23 dagen → EUR 300 (230 × 30/23). */
 test('Verschuivingen: een potje wordt wel per 30 dagen omgerekend (€230 in 23 dagen → €300)', async ({ page }) => {
   const build = `add('boods-nov', '2026-11-15', -230, 'Albert Heijn', 'BEA, BETAALPAS ALBERT HEIJN', o.MAIN, 'boodschappen'); SET.budgets = { boodschappen: 400 };`;
   await per30Wereld(page, '2026-11-27', build);
-  const r = await page.evaluate(() => {
-    window._verschPaar = null; window._verschOpen = true; go('ins'); renderIns();
-    const el = document.getElementById('insVersch'), stap = el ? el.querySelector('[data-verschk="boodschappen"]') : null;
-    return { p30: !!(el && el.querySelector('[data-versch30]')), pot: stap ? +stap.getAttribute('data-verschstap') : null };
-  });
+  const r = await page.evaluate(() => { const V = verschuiving('2026-10', '2026-11', true), s = V.stappen.find((x) => x.k === 'boodschappen'); return { p30: V.per30, pot: s ? s.waarde : null }; });
   expect(r.p30).toBe(true);
   expect(r.pot).toBe(300);                     // variabele potjes schalen WEL mee
 });

@@ -324,20 +324,13 @@ test.describe('g · patronen als label in Zien', () => {
 });
 
 test.describe('h · verschuivingen', () => {
-  test('dicht een regel, open een bridge die optelt van totaal naar totaal', async ({ page }) => {
+  /* onderhoud8 (punt 74): de kaart staat niet meer op Inzichten; de som van de rekensom blijft getoetst, op de drie paren */
+  test('de kaart staat niet op Inzichten, en de rekensom telt op van totaal naar totaal', async ({ page }) => {
     await boot(page, '2026-10-10'); await kies(page);
-    await expect(page.locator('#insVersch[data-versch="dicht"]')).toHaveCount(1);
-    expect(await page.locator('#insVersch').innerText()).toMatch(/aug → sep/);
-    await page.locator('[data-verschkop]').click();
-    await expect(page.locator('#insVersch[data-versch="open"]')).toHaveCount(1);
-    expect(await page.locator('[data-verschpaar]').count()).toBe(3);
-    for (const p of ['2026-07:2026-08', '2026-08:2026-09', '2026-09:2026-10']) {
-      await page.locator(`[data-verschpaar="${p}"]`).click();
-      const r = await page.evaluate(() => ({ b: +document.querySelector('[data-verschbegin]').dataset.verschbegin, e: +document.querySelector('[data-verscheind]').dataset.verscheind,
-        s: [...document.querySelectorAll('[data-verschstap]')].map((x) => +x.dataset.verschstap) }));
-      expect(r.b + r.s.reduce((a, x) => a + x, 0)).toBe(r.e);
-      expect(r.s.length).toBeLessThanOrEqual(5);
-    }
+    await expect(page.locator('#insVersch')).toHaveCount(0);
+    const r = await page.evaluate(() => verschuivingParen().map((p) => { const V = verschuiving(p.a, p.b); return [p.a + ':' + p.b, V.begin + V.stappen.reduce((a, x) => a + x.waarde, 0) - V.eind, V.stappen.length]; }));
+    expect(r.map((x) => x[0])).toEqual(['2026-07:2026-08', '2026-08:2026-09', '2026-09:2026-10']);
+    for (const x of r) { expect(x[1]).toBe(0); expect(x[2]).toBeLessThanOrEqual(5); }
   });
   test('de lopende maand vergelijkt tot en met vandaag met dezelfde dagen van de maand ervoor', async ({ page }) => {
     await boot(page, '2026-10-10');
