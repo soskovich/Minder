@@ -1,0 +1,16 @@
+{
+ "specs": ["tests/onderhoud7.spec.js", "tests/onderhoud7-export.spec.js", "tests/v543b-export.spec.js"],
+ "timeout": 300,
+ "sabotages": [
+  {
+   "naam": "68 terugkerende overboekingen weer in de keten",
+   "zoek": "      if(z && terug.has(acc+'|'+z.acc+'|'+Math.round(-y.amount*100))) continue;",
+   "vervang": "      if(false && z && terug.has(acc+'|'+z.acc+'|'+Math.round(-y.amount*100))) continue;"
+  },
+  {
+   "naam": "68 twee keer telt al als terugkerend",
+   "zoek": "const TERUG_OVERBOEK_MIN=3;",
+   "vervang": "const TERUG_OVERBOEK_MIN=2;"
+  }
+ ]
+}
