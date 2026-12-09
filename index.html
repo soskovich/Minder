@@ -13564,7 +13564,7 @@ function gripCyclus(SIG){
     if(p.id==='spaargeld'){
       /* v430 (R8): de betaalrekening is een symptoom over je hele salaris; de potjes die erin boven eindigen zijn elk een eigen
          symptoom (sig:<potje>), met hun eigen oorzaken en keuzes. */
-      /* v431 (4c): een symptoom noemt in zijn naam en sub geen ander symptoom; het verband staat onderaan als "telt ook mee in" */
+      /* v431 (4c): een symptoom noemt in zijn naam en sub geen ander symptoom (de link "telt ook mee in" is sinds onderhoud7 punt 60 weg) */
       sym.push({id:'pat:'+p.id, bron:'patroon', pid:p.id, p, naam:p.naam, naarTekst:p.naarTekst||'', sub:`${euro0(p.bedrag)} uit je spaargeld · ${(p.ont||[]).length}× opgenomen${p.naarTekst?' · '+p.naarTekst:''}`, k:null});
       for(const g of (p.sig||[])) if(g.soort==='potje' && g.k && !sym.some(z=>z.k===g.k)) sym.push({id:'sig:'+g.k, bron:'signaal', pid:p.id, naam:`${g.naam} boven je potje`, sub:`${euro0(g.bedrag)} erboven`, bedrag:g.bedrag, k:g.k});
       continue; }
@@ -16882,27 +16882,19 @@ function gripSymptoomDrill(C, V, id){
   if(s.bron==='inkomen') return terug+gripNaSalarisBlok(s, C);
   /* v431 (4): EEN SYMPTOOM TOONT ALLEEN ZICHZELF. Een potje-symptoom (een potje boven zijn budget, ook als signaal binnen de
      betaalrekening) draagt geen patroonblok, geen uitsplitsing en geen "Gezien"-regel van een ander symptoom: de kop met het bedrag
-     erboven, de maandstaafjes, de oorzaken, de vraag en "naar keuze". Telt het potje ook mee in een breder symptoom, dan staat er
-     onderaan een link "telt ook mee in". De betaalrekening toont het bedrag uit spaargeld en de onttrekkingen per datum. */
+     erboven, de maandstaafjes, de oorzaken, de vraag en "naar keuze". De link "telt ook mee in" is sinds onderhoud7 (punt 60) weg:
+     hij wees naar signalen die niet meer op Zien of Begrijpen staan. De betaalrekening toont het bedrag uit spaargeld en de onttrekkingen per datum. */
   const p=(s.p && s.p.soort!=='potje')?s.p:null, potSym=!!s.k && !p;
   const potBedrag=potSym?(s.bedrag!=null?s.bedrag:(s.p?s.p.bedrag:null)):null;
   const KG=C.kies.concat(C.gegevens||[]);   // v535b: een vraag over je gegevens staat op Zien, en de link gaat daarheen (gripNaarKeuze)
   const kies=KG.find(x=>x.sym===s.id) || KG.find(x=>x.id===s.id) || (s.p?KG.find(x=>x.id==='pat:'+s.p.id):null);   // v429: alleen een keuze onder Te kiezen (niet Wacht op oorzaak)
-  const ook=potSym?gripTeltOokMee(s, C):[];
   const extra=s.soort==='belegwissel'?`<div class="small" style="margin-top:8px;color:var(--teal);font-weight:700;cursor:pointer" onclick="openBeleggenVoorwaarden()">De voorwaarden voor beleggen ›</div>`:'';
   return terug+`<div class="card gm-stage" id="gripSymptoom" data-symdrill="${esc(s.id)}"><div class="hlabel" style="margin:0">Symptoom</div><div style="font-weight:800;line-height:1.3;margin-top:2px">${esc(s.naam)}</div>${s.sub && !(potBedrag>0)?gripSub(esc(s.sub)):''}
     ${potBedrag!=null&&potBedrag>0?`<div data-symkop style="margin-top:6px;font-weight:800;font-size:var(--fs-lg)">${euro0(potBedrag)} erboven</div>`:''}
     ${gripSymBalken(gripSymMaanden(s, V))}
     ${p&&p.soort==='spaargeld'?gripOnttrekkingen(p)+rekBewijsHtml():p?`<div style="margin-top:10px">${gripPatroonBoom(p)}</div>`:''}
     <div data-symoorzaak>${(C.OV&&C.OV.A[s.id])?oorzaakBlok(C.OV.A[s.id], C):`<div class="small" data-geenoorzaak style="margin-top:10px;line-height:1.45">Dit signaal gaat over je gegevens en niet over gedrag: er hoort geen oorzaakvraag bij. De handeling staat op Zien onder Kloppen mijn gegevens?</div>`}</div>${extra}
-    ${kies?`<div class="small" data-symnaarkiezen data-naarkeuze role="button" style="margin-top:10px;color:var(--teal);font-weight:700;cursor:pointer" onclick="gripNaarKeuze('${esc(kies.id).replace(/'/g,"\\'")}')">naar keuze · ${esc(kies.naam)} ›</div>`:''}
-    ${ook.map(z=>`<div class="small" data-teltookmee="${esc(z.id)}" role="button" style="margin-top:8px;color:var(--teal);cursor:pointer" onclick="gripNaarSymptoom('${esc(z.id).replace(/'/g,"\\'")}')">telt ook mee in: ${esc(z.naam)} ›</div>`).join('')}</div>`; }
-/* v431 (4b): de bredere symptomen waar een potje ook in meetelt: een patroon (de betaalrekening) met dit potje als signaal, en na je
-   salaris (alle variabele potjes). Een link, verandert niets. */
-function gripTeltOokMee(s, C){ const uit=[];
-  for(const z of C.sym) if(z.id!==s.id && z.p && z.p.soort!=='potje' && (z.p.sig||[]).some(g=>g.k===s.k)) uit.push({id:z.id, naam:z.naam});
-  const N=C.sym.find(z=>z.id==='inkomen:na'); if(N && s.k!=='studie' && (CATS[s.k]||{}).type==='expense' && !isFixedCat(s.k)) uit.push({id:N.id, naam:N.naam});
-  return uit; }
+    ${kies?`<div class="small" data-symnaarkiezen data-naarkeuze role="button" style="margin-top:10px;color:var(--teal);font-weight:700;cursor:pointer" onclick="gripNaarKeuze('${esc(kies.id).replace(/'/g,"\\'")}')">naar keuze · ${esc(kies.naam)} ›</div>`:''}</div>`; }
 /* v431 (4d): de onttrekkingen van de betaalrekening per datum */
 function gripOnttrekkingen(p){ const L=p.ont||[];
   return `<div data-onttrekkingen style="margin-top:10px"><div class="hlabel" style="margin:0 0 2px">Uit je spaargeld deze maand · ${euro0(p.bedrag)}</div>${L.map(o=>`<div class="row" data-onttrekking="${esc(o.date)}" style="gap:8px;padding:5px 0;border-top:1px solid var(--line)"><span class="small" style="flex:1">${esc(dagKort(o.date))}${o.naar?`<span class="muted" data-onttrekkingnaar> · naar ${esc((()=>{ try{ return accLabel(o.naar); }catch(_){ return o.naar; } })())}</span>`:''}</span><span class="small" style="font-weight:700">${euro(o.bedrag)}</span></div>`).join('')}</div>`; }

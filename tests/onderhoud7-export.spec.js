@@ -97,3 +97,11 @@ test('punt 59 · 8 dec: geen "Andere patronen" op Begrijpen, en elk signaal met 
   expect(r.sym).toEqual(['pat:pot:boodschappen', 'sig:e_kinderen', 'sig:uiteten', 'sig:vices']);
   expect(r.links).toEqual(r.sym);   // Vices staat onder "3 kleine potjes" en had tot onderhoud7 alleen "Andere patronen"
 });
+
+test('punt 60 · 8 dec: het symptoom van een potje draagt geen "telt ook mee in"', async ({ page }) => {
+  const d = lees(); if (!d) { test.skip(); return; }
+  test.setTimeout(180000);
+  await laad(page, d, '2026-12-08');
+  const t = await page.evaluate(() => { go('maand'); closeSheet(); gripKiesTab('begrijpen'); gripNaarSymptoom('sig:vices'); const e = document.getElementById('gripSymptoom'); return e ? e.innerText : null; });
+  expect(t).toMatch(/Vices boven je potje/); expect(t).not.toMatch(/telt ook mee in/);
+});

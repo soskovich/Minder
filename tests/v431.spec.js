@@ -115,7 +115,8 @@ test.describe('v431 · 3 salaris opgedeeld', () => {
 });
 
 test.describe('v431 · 4 een symptoom toont alleen zichzelf', () => {
-  test('4a/4b/4c. het potje binnen de betaalrekening: kop, staafjes, oorzaken en de vraag; geen patroonblok; onderaan "telt ook mee in"', async ({ page }) => {
+  /* onderhoud7 (punt 60): de link "telt ook mee in" is weg (stond: onderaan pat:spaargeld, met een klik erheen). Het symptoom toont alleen zichzelf. */
+  test('4a/4c. het potje binnen de betaalrekening: kop, staafjes, oorzaken en de vraag; geen patroonblok en geen "telt ook mee in"', async ({ page }) => {
     await K.boot(page, { opnames: OPN });
     await page.evaluate(() => go('maand'));
     const sym = await page.evaluate(() => gripCyclusLees().sym.find(s => s.id === 'sig:uiteten'));
@@ -123,20 +124,18 @@ test.describe('v431 · 4 een symptoom toont alleen zichzelf', () => {
     await page.evaluate(() => { gripKiesTab('begrijpen'); gripNaarSymptoom('sig:uiteten'); });
     const d = await page.evaluate(() => { const e = document.querySelector('#gripSymptoom'); return { t: e.innerText, patroon: e.querySelectorAll('[data-patroon],[data-patboom],[data-patbewijs]').length, kop: (e.querySelector('[data-symkop]') || {}).innerText, balk: e.querySelectorAll('[data-symmaand]').length, lijn: !!e.querySelector('[data-budgetlijn]'), oorzaak: !!e.querySelector('[data-symoorzaak]'), ook: [...e.querySelectorAll('[data-teltookmee]')].map(x => x.dataset.teltookmee) }; });
     expect(d.patroon).toBe(0);
-    expect(d.t.replace(/telt ook mee in:.*$/m, '')).not.toMatch(/PATROON|Gezien:|Betaalrekening op na/);   // alleen de link onderaan noemt het bredere symptoom
+    expect(d.t).not.toMatch(/PATROON|Gezien:|Betaalrekening op na|telt ook mee in/);
     expect((d.t.match(/^\s*€\d+ erboven\s*$/gm) || []).length).toBe(1);   // de kop staat er een keer (niet ook als sub)
     expect(d.kop).toBe(`€${sym.bedrag} erboven`);
     expect(d.balk).toBe(4); expect(d.lijn).toBe(true); expect(d.oorzaak).toBe(true);
-    expect(d.ook).toEqual(['pat:spaargeld']);
-    await page.locator('[data-teltookmee="pat:spaargeld"]').click();
-    expect(await page.evaluate(() => document.querySelector('#gripSymptoom').dataset.symdrill)).toBe('pat:spaargeld');
+    expect(d.ook).toEqual([]);
   });
-  test('4b. een potje telt ook mee in na je salaris', async ({ page }) => {
+  test('4b. onderhoud7 (punt 60): ook bij na je salaris geen link "telt ook mee in" meer (stond: inkomen:na)', async ({ page }) => {
     await V.boot(page);
     await page.evaluate(() => { gripKiesTab('begrijpen'); gripNaarSymptoom('pat:pot:vices'); });
     const d = await page.evaluate(() => ({ patroon: document.querySelectorAll('#gripSymptoom [data-patroon],#gripSymptoom [data-patbewijs]').length, ook: [...document.querySelectorAll('[data-teltookmee]')].map(x => x.dataset.teltookmee) }));
     expect(d.patroon).toBe(0);
-    expect(d.ook).toContain('inkomen:na');
+    expect(d.ook).toEqual([]); expect(await page.evaluate(() => document.querySelector('#gripSymptoom').innerText)).not.toMatch(/telt ook mee in/);
   });
   test('4d. Betaalrekening op is een eigen symptoom: het bedrag uit spaargeld, de onttrekkingen per datum en de oorzaken uit punt 3', async ({ page }) => {
     await K.boot(page, { opnames: OPN });

@@ -159,4 +159,12 @@ test.describe('punt 66 - de subregel van de Potjes-tegel', () => {
   });
 });
 
+/* ===== punt 59, 60 en 65 · weg wat naar niets meer wijst ===== */
+test.describe('punt 59/60/65 - opgeruimd', () => {
+  test('j - geen Andere patronen en geen "telt ook mee in" meer in de bron', async () => {
+    expect(BRON).not.toMatch(/function gripAnderePatronen|function begAndereToggle|function gripTeltOokMee|function gripSymMetStaaf/);
+    expect(BRON).not.toMatch(/data-anderepatron|data-teltookmee/);
+  });
+});
+
 module.exports = { MAIN, LEEF, SAV };
