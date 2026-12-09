@@ -1,0 +1,64 @@
+{
+ "specs": [
+  "tests/v544.spec.js",
+  "tests/v544-export.spec.js"
+ ],
+ "timeout": 400,
+ "sabotages": [
+  {
+   "naam": "76 potjesIndeling loopt weer over alle sleutels van U.per",
+   "zoek": "if(!(grp[k]==='potjes' || grp[k]==='kasNieuw')) continue; ",
+   "vervang": ""
+  },
+  {
+   "naam": "76 het sheet leest weer potSoortEffectief in plaats van de set van het tempo",
+   "zoek": "(dagSet.has(k)?dag:keer)[k]=v;",
+   "vervang": "(potSoortEffectief(k)==='dag'?dag:keer)[k]=v;"
+  },
+  {
+   "naam": "75 de oude eenmalig-voorwaarde (vak bij elk verschil, ook alleen afronding)",
+   "zoek": "  const eVak=(nu.eenmaligEcht && nu.G.eenmalig>0) || (vo.eenmaligEcht && vo.G.eenmalig>0);   // punt 75",
+   "vervang": "  const eVak=(nu.G.eenmalig || vo.G.eenmalig);   // punt 75"
+  },
+  {
+   "naam": "75 eenmalig-vak bij elk afrondingsverschil",
+   "zoek": "const eVak=(nu.eenmaligEcht && nu.G.eenmalig>0) || (vo.eenmaligEcht && vo.G.eenmalig>0);",
+   "vervang": "const eVak=true;"
+  },
+  {
+   "naam": "73 Uit inkomen telt ook Zonder potje",
+   "zoek": "const uitIn=S.potjes+S.vast, uitInV=V?V.potjes+V.vast:0;",
+   "vervang": "const uitIn=S.potjes+S.vast+S.zonder, uitInV=V?V.potjes+V.vast+V.zonder:0;"
+  },
+  {
+   "naam": "73 standaard open",
+   "zoek": "function eruitOpen(){ try{ return localStorage.getItem(ERUIT_OPEN_KEY)==='1'; }catch(_){ return false; } }",
+   "vervang": "function eruitOpen(){ try{ return localStorage.getItem(ERUIT_OPEN_KEY)!=='0'; }catch(_){ return false; } }"
+  },
+  {
+   "naam": "73 een rij klapt de kaart ook dicht",
+   "zoek": "role=\"button\" onclick=\"event.stopPropagation();openEruitSoort('${k}')\"",
+   "vervang": "role=\"button\" onclick=\"eruitZetOpen(false);openEruitSoort('${k}')\""
+  },
+  {
+   "naam": "71 het totaal staat altijd als tweede zin",
+   "zoek": "if((Math.sign(dT)!==Math.sign(dD) && dT!==0) || Math.abs(rest)>POT_ZIN_TOTAAL_EUR){",
+   "vervang": "if(true){"
+  },
+  {
+   "naam": "71 de drijver komt uit alle potjes",
+   "zoek": "const dagDrijf=drijf.filter(x=>x.so==='dag' && Math.sign(x.d)===Math.sign(dD))[0];",
+   "vervang": "const dagDrijf=drijf[0];"
+  },
+  {
+   "naam": "71 bedragen zonder nowrap",
+   "zoek": "function nwB(x){ return `<span style=\"white-space:nowrap\">${x}</span>`; }",
+   "vervang": "function nwB(x){ return x; }"
+  },
+  {
+   "naam": "72 setVersieKies kent minder-v544 niet",
+   "zoek": "const m=/^minder-v(\\d+)([a-z]?)$/.exec(x);",
+   "vervang": "const m=/^minder-v(\\d{3})([a-z]{1})$/.exec(x);"
+  }
+ ]
+}
