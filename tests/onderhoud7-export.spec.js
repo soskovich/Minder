@@ -120,3 +120,16 @@ test('punt 65 · 8 dec: Doelen met plan EUR 0 en het label achter: geen "stortin
   expect(r.zonder).toBe('');
   expect(r.gestort).toBeGreaterThanOrEqual(0);   // invoer: niets netto eruit (bij een onttrekking blijft de regel, v539b)
 });
+
+for (const w of [360, 390]) {
+  test(`punt 66/67 · 8 dec op ${w}px: geen tegel, geen getal en geen tabel loopt over de rand`, async ({ page }) => {
+    const d = lees(); if (!d) { test.skip(); return; }
+    test.setTimeout(180000);
+    await page.setViewportSize({ width: w, height: 800 });
+    await laad(page, d, '2026-12-08');
+    const r = await page.evaluate(() => { go('ins'); renderIns(); const over = (el) => el.scrollWidth - el.clientWidth;
+      const tiles = [...document.querySelectorAll('#s-ins .ins-tg')], E = document.getElementById('insEruit');
+      return { tiles: Math.max(...tiles.map(over)), sub: Math.max(...tiles.map((t) => over(t.querySelector('.ts')))), eruit: over(E), rijen: Math.max(...[...E.querySelectorAll('.ins-eruitt')].map(over)), body: document.body.scrollWidth - document.body.clientWidth }; });
+    expect(r).toEqual({ tiles: 0, sub: 0, eruit: 0, rijen: 0, body: 0 });
+  });
+}

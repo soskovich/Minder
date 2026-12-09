@@ -35,7 +35,9 @@ test('geen tegel en geen groot getal loopt over de rand op 390px (scrollWidth �
     return { tiles: tiles.map(over), big: tiles.map((t) => { const b = t.querySelector('.tb'); return b.scrollWidth - b.clientWidth; }),
       body: document.body.scrollWidth - document.body.clientWidth, sub: document.querySelector('[data-instegel="potjes"] .ts').innerText };
   });
-  expect(r.sub).toMatch(/van €2\.\d{3}/);   // de sub draagt het potjesbudget in duizendtallen (de echte export: €2.255)
+  /* onderhoud7 (punt 66): de sub is "tempo: tempoUit van tempo tot vandaag" (stond: "van €2.255", het potjesbudget). De overloop-eisen
+     hieronder blijven; de langste vorm op de echte export van 8 dec ("tempo: €411 van €730 tot vandaag") staat in onderhoud7-export. */
+  expect(r.sub).toMatch(/^tempo: €[\d.]+ van €[\d.]+ tot vandaag$/);
   expect(Math.max(...r.tiles)).toBeLessThanOrEqual(0);
   expect(Math.max(...r.big)).toBeLessThanOrEqual(0);
   expect(r.body).toBeLessThanOrEqual(1);
