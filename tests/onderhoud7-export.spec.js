@@ -84,3 +84,16 @@ test('punt 66 · 8 dec: de Potjes-tegel zegt tempo: €411 van €730 tot vandaa
     return { sub: k.querySelector('[data-instemposub]').innerText, status: k.querySelector('[data-instempotxt]').innerText, groot: k.querySelector('[data-insgetal]').innerText, sh }; });
   expect(r).toEqual({ sub: 'tempo: €411 van €730 tot vandaag', status: '€319 onder tempo', groot: '€758', sh: true });
 });
+
+test('punt 59 · 8 dec: geen "Andere patronen" op Begrijpen, en elk signaal met een staaf heeft daar zijn waarom ›', async ({ page }) => {
+  const d = lees(); if (!d) { test.skip(); return; }
+  test.setTimeout(180000);
+  await laad(page, d, '2026-12-08');
+  const r = await page.evaluate(() => { go('maand'); closeSheet(); gripKiesTab('begrijpen'); const C = gripCyc(), met = gripStaafKeys();
+    const sym = C.sym.filter((s) => s.k && met.has(s.k)).map((s) => s.id).sort();
+    const links = [...document.querySelectorAll('#gripBegWaarom [data-begwaarom][onclick]')].map((e) => (e.getAttribute('onclick').match(/gripNaarSymptoom\('([^']+)'/) || [])[1]).sort();
+    return { andere: !!document.getElementById('gripAnderePatronen'), tekst: document.getElementById('gripInhoud').innerText, sym, links }; });
+  expect(r.andere).toBe(false); expect(r.tekst).not.toMatch(/Andere patronen/);
+  expect(r.sym).toEqual(['pat:pot:boodschappen', 'sig:e_kinderen', 'sig:uiteten', 'sig:vices']);
+  expect(r.links).toEqual(r.sym);   // Vices staat onder "3 kleine potjes" en had tot onderhoud7 alleen "Andere patronen"
+});

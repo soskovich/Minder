@@ -16733,7 +16733,9 @@ function begStaafDetail(B, V){
   // boven / onder: de twee grootste, dan "N kleine"
   const potDet=(pots, kant)=>{ const L=pots.slice().sort((a,b)=>Math.abs(b.d)-Math.abs(a.d)); const top=L.slice(0,2), klein=L.slice(2);
     return top.map(x=>wi(x.naam, x.d, `potje ${euro0(x.b)} · op patroon ${euro0(x.v)} · ${esc(reeks(x))} · ${potReden(x)}`, `data-beg${kant}="${esc(x.k)}"`)).join('')
-      +(klein.length?wi(`${klein.length} ${klein.length===1?'kleiner potje':'kleine potjes'}`, klein.reduce((a,x)=>a+x.d,0), esc(klein.map(x=>x.naam).join(' · ')), `data-beg${kant}klein="${klein.length}"`):'')
+      /* onderhoud7 (punt 59): "Andere patronen" is weg, dus een kleiner potje met een signaal draagt hier zijn eigen ingang (waarom ›);
+         anders verloor een signaal in de staaf (8 dec: Vices) zijn enige plek op Begrijpen. */
+      +(klein.length?wi(`${klein.length} ${klein.length===1?'kleiner potje':'kleine potjes'}`, klein.reduce((a,x)=>a+x.d,0), klein.map(x=>{ const s=symVan(x.k); return s?`<span data-begwaarom role="button" style="color:var(--teal);font-weight:700;cursor:pointer" onclick="gripNaarSymptoom('${q(s.id)}')">${esc(x.naam)} ›</span>`:esc(x.naam); }).join(' · '), `data-beg${kant}klein="${klein.length}"`):'')
       +(L.length?'':`<div class="small muted" style="padding:6px 0">Geen potje ${kant==='boven'?'boven':'onder'} zijn budget.</div>`); };
   // zonder potje
   const Z=(V.zonderStand&&V.zonderStand.rijen)||[]; const zonR=Z.filter(r=>r.telt && (Math.round(r.geboekt)||Math.round(r.verwacht))).sort((a,b)=>(b.geboekt+b.verwacht)-(a.geboekt+a.verwacht))
@@ -16768,19 +16770,14 @@ function gripBegrijpenWaarom(V){ const B=begBrug(V);
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px">${vak('door je budget', B.doorBudget, B.restRegels.map(x=>x.naam).concat(B.bzuP.map(x=>x.naam)).join(', ')||'geen')}${vak('door je uitgaven', B.doorUitgaven, `op je patroon tot ${esc(dagKort(eind))}`)}</div></div>`; }
 /* de regels zonder staaf (Betaalrekening op, Contant, Beleggen, vaste lasten gestegen, na je salaris) staan tot v530 ingeklapt onderaan */
 /* v535 (deel 5b): EEN SIGNAAL STAAT OP EEN PLEK. Heeft hij een bedrag in een staaf van de brug (zijn potje staat bij de potjes van de
-   forecast), dan staat hij op Begrijpen onder "Andere patronen"; anders niet op Begrijpen, maar op Kiezen: als keuze (blok 1, blok 2, of
+   forecast), dan staat hij op Begrijpen achter die staaf (waarom ›; sinds onderhoud7 punt 59 niet meer onder "Andere patronen"); anders niet op Begrijpen, maar op Kiezen: als keuze (blok 1, blok 2, of
    contant onder blok 3) of, zonder keuze, als rij in blok 1 (gripSymZonderStaaf). Tot v535 stond hier juist alles ZONDER staaf. */
 function gripStaafKeys(){ const met=new Set(); let V=null; try{ V=maandVooruit(); }catch(_){}
   if(V&&!V.onbekend){ for(const x of (V.potjes||[])) met.add(x.k); for(const x of (V.vastePotjes||[])) met.add(x.k); } return met; }
-function gripSymMetStaaf(C){ const met=gripStaafKeys(); return ((C&&C.sym)||[]).filter(s=>s.k && met.has(s.k)); }
+
 function gripSymZonderStaaf(C){ const met=gripStaafKeys(), kies=new Set(((C&&C.kies)||[]).map(x=>x.id)), af=((SET.budgetKlopAf||{})[thisYM()])||{};
   return ((C&&C.sym)||[]).filter(s=>!(s.k && met.has(s.k)) && !kies.has(s.id) && !af['kies:'+s.id])
     .map(s=>({id:s.id, bron:'sym', naam:s.naam, reden:s.sub||'', act:`gripNaarSymptoom('${String(s.id).replace(/'/g,"\\'")}')`})); }
-function gripAnderePatronen(C){ const rest=gripSymMetStaaf(C);
-  if(!rest.length) return '';
-  return `<div class="card" id="gripAnderePatronen" data-anderepatronen="${rest.length}"><div class="row" data-anderepatronenkop role="button" style="justify-content:space-between;cursor:pointer" onclick="begAndereToggle()"><span class="hlabel" style="margin:0">Andere patronen</span><span class="small" style="color:var(--teal);font-weight:700">${rest.length} <span data-andereteken>${window._begAndere?'▾':'▸'}</span></span></div>
-    <div data-anderepatronenlijst${window._begAndere?'':' hidden'}>${rest.map(s=>`<div class="row" data-anderepatroon="${esc(s.id)}" role="button" style="gap:8px;padding:7px 0;border-top:1px solid var(--line);cursor:pointer" onclick="gripNaarSymptoom('${esc(s.id).replace(/'/g,"\\'")}')"><span class="small" style="flex:1;min-width:0">${esc(s.naam)}</span>${gripPijl}</div>`).join('')}</div></div>`; }
-function begAndereToggle(){ window._begAndere=!window._begAndere; const l=document.querySelector('#gripAnderePatronen [data-anderepatronenlijst]'), t=document.querySelector('#gripAnderePatronen [data-andereteken]'); if(l) l.hidden=!window._begAndere; if(t) t.textContent=window._begAndere?'▾':'▸'; }
 function openGripGroepen(){ renderGripGroepen(); showSheetBg(); }
 function renderGripGroepen(){ let V=null; try{ V=maandVooruit(); }catch(_){}
   if(!V || V.onbekend){ $('#sheet').innerHTML=`<div class="grab"></div><div id="gripGroepen"><div class="small muted">Nog niet te rekenen.</div></div>`; return; }
@@ -16969,7 +16966,7 @@ function gripBegrijpenNieuw(C, V){ const B=gripBeg();
   let era=false; try{ era=!!(V && V.periode); }catch(_){}
   /* v543 (punt 55): de ingang naar de budgeteditor ook hier, onder de waterval (dezelfde GRIP_BUDGETLINK, een plek in de bron) */
   const bl=`<div class="small" data-begbudgetlink style="margin:6px 2px 0;text-align:right">${GRIP_BUDGETLINK}</div>`;
-  if(era) return gripBegrijpenWaarom(V)+bl+gripAnderePatronen(C);
+  if(era) return gripBegrijpenWaarom(V)+bl;   // onderhoud7 (punt 59): "Andere patronen" is weg; een signaal met een staaf staat achter die staaf (waarom ›)
   return gripStandKaart()+gripBegrijpenLijst(C, V)+bl+contantNaarKaart(); }
 /* v447: alleen ter uitleg, met "Contant gaat meestal naar" uit Wat Minder van jou weet: per potje wat het deze maand uitgaf en "incl.
    contant ≈ EUR X" (eigen uitgave plus jouw procent van het contant van deze maand). Het budget blijft in het potje Contant: hier

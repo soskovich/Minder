@@ -266,9 +266,11 @@ test('j: "Andere patronen" alleen met een staaf; elk signaal op precies een plek
   const r = await page.evaluate(() => { go('maand'); closeSheet(); const C = gripCyc(); const V = maandVooruit();
     const staaf = new Set((V.potjes || []).concat(V.vastePotjes || []).map((x) => x.k));   // onafhankelijk: de potjes van de forecast
     const tel = {}; const zet = (id, tab) => (tel[id] = tel[id] || []).push(tab);
-    const neem = (tab, sel, attr, vast) => { gripKiesTab(tab); if (tab === 'begrijpen') { const k = document.querySelector('[data-anderepatronenkop]'); if (k && !window._begAndere) k.click(); }
-      for (const e of document.querySelectorAll('#gripInhoud ' + sel)) zet(vast || e.getAttribute(attr), tab); };
-    neem('begrijpen', '[data-anderepatroon]', 'data-anderepatroon'); neem('begrijpen', '[data-begvastgestegen]', null, 'vast:gestegen');
+    const neem = (tab, sel, attr, vast) => { gripKiesTab(tab);
+      for (const e of document.querySelectorAll('#gripInhoud ' + sel)) zet(vast || (typeof attr === 'function' ? attr(e) : e.getAttribute(attr)), tab); };
+    /* onderhoud7 (punt 59): "Andere patronen" is weg (stond: [data-anderepatroon]); een signaal met een staaf staat achter die staaf, als
+       "waarom ›" bij een groot potje of bij zijn naam in de regel "N kleine potjes" */
+    neem('begrijpen', '#gripBegWaarom [data-begwaarom][onclick]', (e) => (e.getAttribute('onclick').match(/gripNaarSymptoom\('([^']+)'/) || [])[1]); neem('begrijpen', '[data-begvastgestegen]', null, 'vast:gestegen');
     neem('kiezen', '[data-kiescontant]', 'data-kies'); neem('zien', '#gripGegevens [data-gegevenskies]', 'data-gegevenskies');
     neem('terugblik', '[data-terugnasalaris]', null, 'inkomen:na');
     return { sym: C.sym.map((s) => [s.id, !!(s.k && staaf.has(s.k))]), tel }; });
