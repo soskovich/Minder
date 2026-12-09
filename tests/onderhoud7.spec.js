@@ -56,4 +56,90 @@ test.describe('punt 68 - een terugkerende eigen overboeking is geen schakel', ()
   });
 });
 
+/* ===== punt 67 · alles wat eruit ging, tegen dezelfde dagen van vorige periode ===== */
+/* een era-wereld (v528): salaris op de 24e (24 okt 2026 is een zaterdag, maar het salaris kwam die dag binnen), boodschappen (dag) en
+   vervoer (keer) in beide perioden, een vaste last, en een aankoop uit een spaardoel in de lopende periode. */
+async function era67(page, o) {
+  o = o || {};
+  await page.addInitScript(() => { try { if (!sessionStorage.getItem('_o7')) { localStorage.clear(); sessionStorage.setItem('_o7', '1'); } } catch (_) {} });
+  await pinDatum(page, o.dag || '2026-12-08');
+  await page.goto('/index.html');
+  await page.evaluate((o) => {
+    TX.length = 0; for (const k in OVR) delete OVR[k];
+    const add = (id, date, amount, name, desc, cat, acc) => { const t = { id, date, amount, acc: acc || o.MAIN, name, desc, typ: '', ref: '', src: 'csv', accName: 'Main', refNums: [] }; categorize(t); t.id = id; TX.push(t); if (cat) OVR[t.id] = cat; return t; };
+    const mnds = o.alleenNu ? ['2026-11'] : ['2026-07', '2026-08', '2026-09', '2026-10', '2026-11'];
+    for (const m of mnds) add('inc-' + m, m + '-24', 3000, 'Werkgever', 'SALARIS LOON');
+    for (const m of mnds) add('spot-' + m, m + '-25', -10, 'Spotify', 'SEPA Incasso Spotify AB ' + m);
+    if (!o.alleenNu) { add('ah-v1', '2026-10-27', -100, 'Albert Heijn', 'BEA, BETAALPAS ALBERT HEIJN', 'boodschappen');
+      add('sh-v1', '2026-10-30', -60, 'Shell Muntbergweg', 'BEA, BETAALPAS SHELL MUNTBERGWEG', 'vices');
+      add('tg-v1', '2026-11-02', -90, 'Tango', 'BEA, BETAALPAS TANGO', 'vervoer');
+      add('ah-v2', '2026-11-20', -500, 'Albert Heijn', 'BEA, BETAALPAS ALBERT HEIJN', 'boodschappen'); }   // na dag 15: telt niet mee
+    add('ah-n1', '2026-11-26', -130, 'Albert Heijn', 'BEA, BETAALPAS ALBERT HEIJN', 'boodschappen');
+    add('sh-n1', '2026-11-28', -14, 'Shell Laarderhoogt', 'BEA, BETAALPAS SHELL LAARDERHOOGT', 'vervoer');
+    add('tg-n1', '2026-12-01', -80, 'Tango', 'BEA, BETAALPAS TANGO', 'vervoer'); add('tg-n2', '2026-12-05', -80, 'Tango', 'BEA, BETAALPAS TANGO', 'vervoer');
+    add('lb-n1', '2026-12-02', -400, 'Leen Bakker', 'BEA, BETAALPAS LEEN BAKKER', 'shopping');
+    SET.budgets = { boodschappen: 400, vices: 60, vervoer: 300, shopping: 100, abonnement: 15 }; SET.potWekelijks = { boodschappen: true, vices: true, vervoer: false, shopping: false };
+    SET.wekGekozen = true;
+    SET.goals = [{ id: 'ginr', naam: 'Inrichting woning', doel: 5000, gespaard: 3000, besteden: true, streefdatum: '2027-06' }];
+    SET.uitDoel = { 'lb-n1': { doel: 'ginr', bedrag: 400 } };
+    try { applyOwnAccounts(); } catch (_) {} save(); try { buildAccMeta(); } catch (_) {} try { runMemoVergeten(); } catch (_) {} render();
+  }, Object.assign({ MAIN }, o));
+}
+const kaart67 = (page) => page.evaluate(() => { go('ins'); renderIns(); const el = document.getElementById('insEruit'), E = allesEruitGing(), C = eruitVergelijk(E), T = periodeTegelData();
+  const rij = (k) => { const r = el.querySelector(`[data-eruitrij="${k}"]`); return r ? [+r.dataset.eruitbedrag, r.dataset.eruitvorig == null ? null : +r.dataset.eruitvorig] : null; };
+  const nu = potjesIndeling(E), vo = C && potjesIndeling(C.W);
+  return { Q: C && [C.Q.start, C.Q.eind, C.W.start, C.W.tot], rijen: ['potjes', 'vast', 'uitinkomen', 'doel', 'eenmalig', 'totaal'].map(rij), soorten: Object.keys(E.soort).filter((k) => E.soort[k]),
+    zin: (el.querySelector('[data-eruitzin]') || {}).innerText || '', geen: !!el.querySelector('[data-eruitgeenvorige]'), kop2: el.querySelector('[data-eruitkop2]').innerText,
+    dag: nu.G.dag, keer: nu.G.keer, dagV: vo && vo.G.dag, keerV: vo && vo.G.keer, tempoUit: T.tempoUit, potUit: T.potUit, verh: [...el.querySelectorAll('[data-eruitverh]')].map((x) => x.dataset.eruitverh + ': ' + x.innerText) }; });
+
+test.describe('punt 67 - alles wat eruit ging tegen vorige periode', () => {
+  test('d - de vorige periode is de salarisperiode van oktober (salPeriodeVan, dezelfde regel), dag 1–15', async ({ page }) => {
+    await era67(page);
+    const r = await page.evaluate(() => ({ P: periodeVan('2026-12-08'), Q: vorigePeriode(periodeVan('2026-12-08')), v7: periodeVan('2026-11-07').soort }));
+    expect([r.P.start, r.P.eind]).toEqual(['2026-11-24', '2026-12-23']);
+    expect(r.v7).toBe('maand');   // periodeVan kent voor 7 nov alleen de korte maand november 1–23
+    expect([r.Q.start, r.Q.eind, r.Q.ym]).toEqual(['2026-10-24', '2026-11-23', '2026-10']);
+    const K = await kaart67(page);
+    expect(K.Q).toEqual(['2026-10-24', '2026-11-23', '2026-10-24', '2026-11-07']);
+  });
+  test('e - de tabel: nu en vorige per regel, Uit inkomen = potjes + vaste lasten, Totaal = alles', async ({ page }) => {
+    await era67(page);
+    const K = await kaart67(page);
+    const [p, v, ui, d, e, t] = K.rijen;
+    expect(p).toEqual([304, 250]); expect(v).toEqual([10, 10]); expect(d).toEqual([400, 0]); expect(e).toEqual([0, 0]);
+    expect(ui).toEqual([p[0] + v[0], p[1] + v[1]]);   // zonder het spaardoel
+    expect(t).toEqual([714, 260]);
+    expect(K.kop2).toBe('dag 15 van 30 · vorige periode op dag 15 €260 · +€454');
+    expect(K.zin).toBe('Het verschil komt uit Inrichting woning. Zonder spaardoel ging er €314 uit, €54 meer dan vorige periode.');
+  });
+  test('f - Dagelijks en Per keer met de indeling van potSoortEffectief, in beide vensters; Dagelijks = tempoUit van de tegel', async ({ page }) => {
+    await era67(page);
+    const K = await kaart67(page);
+    expect([K.dagV, K.keerV, K.dag, K.keer]).toEqual([160, 90, 130, 174]);
+    expect(K.dag + K.keer).toBe(K.potUit);
+    expect(K.dag).toBe(K.tempoUit);
+  });
+  test('g - het sheet: KPI, conclusiezin, pivot, drijvers en Indeling checken (Shell vorige keer Vices, nu Vervoer)', async ({ page }) => {
+    await era67(page);
+    const S = await page.evaluate(() => { go('ins'); renderIns(); openEruitSoort('potjes'); const el = document.querySelector('[data-potgedrag]');
+      return { kpi: [...el.querySelectorAll('[data-potkpi]')].map((x) => [x.dataset.potkpi, +x.dataset.delta]), zin: el.querySelector('[data-potzin]').innerText,
+        groep: [...el.querySelectorAll('[data-potgroep]')].map((x) => x.dataset.potgroep), drijf: [...el.querySelectorAll('[data-potdrijver]')].map((x) => x.innerText.replace(/\s+/g, ' ').trim()),
+        check: (el.querySelector('[data-potindeling]') || {}).innerText || '', som: +document.getElementById('insEruitSheet').dataset.eruitsheetsom }; });
+    expect(S.kpi).toEqual([['dag', -30], ['keer', 84], ['totaal', 54]]);
+    expect(S.zin).toBe('Je dagelijkse uitgaven liggen €30 lager (−19%). Het verschil zit in Vervoer & auto (+€84) en Vices (−€60).');
+    expect(S.groep).toEqual(['dag', 'keer', 'totaal']);
+    expect(S.drijf[0]).toBe('+€84 Vervoer & auto · 2× Tango à €80 tegen €90 · Shell Laarderhoogt €14');
+    expect(S.drijf[1]).toBe('−€60 Vices · vorige periode Shell Muntbergweg €60');
+    expect(S.check).toBe('Indeling checken: Shell (€60) stond vorige keer bij Vices, nu bij Vervoer & auto.');
+    expect(S.som).toBe(304);
+  });
+  test('h - zonder vorige periode: geen kolommen, geen gedragsblok, wel een regel', async ({ page }) => {
+    await era67(page, { alleenNu: true });
+    const K = await kaart67(page);
+    expect(K.Q).toBe(null); expect(K.geen).toBe(true); expect(K.rijen[0]).toEqual([K.potUit, null]);   // zonder historie is Spotify nog geen herkende vaste last en telt hij in een potje expect(K.kop2).toBe('dag 15 van 30');
+    const g = await page.evaluate(() => { openEruitSoort('potjes'); return document.querySelector('[data-potgedrag]').innerText; });
+    expect(g).toBe('Potjes · nog geen vorige periode om mee te vergelijken');
+  });
+});
+
 module.exports = { MAIN, LEEF, SAV };

@@ -185,8 +185,9 @@ test('Inzichten · Alles wat eruit ging: som = onafhankelijke som, Potjes/Vaste 
   expect(r.soort.vast).toBe(r.vastBet);
   expect(r.domTotaal).toBe(r.totaal);
   expect(r.domPotjes).toBe(r.potUit);
-  // de vier kern-soorten staan er altijd (gedempt bij 0)
-  expect(r.kernGetoond.slice(0, 4)).toEqual(['potjes', 'vast', 'doel', 'eenmalig']);
+  // de vier kern-soorten staan er altijd (gedempt bij 0). onderhoud7 (punt 67): de tabel draagt ook de subtotalen "Uit inkomen" en
+  // "Totaal" (stond: alleen de soorten); die gaan voor deze vergelijking eruit, de volgorde van de soorten blijft.
+  expect(r.kernGetoond.filter((k) => k !== 'uitinkomen' && k !== 'totaal').slice(0, 4)).toEqual(['potjes', 'vast', 'doel', 'eenmalig']);
 });
 
 test('Inzichten · Alles wat eruit ging: de Leen Bakker-aankoop uit een spaardoel verhoogt het totaal met 80 en laat Potjes ongemoeid', async ({ page }) => {

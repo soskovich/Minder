@@ -1,5 +1,9 @@
 {
- "specs": ["tests/onderhoud7.spec.js", "tests/onderhoud7-export.spec.js", "tests/v543b-export.spec.js"],
+ "specs": [
+  "tests/onderhoud7.spec.js",
+  "tests/onderhoud7-export.spec.js",
+  "tests/v543b-export.spec.js"
+ ],
  "timeout": 300,
  "sabotages": [
   {
@@ -11,6 +15,21 @@
    "naam": "68 twee keer telt al als terugkerend",
    "zoek": "const TERUG_OVERBOEK_MIN=3;",
    "vervang": "const TERUG_OVERBOEK_MIN=2;"
+  },
+  {
+   "naam": "67 per-keer-potjes bij Dagelijks",
+   "zoek": "(so==='dag'?dag:keer)[k]=v;",
+   "vervang": "dag[k]=v;"
+  },
+  {
+   "naam": "67 Uit spaardoelen gedeeld door het spaarsaldo van nu",
+   "zoek": "const v=rekSaldoOp(a, vd);",
+   "vervang": "const v=accBalance(a);"
+  },
+  {
+   "naam": "67 Uit inkomen telt Uit spaardoelen mee",
+   "zoek": "const uitIn=S.potjes+S.vast, uitInV=V?V.potjes+V.vast:0;",
+   "vervang": "const uitIn=S.potjes+S.vast+S.doel, uitInV=V?V.potjes+V.vast+V.doel:0;"
   }
  ]
 }

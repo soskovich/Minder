@@ -36,3 +36,41 @@ test('punt 68 · 8 dec: de EUR 63,45 dekt de vier aankopen van 7 en 8 dec, de EU
   /* de aankopen van 3 dec verliezen hun koppeling maar blijven uit Inrichting tellen (uit spaardoelen), nooit in je potjes */
   expect(R.dec3).toEqual([['Albert Heijn 1516', 1.78, 0], ['Action 1408', 11.78, 0], ['Action 1408', 26.72, 0], ['Action 1408', 52.53, 0]]);
 });
+
+test('punt 67 · 8 dec, dag 1–15 tegen 26 okt – 9 nov: de kaart, de verhoudingen en het Potjes-sheet', async ({ page }) => {
+  const d = lees(); if (!d) { test.skip(); return; }
+  test.setTimeout(180000);
+  await laad(page, d, '2026-12-08');
+  const R = await page.evaluate(() => { go('ins'); renderIns(); const el = document.getElementById('insEruit'), T = periodeTegelData();
+    const rij = (k) => { const r = el.querySelector(`[data-eruitrij="${k}"]`); return r ? [+r.dataset.eruitbedrag, +r.dataset.eruitvorig, +r.dataset.eruitdelta] : null; };
+    const out = { rijen: Object.fromEntries(['potjes', 'vast', 'uitinkomen', 'doel', 'eenmalig', 'totaal'].map((k) => [k, rij(k)])), kop2: el.querySelector('[data-eruitkop2]').innerText,
+      zin: el.querySelector('[data-eruitzin]').innerText, verh: Object.fromEntries([...el.querySelectorAll('[data-eruitverh]')].map((x) => [x.dataset.eruitverh, x.innerText])),
+      vorig: [el.dataset.eruitvorigstart, el.dataset.eruitvorigtot], noemer: +el.querySelector('[data-eruitnoemer]').dataset.eruitnoemer, spaarNu: Math.round(n26SavingsAccounts().reduce((a, x) => a + accBalance(x), 0)), tempoUit: T.tempoUit, onder: el.querySelector('[data-eruitonder]').innerText };
+    openEruitSoort('potjes'); const g = document.querySelector('[data-potgedrag]');
+    out.sheet = { kop: g.children[1].innerText, kpi: [...g.querySelectorAll('[data-potkpi]')].map((x) => [x.dataset.potkpi, +x.dataset.delta]), dag: [+g.dataset.potdagvorig, +g.dataset.potdag], keer: [+g.dataset.potkeervorig, +g.dataset.potkeer],
+      zin: g.querySelector('[data-potzin]').innerText, rijen: Object.fromEntries([...g.querySelectorAll('[data-potrij]')].map((x) => [x.dataset.potrij, x.innerText.split('\n').filter(Boolean).slice(1).join(' ')])),
+      drijf: [...g.querySelectorAll('[data-potdrijver]')].map((x) => x.innerText.replace(/\s+/g, ' ').trim()), check: (g.querySelector('[data-potindeling]') || {}).innerText || '',
+      som: +document.getElementById('insEruitSheet').dataset.eruitsheetsom };
+    closeSheet(); return out; });
+  console.log('O7 67 ' + JSON.stringify(R));
+  expect(R.vorig).toEqual(['2026-10-26', '2026-11-09']);
+  expect(R.rijen).toEqual({ potjes: [758, 820, -62], vast: [417, 458, -41], uitinkomen: [1175, 1278, -103], doel: [2159, 0, 2159], eenmalig: [0, 0, 0], totaal: [3334, 1278, 2056] });
+  expect(R.kop2).toBe('dag 15 van 30 · vorige periode op dag 15 €1.278 · +€2.056');
+  expect(R.zin).toBe('Het verschil komt uit Inrichting woning. Zonder spaardoel ging er €1.175 uit, €103 minder dan vorige periode.');
+  expect(R.verh).toEqual({ potjes: '15% van salaris · plan 44%', vast: '8% van salaris · plan 20%', doel: 'Inrichting woning · 56% van spaargeld 24 nov', eenmalig: '0% van korte liquiditeit' });
+  /* de noemer is het spaargeld aan het begin van 24 nov (voor de boekingen van die dag), niet het saldo van nu (EUR 3.857, ook 56%) */
+  expect(R.noemer).toBe(3826); expect(R.spaarNu).toBe(3857);
+  expect(R.onder).toBe('Bedragen in €, dag 1–15. Percentages: werkelijk tegen de noemer, plan = hele periode.');
+  /* het sheet: dezelfde indeling als het tempo op de tegel, in beide vensters */
+  expect(R.sheet.kop).toBe('dag 1–15 · 24 nov – 8 dec tegen 26 okt – 9 nov');
+  expect(R.sheet.dag).toEqual([372, 411]); expect(R.sheet.dag[1]).toBe(R.tempoUit);
+  expect(R.sheet.keer).toEqual([448, 347]);
+  expect(R.sheet.kpi).toEqual([['dag', 39], ['keer', -101], ['totaal', -62]]);
+  expect(R.sheet.som).toBe(758); expect(R.sheet.dag[1] + R.sheet.keer[1]).toBe(758);
+  expect(R.sheet.zin).toBe('Je dagelijkse uitgaven liggen €39 hoger (+10%). Het verschil zit in Belasting & boetes (−€146) en Vervoer & auto (+€126).');
+  expect(R.sheet.rijen).toEqual({ boodschappen: '€156 €186 +€30', vices: '€147 €63 −€84', overig: '€29 €92 +€63', uiteten: '€40 €34 −€6', contant: '€0 €35 +€35',
+    vervoer: '€110 €236 +€126', belasting: '€146 €0 −€146', e_kinderen: '€20 €100 +€80', shopping: '€91 €2 −€89', zorg: '€77 €0 −€77', bankkosten: '€4 €9 +€5' });
+  expect(R.sheet.drijf.length).toBe(4);
+  expect(R.sheet.drijf[1]).toBe('+€126 Vervoer & auto · Tango €86 · Tamoil €73 · Stparkeergelden Via Rive €50 tegen €19');
+  expect(R.sheet.check).toBe('Indeling checken: Shell (€13,50) stond vorige keer bij Vices, nu bij Vervoer & auto.');
+});
