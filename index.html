@@ -31690,7 +31690,9 @@ function potjesIndeling(W, dagSet){ dagSet=dagSet||potDagSet(); const per=W.U.pe
   for(const k in per){ if(k==='~vast') continue; if(!(grp[k]==='potjes' || grp[k]==='kasNieuw')) continue; const v=+per[k]||0; if(Math.abs(v)<0.005) continue; (dagSet.has(k)?dag:keer)[k]=v; }
   const som=o=>Object.values(o).reduce((a,v)=>a+v,0), eTx=(W.U.tx.potjes||[]).filter(t=>eenmaligLabel(t)), eenm=eTx.reduce((a,t)=>a+uitgaveNorm(t),0);
   const G=brugAfronden([{k:'dag', v:som(dag)}, {k:'keer', v:som(keer)}, {k:'eenmalig', v:eenm}], W.soort.potjes);
-  return {dag, keer, G, rauw:{dag:som(dag), keer:som(keer), eenmalig:eenm}}; }
+  /* punt 75: een groep met alleen afrondingsverschil bestaat niet (geen boekingen of minder dan EUR 1) */
+  const eenmaligEcht=eTx.length>0 && Math.abs(eenm)>=1;
+  return {dag, keer, G, eenmaligEcht, rauw:{dag:som(dag), keer:som(keer), eenmalig:eenm}}; }
 function deltaTxt(d){ return d>0?'+'+euro0(d):d<0?'−'+euro0(-d):euro0(0); }
 function deltaKleur(d){ return d<0?'var(--green)':d>0?'var(--amber)':'var(--mut)'; }
 function pctTxt(a, b){ return b>0?Math.round(a/b*100)+'%':'–'; }
@@ -31773,7 +31775,8 @@ function potjesGedragHtml(E){
   const vak=(l,v,s,a)=>`<div ${a}><div class="l">${l}</div><div class="v">${v}</div><div class="s">${s}</div></div>`;
   const vakken=[vak('Dagelijks', deltaTxt(dD), `${euro0(vo.G.dag)} → ${euro0(nu.G.dag)}`, `data-potkpi="dag" data-delta="${dD}"`),
     vak('Per keer', deltaTxt(dK), `${euro0(vo.G.keer)} → ${euro0(nu.G.keer)}`, `data-potkpi="keer" data-delta="${dK}"`)];
-  if(nu.G.eenmalig || vo.G.eenmalig) vakken.push(vak('Eenmalig', deltaTxt(nu.G.eenmalig-vo.G.eenmalig), `${euro0(vo.G.eenmalig)} → ${euro0(nu.G.eenmalig)}`, `data-potkpi="eenmalig" data-delta="${nu.G.eenmalig-vo.G.eenmalig}"`));
+  const eVak=(nu.eenmaligEcht && nu.G.eenmalig>0) || (vo.eenmaligEcht && vo.G.eenmalig>0);   // punt 75
+  if(eVak) vakken.push(vak('Eenmalig', deltaTxt(nu.G.eenmalig-vo.G.eenmalig), `${euro0(vo.G.eenmalig)} → ${euro0(nu.G.eenmalig)}`, `data-potkpi="eenmalig" data-delta="${nu.G.eenmalig-vo.G.eenmalig}"`));
   vakken.push(vak('Totaal', deltaTxt(dT), `${euro0(C.W.soort.potjes)} → ${euro0(E.soort.potjes)}`, `data-potkpi="totaal" data-delta="${dT}"`));
   /* per potje, beide vensters */
   const ks=[...new Set([...Object.keys(nu.dag),...Object.keys(nu.keer),...Object.keys(vo.dag),...Object.keys(vo.keer)])];
@@ -31791,7 +31794,7 @@ function potjesGedragHtml(E){
     if(!rijen.length && !gv && !gn) return '';
     return prij(lab, gv, gn, `data-potgroep="${g}"`, 1)+rijen.map(x=>prij('&nbsp;&nbsp;'+esc(naamK(x.k)), x.vo, x.nu, `data-potrij="${esc(x.k)}"`)).join(''); };
   const pivot=`<div class="ins-eruitt kop"><span></span>${cel('vorige')}${cel('nu')}${cel('Δ')}</div>`+groep('dag','Dagelijks',vo.G.dag,nu.G.dag)+groep('keer','Per keer',vo.G.keer,nu.G.keer)
-    +((nu.G.eenmalig||vo.G.eenmalig)?prij('Eenmalig', vo.G.eenmalig, nu.G.eenmalig, 'data-potgroep="eenmalig"', 1):'')+prij('Totaal', C.W.soort.potjes, E.soort.potjes, 'data-potgroep="totaal"', 1);
+    +(eVak?prij('Eenmalig', vo.G.eenmalig, nu.G.eenmalig, 'data-potgroep="eenmalig"', 1):'')+prij('Totaal', C.W.soort.potjes, E.soort.potjes, 'data-potgroep="totaal"', 1);
   /* de drijvers: per potje de grootste boekingen aan de kant die het verschil maakt, per tegenpartij gegroepeerd */
   const In=potItems(E), Iv=potItems(C.W);
   const groepen=(I,k)=>{ const m=new Map(); for(const x of I){ if(x.k!==k) continue; const key=x.naam; if(!m.has(key)) m.set(key, []); m.get(key).push(x.v); }
