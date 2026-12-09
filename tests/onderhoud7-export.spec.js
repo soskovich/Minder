@@ -67,7 +67,8 @@ test('punt 67 · 8 dec, dag 1–15 tegen 26 okt – 9 nov: de kaart, de verhoudi
   expect(R.sheet.keer).toEqual([448, 347]);
   expect(R.sheet.kpi).toEqual([['dag', 39], ['keer', -101], ['totaal', -62]]);
   expect(R.sheet.som).toBe(758); expect(R.sheet.dag[1] + R.sheet.keer[1]).toBe(758);
-  expect(R.sheet.zin).toBe('Je dagelijkse uitgaven liggen €39 hoger (+10%). Het verschil zit in Belasting & boetes (−€146) en Vervoer & auto (+€126).');
+  /* onderhoud8 (punt 71): AFGELEID uit de rijen hieronder (de back-up van 8 dec was bij onderhoud8 niet beschikbaar) */
+  expect(R.sheet.zin).toBe('Je dagelijkse uitgaven liggen €39 hoger (+10%), vooral door Overig (+€63). In het totaal (−€62) valt dat weg door Belasting & boetes (−€146).');
   expect(R.sheet.rijen).toEqual({ boodschappen: '€156 €186 +€30', vices: '€147 €63 −€84', overig: '€29 €92 +€63', uiteten: '€40 €34 −€6', contant: '€0 €35 +€35',
     vervoer: '€110 €236 +€126', belasting: '€146 €0 −€146', e_kinderen: '€20 €100 +€80', shopping: '€91 €2 −€89', zorg: '€77 €0 −€77', bankkosten: '€4 €9 +€5' });
   expect(R.sheet.drijf.length).toBe(4);

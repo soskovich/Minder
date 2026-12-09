@@ -126,7 +126,8 @@ test.describe('punt 67 - alles wat eruit ging tegen vorige periode', () => {
         groep: [...el.querySelectorAll('[data-potgroep]')].map((x) => x.dataset.potgroep), drijf: [...el.querySelectorAll('[data-potdrijver]')].map((x) => x.innerText.replace(/\s+/g, ' ').trim()),
         check: (el.querySelector('[data-potindeling]') || {}).innerText || '', som: +document.getElementById('insEruitSheet').dataset.eruitsheetsom }; });
     expect(S.kpi).toEqual([['dag', -30], ['keer', 84], ['totaal', 54]]);
-    expect(S.zin).toBe('Je dagelijkse uitgaven liggen €30 lager (−19%). Het verschil zit in Vervoer & auto (+€84) en Vices (−€60).');
+    /* onderhoud8 (punt 71): de eerste zin met de drijver binnen dagelijks, de tweede over het totaal omdat dat een ander teken heeft */
+    expect(S.zin).toBe('Je dagelijkse uitgaven liggen €30 lager (−19%), vooral door Vices (−€60). In het totaal (+€54) valt dat weg door Vervoer & auto (+€84).');
     expect(S.groep).toEqual(['dag', 'keer', 'totaal']);
     expect(S.drijf[0]).toBe('+€84 Vervoer & auto · 2× Tango à €80 tegen €90 · Shell Laarderhoogt €14');
     expect(S.drijf[1]).toBe('−€60 Vices · vorige periode Shell Muntbergweg €60');

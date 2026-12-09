@@ -31694,6 +31694,8 @@ function potjesIndeling(W, dagSet){ dagSet=dagSet||potDagSet(); const per=W.U.pe
   /* punt 75: een groep met alleen afrondingsverschil bestaat niet (geen boekingen of minder dan EUR 1) */
   const eenmaligEcht=eTx.length>0 && Math.abs(eenm)>=1;
   return {dag, keer, G, eenmaligEcht, rauw:{dag:som(dag), keer:som(keer), eenmalig:eenm}}; }
+/* onderhoud8 (punt 71): een bedrag met valuta breekt niet over twee regels */
+function nwB(x){ return `<span style="white-space:nowrap">${x}</span>`; }
 function deltaTxt(d){ return d>0?'+'+euro0(d):d<0?'−'+euro0(-d):euro0(0); }
 function deltaKleur(d){ return d<0?'var(--green)':d>0?'var(--amber)':'var(--mut)'; }
 function pctTxt(a, b){ return b>0?Math.round(a/b*100)+'%':'–'; }
@@ -31739,8 +31741,8 @@ function insEruitGing(){
   let zin='';
   if(C){ const ks=['potjes','vast','doel','eenmalig',...extra], dd=ks.map(k=>({k, d:S[k]-V[k]})).sort((a,b)=>Math.abs(b.d)-Math.abs(a.d) || (a.k<b.k?-1:1)), g=dd[0];
     if(g && g.d!==0){ if(g.k==='doel'){ const z=E.totaal-S.doel, zv=vt-V.doel, dz=z-zv;
-        zin=`Het verschil komt uit ${esc(doelNaam)}. Zonder spaardoel ging er ${euro0(z)} uit, ${dz===0?'evenveel als':dz<0?euro0(-dz)+' minder dan':euro0(dz)+' meer dan'} vorige periode.`; }
-      else zin=`Het verschil zit vooral in ${ERUIT_NAAM[g.k].toLowerCase()} (${deltaTxt(g.d)}).`; }
+        zin=`Het verschil komt uit ${esc(doelNaam)}. Zonder spaardoel ging er ${nwB(euro0(z))} uit, ${dz===0?'evenveel als':dz<0?nwB(euro0(-dz))+' minder dan':nwB(euro0(dz))+' meer dan'} vorige periode.`; }
+      else zin=`Het verschil zit vooral in ${ERUIT_NAAM[g.k].toLowerCase()} (${nwB(deltaTxt(g.d))}).`; }
     else zin='Er ging evenveel uit als in dezelfde dagen van vorige periode.'; }
   /* onderhoud8 (punt 73, versie B): DICHTGEKLAPT (standaard) de kop "Uitgegeven" met het totaal en twee vakken (Uit inkomen met het
      verschil tegen dezelfde dagen van vorige periode, Uit spaargeld met de naam van het doel); geen balk, geen zin, geen tabel. Een tik op
@@ -31776,7 +31778,7 @@ function eruitSoortTx(E, k){ const U=E.U;
    Dezelfde dagen (dag 1–X) van de vorige periode, met de set van het tempo op de tegel in BEIDE vensters (potDagSet, onderhoud8
    punt 76): Dagelijks (dag-potjes en gemeten contant) en Per keer. Een conclusiezin, een pivot vorige | nu | Δ, de drijvers en een
    regel als dezelfde tegenpartij in de twee vensters in een ander potje staat. Minder deelt niets vanzelf anders in. */
-const POT_GELIJK_DEEL=0.05, POT_DRIJVERS=4;
+const POT_GELIJK_DEEL=0.05, POT_DRIJVERS=4, POT_ZIN_TOTAAL_EUR=50;
 function potItems(W){ const U=W.U, uit=[];
   for(const t of (U.tx.potjes||[])){ const v=uitgaveNorm(t); if(Math.abs(v)>0.004) uit.push({t, k:catOf(t), v, naam:txNaam(t)}); }
   if(U.kas) for(const t of (U.kas.opnTx||[])) uit.push({t, k:CONTANT_CAT, v:-t.amount, naam:'Contant opgenomen'});
@@ -31799,9 +31801,19 @@ function potjesGedragHtml(E){
   const drijf=pot.map(x=>Object.assign({}, x, {d:x.nu-x.vo})).filter(x=>x.d).sort((a,b)=>Math.abs(b.d)-Math.abs(a.d) || (a.k<b.k?-1:1));
   const lijst=a=>a.length<2?(a[0]||''):a.slice(0,-1).join(', ')+' en '+a[a.length-1];
   const gelijk=Math.abs(dD)<=POT_GELIJK_DEEL*Math.max(vo.G.dag,1);
-  let zin=gelijk?`Je dagelijkse uitgaven zijn gelijk gebleven (${deltaTxt(dD)}).`
-    :`Je dagelijkse uitgaven liggen ${euro0(Math.abs(dD))} ${dD>0?'hoger':'lager'}${vo.G.dag>0?` (${dD>0?'+':'−'}${Math.round(Math.abs(dD)/vo.G.dag*100)}%)`:''}.`;
-  if(drijf.length) zin+=` Het verschil zit in ${lijst(drijf.slice(0,2).map(x=>`${esc(naamK(x.k))} (${deltaTxt(x.d)})`))}.`;
+  /* onderhoud8 (punt 71): de eerste zin gaat over dagelijks, met de grootste drijver BINNEN dagelijks (dezelfde teken-richting als het
+     verschil). Een tweede zin over het totaal staat er alleen als dat een ander teken heeft dan dagelijks of er meer dan
+     POT_ZIN_TOTAAL_EUR van afwijkt; de drijver daar is het potje per keer dat het meest in de richting van dat verschil wijst. Elk bedrag
+     staat in een nowrap-span (nw), zodat het niet over twee regels breekt. */
+  const nw=nwB;
+  const dagDrijf=drijf.filter(x=>x.so==='dag' && Math.sign(x.d)===Math.sign(dD))[0];
+  let zin=gelijk?`Je dagelijkse uitgaven zijn gelijk gebleven (${nw(deltaTxt(dD))}).`
+    :`Je dagelijkse uitgaven liggen ${nw(euro0(Math.abs(dD)))} ${dD>0?'hoger':'lager'}${vo.G.dag>0?` (${nw((dD>0?'+':'−')+Math.round(Math.abs(dD)/vo.G.dag*100)+'%')})`:''}${dagDrijf?`, vooral door ${esc(naamK(dagDrijf.k))} (${nw(deltaTxt(dagDrijf.d))})`:''}.`;
+  const rest=dT-dD;
+  if((Math.sign(dT)!==Math.sign(dD) && dT!==0) || Math.abs(rest)>POT_ZIN_TOTAAL_EUR){
+    const td=drijf.filter(x=>x.so!=='dag' && Math.sign(x.d)===Math.sign(rest))[0];
+    const werk=Math.sign(dT)!==Math.sign(dD)?'valt dat weg':(Math.abs(dT)>Math.abs(dD)?'komt daar meer bij':'valt een deel weg');
+    zin+=` In het totaal (${nw(deltaTxt(dT))}) ${werk}${td?` door ${esc(naamK(td.k))} (${nw(deltaTxt(td.d))})`:''}.`; }
   const cel=(v,st)=>`<span style="text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap${st||''}">${v}</span>`;
   const prij=(naam,vo,nu,a,som)=>`<div class="ins-eruitt${som?' som':''}" ${a||''}><span style="min-width:0;overflow-wrap:anywhere">${naam}</span>${cel(euro0(vo),';color:var(--mut)')}${cel(euro0(nu))}${cel(deltaTxt(nu-vo),';color:'+deltaKleur(nu-vo))}</div>`;
   const groep=(g,lab,gv,gn)=>{ const rijen=pot.filter(x=>(g==='dag')===(x.so==='dag')).sort((a,b)=>Math.max(b.nu,b.vo)-Math.max(a.nu,a.vo) || (a.k<b.k?-1:1));
