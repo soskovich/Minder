@@ -30994,7 +30994,7 @@ function uitgegevenStand(o){ o=o||{}; const m=o.m||null;
   const totaal=r2(c.vast+c.potjes+c.zonder+c.buiten+c.kasNieuw);
   /* de afgeronde delen tellen op tot het afgeronde totaal (brugAfronden: de grootste-rest-methode) */
   const R=brugAfronden(['vast','potjes','zonder','buiten','kasNieuw'].map(k=>({k, v:c[k]})), Math.round(totaal));
-  return {o, cent:c, r:R, totaal, totaalR:Math.round(totaal), eenmaligR:Math.round(c.eenmalig), reisAf:r2(reisAf), per, tx, kas, kasCorrectie}; }
+  return {o, cent:c, r:R, totaal, totaalR:Math.round(totaal), eenmaligR:Math.round(c.eenmalig), reisAf:r2(reisAf), per, groep, tx, kas, kasCorrectie}; }
 /* het label van het venster: "oktober", of "24 nov – 23 dec" */
 function uitgegevenLabel(o){ if(o.m) return ymFull(o.m).split(' ')[0]; return `${dagKort(o.start)} – ${dagKort(o.eind)}`; }
 /* v505 (punt 3): wat er deze maand (of periode) BUITEN het budget uitging en dus niet in "verwacht" zit: buiten je potjes (eenmalig en
@@ -31678,14 +31678,19 @@ function vorigePeriode(P){ if(!P || P.soort!=='periode') return null; const d=re
 function eruitVergelijk(E){ E=E||allesEruitGing(); if(!E) return null; const Q=vorigePeriode(E.P); if(!Q) return null;
   const el=E.T.el, tot=rekDag(Q.start, el-1)<Q.eind?rekDag(Q.start, el-1):Q.eind;
   return {Q, el, W:eruitVenster(Q.start, tot)}; }
-/* de potjes per indeling: Dagelijks is wat potSoortEffectief() "dag" noemt (dezelfde set als het tempo op de tegel), Per keer de rest.
-   Een boeking met het label eenmalig telt in geen potje (geenNormTx), dus Eenmalig is hier per constructie leeg; hij staat er voor een
-   potje dat zo'n boeking ooit draagt. De groepen tellen op tot de potjes-regel van de kaart (brugAfronden op hetzelfde totaal). */
-function potjesIndeling(W){ const per=W.U.per||{}, dag={}, keer={};
-  for(const k in per){ if(k==='~vast') continue; const v=+per[k]||0; if(Math.abs(v)<0.005) continue; let so='keer'; try{ so=potSoortEffectief(k); }catch(_){} (so==='dag'?dag:keer)[k]=v; }
-  const som=o=>Object.values(o).reduce((a,v)=>a+v,0), eenm=(W.U.tx.potjes||[]).filter(t=>eenmaligLabel(t)).reduce((a,t)=>a+uitgaveNorm(t),0);
-  const G=brugAfronden([{k:'dag', v:som(dag)-0}, {k:'keer', v:som(keer)}, {k:'eenmalig', v:eenm}], W.soort.potjes);
-  return {dag, keer, G}; }
+/* de potjes per indeling. onderhoud8 (punt 76): Dagelijks is PRECIES de set van het tempo op de tegel (periodeTegelData().dagRij:
+   PB.potjes.perDag plus Contant), in BEIDE vensters, Per keer de rest. Alleen wat in dat venster in de groep potjes valt telt mee
+   (U.groep potjes of kasNieuw, de som van W.soort.potjes): een categorie zonder potje in een venster (vorige periode: Happy Hairstud
+   EUR 30 in Verzorging, dat toen nog geen potje had) staat op de kaart onder Zonder potje en niet in het sheet. Tot onderhoud8 liep
+   deze functie over alle sleutels van U.per met potSoortEffectief(); dan telde die EUR 30 als dagelijks en verdeelde brugAfronden() het
+   verschil met de potjes-regel over drie groepen ("Eenmalig -EUR 10" zonder boeking, punt 75). Een boeking met het label eenmalig telt in
+   geen potje (geenNormTx), dus Eenmalig is hier per constructie leeg; hij staat er voor een potje dat zo'n boeking ooit draagt. */
+function potDagSet(T){ T=T||periodeTegelData(); return new Set(((T&&T.dagRij)||[]).map(x=>x.k)); }
+function potjesIndeling(W, dagSet){ dagSet=dagSet||potDagSet(); const per=W.U.per||{}, grp=W.U.groep||{}, dag={}, keer={};
+  for(const k in per){ if(k==='~vast') continue; if(!(grp[k]==='potjes' || grp[k]==='kasNieuw')) continue; const v=+per[k]||0; if(Math.abs(v)<0.005) continue; (dagSet.has(k)?dag:keer)[k]=v; }
+  const som=o=>Object.values(o).reduce((a,v)=>a+v,0), eTx=(W.U.tx.potjes||[]).filter(t=>eenmaligLabel(t)), eenm=eTx.reduce((a,t)=>a+uitgaveNorm(t),0);
+  const G=brugAfronden([{k:'dag', v:som(dag)}, {k:'keer', v:som(keer)}, {k:'eenmalig', v:eenm}], W.soort.potjes);
+  return {dag, keer, G, rauw:{dag:som(dag), keer:som(keer), eenmalig:eenm}}; }
 function deltaTxt(d){ return d>0?'+'+euro0(d):d<0?'−'+euro0(-d):euro0(0); }
 function deltaKleur(d){ return d<0?'var(--green)':d>0?'var(--amber)':'var(--mut)'; }
 function pctTxt(a, b){ return b>0?Math.round(a/b*100)+'%':'–'; }
@@ -31752,8 +31757,8 @@ function eruitSoortTx(E, k){ const U=E.U;
   if(k==='potjes'){ const r=(U.tx.potjes||[]).map(t=>({t, bedrag:uitgaveNorm(t)})); if(U.kas) r.push(...(U.kas.opnTx||[]).map(t=>({t, bedrag:-t.amount, contant:true}))); return r; }
   return []; }
 /* ===== onderhoud7 (punt 67, B): POTJES TEGEN VORIGE PERIODE, bovenaan het Potjes-sheet =====
-   Dezelfde dagen (dag 1–X) van de vorige periode, met de indeling van potSoortEffectief() in BEIDE vensters: Dagelijks (dag-potjes en
-   gemeten contant, dezelfde set als het tempo op de tegel) en Per keer. Een conclusiezin, een pivot vorige | nu | Δ, de drijvers en een
+   Dezelfde dagen (dag 1–X) van de vorige periode, met de set van het tempo op de tegel in BEIDE vensters (potDagSet, onderhoud8
+   punt 76): Dagelijks (dag-potjes en gemeten contant) en Per keer. Een conclusiezin, een pivot vorige | nu | Δ, de drijvers en een
    regel als dezelfde tegenpartij in de twee vensters in een ander potje staat. Minder deelt niets vanzelf anders in. */
 const POT_GELIJK_DEEL=0.05, POT_DRIJVERS=4;
 function potItems(W){ const U=W.U, uit=[];
@@ -31763,7 +31768,7 @@ function potItems(W){ const U=W.U, uit=[];
 function potjesGedragHtml(E){
   const C=eruitVergelijk(E);
   if(!C) return `<div data-potgedrag="geen" class="small muted" style="margin:0 0 10px">Potjes · nog geen vorige periode om mee te vergelijken</div>`;
-  const nu=potjesIndeling(E), vo=potjesIndeling(C.W), naamK=k=>(CATS[k]||{}).name||k;
+  const DS=potDagSet(E.T), nu=potjesIndeling(E, DS), vo=potjesIndeling(C.W, DS), naamK=k=>(CATS[k]||{}).name||k;
   const dD=nu.G.dag-vo.G.dag, dK=nu.G.keer-vo.G.keer, dT=E.soort.potjes-C.W.soort.potjes;
   const vak=(l,v,s,a)=>`<div ${a}><div class="l">${l}</div><div class="v">${v}</div><div class="s">${s}</div></div>`;
   const vakken=[vak('Dagelijks', deltaTxt(dD), `${euro0(vo.G.dag)} → ${euro0(nu.G.dag)}`, `data-potkpi="dag" data-delta="${dD}"`),
@@ -31773,7 +31778,7 @@ function potjesGedragHtml(E){
   /* per potje, beide vensters */
   const ks=[...new Set([...Object.keys(nu.dag),...Object.keys(nu.keer),...Object.keys(vo.dag),...Object.keys(vo.keer)])];
   const bed=(I,k)=>Math.round((+I.dag[k]||0)+(+I.keer[k]||0));
-  const pot=ks.map(k=>{ let so='keer'; try{ so=potSoortEffectief(k); }catch(_){} return {k, so, nu:bed(nu,k), vo:bed(vo,k)}; }).filter(x=>x.nu || x.vo);
+  const pot=ks.map(k=>{ const so=DS.has(k)?'dag':'keer'; return {k, so, nu:bed(nu,k), vo:bed(vo,k)}; }).filter(x=>x.nu || x.vo);
   const drijf=pot.map(x=>Object.assign({}, x, {d:x.nu-x.vo})).filter(x=>x.d).sort((a,b)=>Math.abs(b.d)-Math.abs(a.d) || (a.k<b.k?-1:1));
   const lijst=a=>a.length<2?(a[0]||''):a.slice(0,-1).join(', ')+' en '+a[a.length-1];
   const gelijk=Math.abs(dD)<=POT_GELIJK_DEEL*Math.max(vo.G.dag,1);
