@@ -2660,6 +2660,7 @@ function zetUitDoel(id, doelid, bedrag){
   const v=Math.min(Math.max(Math.round((+bedrag||0)*100)/100,0), Math.max(-t.amount,0));
   if(!doelid || v<=0) delete SET.uitDoel[id];
   else SET.uitDoel[id]={doel:doelid, bedrag:v};
+  try{ nfAanvulSync(); }catch(_){}   // v545 (punt 3): een gedekte aankoop uit een doel verandert wat een aanvulling van je noodfonds afhaalt
   save(); render();
   try{ if(document.getElementById('sheetBg').classList.contains('show')) openSheet(id); }catch(_){}
 }
@@ -20796,10 +20797,23 @@ function opnameBronNaarDoel(ym){ const o={}; let L=[]; try{ L=opnameLijstPeriode
 function nfAfRijen(sav){ const uit=[]; if(!sav || !sav.size) return uit; const byId=new Map((TX||[]).map(t=>[t&&t.id,t]));
   for(const [id,e] of Object.entries(SET.opnameBron||{})){ if(!e) continue; const t=byId.get(id); if(!t || !isSpaarOpname(t, sav, false)) continue;
     const c=opnameDelen(t).filter(d=>d.bron===OPN_AANVULLING).reduce((a,d)=>a+Math.round(d.bedrag*100),0);   // v534: alleen het aanvulling-deel van een gesplitste opname
-    if(c>0) uit.push({id, soort:'aanvulling', c}); }
+    if(!(c>0)) continue; const g=Math.min(nfAfGedekt(t), c);
+    uit.push({id, soort:'aanvulling', c:c-g, gedekt:g}); }
   for(const [id,e] of Object.entries(SET.verschuiving||{})){ if(!e || !(e.keuze==='nee' || e.keuze==='3' || e.keuze==='6')) continue; const t=byId.get(id);
     if(!t || !(t.amount<0) || !sav.has(t.acc) || verschuivingVan(t)!=='reserveren') continue; const c=Math.round(-t.amount*100); if(c>0) uit.push({id, soort:'verschuiving', c, keuze:e.keuze}); }
   return uit; }
+/* v545 (punt 3): EEN AANKOOP UIT EEN DOEL GAAT ALLEEN VAN DAT DOEL AF. Dekt een aanvulling een aankoop uit een doel (opnameKoppelingen,
+   ook achteraf), dan gaat die aankoop al van het doel af (planToeVan: gespaard min uitDoelSom), en haalt de aanvulling dat deel niet nog
+   eens van je noodfonds af. GEMETEN 11 dec: de aanvulling van EUR 250 (27 nov) dekt achteraf de Tikkie aan Naomi Jordan (EUR 37, 24 nov,
+   uit Inrichting); nfAfRijen telde de volle EUR 250 voor het noodfonds en uitDoelSom de EUR 37 voor Inrichting, dus EUR 37 ging twee keer
+   af en stond op Plan als "niet toegewezen". Alleen onder de dubbel-vraag (de aankopen dekken minder dan OPN_DUBBEL_DEEL van de opname):
+   daarboven vraagt opnameDubbelVragen() het je, en beslis jij. Het deel van de opname met het doel zelf als bron telt als gedekt. */
+function nfAfGedekt(t){ let K=null; try{ K=opnameKoppelingen().find(k=>k.t.id===t.id); }catch(_){ return 0; }
+  if(!K || !(K.som>0) || K.som>=OPN_DUBBEL_DEEL*K.bedrag-0.005) return 0;
+  const D=opnameDelen(t); let g=0;
+  for(const [doel,v] of Object.entries(K.perDoel||{})){ if(doel==='noodfonds' || doel===OPN_AANVULLING) continue;
+    const eigen=D.filter(d=>d.bron===doel).reduce((a,d)=>a+Math.round(d.bedrag*100),0); g+=Math.max(Math.round(v*100)-eigen,0); }
+  return g; }
 function nfAfDoel(sav){ return nfAfRijen(sav).reduce((a,r)=>a+r.c,0)/100; }
 function nfAfTekort(){ let sav; try{ sav=new Set(n26SavingsAccounts()); }catch(_){ return 0; } const d=Math.round(nfAfDoel(sav)*100), a=Math.round((+SET.nfAfgetrokken||0)*100); return Math.max(d-a,0)/100; }
 function nfAfInit(){ if(SET.nfAfgetrokken!=null) return false; let c=0; for(const e of Object.values(SET.opnameBron||{})) if(e && e.bron===OPN_AANVULLING) c+=Math.round((+e.af||0)*100); SET.nfAfgetrokken=c/100; return true; }   // migratie: wat de oude keuzes er al afhaalden
@@ -20807,7 +20821,7 @@ function nfAanvulSync(){
   if(!(TX && TX.length)) return false; let sav; try{ sav=new Set(n26SavingsAccounts()); }catch(_){ return false; } if(!sav.size) return false;
   let gewijzigd=nfAfInit();
   const R=nfAfRijen(sav), byId=new Map((TX||[]).map(t=>[t&&t.id,t]));
-  for(const r of R){ if(r.soort!=='aanvulling') continue; const e=SET.opnameBron[r.id]; if(Math.round((+e.af||0)*100)!==r.c){ e.af=r.c/100; gewijzigd=true; } }   // af is het hele bedrag
+  for(const r of R){ if(r.soort!=='aanvulling') continue; const e=SET.opnameBron[r.id]; const heel=r.c+(r.gedekt||0); if(Math.round((+e.af||0)*100)!==heel){ e.af=heel/100; gewijzigd=true; } }   // af is het hele bedrag (v545: ook als een deel een aankoop uit een doel dekte)
   const doel=R.reduce((a,r)=>a+r.c,0), nu=Math.max(Math.round((+SET.nfToegewezen||0)*100),0), afg=Math.round((+SET.nfAfgetrokken||0)*100), basis=nu+afg;
   const nieuw=Math.max(basis-doel,0), af=basis-nieuw;
   if(nieuw!==Math.round((+SET.nfToegewezen||0)*100)){ SET.nfToegewezen=nieuw/100; gewijzigd=true; }

@@ -1,0 +1,15 @@
+{
+  "specs": ["tests/v545.spec.js", "tests/v545-export.spec.js"],
+  "timeout": 300,
+  "sabotages": [
+    {"naam": "de dubbele aftrek terug: de aanvulling haalt de volle EUR 250 van het noodfonds af",
+     "zoek": "if(!(c>0)) continue; const g=Math.min(nfAfGedekt(t), c);",
+     "vervang": "if(!(c>0)) continue; const g=0;"},
+    {"naam": "ook boven de dubbel-vraag zelf corrigeren",
+     "zoek": "if(!K || !(K.som>0) || K.som>=OPN_DUBBEL_DEEL*K.bedrag-0.005) return 0;",
+     "vervang": "if(!K || !(K.som>0)) return 0;"},
+    {"naam": "af wordt het verlaagde bedrag",
+     "zoek": "const heel=r.c+(r.gedekt||0);",
+     "vervang": "const heel=r.c;"}
+  ]
+}

@@ -148,7 +148,13 @@ genoemde versietag.)*
   Leefgeld 1.650 naar 1.600 (verwacht saldo voor de storting −30 naar +47); opzij, Marge (696,62) en kasstroom ongewijzigd. Een overboeking
   die JIJ op een uitgavencategorie zet is geen paar meer (`v432` 1e gemigreerd). BLIJFT STAAN, gemeld: 2 nov From Main to Instant Savings
   −2.500 tegen Ernst Management Holding +2.500 (beide intern, toeval). Specs `v545.spec.js`, `v545-export.spec.js` (MINDER_EXPORT_11DEC),
-  sabotages `tools/v545-70-sab.json` (4 van 4 rood), `tools/v545-57-sab.json` (1 van 1 rood).
+  sabotages `tools/v545-70-sab.json` (4 van 4 rood), `tools/v545-57-sab.json` (1 van 1 rood). PUNT 3 (zelfde ronde): EEN AANKOOP UIT EEN DOEL
+  GAAT ALLEEN VAN DAT DOEL AF. `nfAfRijen()` trekt van het aanvulling-deel af wat die opname aan aankopen uit een doel dekt (`nfAfGedekt()`,
+  uit `opnameKoppelingen()`, ook achteraf; het deel met het doel zelf als bron telt als gedekt), alleen onder de dubbel-vraag
+  (`OPN_DUBBEL_DEEL`): daarboven vraagt `opnameDubbelVragen()` het je. `af` blijft het hele bedrag; `zetUitDoel()` roept `nfAanvulSync()` aan.
+  GEMETEN 11 dec: de aanvulling van €250 (27 nov) dekt achteraf de Tikkie aan Naomi (€37, 24 nov, uit Inrichting); noodfonds 2.929,12 →
+  2.966,12, nfAfgetrokken 399 → 362, Inrichting 890,53, vrijOud 36,90 → 0, vrij 36,55 → 0, "€37 niet toegewezen · Wijs toe ›" weg. Wat
+  overblijft is nog terug €0,10 op Inrichting (bestond al, zat in de 36,90; onder elke meldgrens). Sabotages `tools/v545-p3-sab.json` (3 van 3 rood).
 - **ONDERHOUD8 (v544): DAGELIJKS IN HET POTJES-SHEET IS DE SET VAN HET TEMPO, ALLES WAT ERUIT GING IS DICHTGEKLAPT, EN VERSCHUIVINGEN IS WEG
   VAN INZICHTEN** (`v544`, gevraagd door de gebruiker; cache `minder-v544`, dus de voetregel toont weer de versie). (76) `potDagSet()` leest
   `periodeTegelData().dagRij` (PB.potjes.perDag plus Contant); `potjesIndeling(W, dagSet)` deelt in BEIDE vensters met die set in en telt alleen

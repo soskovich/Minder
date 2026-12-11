@@ -99,3 +99,39 @@ test.describe('punt 57 - rekParen telt alleen een paar waarvan beide kanten inte
     expect(s).not.toContain('refNums');
   });
 });
+
+/* punt 3: een aanvulling die een aankoop uit een doel dekt, haalt dat deel niet nog eens van je noodfonds af. Spaarrekening EUR 1.000,
+   noodfonds 750 voor de aanvulling (500 erna), Inrichting 500; de Tikkie van EUR 37 (2 dec, uit Inrichting) wordt achteraf gedekt door
+   de aanvulling van EUR 250 (4 dec, van de spaarrekening naar Main). */
+const AANV = (tik) => [{ id: 'a1', date: '2026-12-04', amount: -250, acc: SAV, name: 'Aanvulling Main' }, { id: 'a2', date: '2026-12-04', amount: 250, acc: MAIN, name: 'From Savings to Main' },
+  { id: 'n1', date: '2026-12-02', amount: -tik, acc: MAIN, name: 'Naomi via Tikkie', uit: true }];
+const aanvStand = (page) => page.evaluate(() => { SET.opnameBron = {}; for (const t of TX) if (t.name === 'Aanvulling Main') SET.opnameBron[t.id] = { bron: OPN_AANVULLING, af: 250 };
+  nfAanvulSync(); save(); const A = spaarPlanAansl(), K = opnameKoppelingen().find((k) => k.t.name === 'Aanvulling Main');
+  return { nf: planMap()[PLAN_NF].gespaard, inr: planMap().ginr.gespaard, vrij: A.vrij, vrijOud: A.vrijOud, gekoppeld: K ? K.som : 0,
+    dubbel: opnameDubbelVragen().length, plan: spaarSluitPlanRegel().replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim() }; });
+test.describe('punt 3 - een aankoop uit een doel gaat alleen van dat doel af', () => {
+  test('a - de aanvulling dekt de Tikkie en haalt hem niet van het noodfonds af: noodfonds 537, Inrichting 463, vrij 0, geen Wijs toe', async ({ page }) => {
+    await boot(page, { tx: AANV(37), sav: 1000, gespaard: 500, set: { nfToegewezen: 750 } });
+    const r = await aanvStand(page);
+    expect(r.gekoppeld).toBe(37);
+    expect([r.nf, r.inr, r.vrijOud, r.vrij]).toEqual([537, 463, 0, 0]);
+    expect(r.dubbel).toBe(0);
+    expect(r.plan).not.toContain('niet toegewezen');
+  });
+  test('b - zonder de markering uit Inrichting telt de hele aanvulling voor het noodfonds', async ({ page }) => {
+    await boot(page, { tx: AANV(37).map((t) => Object.assign({}, t, { uit: false })), sav: 1000, gespaard: 500, set: { nfToegewezen: 750 } });
+    const r = await aanvStand(page);
+    expect([r.gekoppeld, r.nf, r.inr]).toEqual([0, 500, 500]);
+  });
+  test('c - dekt de aankoop de helft of meer van de opname, dan vraagt de dubbel-vraag het en beslis jij: het noodfonds gaat met de hele aanvulling omlaag', async ({ page }) => {
+    await boot(page, { tx: AANV(200), sav: 1000, gespaard: 500, set: { nfToegewezen: 750 } });
+    const r = await aanvStand(page);
+    expect(r.gekoppeld).toBe(200);
+    expect([r.nf, r.inr]).toEqual([500, 300]);
+    expect(r.dubbel).toBe(1);
+  });
+  test('d - af blijft het hele bedrag van de aanvulling (bron)', () => {
+    const s = BRON.slice(BRON.indexOf('function nfAanvulSync('), BRON.indexOf('function setOpnameBron('));
+    expect(s).toContain('r.c+(r.gedekt||0)');
+  });
+});

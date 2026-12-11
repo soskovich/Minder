@@ -24,14 +24,33 @@ test('punt 70 · 11 dec: EUR 355,02 dekt IKEA en de vier aankopen van 3 dec op L
       opvalt: document.querySelectorAll('[data-opvaltsoort="overtemaken"]').length, sluitVrij: S.vrij, sluitNv: S.nietVerklaard,
       plan: spaarSluitPlanRegel().replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim() }; });
   console.log('V545 70 ' + JSON.stringify(R));
-  expect([R.saldo, R.toe, R.inr, R.nogTerug, R.vrijOud]).toEqual([3856.55, 3819.65, 890.53, 0, 36.9]);
-  expect([R.over, R.vrij]).toEqual([0.35, 36.55]);
+  /* sinds punt 3 haalt de aanvulling van 27 nov de Tikkie van EUR 37 niet meer van het noodfonds af: toe 3.819,65 wordt 3.856,65 en vrijOud
+     36,90 wordt 0 (zie de toets hieronder). Daarmee is er niets vrij om nog over te maken; de EUR 0,35 die de opname niet dekt is begrensd op 0. */
+  expect([R.saldo, R.toe, R.inr, R.nogTerug, R.vrijOud]).toEqual([3856.55, 3856.65, 890.53, 0.1, 0]);
+  expect([R.over, R.vrij]).toEqual([0, 0]);
   expect(R.som).toBe(355.02);
   expect(R.elders.map((x) => x[0]).sort()).toEqual(['c9ghkg_178', 'mocsfv_1178', 'ncohy3_5253', 'ptg09n_2672']);
   expect([R.mel, R.opvalt]).toEqual([0, 0]);
-  /* Spaargeld sluit blijft de stand; het vrije deel (de Tikkie aan Naomi, die twee keer van een toewijzing afgaat) staat nu op Plan */
-  expect([R.sluitVrij, R.sluitNv]).toEqual([36.9, 0]);
-  expect(R.plan).toContain('niet toegewezen');
+  expect([R.sluitVrij, R.sluitNv]).toEqual([0, 0]);
+  expect(R.plan).not.toContain('niet toegewezen');
+});
+
+test('punt 3 · 11 dec: de Tikkie aan Naomi (EUR 37) gaat alleen van Inrichting af; het noodfonds krijgt EUR 37 terug, niets vrij, geen Wijs toe', async ({ page }) => {
+  const d = lees(); if (!d) { test.skip(); return; }
+  test.setTimeout(180000);
+  await laad(page, d, '2026-12-11');
+  const R = await page.evaluate(() => { const sav = new Set(n26SavingsAccounts()), r = nfAfRijen(sav).find((x) => x.id === '9hnfpe_25000'), A = spaarPlanAansl();
+    const K = opnameKoppelingen().find((k) => k.t.id === '9hnfpe_25000');
+    return { gekoppeld: K.bestedingen.map((b) => [b.t.id, b.bedrag, b.doel, !!b.achteraf]), c: r.c, gedekt: r.gedekt, af: SET.opnameBron['9hnfpe_25000'].af,
+      nf: planMap()[PLAN_NF].gespaard, inr: planMap().gmvr79i5q.gespaard, nfAf: SET.nfAfgetrokken, vrij: A.vrij, vrijOud: A.vrijOud, nogTerug: A.nogTerug,
+      plan: spaarSluitPlanRegel().replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim(), dubbel: opnameDubbelVragen().length }; });
+  console.log('V545 P3 ' + JSON.stringify(R));
+  expect(R.gekoppeld).toEqual([['k7lkbe_3700', 37, 'gmvr79i5q', true]]);
+  expect([R.c, R.gedekt, R.af]).toEqual([21300, 3700, 250]);
+  expect([R.nf, R.nfAf, R.inr]).toEqual([2966.12, 362, 890.53]);   // was 2.929,12, 399 en 890,53
+  expect([R.vrijOud, R.vrij, R.nogTerug]).toEqual([0, 0, 0.1]);     // was 36,90, 36,55 en 0
+  expect(R.plan).toBe('');
+  expect(R.dubbel).toBe(0);
 });
 
 test('punt 57 · 11 dec: twintig toevalsparen vallen weg, geen paar met beide kanten intern, Weekly Rule blijft; Betaalrekening en Leefgeld verschuiven, Marge niet', async ({ page }) => {
