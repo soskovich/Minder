@@ -1,0 +1,18 @@
+{
+ "specs": ["tests/v545.spec.js", "tests/v545-export.spec.js"],
+ "timeout": 300,
+ "sabotages": [
+  {"naam": "70 de rest dekt alleen op de ontvangende rekening (de pas elders staat uit)",
+   "zoek": "    let rest=Math.round(K.bedrag*100)-Math.round(K.som*100)-terug; if(!(rest>0)) continue;",
+   "vervang": "    let rest=Math.round(K.bedrag*100)-Math.round(K.som*100)-terug; continue;"},
+  {"naam": "70 wat terugging naar de spaarrekening telt als rest",
+   "zoek": "      terugGebruikt.add(y.id); terug+=c; }",
+   "vervang": "      terugGebruikt.add(y.id); }"},
+  {"naam": "70 geen venster: een aankoop dagen later telt mee",
+   "zoek": "dx<rekDag(d0,-OPN_KETEN_DAGEN) || dx>d1) continue;",
+   "vervang": "dx<rekDag(d0,-OPN_KETEN_DAGEN)) continue;"},
+  {"naam": "70 de pas negeert wat al gekoppeld is (een aankoop door twee opnames)",
+   "zoek": "      const open=Math.round(uitDoelBedrag(x)*100)-(gekoppeld.get(x.id)||0); if(!(open>0)) continue;\n      const c=Math.min(open, rest, ruimte[doel]);",
+   "vervang": "      const open=Math.round(uitDoelBedrag(x)*100); if(!(open>0)) continue;\n      const c=Math.min(open, rest, ruimte[doel]);"}
+ ]
+}

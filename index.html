@@ -20890,6 +20890,31 @@ function opnameKoppelingen(){ let vk=''; try{ vk=voorbeeldSleutel(); }catch(_){}
       .sort((p,q)=>{ const ap=p.keten.aankomst.get(x.acc).date, aq=q.keten.aankomst.get(x.acc).date; return ap<aq?-1:ap>aq?1:0; });
     const K=kand[0]; if(!K) continue; const c=Math.min(v, K.rest[x.acc]);
     K.rest[x.acc]-=c; K.bestedingen.push({t:x, bedrag:c/100, doel:uitDoelVan(x), achteraf:true, deel:c<v}); K.som+=c/100; gekoppeld.set(x.id, (gekoppeld.get(x.id)||0)+c); }
+  /* v545 (foutenlijst 70): ELDERS. Wat er van een opname uit een doel overblijft nadat de aankopen op de rekeningen waar het geld
+     aankwam gedekt zijn, dekt daarna aankopen uit HETZELFDE doel op een andere eigen betaalrekening, binnen OPN_KETEN_DAGEN rond de
+     opnamedag (elders:true). GEMETEN 11 dec: EUR 355,02 uit Inrichting (3 dec) ging via Main naar ABN en dekte IKEA EUR 262,56; de
+     EUR 92,46 die overbleef staat los van de vier aankopen uit Inrichting op Leefgeld van 3 dec (EUR 92,81), en die stonden als "maak
+     over" terwijl het geld al van je spaarrekening af was. De rest is het opnamebedrag (per doel het deel met die bron) min wat al
+     gekoppeld is, min wat er van de rekeningen in de keten binnen het venster terugging naar een spaarrekening (2 dec: EUR 86,47 van
+     Main naar Instant Savings, de rest van de opname van 30 nov); elke terugboeking hoort bij een opname. Een tussenrekening telt niet
+     als rest. Een aankoop wordt nooit door twee opnames gedekt (gekoppeld draagt elk gedekt deel). */
+  const BRs=new Set((()=>{ try{ return rekBetaal(); }catch(_){ return []; } })()), terugGebruikt=new Set();
+  for(const K of uit){ const D=opnameDelen(K.t).filter(d=>d.bron!=='noodfonds' && d.bron!==OPN_AANVULLING); if(!D.length) continue;
+    const d0=dt(K.t), d1=rekDag(d0, OPN_KETEN_DAGEN), keten=K.keten.rek||new Set();
+    let terug=0;
+    for(const y of T){ if(!(y.amount<0) || !keten.has(y.acc) || terugGebruikt.has(y.id) || dt(y)<d0 || dt(y)>d1) continue;
+      const a=K.keten.aankomst.get(y.acc); if(!a || dt(y)<a.date) continue;
+      const c=Math.round(-y.amount*100); if(!T.some(z=>z.amount>0 && sav.has(z.acc) && Math.round(z.amount*100)===c && dt(z)>=dt(y) && dt(z)<=rekDag(dt(y),1))) continue;
+      if(Math.round(K.bedrag*100)-Math.round(K.som*100)-terug<c) continue;
+      terugGebruikt.add(y.id); terug+=c; }
+    let rest=Math.round(K.bedrag*100)-Math.round(K.som*100)-terug; if(!(rest>0)) continue;
+    const perDoel={}; for(const b of K.bestedingen) perDoel[b.doel]=(perDoel[b.doel]||0)+Math.round(b.bedrag*100);
+    const ruimte={}; for(const d of D) ruimte[d.bron]=(ruimte[d.bron]||0)+Math.round(d.bedrag*100)-(perDoel[d.bron]||0);
+    for(const x of best){ if(!(rest>0)) break; const doel=uitDoelVan(x), dx=dt(x);
+      if(!(ruimte[doel]>0) || keten.has(x.acc) || !BRs.has(x.acc) || dx<rekDag(d0,-OPN_KETEN_DAGEN) || dx>d1) continue;
+      const open=Math.round(uitDoelBedrag(x)*100)-(gekoppeld.get(x.id)||0); if(!(open>0)) continue;
+      const c=Math.min(open, rest, ruimte[doel]); rest-=c; ruimte[doel]-=c;
+      K.bestedingen.push({t:x, bedrag:c/100, doel, elders:true, deel:c<open}); K.som+=c/100; gekoppeld.set(x.id, (gekoppeld.get(x.id)||0)+c); } }
   for(const K of uit){ K.som=Math.round(K.som*100)/100; for(const b of K.bestedingen) K.perDoel[b.doel]=Math.round(((K.perDoel[b.doel]||0)+b.bedrag)*100)/100; }
   _opnKoppelMemo={k:key, v:uit}; return uit; }
 /* B1: de dubbel-vraag. Per opname het deel van de bestedingen uit doel X dat NIET al gedekt is door een deel van de opname met bron X,
