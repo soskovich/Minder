@@ -7,6 +7,7 @@ test('probe', async ({ page }) => {
   test.setTimeout(240000);
   const d = JSON.parse(fs.readFileSync(p, 'utf8'));
   await page.route('**/sw.js', (r) => r.abort());
+  const tot = process.env.TOT; if (tot) d.tx = (d.tx || []).filter((t) => String(t.date).slice(0, 10) <= tot);
   const ls = { minder_tx: JSON.stringify(d.tx || []), minder_ovr: JSON.stringify(d.ovr || {}), minder_own: JSON.stringify(d.own || []),
     minder_accmeta: JSON.stringify(d.accmeta || {}), minder_plan: JSON.stringify(d.plan || {}), minder_set: JSON.stringify(d.set || {}) };
   await page.addInitScript((o) => { if (!sessionStorage.getItem('rep')) { for (const k in o) localStorage.setItem(k, o[k]); sessionStorage.setItem('rep', '1'); } }, ls);

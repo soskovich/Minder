@@ -30,7 +30,11 @@ test('punt 68 · 8 dec: de EUR 63,45 dekt de vier aankopen van 7 en 8 dec, de EU
   expect(k2[2]).toEqual([['2026-12-02', 'Hr A Belkasmi via ING Be', 1000]]);
   expect(k8[2]).toEqual([['2026-12-08', 'Action 1408', 7.95], ['2026-12-08', 'Action 1408', 26.36], ['2026-12-07', 'Praxis 2040 Purmerend', 11.17], ['2026-12-07', 'Action 1408', 17.97]]);
   expect(k8[3]).toEqual([0]);   // samen EUR 63,45, rest 0
-  expect(k3[2]).toEqual([['2026-12-04', 'IKEA BV', 262.56]]);   // de rest van 3 dec op ABN dekt Leefgeld niet: punt 70, niet in deze ronde
+  /* v545 (punt 70) gemigreerd. Stond: alleen IKEA BV EUR 262,56 (de rest van de opname van 3 dec bleef op ABN en dekte niets op Leefgeld).
+     Staat nu: IKEA plus de vier aankopen van 3 dec op Leefgeld, de laatste voor het deel dat past (26,37 van 26,72), samen EUR 355,02.
+     Waarom: de rest van een opname uit een doel dekt sinds v545 ook aankopen uit hetzelfde doel op een andere eigen betaalrekening, binnen
+     OPN_KETEN_DAGEN rond de opnamedag (gemeten door de gebruiker op deze back-up). */
+  expect(k3[2]).toEqual([['2026-12-04', 'IKEA BV', 262.56], ['2026-12-03', 'Action 1408', 52.53], ['2026-12-03', 'Albert Heijn 1516', 1.78], ['2026-12-03', 'Action 1408', 11.78], ['2026-12-03', 'Action 1408', 26.37]]);
   expect(R.wkSleutel).toEqual([['Salarisrekening', 'Leefgeld']]);
   expect({ inr: R.inr, nogTerug: R.nogTerug, over: R.over, vrij: R.vrij }).toEqual({ inr: 956.53, nogTerug: 29.1, over: 0, vrij: 0 });
   /* de aankopen van 3 dec verliezen hun koppeling maar blijven uit Inrichting tellen (uit spaardoelen), nooit in je potjes */

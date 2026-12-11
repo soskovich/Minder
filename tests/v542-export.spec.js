@@ -38,7 +38,16 @@ test('v542 · 6 dec: de voorautorisatie telt niet in de salarisverdeling, en de 
       vor: TX.filter((t) => vorautWeg(t) && t.date >= SP.cur.start).length }; });
   console.log('V542 6DEC P1 ' + JSON.stringify(V));
   expect(V.vor).toBe(2);
-  bij(V.af, 899.21, 0.01); bij(V.schoon, 258.88, 0.01); expect(V.al).toBe(398); expect(V.vervoer).toBe(185); bij(V.verwachtSaldo, -31.56, 0.01);
+  bij(V.af, 899.21, 0.01); bij(V.schoon, 258.88, 0.01); expect(V.al).toBe(398); expect(V.vervoer).toBe(185);
+  /* v545 (punt 57) gemigreerd. Stond: verwachtSaldo -31,56. Staat nu: 7,61 (gemeten door de gebruiker op deze back-up: 7.614174914963506).
+     Waarom: rekParen() telt alleen nog een paar waarvan beide kanten intern zijn, en daarmee valt EEN paar weg dat dit getal raakt:
+     5 sep "From Buffer Rust to Leefgeld" +150 (Leefgeld, intern) tegen 7 sep "Naomie Jordan via Tikkie" -150 (Betaalrekening, overig).
+     Als paar telde die Tikkie niet als uitgave op de Betaalrekening, dus het potje Overig stond vrijwel helemaal op Leefgeld; nu telt hij
+     mee en schuift een deel van Overig naar de Betaalrekening, en Leefgeld verwacht minder uitgaven tot de storting. Nagerekend op de
+     back-up van 11 dec afgekapt op 6 dec: met de oude regel min alleen dit paar is Leefgeld gelijk aan de nieuwe regel; elk ander weggevallen
+     paar verandert niets. De voorautorisatie van Tango (5 dec, -150 en +64,41) blijft buiten de verdeling: vor 2 en vervoer 185 hierboven
+     zijn ongewijzigd. */
+  bij(V.verwachtSaldo, 7.61, 0.01);
   /* punt 2 */
   const R = await balk(page);
   console.log('V542 6DEC BALK ' + JSON.stringify(R));
