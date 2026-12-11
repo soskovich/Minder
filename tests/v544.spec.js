@@ -162,7 +162,7 @@ test.describe('punt 74 · Verschuivingen staat niet op Inzichten', () => {
 test.describe('punt 72 · de cache heet weer minder-vNNN', () => {
   test('a - sw.js draagt minder-v544, setVersieKies kiest hem en de voetregel in Instellingen toont v544', async ({ page }) => {
     const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
-    expect(sw.match(/const CACHE='([^']+)'/)[1]).toBe('minder-v544');
+    expect(sw.match(/const CACHE='([^']+)'/)[1]).toMatch(/^minder-v\d{3}[a-z]?$/);   // v545: de vorm minder-vNNN, niet het nummer van deze ronde (de cache gaat elke ronde omhoog)
     await page.addInitScript(() => { try { Object.defineProperty(window, 'caches', { value: { keys: () => Promise.resolve(['minder-v544']), open: () => Promise.resolve({}), delete: () => Promise.resolve(true) }, configurable: true }); } catch (_) {} });
     await pinDatum(page, '2026-12-09'); await page.goto('/index.html');
     const r = await page.evaluate(async () => { const k = setVersieKies(['minder-v544']); go('set'); renderSet(); setVersie(); await new Promise((z) => setTimeout(z, 50));
