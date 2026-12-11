@@ -1,7 +1,8 @@
 {
  "specs": [
   "tests/v545.spec.js",
-  "tests/v545-export.spec.js"
+  "tests/v545-export.spec.js",
+  "tests/v432.spec.js"
  ],
  "timeout": 300,
  "sabotages": [

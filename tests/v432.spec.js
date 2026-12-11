@@ -47,18 +47,22 @@ test.describe('v432 · 1. uitgave per rekening', () => {
     const d = await page.evaluate(() => diagRekVerdeling().join('\n'));
     expect(d).toMatch(/contant \d+ over het venster \([^)]+\) tegen de mediaan CONTANT OPGENOMEN daarvan \d+: gelijk/);
   });
-  test('1e. een overboeking tussen eigen betaalrekeningen is geen uitgave, ook niet met een uitgavencategorie, maar telt als binnenkomend', async ({ page }) => {
+  /* v545 (foutenlijst 57, keuze van de gebruiker): een paar telt alleen als eigen overboeking als BEIDE kanten intern zijn. Tot v545
+     bleef een overboeking die jij op een uitgavencategorie zette een paar (1e van v432); nu telt hij als uitgave van zijn rekening,
+     want dezelfde regel liet ook toeval paren (Travelcard tegen Shell). Zolang beide kanten intern zijn, blijft hij een paar. */
+  test('1e. een overboeking tussen eigen betaalrekeningen is een paar zolang beide kanten intern zijn; met een uitgavencategorie niet meer (v545)', async ({ page }) => {
     await S.boot(page);
-    const voor = await P(page);
-    /* de overboekingen naar Leefgeld op Overig zetten: ze blijven buiten aandeel en buffer */
-    await page.evaluate(() => { for (const t of TX) if (/OVERBOEKING (NAAR LEEFGELD|VAN SALARISREKENING)/.test(t.desc) && t.acc !== 'NL01SPAR0000002222') OVR[t.id] = 'overig'; save(); });
-    const na = await P(page);
-    expect(na.rek.find(x => x.acc === MAIN).pot.overig || 0).toBe(voor.rek.find(x => x.acc === MAIN).pot.overig || 0);
-    expect(na.rek.find(x => x.acc === MAIN).bm).toEqual(voor.rek.find(x => x.acc === MAIN).bm);
+    const paren = () => page.evaluate(() => { const P = rekParen(TX, new Set(rekBetaal())); return [...P.keys()].filter((id) => /OVERBOEKING (NAAR LEEFGELD|VAN SALARISREKENING)/.test((TX.find((t) => t.id === id) || {}).desc || '')).length; });
+    const voor = await P(page), pv = await paren();
+    expect(pv).toBeGreaterThan(0);
     const b = await page.evaluate(() => rekBewijs().naar.find(x => x.acc === 'NL01LEEF0000004444').naar);
     expect(b).toBe(1000);
+    await page.evaluate(() => { for (const t of TX) if (/OVERBOEKING (NAAR LEEFGELD|VAN SALARISREKENING)/.test(t.desc) && t.acc !== 'NL01SPAR0000002222') OVR[t.id] = 'overig'; save(); });
+    const na = await P(page), pn = await paren();
+    expect(pn).toBe(0);
+    expect(na.rek.find(x => x.acc === MAIN).pot.overig || 0).toBeGreaterThan(voor.rek.find(x => x.acc === MAIN).pot.overig || 0);
     const d = await page.evaluate(() => diagRekVerdeling().join('\n'));
-    expect(d).toMatch(/overboekingen tussen eigen betaalrekeningen: \d+ paren, waarvan \d+ boeking\(en\) met een uitgavencategorie · nergens als uitgave geteld/);
+    expect(d).toMatch(/overboekingen tussen eigen betaalrekeningen: \d+ paren · nergens als uitgave geteld/);
   });
   test('1f. de som over alle rekeningen is vast + potjes + contant', async ({ page }) => {
     await S.boot(page);
