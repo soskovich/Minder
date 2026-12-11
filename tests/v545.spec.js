@@ -81,3 +81,21 @@ test.describe('punt 70 - de rest van een opname dekt ook op een andere eigen bet
     expect(s).toContain('gekoppeld.get(x.id)');
   });
 });
+
+test.describe('punt 57 - rekParen telt alleen een paar waarvan beide kanten intern zijn', () => {
+  const TXP = [{ id: 'w1', date: '2026-12-04', amount: -25, acc: MAIN, name: 'Weekly Rule', ovr: 'intern' }, { id: 'w2', date: '2026-12-04', amount: 25, acc: LEEF, name: 'Weekly Rule', ovr: 'intern' },
+    { id: 'tc', date: '2026-12-03', amount: 125, acc: ABN, name: 'TRAVELCARD', ovr: 'uitgeleend' }, { id: 'sh', date: '2026-12-05', amount: -125, acc: LEEF, name: 'BCK*ShellExpress', ovr: 'vervoer' },
+    { id: 'bk', date: '2026-12-02', amount: -1000, acc: ABN, name: 'Hr A Belkasmi', ovr: 'overig' }, { id: 'im', date: '2026-12-02', amount: 1000, acc: MAIN, name: 'From Instant Savings to Main', ovr: 'intern' }];
+  test('a - Weekly Rule blijft een paar; Travelcard/Shell en Belkasmi/From Instant Savings niet', async ({ page }) => {
+    await boot(page, { tx: TXP });
+    const r = await page.evaluate(() => { const P = rekParen(TX, new Set(rekBetaal())), naam = (id) => { const t = TX.find((x) => x.id === id); return t.name; };
+      const uit = []; for (const [id, u] of P) uit.push(naam(id) + '>' + u.name); return { uit: uit.sort(), cat: TX.filter((t) => /Weekly|TRAVEL|Shell|Belkasmi|Instant/.test(t.name)).map((t) => t.name + ':' + catOf(t)).sort() }; });
+    expect(r.cat).toEqual(['BCK*ShellExpress:vervoer', 'From Instant Savings to Main:intern', 'Hr A Belkasmi:overig', 'TRAVELCARD:uitgeleend', 'Weekly Rule:intern', 'Weekly Rule:intern']);
+    expect(r.uit.filter((x) => !/^From Main to Leefgeld/.test(x))).toEqual(['Weekly Rule>Weekly Rule', 'Weekly Rule>Weekly Rule']);   // het paar van de seed (26 nov) staat er ook
+  });
+  test('b - de toets is catOf(t)===\'intern\' aan beide kanten, zonder IBAN of omschrijving (bron)', () => {
+    const s = BRON.slice(BRON.indexOf('function rekParen('), BRON.indexOf('function rekOntvanger('));
+    expect(s).toContain("catOf(t)==='intern'");
+    expect(s).not.toContain('refNums');
+  });
+});

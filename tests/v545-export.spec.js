@@ -33,3 +33,22 @@ test('punt 70 · 11 dec: EUR 355,02 dekt IKEA en de vier aankopen van 3 dec op L
   expect([R.sluitVrij, R.sluitNv]).toEqual([36.9, 0]);
   expect(R.plan).toContain('niet toegewezen');
 });
+
+test('punt 57 · 11 dec: twintig toevalsparen vallen weg, geen paar met beide kanten intern, Weekly Rule blijft; Betaalrekening en Leefgeld verschuiven, Marge niet', async ({ page }) => {
+  const d = lees(); if (!d) { test.skip(); return; }
+  test.setTimeout(180000);
+  await laad(page, d, '2026-12-11');
+  const R = await page.evaluate(() => { const P = rekParen(TX, new Set(rekBetaal())), V = rekVoorstel(), M = margeData();
+    const ids = ['7wuv4m_1500', 'npxdbe_1500', 'mc1543_10000', 'ta3g6n_10000', '6y5ivu_5000', 'rur3fe_5000', '6ykopf_12500', '2c4wis_12500', 'u4mk40_15000', '26ci5w_15000',
+      'v8xcr2_30000', 'opvgun_30000', '92hlf_25000', '2pmh10_25000', 'pc48g5_100000', '2bslxj_100000'];
+    let gemengd = 0; for (const [id, u] of P) { const t = TX.find((x) => x.id === id); if (catOf(t) !== 'intern' || catOf(u) !== 'intern') gemengd++; }
+    const rek = Object.fromEntries((V.rek || []).map((r) => [rekNaam(r.acc), r.laten]));
+    return { n: P.size / 2, gemengd, toeval: ids.filter((id) => P.has(id)), weekly: P.has('r6krc8_2500') && P.get('r6krc8_2500').id === 'wqv41q_2500', rek, marge: M.marge, netto: M.netto }; });
+  console.log('V545 57 ' + JSON.stringify(R));
+  expect(R.n).toBe(145);   // was 165
+  expect(R.gemengd).toBe(0);
+  expect(R.toeval).toEqual([]);
+  expect(R.weekly).toBe(true);
+  expect([R.rek.Salarisrekening, R.rek.Betaalrekening, R.rek.Leefgeld]).toEqual([100, 3800, 1600]);   // was 100, 3750, 1650
+  expect([R.marge, R.netto]).toEqual([696.62, -332.85]);
+});

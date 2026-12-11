@@ -1,0 +1,14 @@
+{
+ "specs": [
+  "tests/v545.spec.js",
+  "tests/v545-export.spec.js"
+ ],
+ "timeout": 300,
+ "sabotages": [
+  {
+   "naam": "57 de oude regel: elke kant die geen inkomen is telt (Shell/Travelcard paart weer)",
+   "zoek": "set.has(t.acc) && catOf(t)==='intern'), paar=new Map();",
+   "vervang": "set.has(t.acc) && (CATS[catOf(t)]||{}).type!=='income'), paar=new Map();"
+  }
+ ]
+}

@@ -14493,8 +14493,13 @@ function rekGeenViaZet(k, acc){ const herstel=kennisSnap(), E=kennisGet('rekenin
 /* v435: rekenen op de kalender en niet op de klok (UTC-velden), zodat een dag-lus altijd vooruitgaat, ook als getDate() wordt overschreven */
 function rekDag(ymd, n){ const [y,m,d]=String(ymd).slice(0,10).split('-').map(Number), x=new Date(Date.UTC(y, m-1, d+n)); return x.getUTCFullYear()+'-'+String(x.getUTCMonth()+1).padStart(2,'0')+'-'+String(x.getUTCDate()).padStart(2,'0'); }
 function rekMaandPlus(ymd, n){ const [y,m,d]=String(ymd).slice(0,10).split('-').map(Number); const dim=new Date(y, m-1+n+1, 0).getDate(); return ymdVan(new Date(y, m-1+n, Math.min(d, dim))); }
-/* de overboekingen tussen twee eigen betaalrekeningen: zelfde bedrag, andere kant, hooguit 3 dagen, de dichtstbijzijnde eerst */
-function rekParen(L, set){ const kand=L.filter(t=>!t.pending && set.has(t.acc) && (CATS[catOf(t)]||{}).type!=='income'), paar=new Map();
+/* de overboekingen tussen twee eigen betaalrekeningen: zelfde bedrag, andere kant, hooguit 3 dagen, de dichtstbijzijnde eerst.
+   v545 (foutenlijst 57, keuze van de gebruiker): BEIDE KANTEN STAAN OP INTERN. Tot v545 telde elke kant die geen inkomen was, en dan
+   paarde toeval: GEMETEN op 11 dec 20 paren met een uitgave aan een kant (Travelcard +125 tegen Shell −125 op 3/5 sep, Hr A Belkasmi
+   −1.000 tegen From Instant Savings to Main +1.000 op 2 dec, huur Cathalina −300 tegen +300 op 17/19 okt). Zo'n uitgave telde in het
+   voorstel niet als uitgave van zijn rekening. Een IBAN of omschrijving is niet nodig: bij N26 (Weekly Rule, From Main to ...) staat
+   nooit een rekeningnummer, en die blijven paren. */
+function rekParen(L, set){ const kand=L.filter(t=>!t.pending && set.has(t.acc) && catOf(t)==='intern'), paar=new Map();
   for(let dd=0; dd<=REKV.paarDagen; dd++) for(const t of kand){ if(paar.has(t.id) || !(t.amount<0)) continue;
     const u=kand.find(u=>u!==t && !paar.has(u.id) && u.acc!==t.acc && u.amount>0 && Math.abs(u.amount+t.amount)<0.005 && Math.abs(new Date(u.date.slice(0,10))-new Date(t.date.slice(0,10)))===dd*864e5);
     if(u){ paar.set(t.id,u); paar.set(u.id,t); } }
