@@ -83,3 +83,24 @@ test('deel 0 · extra 11 dec', async ({ page }) => {
     return { res: C.W.resTx.map((t) => [String(t.date).slice(0, 10), txNaam(t), uitReserveringBedrag(t)]), zonder: C.W.U.tx.zonder.map((t) => [String(t.date).slice(0, 10), txNaam(t), uitgaveNorm(t)]), N, vv }; });
   console.log('V546 X ' + JSON.stringify(H));
 });
+test('deel 0 · 81 voor/na, klok 24 dec', async ({ page }) => {
+  const d = lees(); if (!d) { test.skip(); return; }
+  test.setTimeout(240000);
+  await laad(page, d, '2026-12-24');
+  const H = await page.evaluate(() => { const PB = periodeBudget(), T = periodeTegelData(), V = maandVooruit();
+    const potjes = T.potBud, vast = PB.vast.totaal, vrij = 5216 - potjes - vast - 1866;
+    return { pb: [PB.start, PB.eind], huurVast: PB.vastDeel.huur, potjesZonderContant: PB.potjes.totaal, contant: PB.contant, potjes, vast, vlSom: PB.vlSom, totaal: PB.totaal, vrij,
+      vlHuur: (PB.vasteLasten || []).filter((x) => x.cat === 'huur').map((x) => x.bedrag), Vvaste: V.vaste, Vbudget: V.budget, Vproj: V.projectie }; });
+  console.log('V546 81 24dec ' + JSON.stringify(H));
+});
+test('deel 0 · 81 gestopt', async ({ page }) => {
+  const d = lees(); if (!d) { test.skip(); return; }
+  test.setTimeout(240000);
+  for (const dag of ['2026-12-11', '2026-12-24']) {
+    await laad(page, d, dag);
+    const H = await page.evaluate(() => { const P = rekVoorstel(), PB = periodeBudgetKern(P), AE = vastEindCat(P, PB.start, PB.eind);
+      const ps = Object.entries(SET.postStatus || {}).map(([k, v]) => { const it = postItem(k); return [k, v.status, v.laatste, it && it.cat, it && Math.round(postMaandBedrag(it))]; });
+      return { pb: [PB.start, PB.eind], gestopt: AE.gestopt, verw: AE.verw, vastDeel: PB.vastDeel, ps }; });
+    console.log('V546 81g ' + dag + ' ' + JSON.stringify(H));
+  }
+});

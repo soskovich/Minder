@@ -99,3 +99,27 @@ for (const w of [360, 390]) test(`punt 78/79 · ${w}px: geen bedrag of percentag
     return { breekt, over: el.scrollWidth - el.clientWidth }; }, open);
   for (const open of [false, true]) { const r = await meet(open); expect(r.breekt).toEqual([]); expect(r.over).toBeLessThanOrEqual(0); }
 });
+
+test('punt 81 · klok 24 dec: de huur van EUR 1.666 is het vaste deel van Huur, EUR 71 van Shurgard valt weg, en hij telt een keer', async ({ page }) => {
+  const d = lees(); if (!d) { test.skip(); return; }
+  test.setTimeout(180000);
+  await laad(page, d, '2026-12-24');
+  const R = await page.evaluate(() => { const PB = periodeBudget(), T = periodeTegelData(), V = maandVooruit(), h = V.vastePotjes.find((x) => x.k === 'huur');
+    return { pb: [PB.start, PB.eind], huur: PB.vastDeel.huur, losHuur: PB.vasteLasten.filter((x) => x.cat === 'huur').length, vlSom: PB.vlSom, vast: PB.vast.totaal, potjes: T.potBud, contant: PB.contant, totaal: PB.totaal,
+      vrij: 5216 - T.potBud - PB.vast.totaal - 1866, huurBud: h && h.bud, huurEind: h && h.eind }; });
+  console.log('V546 81 ' + JSON.stringify(R));
+  /* voor v546: huur 71, vaste lasten 679, potjes 2.822 (incl. contant 400), vrij -151. Na: huur 1.666, vaste lasten 2.274, potjes 2.822, vrij -1.746 */
+  expect(R.pb).toEqual(['2026-12-24', '2027-01-24']);
+  expect([R.huur, R.losHuur, R.vlSom]).toEqual([1666, 0, 0]);
+  expect([R.vast, R.potjes, R.contant, R.totaal]).toEqual([2274, 2822, 400, 5096]);
+  expect(R.vrij).toBe(-1746);
+  expect([R.huurBud, R.huurEind]).toEqual([1666, 1666]);
+});
+
+test('punt 81 · klok 11 dec: deze periode blijft Huur EUR 71, want Shurgard is op 1 dec betaald', async ({ page }) => {
+  const d = lees(); if (!d) { test.skip(); return; }
+  test.setTimeout(180000);
+  await laad(page, d, '2026-12-11');
+  const R = await page.evaluate(() => { const PB = periodeBudgetKern(); return [PB.start, PB.vastDeel.huur]; });
+  expect(R).toEqual(['2026-11-24', 71]);
+});

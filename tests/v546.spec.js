@@ -123,3 +123,38 @@ test.describe('punt 79 · verhouding in de vakken', () => {
     expect([false, 'geen kaart']).toContain(r);
   });
 });
+
+/* punt 81: een potje Huur van EUR 71 op vast, gevuld door Shurgard (EUR 71 op de 1e), die jij op gestopt zette na de betaling van 1 dec,
+   en een verwachte huur van EUR 1.666 vanaf 25 dec (SET.vastVerwacht, een schatting). */
+async function huurWereld(page, o) {
+  o = o || {};
+  await era(page, { dag: o.dag || '2026-12-24' });
+  await page.evaluate((o) => {
+    const add = (id, date, amount, name, desc, cat) => { const t = { id, date, amount, acc: 'NL01MAIN0000001111', name, desc, typ: '', ref: '', src: 'csv', accName: 'Main', refNums: [] }; categorize(t); t.id = id; TX.push(t); if (cat) OVR[t.id] = cat; return t; };
+    for (const m of ['2026-07', '2026-08', '2026-09', '2026-10', '2026-11', '2026-12']) add('sh-' + m, m + '-01', -71, 'Shurgard Nl', 'SEPA Incasso Shurgard Nl ' + m, 'huur');
+    SET.budgets = Object.assign({}, SET.budgets, { huur: 71 }); SET.potAard = { huur: 'vast' };
+    SET.postStatus = o.actief ? {} : { 'SHURGARD NL': { status: 'gestopt', op: '2026-12-03', laatste: '2026-12-01' } };
+    SET.vastVerwacht = o.zonderHuur ? [] : [{ id: 'vvhuur', naam: 'Huur', bedrag: 1666, ritme: 1, eerste: '2026-12-25', laatste: '2029-01-01', rest: null, cat: 'huur', acc: 'NL01MAIN0000001111', schatting: true, op: '2026-12-11' }];
+    SET.periodeBudgetVast = {};
+    try { applyOwnAccounts(); } catch (_) {} save(); try { buildAccMeta(); } catch (_) {} try { runMemoVergeten(); } catch (_) {} render();
+  }, o);
+  return page.evaluate(() => { const PB = periodeBudgetKern(); return { start: PB.start, huur: PB.vastDeel.huur || 0, los: PB.vasteLasten.filter((x) => x.cat === 'huur').length, vlSom: PB.vlSom, vast: PB.vast.totaal, potjes: PB.potjes.totaal, totaal: PB.totaal }; });
+}
+test.describe('punt 81 · gestopte vaste last uit het potjesbudget, de verwachte huur een keer', () => {
+  test('a - 24 dec: Huur is EUR 1.666 vast deel, geen losse vaste last, en het totaal stijgt precies met 1.666 - 71', async ({ page }) => {
+    const met = await huurWereld(page), zonder = await huurWereld(page, { zonderHuur: true, actief: true });
+    expect([met.start, met.huur, met.los, met.vlSom]).toEqual(['2026-12-24', 1666, 0, 0]);
+    expect(zonder.huur).toBe(71);
+    expect(met.vast - zonder.vast).toBe(1666 - 71);
+    expect(met.totaal - zonder.totaal).toBe(1666 - 71);
+    expect(met.potjes).toBe(zonder.potjes);
+  });
+  test('b - zonder verwachte huur: de gestopte Shurgard draagt vanaf 24 dec geen budget meer (Huur 0); actief blijft hij EUR 71', async ({ page }) => {
+    const gestopt = await huurWereld(page, { zonderHuur: true }), actief = await huurWereld(page, { zonderHuur: true, actief: true });
+    expect([gestopt.huur, actief.huur]).toEqual([0, 71]);
+  });
+  test('c - 11 dec: deze periode blijft Huur EUR 71, want Shurgard is op 1 dec betaald', async ({ page }) => {
+    const r = await huurWereld(page, { dag: '2026-12-11' });
+    expect([r.start, r.huur]).toEqual(['2026-11-24', 71]);
+  });
+});

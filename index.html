@@ -14295,7 +14295,7 @@ function periodeBudgetOpStart(start){ if(!start || start===vandaagYMD() && !TX.s
    aan de forecast-eind (V.vastePotjes.eind), dus het nieuwe vaste deel is byte-voor-byte gelijk aan het oude; een verwachte last die buiten
    de periode valt (Huur op 25 dec) telt niet in deze periode en valt uit het budget. */
 function vastEindCat(P, start, eind){
-  const uit={eind:{}, mAct:{}}; P=P||rekVoorstel(); if(!P || !P.ok) return uit;
+  const uit={eind:{}, mAct:{}, verw:{}, gestopt:{}}; P=P||rekVoorstel(); if(!P || !P.ok) return uit;
   const vandaag=vandaagYMD();
   const heelVast=c=>potHeelVast(c), inNorm=c=>!!(CATS[c] && CATS[c].type==='expense' && !geenNorm(c)) && !buitenUitgave(c);
   const add=(o,c,v)=>{ if(c) o[c]=(o[c]||0)+v; };
@@ -14316,10 +14316,18 @@ function vastEindCat(P, start, eind){
     const betaaldN=x=>perTx.filter(t=>String(x.key||'').indexOf('vverw|')===0?(t.vbVast && String(t.vbVast)===x.key):(String(x.key||'').indexOf('woning|')===0?(WPI.has(t.id) || (t.vbVast && String(t.vbVast)===x.key)):postBetaling(t, x))).length;
     for(const x of VL){ const bedr=Math.round(+x.termijn||+x.bedrag||0); if(!(bedr>0)) continue; const c=x.cat||'';
       const ds0=(x.data||[]).map(dd=>String(dd).slice(0,10)), voorbij=ds0.filter(dd=>dd>=start && dd<=vandaag);
+      /* v546 (punt 81): een verwachte vaste last (vverw, je eigen schatting) met termijnen in deze periode, betaald of niet */
+      if(String(x.key||'').indexOf('vverw|')===0) for(const dd of ds0){ if(dd<start || dd>eind) continue; let telt=true; try{ telt=verwachtInMaand(x.key, dd.slice(0,7)); }catch(_){} if(telt) add(uit.verw, c, bedr); }
       let open=x.betOp?voorbij.length:Math.max(voorbij.length-(voorbij.length?betaaldN(x):0),0);
       for(const dd of ds0){ const fut=dd>vandaag && dd<=eind, achter=!fut && open>0 && voorbij.includes(dd); if(!fut && !achter) continue; if(achter) open--;
         let telt=true; try{ telt=!x.key || verwachtInMaand(x.key, dd.slice(0,7)); }catch(_){}
         if(telt) add(uit.eind, c, bedr); } } }catch(_){}
+  /* v546 (punt 81): een vaste last die JIJ bij Herkenning op gestopt zette, met zijn laatste betaling voor deze periode: zijn maandbedrag
+     per categorie. Dat deel van het potjesbudget hoort vanaf de periode na de laatste betaling niet meer bij het vaste deel (Shurgard
+     EUR 71, laatste betaling 1 dec: in 24 nov – 23 dec telt hij nog, want hij is daar betaald; vanaf 24 dec niet meer). */
+  try{ for(const key in (SET.postStatus||{})){ const st=postStatus(key); if(!st || st.status!=='gestopt' || st.door!=='jij') continue;
+    const laatste=String(st.laatste||(SET.postStatus[key]||{}).laatste||''); if(!laatste || laatste>=start) continue;
+    const it=postItem(key); if(!it || !it.cat) continue; add(uit.gestopt, it.cat, Math.round(postMaandBedrag(it))); } }catch(_){}
   for(const c in uit.eind) uit.eind[c]=Math.round(uit.eind[c]);
   return uit; }
 function periodeBudget(P){ let pb=periodeBudgetKern(P); if(!pb) return pb;
@@ -14391,11 +14399,17 @@ function periodeBudgetKern(P){ P=P||rekVoorstel(); if(!P||!P.ok||!P.per0) return
      potje. Een vaste last die buiten de periode valt (Huur op 25 dec) telt zo niet in deze periode, en zijn budget valt eruit (buitenPer).
      GEMETEN op de back-up van 29 nov: byte-voor-byte gelijk aan het oude vaste deel (vastEindCat.eind = de forecast-eind). */
   const AE=vastEindCat(P, start, eind);
-  const vastDeel={}; for(const k in base){ if(k===CONTANT_CAT) continue; const b=Math.round(+base[k]||0); if(!(b>0)) continue;
-    const vo=+vastOud[k]||0; const a=Math.round(+AE.eind[k]||0), rest=Math.max(vo-Math.round(+AE.mAct[k]||0),0);
-    const vd=Math.min(b, a+rest); if(vd>0) vastDeel[k]=vd; }
+  /* v546 (punt 81, keuze van de gebruiker): (1) het restant draagt geen budget van een vaste last die jij op gestopt zette (AE.gestopt),
+     vanaf de periode na zijn laatste betaling; (2) een verwachte vaste last (vverw) in een categorie met een potje IS het vaste deel van
+     dat potje, ook boven het potjesbudget: de huur van EUR 1.666 vanaf 25 dec is het vaste deel van Huur, zoals de lease het vaste deel
+     van Vervoer is. Hij telt zo precies een keer: niet als losse vaste last (vasteLasten slaat een categorie met een potje over) en niet
+     als potjesbudget ernaast. Wat boven het aangewezen vaste deel uitkomt (boven) gaat bij het totaal op. */
+  const vastDeel={}; let boven=0; for(const k in base){ if(k===CONTANT_CAT) continue; const b=Math.round(+base[k]||0); if(!(b>0)) continue;
+    const vo=+vastOud[k]||0; const a=Math.round(+AE.eind[k]||0), rest=Math.max(vo-Math.round(+AE.mAct[k]||0)-Math.round(+AE.gestopt[k]||0),0);
+    const vdOud=Math.min(b, a+rest), vd=Math.max(vdOud, Math.round(+AE.verw[k]||0)); if(vd>0) vastDeel[k]=vd;
+    boven+=Math.max(vd-Math.max(vdOud, vo),0); }   // alleen wat de verwachte vaste last boven het oude vaste deel brengt
   let buitenPer=0; for(const k in vastOud) buitenPer+=Math.max((+vastOud[k]||0)-(+vastDeel[k]||0),0);   // de vaste last die buiten de periode valt, uit het budget
-  const contant=BP.contant, totaal=BP.totaal+vlSom-buitenPer;
+  const contant=BP.contant, totaal=BP.totaal+vlSom-buitenPer+boven;
   const vastPotjesSom=Object.values(vastDeel).reduce((a,v)=>a+v,0), vastTotaal=vastPotjesSom+vlSom;
   const potjesTotaal=totaal-vastTotaal-contant;   // de rest = het variabele deel, exact (geen afrondingsdrift op het totaal)
   /* het variabele deel per potje, voor de weergave per dag / per keer (de bucket-som is de rest hierboven); de buiten-de-periode-last valt
