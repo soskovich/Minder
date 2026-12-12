@@ -175,6 +175,27 @@ test.describe('punt 81 · gestopte vaste last uit het potjesbudget, de verwachte
   });
 });
 
+/* v546b punt 3: een vaste last die deze periode nog niet gevallen is, blijft in de vooruitblik voor de volgende periode. De lease van 11 dec
+   ontbreekt; op 24 dec is hij verlopen (11 dec + speling voorbij). De termijn van 11 jan blijft dan staan. */
+const leaseVooruit = (page) => page.evaluate(() => { const k = recurKey(TX.find((t) => t.id === 'lease-2026-11')), T = periodeTegelData(), PB = periodeBudgetKern();
+  return { k, st: postStatus(k).status, telt: postTelt(k), recent: postVerlopenRecent(k), vl: (T.vastLijst || []).filter((x) => /hilter/i.test(x.naam || '')).map((x) => [x.datum, x.bedrag]),
+    vervoer: PB.vastDeel.vervoer || 0, start: PB.start, inVoorstel: rekVoorstel().vastAlle.some((x) => x.key === k) }; });
+test.describe('punt 3 (v546b) · een te late vaste last blijft in de vooruitblik', () => {
+  test('a - 24 dec, de lease van 11 dec niet gezien: verlopen, maar 11 jan staat in de vaste lasten en in het vaste deel van Vervoer', async ({ page }) => {
+    await era(page, { dag: '2026-12-24' });
+    const r = await leaseVooruit(page);
+    expect([r.start, r.st, r.telt, r.recent]).toEqual(['2026-12-24', 'verlopen', false, true]);
+    expect(r.vl).toEqual([['2027-01-11', 537]]);
+    expect([r.vervoer, r.inVoorstel]).toEqual([537, true]);
+  });
+  test('b - een post die al een periode eerder verlopen is, valt wel weg (geen eeuwige vooruitblik)', async ({ page }) => {
+    await era(page, { dag: '2027-01-26' });
+    const r = await leaseVooruit(page);
+    expect([r.st, r.recent, r.inVoorstel]).toEqual(['verlopen', false, false]);
+    expect(r.vl).toEqual([]);
+  });
+});
+
 test.describe('punt 83 · jaartal bij een datum in een ander jaar', () => {
   test('a - dagKortJ: hetzelfde jaar als vandaag zonder jaartal, een ander jaar met', async ({ page }) => {
     await era(page);

@@ -108,20 +108,40 @@ test('punt 81 · klok 24 dec: de huur van EUR 1.666 is het vaste deel van Huur, 
     return { pb: [PB.start, PB.eind], huur: PB.vastDeel.huur, losHuur: PB.vasteLasten.filter((x) => x.cat === 'huur').length, vlSom: PB.vlSom, vast: PB.vast.totaal, potjes: T.potBud, contant: PB.contant, totaal: PB.totaal,
       vrij: 5216 - T.potBud - PB.vast.totaal - 1866, huurBud: h && h.bud, huurEind: h && h.eind }; });
   console.log('V546 81 ' + JSON.stringify(R));
-  /* voor v546: huur 71, vaste lasten 679, potjes 2.822 (incl. contant 400), vrij -151. Na: huur 1.666, vaste lasten 2.274, potjes 2.822, vrij -1.746 */
+  /* voor v546: huur 71, vaste lasten 679, potjes 2.822 (incl. contant 400), vrij -151. Na v546: huur 1.666, vaste lasten 2.274, potjes 2.822,
+     vrij -1.746. Na v546b (punt 3, de lease van Hiltermann van 11 jan blijft in de vooruitblik): vaste lasten 2.811, potjes 2.284, vrij -1.745
+     (de lease zat al in het potjesbudget van Vervoer, EUR 1.100: hij gaat van het variabele naar het vaste deel; EUR 1 is Travelcard, gestopt). */
   expect(R.pb).toEqual(['2026-12-24', '2027-01-24']);
   expect([R.huur, R.losHuur, R.vlSom]).toEqual([1666, 0, 0]);
-  expect([R.vast, R.potjes, R.contant, R.totaal]).toEqual([2274, 2822, 400, 5096]);
-  expect(R.vrij).toBe(-1746);
+  expect([R.vast, R.potjes, R.contant, R.totaal]).toEqual([2811, 2284, 400, 5095]);
+  expect(R.vrij).toBe(-1745);
   expect([R.huurBud, R.huurEind]).toEqual([1666, 1666]);
+});
+
+/* v546b (punt 3): de lease van Hiltermann van 11 dec staat niet in deze back-up. Op 24 dec is hij verlopen; tot v546b viel daardoor ook de
+   termijn van 11 jan uit de vooruitblik (Vervoer vast EUR 215, de vaste lasten 2.274). Nu blijft hij: in de lijst vaste lasten van de periode
+   (11 jan, EUR 537), in het vaste deel van Vervoer (752 = 537 + 215) en in wat nog komt. postTelt() blijft verlopen: Let op vraagt er nog naar. */
+test('punt 3 (v546b) · klok 24 dec: de lease van Hiltermann van 11 jan blijft in de vaste lasten, ook al is die van 11 dec niet gezien', async ({ page }) => {
+  const d = lees(); if (!d) { test.skip(); return; }
+  test.setTimeout(180000);
+  await laad(page, d, '2026-12-24');
+  const R = await page.evaluate(() => { const T = periodeTegelData(), PB = periodeBudget(), k = 'ONTVANGSTEN HILTERMA';
+    return { st: postStatus(k).status, telt: postTelt(k), vl: (T.vastLijst || []).filter((x) => /hilter/i.test(x.naam || '')).map((x) => [x.datum, x.bedrag]),
+      vervoer: PB.vastDeel.vervoer, inVoorstel: rekVoorstel().vastAlle.some((x) => x.key === k), vastNog: T.vastNog }; });
+  console.log('V546B 3 ' + JSON.stringify(R));
+  expect([R.st, R.telt]).toEqual(['verlopen', false]);
+  expect(R.vl).toEqual([['2027-01-11', 537]]);
+  expect([R.vervoer, R.inVoorstel]).toEqual([752, true]);
 });
 
 test('punt 81 · klok 11 dec: deze periode blijft Huur EUR 71, want Shurgard is op 1 dec betaald', async ({ page }) => {
   const d = lees(); if (!d) { test.skip(); return; }
   test.setTimeout(180000);
   await laad(page, d, '2026-12-11');
-  const R = await page.evaluate(() => { const PB = periodeBudgetKern(); return [PB.start, PB.vastDeel.huur]; });
-  expect(R).toEqual(['2026-11-24', 71]);
+  const R = await page.evaluate(() => { const PB = periodeBudgetKern(), S0 = periodeBudgetOpStart(PB.start), AE = vastEindCat(rekVoorstel(), PB.start, PB.eind);
+    return [PB.start, PB.vastDeel.huur, S0 && S0.vastDeel.huur, (AE.gestoptLoopt || {}).huur || 0]; });
+  /* v546b: ook de vastlegging op de periodestart (zonder de betaling van 1 dec) houdt Huur 71: Shurgard loopt nog (gestoptLoopt) */
+  expect(R).toEqual(['2026-11-24', 71, 71, 77]);
 });
 
 test('punt 83 · 11 dec: de huur in Verwacht vanaf een datum toont "t/m 1 jan 2029"; een datum in dit jaar blijft zonder jaartal', async ({ page }) => {
