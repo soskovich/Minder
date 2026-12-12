@@ -31778,13 +31778,20 @@ function insEruitGing(){
     rij('doel','Uit spaardoelen',S.doel,V?V.doel:0,{tik:1,dot:1,sub:verh.doel,noemer:N.spaar}),
     rij('eenmalig','Eenmalig',S.eenmalig,V?V.eenmalig:0,{tik:1,dot:1,sub:verh.eenmalig}),
     ...extra.filter(k=>k!=='zonder').map(k=>rij(k,ERUIT_NAAM[k],S[k],V?V[k]:0,{tik:1,dot:1})), rij('totaal','Uitgegeven',E.totaal,vt,{som:1,geenVorige:1})].join('');
-  /* de conclusiezin: het spaardoel als dat het grootste verschil geeft, anders de grootste regel */
+  /* v546 (punt 77): de conclusiezin rekent met de getallen van de tabel en met dezelfde vergelijking. Tot v546 trok hij het vorige totaal
+     zonder spaardoel (inclusief reservering en zonder potje) af van Uit inkomen van nu: twee afbakeningen, en een getal (EUR 2.614 op 11 dec)
+     dat nergens in de tabel stond. Nu: (1) waar het verschil uit komt, alleen tussen de regels die tegen vorige staan (potjes, spaardoelen,
+     eenmalig, zonder potje, reservering, buiten); (2) de potjes tegen dezelfde dagen van vorige periode, hetzelfde verschil als de rij; (3) de
+     vaste lasten tegen het plan, dezelfde stand als de rij (punt 78). Geen zin over Uit inkomen tegen vorige. */
   let zin='';
-  if(C){ const ks=['potjes','vast','doel','eenmalig',...extra], dd=ks.map(k=>({k, d:S[k]-V[k]})).sort((a,b)=>Math.abs(b.d)-Math.abs(a.d) || (a.k<b.k?-1:1)), g=dd[0];
-    if(g && g.d!==0){ if(g.k==='doel'){ const z=E.totaal-S.doel, zv=vt-V.doel, dz=z-zv;
-        zin=`Het verschil komt uit ${esc(doelNaam)}. Zonder spaardoel ging er ${nwB(euro0(z))} uit, ${dz===0?'evenveel als':dz<0?nwB(euro0(-dz))+' minder dan':nwB(euro0(dz))+' meer dan'} vorige periode.`; }
-      else zin=`Het verschil zit vooral in ${ERUIT_NAAM[g.k].toLowerCase()} (${nwB(deltaTxt(g.d))}).`; }
-    else zin='Er ging evenveel uit als in dezelfde dagen van vorige periode.'; }
+  if(C){ const ks=['potjes','doel','eenmalig',...extra], dd=ks.map(k=>({k, d:S[k]-V[k]})).sort((a,b)=>Math.abs(b.d)-Math.abs(a.d) || (a.k<b.k?-1:1)), g=dd[0];
+    const delen=[];
+    if(g && g.d!==0 && g.k==='doel') delen.push(`Het verschil komt uit ${esc(doelNaam)}.`);
+    else if(g && g.d!==0 && g.k!=='potjes') delen.push(`Het verschil zit vooral in ${ERUIT_NAAM[g.k].toLowerCase()} (${nwB(deltaTxt(g.d))}).`);
+    const dP=S.potjes-V.potjes;
+    delen.push(dP===0?`Je potjes liggen gelijk met vorige periode op dag ${E.T.el}.`:`Je potjes liggen ${nwB(euro0(Math.abs(dP)))} ${dP<0?'lager':'hoger'} dan vorige periode op dag ${E.T.el}.`);
+    delen.push(VP.delta.soort==='achter'?`Je vaste lasten lopen ${nwB(euro0(VP.delta.bedrag))} achter op plan.`:VP.delta.soort==='boven'?`Je vaste lasten liggen ${nwB(euro0(VP.delta.bedrag))} boven plan.`:'Je vaste lasten lopen volgens plan.');
+    zin=delen.join(' '); }
   /* onderhoud8 (punt 73, versie B): DICHTGEKLAPT (standaard) de kop "Uitgegeven" met het totaal en twee vakken (Uit inkomen met het
      verschil tegen dezelfde dagen van vorige periode, Uit spaargeld met de naam van het doel); geen balk, geen zin, geen tabel. Een tik op
      de kaart klapt hem open (balk, zin, tabel), een tik op de kop klapt hem dicht. De stand per toestel in localStorage (eruitOpen()).

@@ -63,3 +63,14 @@ test('punt 78 · 16 dec: de derde werkdag na 11 dec telt nog als op plan', async
   expect(O.vast.stand).toBe('op');
   expect(O.vast.sub).toContain('(verwacht 11 dec)');
 });
+
+test('punt 77 · 11 dec: de zin noemt het potjesverschil van de tabel (EUR 910 tegen EUR 1.052: −EUR 142) en de vaste lasten tegen het plan, nooit EUR 2.519', async ({ page }) => {
+  const d = lees(); if (!d) { test.skip(); return; }
+  test.setTimeout(180000);
+  await laad(page, d, '2026-12-11');
+  const O = await page.evaluate(kaart(true), true);
+  console.log('V546 77 ' + O.zin);
+  expect(O.zin).toBe('Het verschil komt uit Inrichting woning. Je potjes liggen €142 lager dan vorige periode op dag 18. Je vaste lasten lopen volgens plan.');
+  expect(O.potjes.delta).toBe(-142);
+  expect(O.zin).not.toMatch(/2\.519|2\.614|Zonder spaardoel/);
+});

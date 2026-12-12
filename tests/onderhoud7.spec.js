@@ -111,7 +111,8 @@ test.describe('punt 67 - alles wat eruit ging tegen vorige periode', () => {
     expect(ui).toEqual([p[0] + v[0], null]);   // zonder het spaardoel
     expect(t).toEqual([714, null]);
     expect(K.kop2).toBe(false);   // onderhoud8 (punt 73): de regel "dag X van Y · vorige periode op dag X" is vervallen
-    expect(K.zin).toBe('Het verschil komt uit Inrichting woning. Zonder spaardoel ging er €314 uit, €54 meer dan vorige periode.');
+    /* v546 (punt 77): de zin rekent met de getallen van de tabel (potjes 304 tegen 250 op dag 15) en zet de vaste lasten tegen het plan */
+    expect(K.zin).toBe('Het verschil komt uit Inrichting woning. Je potjes liggen €54 hoger dan vorige periode op dag 15. Je vaste lasten lopen volgens plan.');
   });
   test('f - Dagelijks en Per keer met de indeling van potSoortEffectief, in beide vensters; Dagelijks = tempoUit van de tegel', async ({ page }) => {
     await era67(page);

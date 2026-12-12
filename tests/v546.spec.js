@@ -83,3 +83,22 @@ test.describe('punt 78 · vaste lasten tegen het plan', () => {
     expect(f).toMatch(/dIn=C\?S\.potjes-V\.potjes/);
   });
 });
+
+test.describe('punt 77 · de conclusiezin rekent met de getallen van de tabel', () => {
+  test('a - het spaardoel, het potjesverschil van de rij en de vaste lasten tegen het plan; geen Uit inkomen tegen vorige', async ({ page }) => {
+    await era(page);
+    const K = await lees(page, true);
+    const d = K.potjes.delta;
+    expect(K.zin).toBe(`Het verschil komt uit Inrichting woning. Je potjes liggen €${Math.abs(d)} ${d < 0 ? 'lager' : 'hoger'} dan vorige periode op dag 18. Je vaste lasten lopen volgens plan.`);
+    expect(K.zin).not.toMatch(/Zonder spaardoel|Uit inkomen/);
+  });
+  test('b - 17 dec: de vaste lasten lopen EUR 537 achter op plan', async ({ page }) => {
+    await era(page, { dag: '2026-12-17' });
+    expect((await lees(page, true)).zin).toContain('Je vaste lasten lopen €537 achter op plan.');
+  });
+  test('c - zonder spaardoel: geen zin over een doel; is het potjesverschil het grootste, dan alleen de potjes en de vaste lasten', async ({ page }) => {
+    await era(page, { zonderDoel: true });
+    const K = await lees(page, true);
+    expect(K.zin).toMatch(/^Je potjes liggen €\d+ (lager|hoger) dan vorige periode op dag 18\. Je vaste lasten lopen volgens plan\.$/);
+  });
+});
