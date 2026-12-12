@@ -1,11 +1,11 @@
-/* v546 · op je eigen back-up van 11 dec. Zonder MINDER_EXPORT_11DEC skipt de test. De back-up staat nooit in de repo.
- *   MINDER_EXPORT_11DEC=<pad> TZ=Europe/Amsterdam npx playwright test tests/v546-export.spec.js --reporter=line
+/* v546 · op je eigen back-up van 11 dec. Zonder MINDER_EXPORT_11DEC1 skipt de test. De back-up staat nooit in de repo.
+ *   MINDER_EXPORT_11DEC1=<pad> TZ=Europe/Amsterdam npx playwright test tests/v546-export.spec.js --reporter=line
  * De getallen zijn die van de back-up (gemaakt laat op 11 dec, met Nikki EUR 46,75 al geboekt): uit inkomen EUR 1.373, potjes EUR 910
  * tegen EUR 1.052 vorige (dag 1–18), vaste lasten EUR 463 betaald. Op het scherm van 11 dec stond EUR 1.278 / 861 / 417. */
 const fs = require('fs');
 const { test, expect } = require('./klok');
 const { pinDatum } = require('./vaste-dag');
-const lees = () => { const p = process.env.MINDER_EXPORT_11DEC; return p ? JSON.parse(fs.readFileSync(p, 'utf8')) : null; };
+const lees = () => { const p = process.env.MINDER_EXPORT_11DEC1; return p ? JSON.parse(fs.readFileSync(p, 'utf8')) : null; };
 async function laad(page, d, dag) {
   await page.route('**/sw.js', (r) => r.abort());
   const ls = { minder_tx: JSON.stringify(d.tx || []), minder_ovr: JSON.stringify(d.ovr || {}), minder_own: JSON.stringify(d.own || []),

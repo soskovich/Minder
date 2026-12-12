@@ -1,9 +1,9 @@
-/* v546 deel 0 · meting op je back-up van 11 dec. Zonder MINDER_EXPORT_11DEC skipt de test.
- *   WIP=1 MINDER_EXPORT_11DEC=<pad> TZ=Europe/Amsterdam npx playwright test tests/wip/v546-meet.spec.js --reporter=line */
+/* v546 deel 0 · meting op je back-up van 11 dec. Zonder MINDER_EXPORT_11DEC1 skipt de test.
+ *   WIP=1 MINDER_EXPORT_11DEC1=<pad> TZ=Europe/Amsterdam npx playwright test tests/wip/v546-meet.spec.js --reporter=line */
 const fs = require('fs');
 const { test } = require('../klok');
 const { pinDatum } = require('../vaste-dag');
-const lees = () => { const p = process.env.MINDER_EXPORT_11DEC; return p ? JSON.parse(fs.readFileSync(p, 'utf8')) : null; };
+const lees = () => { const p = process.env.MINDER_EXPORT_11DEC1; return p ? JSON.parse(fs.readFileSync(p, 'utf8')) : null; };
 async function laad(page, d, dag) {
   await page.route('**/sw.js', (r) => r.abort());
   const ls = { minder_tx: JSON.stringify(d.tx || []), minder_ovr: JSON.stringify(d.ovr || {}), minder_own: JSON.stringify(d.own || []),
