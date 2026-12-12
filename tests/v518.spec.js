@@ -18,7 +18,7 @@ test('c. "Gepland · op datum" staat op datum, bij gelijke datum op naam', async
   const sleutel = (i) => r.data[i] + '|' + r.rij[i];
   for (let i = 1; i < r.rij.length; i++) expect(r.data[i - 1] < r.data[i] || (r.data[i - 1] === r.data[i] && r.rij[i - 1].localeCompare(r.rij[i], 'nl') <= 0), sleutel(i - 1) + ' voor ' + sleutel(i)).toBe(true);
   expect(r.rij).not.toEqual(VOOR.gepland[r.acc]);                 // op 3faf02b stond het niet op datum
-  expect([...r.rij].sort()).toEqual([...VOOR.gepland[r.acc]].sort());   // dezelfde posten
+  expect([...r.rij].sort()).toEqual([...require('./v546b-salv').gepland546b(VOOR.gepland[r.acc])].sort());   // dezelfde posten (v546b: plus de te late Stichting Beheer Derdengelden)
   expect(r.rij.indexOf('Health Club')).toBeLessThan(r.rij.indexOf('Meridiaan Abonnement'));      // 10 nov, op naam
   expect(r.rij.indexOf('Aalders Verzekering')).toBeLessThan(r.rij.indexOf('Belastingdienst'));  // 20 nov, op naam
 });
@@ -56,5 +56,5 @@ test('f. alle bedragen op Home, Inzichten, Grip, Plan, Vermogen en in de salaris
   expect(n.verschKaart, 'onderhoud8 (punt 74): de kaart Verschuivingen staat niet op Inzichten').toBe(false);
   expect(n.insVastStap, 'onderhoud1: de grootste stap is Vast (de rekensom blijft)').toBeGreaterThan(0);
   expect(n.vermKaart).toBe(false);
-  expect([...n.salv].sort(), 'salv').toEqual([...VOOR.salv].sort());   // dezelfde bedragen; de volgorde van Gepland verschuift (punt 2)
+  expect([...n.salv].sort(), 'salv').toEqual([...require('./v546b-salv').salvV546b(VOOR.salv)].sort());   // v546b: de te late EUR 3 in de vooruitblik   // dezelfde bedragen; de volgorde van Gepland verschuift (punt 2)
 });

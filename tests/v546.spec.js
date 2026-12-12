@@ -131,10 +131,10 @@ async function huurWereld(page, o) {
   await era(page, { dag: o.dag || '2026-12-24' });
   await page.evaluate((o) => {
     const add = (id, date, amount, name, desc, cat) => { const t = { id, date, amount, acc: 'NL01MAIN0000001111', name, desc, typ: '', ref: '', src: 'csv', accName: 'Main', refNums: [] }; categorize(t); t.id = id; TX.push(t); if (cat) OVR[t.id] = cat; return t; };
-    for (const m of ['2026-07', '2026-08', '2026-09', '2026-10', '2026-11', '2026-12']) add('sh-' + m, m + '-01', -71, 'Shurgard Nl', 'SEPA Incasso Shurgard Nl ' + m, 'huur');
+    for (const m of ['2026-07', '2026-08', '2026-09', '2026-10', '2026-11', '2026-12']) { if (o.zonderDec && m === '2026-12') continue; add('sh-' + m, m + '-01', -71, 'Shurgard Nl', 'SEPA Incasso Shurgard Nl ' + m, 'huur'); }
     if (o.oud) for (const m of ['2026-03', '2026-04', '2026-05', '2026-06', '2026-07', '2026-08']) add('mm-' + m, m + '-24', -675, 'Ml Macnack', 'SEPA Incasso Ml Macnack huur ' + m, 'huur');
     SET.budgets = Object.assign({}, SET.budgets, { huur: 71 }); SET.potAard = { huur: 'vast' };
-    SET.postStatus = o.actief ? {} : { 'SHURGARD NL': { status: 'gestopt', op: '2026-12-03', laatste: '2026-12-01' } };
+    SET.postStatus = o.actief ? {} : { 'SHURGARD NL': { status: 'gestopt', op: '2026-12-03', laatste: o.zonderDec ? '2026-11-01' : '2026-12-01' } };
     if (o.oud) { const tm = TX.find((t) => t.id === 'mm-2026-08'), k = tm ? recurKey(tm) : null; window._mmKey = k; if (k) SET.postStatus[k] = { status: 'gestopt', op: '2026-09-10', laatste: '2026-08-24' }; }
     SET.vastVerwacht = o.zonderHuur ? [] : [{ id: 'vvhuur', naam: 'Huur', bedrag: 1666, ritme: 1, eerste: '2026-12-25', laatste: '2029-01-01', rest: null, cat: 'huur', acc: 'NL01MAIN0000001111', schatting: true, op: '2026-12-11' }];
     SET.periodeBudgetVast = {};
@@ -169,6 +169,12 @@ test.describe('punt 81 · gestopte vaste last uit het potjesbudget, de verwachte
     const n = await huurWereld(page, { dag: '2026-12-11', oud: true });
     expect(n.huur).toBe(71);
   });
+  test('f - de back-up is van voor de laatste betaling (1 dec niet binnen, bewaard 1 nov, gestopt 3 dec): de verwachte datum geldt, Huur blijft 71', async ({ page }) => {
+    const r = await huurWereld(page, { dag: '2026-12-11', zonderDec: true });
+    expect([r.start, r.huur]).toEqual(['2026-11-24', 71]);
+    const n = await huurWereld(page, { zonderHuur: true, zonderDec: true });
+    expect([n.start, n.huur], 'vanaf 24 dec valt hij wel weg').toEqual(['2026-12-24', 0]);
+  });
   test('e - vanaf 24 dec valt Shurgard weg, ook met de oude gestopte post erbij (Huur 0 zonder verwachte huur)', async ({ page }) => {
     const r = await huurWereld(page, { zonderHuur: true, oud: true });
     expect([r.start, r.huur]).toEqual(['2026-12-24', 0]);
@@ -178,7 +184,7 @@ test.describe('punt 81 · gestopte vaste last uit het potjesbudget, de verwachte
 /* v546b punt 3: een vaste last die deze periode nog niet gevallen is, blijft in de vooruitblik voor de volgende periode. De lease van 11 dec
    ontbreekt; op 24 dec is hij verlopen (11 dec + speling voorbij). De termijn van 11 jan blijft dan staan. */
 const leaseVooruit = (page) => page.evaluate(() => { const k = recurKey(TX.find((t) => t.id === 'lease-2026-11')), T = periodeTegelData(), PB = periodeBudgetKern();
-  return { k, st: postStatus(k).status, telt: postTelt(k), recent: postVerlopenRecent(k), vl: (T.vastLijst || []).filter((x) => /hilter/i.test(x.naam || '')).map((x) => [x.datum, x.bedrag]),
+  return { k, st: postStatus(k).status, telt: postTelt(k), recent: postVerlopenRecent(k, PB.start), vl: (T.vastLijst || []).filter((x) => /hilter/i.test(x.naam || '')).map((x) => [x.datum, x.bedrag]),
     vervoer: PB.vastDeel.vervoer || 0, start: PB.start, inVoorstel: rekVoorstel().vastAlle.some((x) => x.key === k) }; });
 test.describe('punt 3 (v546b) · een te late vaste last blijft in de vooruitblik', () => {
   test('a - 24 dec, de lease van 11 dec niet gezien: verlopen, maar 11 jan staat in de vaste lasten en in het vaste deel van Vervoer', async ({ page }) => {

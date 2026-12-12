@@ -4,7 +4,9 @@
   "tests/v546-export.spec.js",
   "tests/v541-export.spec.js",
   "tests/v541b-export.spec.js",
-  "tests/v542-export.spec.js"
+  "tests/v542-export.spec.js",
+  "tests/v508.spec.js",
+  "tests/v518.spec.js"
  ],
  "timeout": 500,
  "sabotages": [
@@ -25,17 +27,22 @@
   },
   {
    "naam": "v546b 3 een te late vaste last valt weer uit de volgende periode",
-   "zoek": "return !!grens && vn>=grens; }",
-   "vervang": "return false; }"
+   "zoek": "if(!vn || !start || vn>=vandaag || vn>=start) return false;",
+   "vervang": "return false;"
   },
   {
-   "naam": "v546b 3 de vooruitblik in periodeVooruitKern leest weer verwachtInMaand",
-   "zoek": "telt=!x.key || verwachtInMaandVooruit(x.key, ds.slice(0,7)); }catch(_){}   // v546b",
+   "naam": "v546b 3 de vooruitblik in periodeVooruitKern leest weer zonder de periode",
+   "zoek": "telt=!x.key || verwachtInMaandVooruit(x.key, ds.slice(0,7), P.start); }catch(_){}   // v546b",
    "vervang": "telt=!x.key || verwachtInMaand(x.key, ds.slice(0,7)); }catch(_){}   // v546b"
   },
   {
-   "naam": "v546b 3 een recent verlopen post blijft voor altijd (geen grens)",
-   "zoek": "return !!grens && vn>=grens; }",
+   "naam": "v546b 3 een te late last blijft langer dan de periode erna (geen grens)",
+   "zoek": "if(!vorige || vn<vorige) return false;",
+   "vervang": ""
+  },
+  {
+   "naam": "v546b 3 de lopende periode telt hem ook met actuele gegevens",
+   "zoek": "const it=importTotYmd(); return !!it && it<start; }",
    "vervang": "return true; }"
   }
  ]

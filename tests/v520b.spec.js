@@ -108,11 +108,11 @@ test('g. met vragen aan zijn alle bedragen op de schermen byte-gelijk aan ff9467
   await B.boot(page);
   expect(await page.evaluate(() => vraagKnopAan())).toBe(true);
   const nu = await B.bedragen(page);
-  for (const k of ['home', 'ins', 'grip-zien', 'grip-begrijpen', 'grip-kiezen', 'grip-terugblik', 'vermKaart', 'vermogen', 'salv']) { const [a, b] = require('./v535-ijk').ijk(k, nu[k], VOOR[k], nu, VOOR); expect(a, k).toEqual(b); }   // v535: Kiezen gesorteerd (5a), Terugblik zonder de lopende tussenstand en de maand van voor de era (deel 1), zie v535-ijk.js   // v524: 'plan' is nu de lagen-invariant
+  for (const k of ['home', 'ins', 'grip-zien', 'grip-begrijpen', 'grip-kiezen', 'grip-terugblik', 'vermKaart', 'vermogen', 'salv']) { const [a, b] = (k === 'salv' ? [[...nu.salv].sort(), [...require('./v546b-salv').salvV546b(VOOR.salv)].sort()] : require('./v535-ijk').ijk(k, nu[k], VOOR[k], nu, VOOR))   /* v546b: de te late EUR 3 in de vooruitblik (tests/v546b-salv.js) */; expect(a, k).toEqual(b); }   // v535: Kiezen gesorteerd (5a), Terugblik zonder de lopende tussenstand en de maand van voor de era (deel 1), zie v535-ijk.js   // v524: 'plan' is nu de lagen-invariant
   expect(await require('./plan-lagen-invariant').planLagenInvariant(page)).toMatchObject({ ok: true });
   expect(nu.verschKaart, 'onderhoud8 (punt 74): de kaart Verschuivingen staat niet op Inzichten').toBe(false);
   expect(nu.insVastStap, 'onderhoud1: de grootste stap is Vast (de rekensom blijft)').toBeGreaterThan(0);
-  expect(nu.gepland).toEqual(VOOR.gepland);
+  { const G = require('./v546b-salv').geplandZonder546b(nu.gepland); expect(G.n, 'v546b: de te late post staat er een keer bij').toBe(1); expect(G.uit).toEqual(VOOR.gepland); }
 });
 
 /* ===== punt 4: rangTegenpartij ===== */

@@ -5025,18 +5025,22 @@ function opgezegdLabel(key){ const s=opgezegdSinds(key); if(s===null) return '';
    en potLagerGevolg() lezen hem, en geen van hen leest de vlag nog als aan/uit. */
 function opzegTot(key){ const f=(SET.fixDueExcl||{})[key]; return (f && typeof f==='object' && /^\d{4}-\d{2}-\d{2}$/.test(String(f.tot||'')))?String(f.tot):''; }
 /* v546b (punt 3, gevraagd door de gebruiker): EEN VASTE LAST DIE DEZE PERIODE NOG NIET GEVALLEN IS, BLIJFT IN DE VOORUITBLIK. Is een post
-   verlopen (niet betaald, de verwachte datum plus speling voorbij) en lag die verwachte datum in de lopende of in de vorige periode, dan
-   telt hij in de vooruitblik (rekVoorstelRuw().vastAlle, vastEindCat, en dus het budget van de periode) nog mee. GEMETEN op de back-up van
+   verlopen (niet betaald, de verwachte datum plus speling voorbij) en lag die verwachte datum in de periode direct voor de periode waarvoor
+   gerekend wordt, dan telt hij daar nog mee (rekVoorstelRuw().vastAlle, vastEindCat, periodeVooruitKern): voor een periode die nog komt
+   altijd, voor de lopende periode alleen als je gegevens van voor die periode zijn (de back-up van 11 dec op 24 dec). Een post die met
+   gegevens erbij al een hele periode niet betaald is (Vastgoedbeheer in periode-stand), komt zo niet terug. GEMETEN op de back-up van
    11 dec (later die dag): de lease van Hiltermann van 11 dec staat er niet in, op 24 dec is hij verlopen, en dan viel ook die van 11 jan
    weg en zag het plan vanaf 24 dec er EUR 537 beter uit dan het is. postTelt() blijft de ene toets voor nog te betalen en Let op. */
-function postVerlopenRecent(key){ let P=null; try{ P=postStatus(key); }catch(_){} if(!P || P.status!=='verlopen' || P.oud6) return false;
-  const vn=String(P.verwachtNa||'').slice(0,10); if(!vn) return false;
-  let grens=''; try{ grens=periodeVan(rekDag(periodeVan(vandaagYMD()).start, -1)).start; }catch(_){} return !!grens && vn>=grens; }
-function postTeltVooruit(key){ return postTelt(key) || postVerlopenRecent(key); }
-function verwachtInMaandVooruit(key, ym){ if(postTelt(key)) return verwachtInMaand(key, ym); if(!postVerlopenRecent(key)) return false;
-  const f=(SET.fixDueExcl||{})[key]; if(!f) return true; const t=opzegTot(key); return !!t && String(ym||'')<=t.slice(0,7); }
-function verwachtInMaand(key, ym){
-  if(!postTelt(key)) return false;   // v412: een gestopte of verlopen post wordt nergens meer verwacht
+function postVerlopenRecent(key, start){ let P=null; try{ P=postStatus(key); }catch(_){} if(!P || P.status!=='verlopen' || P.oud6) return false;
+  const vn=String(P.verwachtNa||'').slice(0,10), vandaag=vandaagYMD(); start=String(start||'').slice(0,10);
+  if(!vn || !start || vn>=vandaag || vn>=start) return false;   // een te late last: de verwachte datum is voorbij en ligt voor de periode
+  let vorige=''; try{ vorige=periodeVan(rekDag(start, -1)).start; }catch(_){} if(!vorige || vn<vorige) return false;   // alleen de periode direct erna
+  if(start>vandaag) return true;   // de vooruitblik voor een periode die nog komt
+  const it=importTotYmd(); return !!it && it<start; }   // de lopende periode: alleen als je gegevens van voor deze periode zijn (de back-up loopt achter)
+function postTeltVooruit(key, start){ return postTelt(key) || postVerlopenRecent(key, start); }
+function verwachtInMaandVooruit(key, ym, start){ return verwachtInMaand(key, ym, start); }   // v546b: dezelfde lezer, met de periode erbij
+function verwachtInMaand(key, ym, start){
+  if(!postTelt(key) && !(start && postVerlopenRecent(key, start))) return false;   // v412: een gestopte of verlopen post wordt nergens meer verwacht (v546b: behalve een te late last in de periode erna, alleen met start)
   const f=(SET.fixDueExcl||{})[key]; if(!f) return true;
   const t=opzegTot(key); return !!t && String(ym||'')<=t.slice(0,7);
 }
@@ -10788,7 +10792,7 @@ function periodeVooruitKern(P, opts){
     const ds0=(x.data||[]).map(d=>String(d).slice(0,10)), voorbij=isCur?ds0.filter(ds=>ds>=P.start && ds<=vandaag):[];
     let open=x.betOp?voorbij.length:Math.max(voorbij.length-(voorbij.length?betaaldN(x):0),0);   // v527b: de termijnen lopen vanaf de betaling, dus een voorbije termijn erna is nog open
     for(const ds of ds0){ const fut=ds>vandaag && ds<=P.eind, achter=!fut && open>0 && voorbij.includes(ds); if(!fut && !achter) continue; if(achter) open--;
-      let telt=true; try{ telt=!x.key || verwachtInMaandVooruit(x.key, ds.slice(0,7)); }catch(_){}   // v546b: een recent verlopen post blijft verwacht · v369/v499: dezelfde lezer van SET.fixDueExcl en opzegTot als de maand-forecast
+      let telt=true; try{ telt=!x.key || verwachtInMaandVooruit(x.key, ds.slice(0,7), P.start); }catch(_){}   // v546b: een recent verlopen post blijft verwacht · v369/v499: dezelfde lezer van SET.fixDueExcl en opzegTot als de maand-forecast
       if(telt){ vastNog[c]=(vastNog[c]||0)+bedr; vastNogLijst.push({key:x.key||'', naam:x.naam||'', cat:c, bedrag:bedr, datum:ds, achter}); if(!vastIn.includes(x)) vastIn.push(x); } } } }catch(_){}
   vastNogLijst.sort((a,b)=>a.datum<b.datum?-1:a.datum>b.datum?1:(b.bedrag-a.bedrag));
   /* de historie: per eenheid wat er in de snede van piekInScope uitging, omgerekend naar de dagen van deze periode; 'typisch' is het deel
@@ -14311,7 +14315,7 @@ function vastEindCat(P, start, eind){
   const heelVast=c=>potHeelVast(c), inNorm=c=>!!(CATS[c] && CATS[c].type==='expense' && !geenNorm(c)) && !buitenUitgave(c);
   const add=(o,c,v)=>{ if(c) o[c]=(o[c]||0)+v; };
   /* mAct: actieve recurring posten (geen vverw), hun maandbedrag per categorie */
-  for(const x of (P.vastAlle||[])){ if(!x || String(x.key||'').indexOf('vverw|')===0) continue; let act=false; try{ act=postTeltVooruit(x.key); }catch(_){} if(!act) continue; add(uit.mAct, x.cat||'', Math.round(+x.maand||0)); }
+  for(const x of (P.vastAlle||[])){ if(!x || String(x.key||'').indexOf('vverw|')===0) continue; let act=false; try{ act=postTeltVooruit(x.key, start); }catch(_){} if(!act) continue; add(uit.mAct, x.cat||'', Math.round(+x.maand||0)); }
   /* betaald deze periode (fBet): een potje dat jij op vast zette, of een herkende vaste last buiten piekInScope */
   try{ for(const t of eenheidTx({start, eind:vandaag})){ const c=catOf(t); if(!inNorm(c)) continue; const v=uitgaveNorm(t);
     if(heelVast(c)){ add(uit.eind, c, v); continue; }
@@ -14331,7 +14335,7 @@ function vastEindCat(P, start, eind){
       if(String(x.key||'').indexOf('vverw|')===0) for(const dd of ds0){ if(dd<start || dd>eind) continue; let telt=true; try{ telt=verwachtInMaand(x.key, dd.slice(0,7)); }catch(_){} if(telt) add(uit.verw, c, bedr); }
       let open=x.betOp?voorbij.length:Math.max(voorbij.length-(voorbij.length?betaaldN(x):0),0);
       for(const dd of ds0){ const fut=dd>vandaag && dd<=eind, achter=!fut && open>0 && voorbij.includes(dd); if(!fut && !achter) continue; if(achter) open--;
-        let telt=true; try{ telt=!x.key || verwachtInMaandVooruit(x.key, dd.slice(0,7)); }catch(_){}
+        let telt=true; try{ telt=!x.key || verwachtInMaandVooruit(x.key, dd.slice(0,7), start); }catch(_){}
         if(telt) add(uit.eind, c, bedr); } } }catch(_){}
   /* v546 (punt 81): een vaste last die JIJ bij Herkenning op gestopt zette. Hij valt weg vanaf de periode NA de periode waarin zijn laatste
      betaling viel (Shurgard EUR 71, laatste betaling 1 dec: in 24 nov – 23 dec telt hij nog, vanaf 24 dec niet meer). Zijn laatste betaling
@@ -14768,8 +14772,8 @@ function rekVoorstelRuw(){ const BR=rekBetaal(), set=new Set(BR); if(!BR.length)
     const last=uitDoelBedrag(last0)>0?L.find(t=>(CATS[catOf(t)]||{}).type==='expense' && !(uitDoelBedrag(t)>0)):last0;
     if(!last){ vastNiet.push({key:x.key, naam:titleCase(cleanMerch(x.name)||x.name||x.key), reden:'besteding uit een doel'}); continue; }
     const naam=titleCase(cleanMerch(x.name)||x.name||x.key), st=postStatus(x.key).status;
-    if(st!=='actief' && !(st==='verlopen' && postVerlopenRecent(x.key))){ vastNiet.push({key:x.key, naam, reden:st}); continue; }   // v546b: een recent verlopen post blijft in de vooruitblik
-    if(!verwachtInMaandVooruit(x.key, start.slice(0,7)) && !verwachtInMaandVooruit(x.key, eind.slice(0,7))){ vastNiet.push({key:x.key, naam, reden:'uit reservering'}); continue; }   // de ene lezer van de uitsluiting (v369)
+    if(st!=='actief' && !(st==='verlopen' && (postVerlopenRecent(x.key, start) || postVerlopenRecent(x.key, (SP && SP.cur && SP.cur.start) || start)))){ vastNiet.push({key:x.key, naam, reden:st}); continue; }   // v546b: een recent verlopen post blijft in de vooruitblik
+    if(!verwachtInMaandVooruit(x.key, start.slice(0,7), start) && !verwachtInMaandVooruit(x.key, eind.slice(0,7), start) && !(st==='verlopen' && SP && SP.cur && verwachtInMaandVooruit(x.key, SP.cur.start.slice(0,7), SP.cur.start))){ vastNiet.push({key:x.key, naam, reden:'uit reservering'}); continue; }   // de ene lezer van de uitsluiting (v369)
     if(!set.has(last.acc)){ vastNiet.push({key:x.key, naam, reden:'afgeschreven van '+rekNaam(last.acc)}); continue; }
     const tm=rekTermijnen(x, last.date.slice(0,10), start, eind);
     vastAlle.push({key:x.key, naam, acc:last.acc, cat:catOf(last), termijn:Math.abs(last.amount), maand:postMaandBedrag(x, Math.abs(last.amount)), data:tm, n:tm.length, bedrag:Math.abs(last.amount)*tm.length, last:last.date.slice(0,10), s:x}); }   // v496: cat = categorie van de laatste betaling, zodat periodeBudget een vaste last die in een potje zit (het vaste deel) niet dubbel telt
@@ -40831,7 +40835,7 @@ function diagRekVerdeling(){ const L=['LATEN STAAN PER REKENING (v432/v435) · a
   /* v441: contant leest het venster sinds de rekening-indeling (P.af), dus de controle meet de mediaan over datzelfde venster */
   const D=fase3Sal(), R6=D?D.R.slice(0,-1).filter(r=>P.af.includes(r.ym)):[], kas20=mediaan(R6.map(r=>Math.round((+r.opnSom||0)*100)/100));
   const opnBuiten=R6.reduce((a,r)=>a+(r.opn||[]).filter(t=>!P.BR.includes(t.acc)).length,0);
-  const gestopt=P.vast.filter(x=>postStatus(x.key).status!=='actief');
+  const gestopt=P.vast.filter(x=>postStatus(x.key).status!=='actief' && !postVerlopenRecent(x.key, P.start) && !(P.SP && P.SP.cur && postVerlopenRecent(x.key, P.SP.cur.start))), teLaat=P.vast.filter(x=>postStatus(x.key).status==='verlopen' && !gestopt.includes(x));   // v546b: een te late last die in de vooruitblik meetelt is bedoeld
   const pIds=[...P.paar.keys()], pUit=pIds.filter(id=>{ const t=TX.find(u=>u.id===id); return t && (CATS[catOf(t)]||{}).type==='expense'; });
   L.push('', 'CONTROLES');
   L.push(`  som over de rekeningen ${e(somR)} = vast ${e(P.totVast)} + potjes ${e(P.totPot)} + contant ${e(P.kasP)} = ${e(somT)}: ${Math.abs(somR-somT)<0.5?'sluit':'VERSCHIL'}`);
@@ -40844,6 +40848,7 @@ function diagRekVerdeling(){ const L=['LATEN STAAN PER REKENING (v432/v435) · a
   let plan20=null; try{ if(D && D.vk) plan20=Math.round((maandGroepen(D.V, D.Lq).g.find(x=>x.n==='inleg in Plan')||{b:0}).b||0); }catch(_){}
   L.push(`  Plan-inleg ${e(P.plan)} tegen blok 20 punt 7 (inleg in Plan: budget) ${plan20==null?'onbekend':e(plan20)}: ${plan20==null?'niet te toetsen':Math.abs(P.plan-plan20)<0.5?'gelijk':'VERSCHIL'}`);
   L.push(`  gestopte of opgezegde post die meetelt: ${gestopt.length?'JA, '+gestopt.map(x=>x.naam).join(', '):'geen'} (${P.vastNiet.length} niet meegeteld)`);
+  if(teLaat.length) L.push(`  te late vaste last die in de vooruitblik meetelt (v546b): ${teLaat.map(x=>x.naam).join(', ')}`);
   L.push(`  overboekingen tussen eigen betaalrekeningen: ${pIds.length/2} paren${pUit.length?`, waarvan ${pUit.length} boeking(en) met een uitgavencategorie`:''} · nergens als uitgave geteld (aandeel en buffer slaan ze over)`);
   /* v441 sectie 6: vier controles op de verdeling */
   { const buiten=P.rekAlle.flatMap(r=>r.termijnen||[]).filter(t=>t.date<P.start || t.date>P.eind);

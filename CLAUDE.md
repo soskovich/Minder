@@ -153,9 +153,13 @@ genoemde versietag.)*
   wat nog loopt, en het restant draagt eerst dat (`rest=max(rest0 - gestopt, min(rest0, gestoptLoopt))`). GEMETEN: de vastlegging op 24 nov
   (`periodeBudgetOpStart`, zonder de betaling van 1 dec) haalde ML Macnack (EUR 675, gestopt sinds aug) van het restant van Huur af en verloor
   zo EUR 71 aan budget (v541-, v541b- en v542-export rood, budget 3.241 tegen 3.312); niet migreren, ze zijn weer groen. (3) Een vaste last die
-  verlopen is met een verwachte datum in de lopende of vorige periode (`postVerlopenRecent()`) blijft in de vooruitblik: `postTeltVooruit()` en
-  `verwachtInMaandVooruit()` in `rekVoorstelRuw().vastAlle`, `vastEindCat()` en `periodeVooruitKern()`; `postTelt()` blijft verlopen (nog te
-  betalen, Let op). GEMETEN op MINDER_EXPORT_11DEC1, klok 24 dec: Hiltermann EUR 537 op 11 jan staat in de vaste lasten, Vervoer vast 215 -> 752,
+  verlopen is (de verwachte datum voorbij) blijft in de vooruitblik van de periode DIRECT NA die datum (`postVerlopenRecent(key, start)`):
+  voor een periode die nog komt altijd, voor de lopende periode alleen als je gegevens van voor die periode zijn (`importTotYmd() < start`, de
+  back-up van 11 dec op 24 dec). Lezers: `rekVoorstelRuw().vastAlle`, `vastEindCat()`, `periodeVooruitKern()` via `verwachtInMaand(key, ym,
+  start)` (de ene lezer van SET.fixDueExcl); `postTelt()` blijft verlopen (nog te betalen, Let op). Een post die met gegevens erbij een hele
+  periode niet betaald is (Vastgoedbeheer in periode-stand) of waarvan de verwachte datum nog komt (Zilveren Kruis in de vastlegging van 24 nov)
+  komt zo niet terug. Gemigreerd: v518 c/f, v519 k, v520 k, v520b g, v521 e (alleen de EUR 3 van Stichting Beheer Derdengelden, verwacht 6 okt,
+  in het voorstel voor de komende periode; `tests/v546b-salv.js`); blok 23 noemt zo'n post apart. GEMETEN op MINDER_EXPORT_11DEC1, klok 24 dec: Hiltermann EUR 537 op 11 jan staat in de vaste lasten, Vervoer vast 215 -> 752,
   vaste lasten 2.274 -> 2.811, potjes 2.822 -> 2.284, vrij -1.746 -> -1.745: de lease zat al in het potjesbudget van Vervoer (EUR 1.100) en gaat
   van het variabele naar het vaste deel, het totaal (5.095) verandert niet. Sabotages `tools/v546b-sab.json`.
 - **v545: DE REST VAN EEN OPNAME UIT EEN DOEL DEKT OOK AANKOPEN OP EEN ANDERE EIGEN BETAALREKENING, EN rekParen() TELT ALLEEN EEN PAAR
