@@ -106,9 +106,10 @@ test.describe('punt 67 - alles wat eruit ging tegen vorige periode', () => {
     await era67(page);
     const K = await kaart67(page);
     const [p, v, ui, d, e, t] = K.rijen;
-    expect(p).toEqual([304, 250]); expect(v).toEqual([10, 10]); expect(d).toEqual([400, 0]); expect(e).toEqual([0, 0]);
-    expect(ui).toEqual([p[0] + v[0], p[1] + v[1]]);   // zonder het spaardoel
-    expect(t).toEqual([714, 260]);
+    /* v546 (punt 78): vaste lasten staan tegen het plan, en Uit inkomen en Uitgegeven dragen geen vorige meer */
+    expect(p).toEqual([304, 250]); expect(v).toEqual([10, null]); expect(d).toEqual([400, 0]); expect(e).toEqual([0, 0]);
+    expect(ui).toEqual([p[0] + v[0], null]);   // zonder het spaardoel
+    expect(t).toEqual([714, null]);
     expect(K.kop2).toBe(false);   // onderhoud8 (punt 73): de regel "dag X van Y · vorige periode op dag X" is vervallen
     expect(K.zin).toBe('Het verschil komt uit Inrichting woning. Zonder spaardoel ging er €314 uit, €54 meer dan vorige periode.');
   });

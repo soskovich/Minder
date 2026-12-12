@@ -1,0 +1,65 @@
+/* v546 · op je eigen back-up van 11 dec. Zonder MINDER_EXPORT_11DEC skipt de test. De back-up staat nooit in de repo.
+ *   MINDER_EXPORT_11DEC=<pad> TZ=Europe/Amsterdam npx playwright test tests/v546-export.spec.js --reporter=line
+ * De getallen zijn die van de back-up (gemaakt laat op 11 dec, met Nikki EUR 46,75 al geboekt): uit inkomen EUR 1.373, potjes EUR 910
+ * tegen EUR 1.052 vorige (dag 1–18), vaste lasten EUR 463 betaald. Op het scherm van 11 dec stond EUR 1.278 / 861 / 417. */
+const fs = require('fs');
+const { test, expect } = require('./klok');
+const { pinDatum } = require('./vaste-dag');
+const lees = () => { const p = process.env.MINDER_EXPORT_11DEC; return p ? JSON.parse(fs.readFileSync(p, 'utf8')) : null; };
+async function laad(page, d, dag) {
+  await page.route('**/sw.js', (r) => r.abort());
+  const ls = { minder_tx: JSON.stringify(d.tx || []), minder_ovr: JSON.stringify(d.ovr || {}), minder_own: JSON.stringify(d.own || []),
+    minder_accmeta: JSON.stringify(d.accmeta || {}), minder_plan: JSON.stringify(d.plan || {}), minder_set: JSON.stringify(d.set || {}) };
+  await page.addInitScript((o) => { if (!sessionStorage.getItem('rep')) { for (const k in o) localStorage.setItem(k, o[k]); sessionStorage.setItem('rep', '1'); } }, ls);
+  await pinDatum(page, dag);
+  await page.goto('/index.html');
+}
+const kaart = (open) => (o) => { localStorage.setItem('minder_eruitOpen', o ? '1' : '0'); const w = document.createElement('div'); w.innerHTML = insEruitGing(); const el = w.firstElementChild;
+  const rij = (k) => { const r = el.querySelector(`[data-eruitrij="${k}"]`); return r ? { tekst: r.innerText || r.textContent, bedrag: +r.dataset.eruitbedrag, vorig: r.dataset.eruitvorig == null ? null : +r.dataset.eruitvorig, delta: r.dataset.eruitdelta == null ? null : +r.dataset.eruitdelta, plan: r.dataset.eruitplan == null ? null : +r.dataset.eruitplan, stand: r.dataset.eruitplanstand, sub: ((r.querySelector('[data-eruitverh]') || {}).textContent || '').replace(/\s+/g, ' ').trim() } : null; };
+  const vak = (k) => { const v = el.querySelector(`[data-eruitvak="${k}"]`); return v ? v.textContent.replace(/\s+/g, ' ').trim() : null; };
+  return { tekst: el.textContent.replace(/\s+/g, ' ').trim(), zin: ((el.querySelector('[data-eruitzin]') || {}).textContent || '').replace(/\s+/g, ' ').trim(), onder: ((el.querySelector('[data-eruitonder]') || {}).textContent || '').trim(),
+    potjes: rij('potjes'), vast: rij('vast'), uitinkomen: rij('uitinkomen'), totaal: rij('totaal'), doel: rij('doel'), vakIn: vak('uitinkomen'), vakDoel: vak('doel'),
+    vakInHtml: (el.querySelector('[data-eruitvak="uitinkomen"]') || {}).outerHTML || '', vakDoelHtml: (el.querySelector('[data-eruitvak="doel"]') || {}).outerHTML || '' }; };
+
+test('punt 78 · 11 dec: vaste lasten tegen het plan, Hiltermann verwacht 11 dec is op plan; geen -EUR 674 meer, wel potjes -EUR 142 tegen vorige', async ({ page }) => {
+  const d = lees(); if (!d) { test.skip(); return; }
+  test.setTimeout(180000);
+  await laad(page, d, '2026-12-11');
+  const O = await page.evaluate(kaart(true), true), D = await page.evaluate(kaart(false), false);
+  console.log('V546 78 ' + JSON.stringify({ vast: O.vast, ui: O.uitinkomen, tot: O.totaal, vakIn: D.vakIn, onder: O.onder }));
+  expect([O.vast.bedrag, O.vast.vorig, O.vast.delta, O.vast.plan, O.vast.stand]).toEqual([463, null, null, 1041, 'op']);
+  expect(O.vast.tekst).toContain('op plan');
+  expect(O.vast.sub).toContain('9% van salaris');
+  expect(O.vast.sub).toContain('plan €1.041 (20%)');
+  expect(O.vast.sub).toContain('nog €577');
+  expect(O.vast.sub).toContain('Hiltermann');
+  expect(O.vast.sub).toContain('(verwacht 11 dec)');
+  expect(O.vast.sub).toContain('SportCity €40 (20 dec)');
+  expect([O.uitinkomen.bedrag, O.uitinkomen.vorig, O.uitinkomen.delta]).toEqual([1373, null, null]);
+  expect([O.totaal.vorig, O.totaal.delta]).toEqual([null, null]);
+  expect([O.potjes.bedrag, O.potjes.vorig, O.potjes.delta]).toEqual([910, 1052, -142]);
+  expect(O.tekst).not.toContain('674');
+  expect(D.vakIn).toContain('potjes −€142 tegen vorige');
+  expect(O.onder).toBe('Potjes en spaardoelen: dag 1–18 tegen dag 1–18 vorige periode. Vaste lasten: tegen het plan, want ze vallen op hun eigen datum.');
+});
+
+test('punt 78 · 17 dec zonder betaling: EUR 537 achter · Hiltermann (16 dec, de derde werkdag, is nog op plan)', async ({ page }) => {
+  const d = lees(); if (!d) { test.skip(); return; }
+  test.setTimeout(180000);
+  await laad(page, d, '2026-12-17');
+  const O = await page.evaluate(kaart(true), true);
+  console.log('V546 78b ' + JSON.stringify(O.vast));
+  expect([O.vast.stand, O.vast.tekst.includes('€537 achter')]).toEqual(['achter', true]);
+  expect(O.vast.sub).toContain('€537 achter · Ontvangsten Hiltermann L');
+  const D16 = await page.evaluate(() => { const E = allesEruitGing(); return vastPlanStand(E).items.map((x) => [x.naam, x.datum, x.soort]); });
+  expect(D16.find((x) => /Hiltermann/.test(x[0]))[2]).toBe('achter');
+});
+
+test('punt 78 · 16 dec: de derde werkdag na 11 dec telt nog als op plan', async ({ page }) => {
+  const d = lees(); if (!d) { test.skip(); return; }
+  test.setTimeout(180000);
+  await laad(page, d, '2026-12-16');
+  const O = await page.evaluate(kaart(true), true);
+  expect(O.vast.stand).toBe('op');
+  expect(O.vast.sub).toContain('(verwacht 11 dec)');
+});

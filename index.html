@@ -5205,6 +5205,8 @@ function openOpzegTot(key, terug){
   showSheetBg();
 }
 function dagKort(ymd){ const d=String(ymd||''); return d.length>=10?`${+d.slice(8,10)} ${MNAMES[+d.slice(5,7)-1]||''}`:d; }
+/* v546 (punt 83): een datum in een ander jaar dan vandaag draagt het jaar ("1 jan 2029"); in hetzelfde jaar is hij dagKort() */
+function dagKortJ(ymd){ const d=String(ymd||''); if(d.length<10) return d; return d.slice(0,4)===vandaagYMD().slice(0,4)?dagKort(d):dagKort(d)+' '+d.slice(0,4); }
 function toggleFixDueExcl(key, terug){ if(!key) return; SET.fixDueExcl=SET.fixDueExcl||{}; if(SET.fixDueExcl[key]) delete SET.fixDueExcl[key]; else SET.fixDueExcl[key]={sinds:vandaagYMD()}; save(); try{render();}catch(_){}; if(terug==='vaste') openVasteLasten(); else openFixedDue(); toast(SET.fixDueExcl[key]?`${ICON('check')} Uit reservering · telt niet in nog te betalen`:'Post telt weer mee'); }
 // drill-down: verwachte variabele uitgaven onderverdeeld per categoriebudget
 // drill vanuit 'Uitgegeven' op de budgetkaart: waar ging je geld deze maand heen (per categorie → openCategory).
@@ -31708,6 +31710,37 @@ function eruitNoemers(E){ const T=E.T, sal=(T.ink&&T.ink.salaris)||0;
   let liq=null; try{ const B=totalBalance(); liq=B && !B.missing?Math.round(B.sum):(B?Math.round(B.sum):null); }catch(_){}
   const vastPlan=(T.vastBet||0)+(T.vastNog||0);
   return {sal, potPlan:T.potBud, vastPlan, spaar, liq}; }
+/* ===== v546 (punt 78): VASTE LASTEN TEGEN HET PLAN, NIET TEGEN VORIGE OP DEZELFDE DAG =====
+   Een vaste last valt op zijn eigen datum, dus dag 1–X van deze periode tegen dag 1–X van de vorige zegt niets (gemeten op 11 dec: vorige
+   periode droeg Hiltermann EUR 537 op 11 nov in dag 1–18, deze periode valt hij op 11 dec). De rij Vaste lasten zet daarom het betaalde
+   naast het plan van de periode (betaald + nog op hun datum, T.vastBet + T.vastNog, dezelfde bron als de tegel). Een vaste last die nog niet
+   gevallen is telt tot en met VAST_LAAT_WERKDAGEN werkdagen na zijn verwachte datum als op plan ("verwacht <dag>"), daarna is hij achter
+   (keuze van de gebruiker, dezelfde speling als een overboeking, v523b: weekend en feestdagen tellen niet, isWerkdag). */
+const VAST_LAAT_WERKDAGEN=3;
+function vastPlanStand(E){ const T=E.T, vd=vandaagYMD(), L=T.vastLijst||[];
+  const bet=Math.round(+T.vastBet||0), plan=Math.round((+T.vastBet||0)+(+T.vastNog||0));
+  const items=L.map(x=>{ const d=String(x.datum||'').slice(0,10), bedrag=Math.round(+x.bedrag||0);
+    const soort=d>vd?'komt':(vd>werkdagPlus(d, VAST_LAAT_WERKDAGEN)?'achter':'verwacht');
+    return {naam:x.naam||(CATS[x.cat]||{}).name||'', datum:d, bedrag, soort}; });
+  const som=a=>a.reduce((s,x)=>s+x.bedrag,0), achter=items.filter(x=>x.soort==='achter'), nog=items.filter(x=>x.soort!=='achter');
+  const achterSom=som(achter), nogSom=som(nog);
+  /* plan = betaald + nog, dus betaald kan het plan per constructie niet overschrijden; de tak "boven plan" staat er als vangnet voor
+     een plan dat ooit uit een andere bron komt (bewust inert, meetles p) */
+  const boven=Math.max(bet-plan,0);
+  const delta=achterSom>0?{soort:'achter', bedrag:achterSom}:boven>0?{soort:'boven', bedrag:boven}:{soort:'op', bedrag:0};
+  return {bet, plan, items, achter, nog, achterSom, nogSom, delta}; }
+function vastPlanDeltaTxt(D){ return D.soort==='achter'?euro0(D.bedrag)+' achter':D.soort==='boven'?euro0(D.bedrag)+' boven plan':'op plan'; }
+/* "Hiltermann €537 en Nikki €47 (verwacht 11 dec), SportCity €40 (20 dec)": per datum gegroepeerd */
+function vastPlanLijstTxt(items){ const G=new Map(); for(const x of items){ const k=x.datum+'|'+x.soort; if(!G.has(k)) G.set(k, []); G.get(k).push(x); }
+  return [...G.values()].map(g=>{ const nm=g.map(x=>`${esc(x.naam)} ${nwB(euro0(x.bedrag))}`), d=g[0];
+    return `${nm.length<2?nm[0]:nm.slice(0,-1).join(', ')+' en '+nm[nm.length-1]} (${d.soort==='komt'?'':'verwacht '}${nwB(esc(dagKortJ(d.datum)))})`; }).join(', '); }
+function vastPlanSub(D, sal){ const p=(a)=>sal>0?nwB(pctTxt(a, sal)):'';
+  const delen=[];
+  if(sal>0) delen.push(`${p(D.bet)} van salaris`);
+  delen.push(`plan ${nwB(euro0(D.plan))}${sal>0?' ('+p(D.plan)+')':''}`);
+  if(D.achter.length) delen.push(`${nwB(euro0(D.achterSom)+' achter')} · ${vastPlanLijstTxt(D.achter)}`);
+  if(D.nog.length) delen.push(`nog ${nwB(euro0(D.nogSom))}: ${vastPlanLijstTxt(D.nog)}`);
+  return delen.join(' · '); }
 function insEruitGing(){
   let E=null; try{ E=allesEruitGing(); }catch(_){ return ''; } if(!E) return '';
   let C=null; try{ C=eruitVergelijk(E); }catch(_){ C=null; }
@@ -31727,19 +31760,24 @@ function insEruitGing(){
     doel:S.doel>0?`${esc(doelNaam)} · ${N.spaar>0?pl(S.doel,N.spaar)+' van spaargeld '+esc(dagKort(E.P.start)):'spaargeld '+esc(dagKort(E.P.start))+' onbekend'}`:'',
     eenmalig:N.liq>0?`${pl(S.eenmalig,N.liq)} van korte liquiditeit`:''};
   const cel=(v,stijl)=>`<span style="text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap${stijl||''}">${v}</span>`;
-  const rij=(k, naam, nu, vo, o)=>{ o=o||{}; const d=C?nu-vo:0, tik=o.tik&&nu>0?` role="button" onclick="event.stopPropagation();openEruitSoort('${k}')" style="cursor:pointer"`:'';
+  const rij=(k, naam, nu, vo, o)=>{ o=o||{}; const vg=C && !o.geenVorige, d=vg?nu-vo:0, tik=o.tik&&nu>0?` role="button" onclick="event.stopPropagation();openEruitSoort('${k}')" style="cursor:pointer"`:'';
     const sub=o.sub?`<span class="small muted" data-eruitverh="${k}"${o.noemer!=null?` data-eruitnoemer="${o.noemer}"`:''} style="display:block;font-weight:400;line-height:1.35">${o.sub}</span>`:'';
-    return `<div class="ins-eruitt${o.som?' som':''}" data-eruitrij="${k}" data-eruitbedrag="${nu}"${C?` data-eruitvorig="${vo}" data-eruitdelta="${d}"`:''}${tik}>
+    return `<div class="ins-eruitt${o.som?' som':''}" data-eruitrij="${k}" data-eruitbedrag="${nu}"${vg?` data-eruitvorig="${vo}" data-eruitdelta="${d}"`:''}${o.attr||''}${tik}>
       <span style="min-width:0">${o.dot?`<span class="d" style="background:${nu>0?ERUIT_KLEUR[k]:'var(--line)'}"></span>`:''}${naam}${o.tik&&nu>0?' <span style="color:var(--teal);font-weight:700">›</span>':''}${sub}</span>
-      ${cel(euro0(nu))}${C?cel(euro0(vo),';color:var(--mut)')+cel(deltaTxt(d),';color:'+deltaKleur(d)):''}</div>`; };
-  const uitIn=S.potjes+S.vast, uitInV=V?V.potjes+V.vast:0;
-  const regels=[rij('potjes','Potjes',S.potjes,V?V.potjes:0,{tik:1,dot:1,sub:verh.potjes}), rij('vast','Vaste lasten',S.vast,V?V.vast:0,{tik:1,dot:1,sub:verh.vast}),
-    rij('uitinkomen','Uit inkomen',uitIn,uitInV,{som:1}),
+      ${cel(euro0(nu))}${C?(vg?cel(euro0(vo),';color:var(--mut)')+cel(deltaTxt(d),';color:'+deltaKleur(d)):cel('·',';color:var(--mut)')+cel(o.delta||'',';color:'+(o.deltaKleur||'var(--mut)'))):''}</div>`; };
+  const uitIn=S.potjes+S.vast;
+  /* v546 (punt 78): de vaste lasten tegen het plan; het subtotaal en het totaal dragen geen vorige en geen verschil meer, want de vaste
+     lasten erin zijn op datum niet vergelijkbaar */
+  const VP=vastPlanStand(E), vastSub=onv?'':vastPlanSub(VP, N.sal);
+  const regels=[rij('potjes','Potjes',S.potjes,V?V.potjes:0,{tik:1,dot:1,sub:verh.potjes}),
+    rij('vast','Vaste lasten',S.vast,0,{tik:1,dot:1,sub:vastSub,geenVorige:1,delta:vastPlanDeltaTxt(VP.delta),deltaKleur:VP.delta.soort==='op'?'var(--mut)':'var(--amber)',
+      attr:` data-eruitplan="${VP.plan}" data-eruitplanstand="${VP.delta.soort}" data-eruitplanbedrag="${VP.delta.bedrag}"`}),
+    rij('uitinkomen','Uit inkomen',uitIn,0,{som:1,geenVorige:1}),
     /* onderhoud8 (punt 73): Zonder potje staat direct onder de subtotaalrij Uit inkomen, want hij telt er niet in mee */
     ...extra.filter(k=>k==='zonder').map(k=>rij(k,ERUIT_NAAM[k],S[k],V?V[k]:0,{tik:1,dot:1})),
     rij('doel','Uit spaardoelen',S.doel,V?V.doel:0,{tik:1,dot:1,sub:verh.doel,noemer:N.spaar}),
     rij('eenmalig','Eenmalig',S.eenmalig,V?V.eenmalig:0,{tik:1,dot:1,sub:verh.eenmalig}),
-    ...extra.filter(k=>k!=='zonder').map(k=>rij(k,ERUIT_NAAM[k],S[k],V?V[k]:0,{tik:1,dot:1})), rij('totaal','Uitgegeven',E.totaal,vt,{som:1})].join('');
+    ...extra.filter(k=>k!=='zonder').map(k=>rij(k,ERUIT_NAAM[k],S[k],V?V[k]:0,{tik:1,dot:1})), rij('totaal','Uitgegeven',E.totaal,vt,{som:1,geenVorige:1})].join('');
   /* de conclusiezin: het spaardoel als dat het grootste verschil geeft, anders de grootste regel */
   let zin='';
   if(C){ const ks=['potjes','vast','doel','eenmalig',...extra], dd=ks.map(k=>({k, d:S[k]-V[k]})).sort((a,b)=>Math.abs(b.d)-Math.abs(a.d) || (a.k<b.k?-1:1)), g=dd[0];
@@ -31751,8 +31789,9 @@ function insEruitGing(){
      verschil tegen dezelfde dagen van vorige periode, Uit spaargeld met de naam van het doel); geen balk, geen zin, geen tabel. Een tik op
      de kaart klapt hem open (balk, zin, tabel), een tik op de kop klapt hem dicht. De stand per toestel in localStorage (eruitOpen()).
      De regel "dag X van Y · vorige periode op dag X" is vervallen. */
-  const open=eruitOpen(), dIn=C?uitIn-uitInV:null;
-  const vakIn=`<div class="ins-eruitvak" data-eruitvak="uitinkomen" data-eruitvakbedrag="${uitIn}"${C?` data-eruitvakdelta="${dIn}"`:''}${S.doel>0?'':' style="grid-column:1/-1"'}><div class="l">Uit inkomen</div><div class="v">${euro0(uitIn)}</div><div class="s"${C?` style="color:${deltaKleur(dIn)}"`:''}>${C?`<span style="white-space:nowrap">${deltaTxt(dIn)}</span> tegen vorige`:'nog geen vorige periode'}</div></div>`;
+  /* v546 (punt 78): de vergelijking in het vak gaat over de potjes (de vaste lasten staan tegen het plan) */
+  const open=eruitOpen(), dIn=C?S.potjes-V.potjes:null;
+  const vakIn=`<div class="ins-eruitvak" data-eruitvak="uitinkomen" data-eruitvakbedrag="${uitIn}"${C?` data-eruitvakdelta="${dIn}"`:''}${S.doel>0?'':' style="grid-column:1/-1"'}><div class="l">Uit inkomen</div><div class="v">${euro0(uitIn)}</div><div class="s" data-eruitvakvergelijk${C?` style="color:${deltaKleur(dIn)}"`:''}>${C?`potjes <span style="white-space:nowrap">${deltaTxt(dIn)}</span> tegen vorige`:'nog geen vorige periode'}</div></div>`;
   const vakDoel=S.doel>0?`<div class="ins-eruitvak" data-eruitvak="doel" data-eruitvakbedrag="${S.doel}"><div class="l">Uit spaargeld</div><div class="v">${euro0(S.doel)}</div><div class="s" data-eruitvakdoel>${esc(doelNamen.length>1?doelNamen.length+' doelen':(doelNamen[0]||'je spaardoelen'))}</div></div>`:'';
   return `<div class="card" id="insEruit" data-eruit="${E.totaal}" data-eruitopen="${open?1:0}" data-eruitpotjes="${S.potjes}" data-eruitvast="${S.vast}" data-eruitdoel="${S.doel}" data-eruiteenmalig="${S.eenmalig}"${C?` data-eruitvorigtotaal="${vt}" data-eruitvorigstart="${esc(C.W.start)}" data-eruitvorigtot="${esc(C.W.tot)}"`:''} style="padding:12px 13px${open?'':';cursor:pointer'}"${open?'':' role="button" onclick="eruitZetOpen(true)"'}>
     <div class="row" data-eruitkop style="justify-content:space-between;gap:8px${open?';cursor:pointer':''}"${open?' role="button" onclick="event.stopPropagation();eruitZetOpen(false)"':''}><span class="hlabel" style="margin:0">Uitgegeven <span style="color:var(--teal);font-weight:700;display:inline-block;transform:rotate(${open?90:0}deg)">›</span></span><b data-eruittotaal>${euro0(E.totaal)}</b></div>
@@ -31760,7 +31799,7 @@ function insEruitGing(){
     ${zin?`<div class="small" data-eruitzin style="margin:2px 0 6px;line-height:1.45">${zin}</div>`:''}
     ${C?'':`<div class="small muted" data-eruitgeenvorige style="margin:2px 0 6px">nog geen vorige periode om mee te vergelijken</div>`}
     <div class="ins-eruittab${C?'':' een'}">${C?`<div class="ins-eruitt kop"><span></span>${cel('nu')}${cel('vorige')}${cel('Δ')}</div>`:''}${regels}</div>
-    <div class="small muted" data-eruitonder style="margin-top:6px;line-height:1.4">Bedragen in €, dag 1–${E.T.el}. Percentages: werkelijk tegen de noemer, plan = hele periode.</div>`
+    <div class="small muted" data-eruitonder style="margin-top:6px;line-height:1.4">Potjes en spaardoelen: dag 1–${E.T.el} tegen dag 1–${E.T.el} vorige periode. Vaste lasten: tegen het plan, want ze vallen op hun eigen datum.</div>`
     :`<div class="ins-eruitvakken" data-eruitdicht>${vakIn}${vakDoel}</div>`}</div>`; }
 /* open/dicht per toestel, standaard dicht; localStorage met try/catch (een privévenster of een volle opslag mag de kaart niet breken) */
 const ERUIT_OPEN_KEY='minder_eruitOpen';

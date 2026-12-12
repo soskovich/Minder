@@ -92,7 +92,7 @@ test.describe('punt 73 · Alles wat eruit ging dichtgeklapt', () => {
         vakken: [...el.querySelectorAll('[data-eruitvak]')].map((x) => [x.dataset.eruitvak, +x.dataset.eruitvakbedrag, x.dataset.eruitvakdelta == null ? null : +x.dataset.eruitvakdelta]) }; });
     expect(r.open).toBe('0'); expect([r.tab, r.balk, r.zin]).toEqual([false, false, false]);
     expect(r.vakken).toEqual([['uitinkomen', 314, 54], ['doel', 400, null]]);
-    expect(r.tekst).toBe('UITGEGEVEN › €714 Uit inkomen €314 +€54 tegen vorige Uit spaargeld €400 Inrichting woning');
+    expect(r.tekst).toBe('UITGEGEVEN › €714 Uit inkomen €314 potjes +€54 tegen vorige Uit spaargeld €400 Inrichting woning');
   });
   test('b - een tik klapt open, een tik op de kop dicht, en de stand blijft per toestel; een rij opent het sheet zonder dicht te klappen', async ({ page }) => {
     await era(page);
@@ -116,7 +116,8 @@ test.describe('punt 73 · Alles wat eruit ging dichtgeklapt', () => {
         ui: [+rij('uitinkomen').dataset.eruitbedrag, +rij('uitinkomen').dataset.eruitvorig], pv: [+rij('potjes').dataset.eruitvorig, +rij('vast').dataset.eruitvorig], zv: +rij('zonder').dataset.eruitvorig, kop2: !!el.querySelector('[data-eruitkop2]') }; });
     expect(r.volg.slice(0, 5)).toEqual(['potjes', 'vast', 'uitinkomen', 'zonder', 'doel']);
     expect(r.tot).toBe('Uitgegeven'); expect(r.kop2).toBe(false);
-    expect(r.zv).toBe(30); expect(r.ui[1]).toBe(r.pv[0] + r.pv[1]);   // 250 + 10, zonder de EUR 30
+    /* v546 (punt 78): Uit inkomen en Vaste lasten dragen geen vorige meer (NaN uit een ontbrekend attribuut); Zonder potje en Potjes wel */
+    expect(r.zv).toBe(30); expect(r.pv[0]).toBe(250); expect([Number.isNaN(r.ui[1]), Number.isNaN(r.pv[1])]).toEqual([true, true]);
   });
   test('e - een opslag die gooit (privévenster) breekt de kaart niet: hij blijft dicht', async ({ page }) => {
     await era(page);
