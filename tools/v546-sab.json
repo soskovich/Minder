@@ -1,0 +1,27 @@
+{
+ "specs": ["tests/v546.spec.js", "tests/v546-export.spec.js"],
+ "timeout": 400,
+ "sabotages": [
+  {"naam": "78 de Δ van vaste lasten weer tegen vorige op dezelfde dag",
+   "zoek": "rij('vast','Vaste lasten',S.vast,0,{tik:1,dot:1,sub:vastSub,geenVorige:1,",
+   "vervang": "rij('vast','Vaste lasten',S.vast,V?V.vast:0,{tik:1,dot:1,sub:vastSub,"},
+  {"naam": "78 geen speling: achter zodra de datum voorbij is",
+   "zoek": "vd>werkdagPlus(d, VAST_LAAT_WERKDAGEN)",
+   "vervang": "vd>d"},
+  {"naam": "77 de zin rekent vorige totaal min uit inkomen nu",
+   "zoek": "const dP=S.potjes-V.potjes;",
+   "vervang": "const dP=uitIn-vt;"},
+  {"naam": "79 de plan-streep zonder de vaste lasten",
+   "zoek": "nwB('plan '+pctTxt(N.potPlan+N.vastPlan, N.sal))",
+   "vervang": "nwB('plan '+pctTxt(N.potPlan, N.sal))"},
+  {"naam": "81 de verwachte huur ook als losse vaste last (twee keer)",
+   "zoek": "const vasteLasten=PVL.filter(x=>!((+base[x.cat]||0)>0));",
+   "vervang": "const vasteLasten=PVL.filter(x=>!((+base[x.cat]||0)>0) || String(x.key||'').indexOf('vverw|')===0);"},
+  {"naam": "81 de gestopte vaste last telt weer mee",
+   "zoek": "-Math.round(+AE.gestopt[k]||0),0);",
+   "vervang": ",0);"},
+  {"naam": "83 nooit een jaartal",
+   "zoek": "return d.slice(0,4)===vandaagYMD().slice(0,4)?dagKort(d):dagKort(d)+' '+d.slice(0,4); }",
+   "vervang": "return dagKort(d); }"}
+ ]
+}

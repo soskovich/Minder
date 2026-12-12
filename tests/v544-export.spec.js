@@ -53,7 +53,10 @@ test('punt 73 · 9 dec: dicht EUR 3.473, Uit inkomen EUR 1.278 (−EUR 51), Uit 
     el().querySelector('[data-eruitkop]').click(); const na = { tab: !!el().querySelector('.ins-eruittab'), ls: localStorage.getItem('minder_eruitOpen') };
     return { dicht, open, sheetOpen, nogOpen, na }; });
   console.log('V544 73 ' + JSON.stringify(R));
-  expect(R.dicht).toEqual({ totaal: '€3.473', in: 'Uit inkomen €1.278 −€51 tegen vorige', doel: 'Uit spaargeld €2.195 Inrichting woning', tab: false, balk: false, zin: false, kop2: false });
+  /* v546 (punt 78/79), AFGELEID (de back-up van 9 dec was bij v546 niet beschikbaar): het vak vergelijkt de potjes (861 tegen 871: −10, het
+     totaal van het Potjes-sheet hieronder) en draagt de verhouding (1.278 / 5.216 = 25%; 2.195 / 3.826 = 57%) */
+  expect(R.dicht.in).toMatch(/^Uit inkomen €1\.278 25% van je salaris · plan \d+% potjes −€10 tegen vorige$/);
+  expect(Object.assign({}, R.dicht, { in: '' })).toEqual({ totaal: '€3.473', in: '', doel: 'Uit spaargeld €2.195 57% van je spaargeld op 24 nov Inrichting woning', tab: false, balk: false, zin: false, kop2: false });
   expect(R.open.tab).toBe(true); expect(R.open.balk).toBe(true); expect(R.open.ls).toBe('1');
   expect(R.open.uitIn).toBe(1278);   // 861 + 417, zonder Zonder potje
   expect(R.open.volg.slice(0, 4)).toEqual(['potjes', 'vast', 'uitinkomen', 'zonder']);

@@ -46,7 +46,7 @@ test('punt 67 · 8 dec, dag 1–15 tegen 26 okt – 9 nov: de kaart, de verhoudi
   test.setTimeout(180000);
   await laad(page, d, '2026-12-08');
   const R = await page.evaluate(() => { try { localStorage.setItem('minder_eruitOpen', '1'); } catch (_) {} go('ins'); renderIns(); const el = document.getElementById('insEruit'), T = periodeTegelData(); /* onderhoud8 (punt 73): opengeklapt */
-    const rij = (k) => { const r = el.querySelector(`[data-eruitrij="${k}"]`); return r ? [+r.dataset.eruitbedrag, +r.dataset.eruitvorig, +r.dataset.eruitdelta] : null; };
+    const rij = (k) => { const r = el.querySelector(`[data-eruitrij="${k}"]`); return r ? [+r.dataset.eruitbedrag, r.dataset.eruitvorig == null ? null : +r.dataset.eruitvorig, r.dataset.eruitdelta == null ? null : +r.dataset.eruitdelta] : null; };
     const out = { rijen: Object.fromEntries(['potjes', 'vast', 'uitinkomen', 'doel', 'eenmalig', 'totaal'].map((k) => [k, rij(k)])), kop2: !!el.querySelector('[data-eruitkop2]'),
       zin: el.querySelector('[data-eruitzin]').innerText, verh: Object.fromEntries([...el.querySelectorAll('[data-eruitverh]')].map((x) => [x.dataset.eruitverh, x.innerText])),
       vorig: [el.dataset.eruitvorigstart, el.dataset.eruitvorigtot], noemer: +el.querySelector('[data-eruitnoemer]').dataset.eruitnoemer, spaarNu: Math.round(n26SavingsAccounts().reduce((a, x) => a + accBalance(x), 0)), tempoUit: T.tempoUit, onder: el.querySelector('[data-eruitonder]').innerText };
@@ -58,13 +58,15 @@ test('punt 67 · 8 dec, dag 1–15 tegen 26 okt – 9 nov: de kaart, de verhoudi
     closeSheet(); return out; });
   console.log('O7 67 ' + JSON.stringify(R));
   expect(R.vorig).toEqual(['2026-10-26', '2026-11-09']);
-  expect(R.rijen).toEqual({ potjes: [758, 820, -62], vast: [417, 458, -41], uitinkomen: [1175, 1278, -103], doel: [2159, 0, 2159], eenmalig: [0, 0, 0], totaal: [3334, 1278, 2056] });
+  /* v546 (punt 78): vaste lasten tegen het plan; Uit inkomen en Uitgegeven zonder vorige. AFGELEID, de back-up van 8 dec was bij v546 niet beschikbaar */
+  expect(R.rijen).toEqual({ potjes: [758, 820, -62], vast: [417, null, null], uitinkomen: [1175, null, null], doel: [2159, 0, 2159], eenmalig: [0, 0, 0], totaal: [3334, null, null] });
   expect(R.kop2).toBe(false);   // onderhoud8 (punt 73): de regel "dag X van Y · vorige periode op dag X" is vervallen
-  expect(R.zin).toBe('Het verschil komt uit Inrichting woning. Zonder spaardoel ging er €1.175 uit, €103 minder dan vorige periode.');
-  expect(R.verh).toEqual({ potjes: '15% van salaris · plan 44%', vast: '8% van salaris · plan 20%', doel: 'Inrichting woning · 56% van spaargeld 24 nov', eenmalig: '0% van korte liquiditeit' });
+  expect(R.zin).toBe('Het verschil komt uit Inrichting woning. Je potjes liggen €62 lager dan vorige periode op dag 15. Je vaste lasten lopen volgens plan.');   // v546 (punt 77)
+  expect(Object.assign({}, R.verh, { vast: '' })).toEqual({ potjes: '15% van salaris · plan 44%', vast: '', doel: 'Inrichting woning · 56% van spaargeld 24 nov', eenmalig: '0% van korte liquiditeit' });
+  expect(R.verh.vast).toMatch(/^8% van salaris · plan €1\.\d{3} \(20%\) · nog €/);   // v546 (punt 78): het plan met de posten die nog komen
   /* de noemer is het spaargeld aan het begin van 24 nov (voor de boekingen van die dag), niet het saldo van nu (EUR 3.857, ook 56%) */
   expect(R.noemer).toBe(3826); expect(R.spaarNu).toBe(3857);
-  expect(R.onder).toBe('Bedragen in €, dag 1–15. Percentages: werkelijk tegen de noemer, plan = hele periode.');
+  expect(R.onder).toBe('Potjes en spaardoelen: dag 1–15 tegen dag 1–15 vorige periode. Vaste lasten: tegen het plan, want ze vallen op hun eigen datum.');   // v546
   /* het sheet: dezelfde indeling als het tempo op de tegel, in beide vensters */
   expect(R.sheet.kop).toBe('dag 1–15 · 24 nov – 8 dec tegen 26 okt – 9 nov');
   expect(R.sheet.dag).toEqual([372, 411]); expect(R.sheet.dag[1]).toBe(R.tempoUit);
