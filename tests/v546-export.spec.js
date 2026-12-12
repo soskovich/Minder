@@ -16,7 +16,7 @@ async function laad(page, d, dag) {
 }
 const kaart = (open) => (o) => { localStorage.setItem('minder_eruitOpen', o ? '1' : '0'); const w = document.createElement('div'); w.innerHTML = insEruitGing(); const el = w.firstElementChild;
   const rij = (k) => { const r = el.querySelector(`[data-eruitrij="${k}"]`); return r ? { tekst: r.innerText || r.textContent, bedrag: +r.dataset.eruitbedrag, vorig: r.dataset.eruitvorig == null ? null : +r.dataset.eruitvorig, delta: r.dataset.eruitdelta == null ? null : +r.dataset.eruitdelta, plan: r.dataset.eruitplan == null ? null : +r.dataset.eruitplan, stand: r.dataset.eruitplanstand, sub: ((r.querySelector('[data-eruitverh]') || {}).textContent || '').replace(/\s+/g, ' ').trim() } : null; };
-  const vak = (k) => { const v = el.querySelector(`[data-eruitvak="${k}"]`); return v ? v.textContent.replace(/\s+/g, ' ').trim() : null; };
+  const vak = (k) => { const v = el.querySelector(`[data-eruitvak="${k}"]`); return v ? [...v.children].map((c) => c.textContent).join(' ').replace(/\s+/g, ' ').trim() : null; };
   return { tekst: el.textContent.replace(/\s+/g, ' ').trim(), zin: ((el.querySelector('[data-eruitzin]') || {}).textContent || '').replace(/\s+/g, ' ').trim(), onder: ((el.querySelector('[data-eruitonder]') || {}).textContent || '').trim(),
     potjes: rij('potjes'), vast: rij('vast'), uitinkomen: rij('uitinkomen'), totaal: rij('totaal'), doel: rij('doel'), vakIn: vak('uitinkomen'), vakDoel: vak('doel'),
     vakInHtml: (el.querySelector('[data-eruitvak="uitinkomen"]') || {}).outerHTML || '', vakDoelHtml: (el.querySelector('[data-eruitvak="doel"]') || {}).outerHTML || '' }; };
@@ -73,4 +73,29 @@ test('punt 77 · 11 dec: de zin noemt het potjesverschil van de tabel (EUR 910 t
   expect(O.zin).toBe('Het verschil komt uit Inrichting woning. Je potjes liggen €142 lager dan vorige periode op dag 18. Je vaste lasten lopen volgens plan.');
   expect(O.potjes.delta).toBe(-142);
   expect(O.zin).not.toMatch(/2\.519|2\.614|Zonder spaardoel/);
+});
+
+test('punt 79 · 11 dec: dicht staat onder Uit inkomen "26% van je salaris · plan 66%" en onder Uit spaargeld "59% van je spaargeld op 24 nov", met een balkje', async ({ page }) => {
+  const d = lees(); if (!d) { test.skip(); return; }
+  test.setTimeout(180000);
+  await laad(page, d, '2026-12-11');
+  const D = await page.evaluate(kaart(false), false);
+  console.log('V546 79 ' + JSON.stringify([D.vakIn, D.vakDoel]));
+  /* op de back-up: 1.373 / 5.216 = 26%, (2.389 + 1.041) / 5.216 = 66%, 2.256 / 3.826 = 59%. Op het scherm van 11 dec was het 25%, 66%, 57%. */
+  expect(D.vakIn).toBe('Uit inkomen €1.373 26% van je salaris · plan 66% potjes −€142 tegen vorige');
+  expect(D.vakDoel).toBe('Uit spaargeld €2.256 59% van je spaargeld op 24 nov Inrichting woning');
+  expect(D.vakInHtml).toContain('data-eruitvakbalk="26"');
+  expect(D.vakInHtml).toContain('data-eruitvakplan="66"');
+  expect(D.vakDoelHtml).toContain('data-eruitvakbalk="59"');
+});
+
+for (const w of [360, 390]) test(`punt 78/79 · ${w}px: geen bedrag of percentage breekt over twee regels, dicht en open, en de kaart loopt niet over`, async ({ page }) => {
+  const d = lees(); if (!d) { test.skip(); return; }
+  test.setTimeout(180000);
+  await page.setViewportSize({ width: w, height: 800 });
+  await laad(page, d, '2026-12-17');
+  const meet = (open) => page.evaluate((open) => { localStorage.setItem('minder_eruitOpen', open ? '1' : '0'); go('ins'); renderIns(); const el = document.getElementById('insEruit');
+    const breekt = [...el.querySelectorAll('span[style*="nowrap"], .ins-eruitvak .v')].filter((x) => x.getClientRects().length > 1 || x.getBoundingClientRect().height > 26).map((x) => x.textContent);
+    return { breekt, over: el.scrollWidth - el.clientWidth }; }, open);
+  for (const open of [false, true]) { const r = await meet(open); expect(r.breekt).toEqual([]); expect(r.over).toBeLessThanOrEqual(0); }
 });

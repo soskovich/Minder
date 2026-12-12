@@ -92,7 +92,7 @@ test.describe('punt 73 · Alles wat eruit ging dichtgeklapt', () => {
         vakken: [...el.querySelectorAll('[data-eruitvak]')].map((x) => [x.dataset.eruitvak, +x.dataset.eruitvakbedrag, x.dataset.eruitvakdelta == null ? null : +x.dataset.eruitvakdelta]) }; });
     expect(r.open).toBe('0'); expect([r.tab, r.balk, r.zin]).toEqual([false, false, false]);
     expect(r.vakken).toEqual([['uitinkomen', 314, 54], ['doel', 400, null]]);
-    expect(r.tekst).toBe('UITGEGEVEN › €714 Uit inkomen €314 potjes +€54 tegen vorige Uit spaargeld €400 Inrichting woning');
+    expect(r.tekst).toBe('UITGEGEVEN › €714 Uit inkomen €314 10% van je salaris · plan 29% potjes +€54 tegen vorige Uit spaargeld €400 spaargeld op 24 nov onbekend Inrichting woning');
   });
   test('b - een tik klapt open, een tik op de kop dicht, en de stand blijft per toestel; een rij opent het sheet zonder dicht te klappen', async ({ page }) => {
     await era(page);

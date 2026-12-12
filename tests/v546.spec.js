@@ -102,3 +102,24 @@ test.describe('punt 77 · de conclusiezin rekent met de getallen van de tabel', 
     expect(K.zin).toMatch(/^Je potjes liggen €\d+ (lager|hoger) dan vorige periode op dag 18\. Je vaste lasten lopen volgens plan\.$/);
   });
 });
+
+test.describe('punt 79 · verhouding in de vakken', () => {
+  test('a - Uit inkomen tegen salaris met de plan-streep, Uit spaargeld tegen het spaargeld aan het begin van de periode; dezelfde noemers als de tabel', async ({ page }) => {
+    await era(page);
+    const r = await page.evaluate(() => { localStorage.setItem('minder_eruitOpen', '0'); go('ins'); renderIns(); const E = allesEruitGing(), N = eruitNoemers(E), S = E.soort;
+      const v = (k) => document.querySelector(`#insEruit [data-eruitvak="${k}"]`); const pct = (k) => (v(k).querySelector('[data-eruitvakpct]') || {}).innerText || '';
+      return { sal: N.sal, spaar: N.spaar, plan: N.potPlan + N.vastPlan, uitIn: S.potjes + S.vast, doel: S.doel, pIn: pct('uitinkomen'), pDoel: pct('doel'),
+        balkIn: v('uitinkomen').querySelector('[data-eruitvakbalk]').dataset, balkDoel: (v('doel').querySelector('[data-eruitvakbalk]') || {}).dataset || null }; });
+    const P = (a, b) => Math.round(a / b * 100);
+    expect(r.pIn).toBe(`${P(r.uitIn, r.sal)}% van je salaris · plan ${P(r.plan, r.sal)}%`);
+    expect([+r.balkIn.eruitvakbalk, +r.balkIn.eruitvakplan]).toEqual([P(r.uitIn, r.sal), P(r.plan, r.sal)]);
+    if (r.spaar > 0) { expect(r.pDoel).toBe(`${P(r.doel, r.spaar)}% van je spaargeld op 24 nov`); expect(+r.balkDoel.eruitvakbalk).toBe(P(r.doel, r.spaar)); }
+    else expect(r.pDoel).toBe('spaargeld op 24 nov onbekend');
+  });
+  test('b - zonder salaris geen percentage onder Uit inkomen (onbekend blijft onbekend)', async ({ page }) => {
+    await era(page);
+    const r = await page.evaluate(() => { for (let i = TX.length - 1; i >= 0; i--) if (/^inc-/.test(TX[i].id)) TX.splice(i, 1); save(); try { runMemoVergeten(); } catch (_) {}
+      localStorage.setItem('minder_eruitOpen', '0'); go('ins'); renderIns(); const v = document.querySelector('#insEruit [data-eruitvak="uitinkomen"]'); return v ? !!v.querySelector('[data-eruitvakpct]') : 'geen kaart'; });
+    expect([false, 'geen kaart']).toContain(r);
+  });
+});
