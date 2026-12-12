@@ -1,0 +1,42 @@
+{
+ "specs": [
+  "tests/v546.spec.js",
+  "tests/v546-export.spec.js",
+  "tests/v541-export.spec.js",
+  "tests/v541b-export.spec.js",
+  "tests/v542-export.spec.js"
+ ],
+ "timeout": 500,
+ "sabotages": [
+  {
+   "naam": "v546b 2 een gestopte post valt ook in de lopende periode weg (de laatste betaling telt niet)",
+   "zoek": "add(laatste<start?uit.gestopt:uit.gestoptLoopt, it.cat, m);",
+   "vervang": "add(uit.gestopt, it.cat, m);"
+  },
+  {
+   "naam": "v546b 2 wat nog loopt houdt zijn deel niet (de oude aftrek)",
+   "zoek": "Math.min(rest0, Math.round(+(AE.gestoptLoopt||{})[k]||0)), 0);",
+   "vervang": "0);"
+  },
+  {
+   "naam": "v546b 2 geen verwachte datum: alleen de bekende laatste betaling",
+   "zoek": "if(nx && op && nx<=op && nx>laatste) laatste=nx;",
+   "vervang": ""
+  },
+  {
+   "naam": "v546b 3 een te late vaste last valt weer uit de volgende periode",
+   "zoek": "return !!grens && vn>=grens; }",
+   "vervang": "return false; }"
+  },
+  {
+   "naam": "v546b 3 de vooruitblik in periodeVooruitKern leest weer verwachtInMaand",
+   "zoek": "telt=!x.key || verwachtInMaandVooruit(x.key, ds.slice(0,7)); }catch(_){}   // v546b",
+   "vervang": "telt=!x.key || verwachtInMaand(x.key, ds.slice(0,7)); }catch(_){}   // v546b"
+  },
+  {
+   "naam": "v546b 3 een recent verlopen post blijft voor altijd (geen grens)",
+   "zoek": "return !!grens && vn>=grens; }",
+   "vervang": "return true; }"
+  }
+ ]
+}
