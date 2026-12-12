@@ -132,13 +132,15 @@ async function huurWereld(page, o) {
   await page.evaluate((o) => {
     const add = (id, date, amount, name, desc, cat) => { const t = { id, date, amount, acc: 'NL01MAIN0000001111', name, desc, typ: '', ref: '', src: 'csv', accName: 'Main', refNums: [] }; categorize(t); t.id = id; TX.push(t); if (cat) OVR[t.id] = cat; return t; };
     for (const m of ['2026-07', '2026-08', '2026-09', '2026-10', '2026-11', '2026-12']) add('sh-' + m, m + '-01', -71, 'Shurgard Nl', 'SEPA Incasso Shurgard Nl ' + m, 'huur');
+    if (o.oud) for (const m of ['2026-03', '2026-04', '2026-05', '2026-06', '2026-07', '2026-08']) add('mm-' + m, m + '-24', -675, 'Ml Macnack', 'SEPA Incasso Ml Macnack huur ' + m, 'huur');
     SET.budgets = Object.assign({}, SET.budgets, { huur: 71 }); SET.potAard = { huur: 'vast' };
     SET.postStatus = o.actief ? {} : { 'SHURGARD NL': { status: 'gestopt', op: '2026-12-03', laatste: '2026-12-01' } };
+    if (o.oud) { const tm = TX.find((t) => t.id === 'mm-2026-08'), k = tm ? recurKey(tm) : null; window._mmKey = k; if (k) SET.postStatus[k] = { status: 'gestopt', op: '2026-09-10', laatste: '2026-08-24' }; }
     SET.vastVerwacht = o.zonderHuur ? [] : [{ id: 'vvhuur', naam: 'Huur', bedrag: 1666, ritme: 1, eerste: '2026-12-25', laatste: '2029-01-01', rest: null, cat: 'huur', acc: 'NL01MAIN0000001111', schatting: true, op: '2026-12-11' }];
     SET.periodeBudgetVast = {};
     try { applyOwnAccounts(); } catch (_) {} save(); try { buildAccMeta(); } catch (_) {} try { runMemoVergeten(); } catch (_) {} render();
   }, o);
-  return page.evaluate(() => { const PB = periodeBudgetKern(); return { start: PB.start, huur: PB.vastDeel.huur || 0, los: PB.vasteLasten.filter((x) => x.cat === 'huur').length, vlSom: PB.vlSom, vast: PB.vast.totaal, potjes: PB.potjes.totaal, totaal: PB.totaal }; });
+  return page.evaluate((o) => { const PB = o.opStart ? periodeBudgetOpStart(periodeVan(vandaagYMD()).start) : periodeBudgetKern(); return { mm: window._mmKey || null, start: PB.start, huur: PB.vastDeel.huur || 0, los: PB.vasteLasten.filter((x) => x.cat === 'huur').length, vlSom: PB.vlSom, vast: PB.vast.totaal, potjes: PB.potjes.totaal, totaal: PB.totaal }; }, o);
 }
 test.describe('punt 81 · gestopte vaste last uit het potjesbudget, de verwachte huur een keer', () => {
   test('a - 24 dec: Huur is EUR 1.666 vast deel, geen losse vaste last, en het totaal stijgt precies met 1.666 - 71', async ({ page }) => {
@@ -156,6 +158,20 @@ test.describe('punt 81 · gestopte vaste last uit het potjesbudget, de verwachte
   test('c - 11 dec: deze periode blijft Huur EUR 71, want Shurgard is op 1 dec betaald', async ({ page }) => {
     const r = await huurWereld(page, { dag: '2026-12-11' });
     expect([r.start, r.huur]).toEqual(['2026-11-24', 71]);
+  });
+  /* v546b (export-run van de gebruiker op 4 en 6 dec): de vastlegging van 24 nov ziet de betaling van 1 dec nog niet. Shurgard loopt dan
+     nog (laatste betaling in deze periode, of de verwachte datum), en een post die al sinds aug gestopt is (Macnack, EUR 675) eet zijn
+     deel niet op. Tot v546b was Huur daar 0 en verloor de lopende periode EUR 71. */
+  test('d - de vastlegging op 24 nov: Shurgard loopt nog en houdt EUR 71, ook naast een post die al sinds aug gestopt is', async ({ page }) => {
+    const r = await huurWereld(page, { dag: '2026-12-11', oud: true, opStart: true });
+    expect(r.mm, 'de fixture draagt een tweede gestopte post in Huur').toBeTruthy();
+    expect([r.start, r.huur]).toEqual(['2026-11-24', 71]);
+    const n = await huurWereld(page, { dag: '2026-12-11', oud: true });
+    expect(n.huur).toBe(71);
+  });
+  test('e - vanaf 24 dec valt Shurgard weg, ook met de oude gestopte post erbij (Huur 0 zonder verwachte huur)', async ({ page }) => {
+    const r = await huurWereld(page, { zonderHuur: true, oud: true });
+    expect([r.start, r.huur]).toEqual(['2026-12-24', 0]);
   });
 });
 

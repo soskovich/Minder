@@ -14322,12 +14322,22 @@ function vastEindCat(P, start, eind){
       for(const dd of ds0){ const fut=dd>vandaag && dd<=eind, achter=!fut && open>0 && voorbij.includes(dd); if(!fut && !achter) continue; if(achter) open--;
         let telt=true; try{ telt=!x.key || verwachtInMaand(x.key, dd.slice(0,7)); }catch(_){}
         if(telt) add(uit.eind, c, bedr); } } }catch(_){}
-  /* v546 (punt 81): een vaste last die JIJ bij Herkenning op gestopt zette, met zijn laatste betaling voor deze periode: zijn maandbedrag
-     per categorie. Dat deel van het potjesbudget hoort vanaf de periode na de laatste betaling niet meer bij het vaste deel (Shurgard
-     EUR 71, laatste betaling 1 dec: in 24 nov – 23 dec telt hij nog, want hij is daar betaald; vanaf 24 dec niet meer). */
+  /* v546 (punt 81): een vaste last die JIJ bij Herkenning op gestopt zette. Hij valt weg vanaf de periode NA de periode waarin zijn laatste
+     betaling viel (Shurgard EUR 71, laatste betaling 1 dec: in 24 nov – 23 dec telt hij nog, vanaf 24 dec niet meer). Zijn laatste betaling
+     is de bewaarde (SET.postStatus.laatste) of, als de stand van voor die betaling is (de vastlegging op de periodestart, een back-up van
+     voor 1 dec), de verwachte datum (nextDate), zolang die niet na de dag ligt waarop jij hem stopte. gestopt = wat wegvalt (laatste
+     betaling voor deze periode), gestoptLoopt = wat nog loopt (laatste betaling in of na deze periode). v546b (export-run van de gebruiker op
+     4 en 6 dec): het restant draagt eerst wat nog loopt; alleen wat daarboven ligt gaat eraf. Tot v546b at ML Macnack (EUR 675, gestopt
+     sinds aug) bij de vastlegging op 24 nov het deel van Shurgard op, en verloor de lopende periode EUR 71 aan budget. */
+  uit.gestoptLoopt={};
   try{ for(const key in (SET.postStatus||{})){ const st=postStatus(key); if(!st || st.status!=='gestopt' || st.door!=='jij') continue;
-    const laatste=String(st.laatste||(SET.postStatus[key]||{}).laatste||''); if(!laatste || laatste>=start) continue;
-    const it=postItem(key); if(!it || !it.cat) continue; add(uit.gestopt, it.cat, Math.round(postMaandBedrag(it))); } }catch(_){}
+    const it=postItem(key); if(!it || !it.cat) continue;
+    const E=SET.postStatus[key]||{}; let laatste='';
+    for(const d of [st.laatste, E.laatste, it.lastDate]){ const x=String(d||'').slice(0,10); if(x>laatste) laatste=x; }   // de laatste die bekend is
+    const op=String(st.op||E.op||'').slice(0,10), nx=String(st.verwachtNa||'').slice(0,10)||(it.nextDate?ymdVan(new Date(it.nextDate)):'');
+    if(nx && op && nx<=op && nx>laatste) laatste=nx;   // de stand is van voor de laatste betaling: dan geldt de verwachte datum
+    if(!laatste) continue; const m=Math.round(postMaandBedrag(it)); if(!(m>0)) continue;
+    add(laatste<start?uit.gestopt:uit.gestoptLoopt, it.cat, m); } }catch(_){}
   for(const c in uit.eind) uit.eind[c]=Math.round(uit.eind[c]);
   return uit; }
 function periodeBudget(P){ let pb=periodeBudgetKern(P); if(!pb) return pb;
@@ -14405,7 +14415,7 @@ function periodeBudgetKern(P){ P=P||rekVoorstel(); if(!P||!P.ok||!P.per0) return
      van Vervoer is. Hij telt zo precies een keer: niet als losse vaste last (vasteLasten slaat een categorie met een potje over) en niet
      als potjesbudget ernaast. Wat boven het aangewezen vaste deel uitkomt (boven) gaat bij het totaal op. */
   const vastDeel={}; let boven=0; for(const k in base){ if(k===CONTANT_CAT) continue; const b=Math.round(+base[k]||0); if(!(b>0)) continue;
-    const vo=+vastOud[k]||0; const a=Math.round(+AE.eind[k]||0), rest=Math.max(vo-Math.round(+AE.mAct[k]||0)-Math.round(+AE.gestopt[k]||0),0);
+    const vo=+vastOud[k]||0; const a=Math.round(+AE.eind[k]||0), rest0=Math.max(vo-Math.round(+AE.mAct[k]||0),0), rest=Math.max(rest0-Math.round(+AE.gestopt[k]||0), Math.min(rest0, Math.round(+(AE.gestoptLoopt||{})[k]||0)), 0);   // v546b: wat nog loopt houdt zijn deel
     const vdOud=Math.min(b, a+rest), vd=Math.max(vdOud, Math.round(+AE.verw[k]||0)); if(vd>0) vastDeel[k]=vd;
     boven+=Math.max(vd-Math.max(vdOud, vo),0); }   // alleen wat de verwachte vaste last boven het oude vaste deel brengt
   let buitenPer=0; for(const k in vastOud) buitenPer+=Math.max((+vastOud[k]||0)-(+vastDeel[k]||0),0);   // de vaste last die buiten de periode valt, uit het budget
