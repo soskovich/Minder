@@ -123,3 +123,13 @@ test('punt 81 · klok 11 dec: deze periode blijft Huur EUR 71, want Shurgard is 
   const R = await page.evaluate(() => { const PB = periodeBudgetKern(); return [PB.start, PB.vastDeel.huur]; });
   expect(R).toEqual(['2026-11-24', 71]);
 });
+
+test('punt 83 · 11 dec: de huur in Verwacht vanaf een datum toont "t/m 1 jan 2029"; een datum in dit jaar blijft zonder jaartal', async ({ page }) => {
+  const d = lees(); if (!d) { test.skip(); return; }
+  test.setTimeout(180000);
+  await laad(page, d, '2026-12-11');
+  const t = await page.evaluate(() => vvSectie().replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim());
+  console.log('V546 83 ' + t);
+  expect(t).toContain('Huur €1.666 per maand · schatting · vanaf 25 dec t/m 1 jan 2029 · volgende 25 dec');
+  expect(t).toContain('vanaf 31 dec t/m 26 feb 2027');
+});

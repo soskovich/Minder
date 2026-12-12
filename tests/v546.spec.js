@@ -158,3 +158,23 @@ test.describe('punt 81 · gestopte vaste last uit het potjesbudget, de verwachte
     expect([r.start, r.huur]).toEqual(['2026-11-24', 71]);
   });
 });
+
+test.describe('punt 83 · jaartal bij een datum in een ander jaar', () => {
+  test('a - dagKortJ: hetzelfde jaar als vandaag zonder jaartal, een ander jaar met', async ({ page }) => {
+    await era(page);
+    const r = await page.evaluate(() => [dagKortJ('2026-12-25'), dagKortJ('2029-01-01'), dagKortJ('2025-02-04'), dagKortJ('')]);
+    expect(r).toEqual(['25 dec', '1 jan 2029', '4 feb 2025', '']);
+  });
+  test('b - Verwacht vanaf een datum: "vanaf 25 dec t/m 1 jan 2029"', async ({ page }) => {
+    await era(page);
+    const t = await page.evaluate(() => { SET.vastVerwacht = [{ id: 'vvhuur', naam: 'Huur', bedrag: 1666, ritme: 1, eerste: '2026-12-25', laatste: '2029-01-01', rest: null, cat: 'huur', acc: 'NL01MAIN0000001111', schatting: true, op: '2026-12-11' }];
+      return vvSectie().replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim(); });
+    expect(t).toContain('vanaf 25 dec t/m 1 jan 2029');
+  });
+  test('c - de lijst nog te betalen (Inzichten) en de laatste betaling van een post lezen dagKortJ', async () => {
+    const vv = BRON.slice(BRON.indexOf('function vvSectie('), BRON.indexOf('function vvSectie(') + 1200);
+    expect(vv).toMatch(/vanaf \$\{esc\(dagKortJ\(x\.eerste\)\)\}/);
+    expect(vv).not.toMatch(/dagKort\(/);
+    expect(BRON).toMatch(/function resBetaaldLabel\(v\)\{[^\n]*dagKortJ\(B\.op\)/);
+  });
+});

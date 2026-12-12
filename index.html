@@ -5017,7 +5017,7 @@ function openFixedDue(){
    en niet gemigreerd (v214: geen stille schrijfactie op je data). */
 function opgezegdSinds(key){ const f=(SET.fixDueExcl||{})[key]; if(!f) return null; return (typeof f==='object'&&f.sinds)?String(f.sinds):''; }
 function opgezegdLabel(key){ const s=opgezegdSinds(key); if(s===null) return ''; const t=opzegTot(key);
-  return (s?`Uit reservering sinds ${dagKort(s)}`:'Uit reservering')+(t?` \u00b7 laatste afschrijving ${dagKort(t)}`:''); }
+  return (s?`Uit reservering sinds ${dagKortJ(s)}`:'Uit reservering')+(t?` \u00b7 laatste afschrijving ${dagKortJ(t)}`:''); }
 /* v369: OPZEGGEN MET EEN LAATSTE BETALING. SET.fixDueExcl[key] draagt naast `sinds` een optionele `tot`, de dag van
    de laatste afschrijving (jjjj-mm-dd). Leeg is de standaard en betekent meteen, zoals tot v368. Tot en met de MAAND
    van die dag blijft de post verwacht; daarna niet meer. verwachtInMaand() is de ENE lezer van die vraag: monthLiquidity()
@@ -5143,12 +5143,12 @@ function openPostStatus(key, terug){
     knoppen=knop('actief','Actief zetten')+(P.afloop?'':knop('afloop','Opgezegd, dit was de laatste',true,P.laatste))+knop('gestopt','Blijft gestopt',true); }
   else if(P.status==='afloop'){ uitleg=`Opgezegd, de laatste betaling komt nog. Tot die betaling wordt hij verwacht; daarna staat hij op gestopt.`; knoppen=knop('gestopt','Gestopt',true)+knop('actief','Toch actief',true); }
   else if(P.status==='gestopt'){ uitleg=`${P.afloop?`Opgezegd en afgelopen: de laatste betaling was ${dagKort(P.eind||P.laatste)}`:'Gestopt door jou'}${P.op?` (gekozen op ${dagKort(P.op)})`:''}. Hij telt niet mee in wat een potje nodig heeft, in te krap en te ruim, en wordt niet meer verwacht.`; knoppen=knop('actief','Toch actief',true); }
-  else if(P.status==='verlopen'){ uitleg=`Niet betaald sinds ${dagKort(P.laatste)}: de volgende betaling werd rond ${dagKort(P.verwachtNa)} verwacht, en dat is langer dan ${P.tol} dagen geleden. Tot je antwoordt rekent Minder er niet meer mee.`;
+  else if(P.status==='verlopen'){ uitleg=`Niet betaald sinds ${dagKortJ(P.laatste)}: de volgende betaling werd rond ${dagKortJ(P.verwachtNa)} verwacht, en dat is langer dan ${P.tol} dagen geleden. Tot je antwoordt rekent Minder er niet meer mee.`;
     knoppen=knop('gestopt','Ja, gestopt')+knop('actief','Nee, nog actief',true); }
   else { uitleg=`Actief${P.laatste?` · laatste betaling ${dagKort(P.laatste)}`:''}. Gestopt zetten haalt hem uit wat een potje nodig heeft, uit te krap en te ruim, en uit wat er nog verwacht wordt. Terugzetten kan altijd. Opgezegd, loopt af: de laatste betaling komt nog, daarna is hij gestopt.`; knoppen=knop('gestopt','Gestopt',true)+knop('afloop','Opgezegd, loopt af',true); }
   $('#sheet').innerHTML=`<div class="grab"></div><div id="postStatusSheet" data-poststatus="${esc(P.status)}">
     <div style="font-weight:800;font-size:var(--fs-lg)">${esc(nm)}</div>
-    <div class="small muted" style="margin:2px 0 8px">${s?`${euro0(Math.round(+s.amount||0))} ${esc(cad)} · `:''}${esc(POST_STATUS_TXT[P.status]||P.status)}${P.laatste?` · laatste betaling ${dagKort(P.laatste)}`:''}</div>
+    <div class="small muted" style="margin:2px 0 8px">${s?`${euro0(Math.round(+s.amount||0))} ${esc(cad)} · `:''}${esc(POST_STATUS_TXT[P.status]||P.status)}${P.laatste?` · laatste betaling ${dagKortJ(P.laatste)}`:''}</div>
     <div class="small" style="line-height:1.5">${uitleg}</div>
     <div class="row" style="gap:8px;margin-top:14px">${knoppen}</div></div>`;
   showSheetBg();
@@ -5160,7 +5160,7 @@ function openUitResVraag(key){
   const kk=String(key).replace(/\\/g,'\\\\').replace(/'/g,"\\'");
   $('#sheet').innerHTML=`<div class="grab"></div><div id="uitResVraag">
     <div style="font-weight:800;font-size:var(--fs-lg)">${esc(nm)}</div>
-    <div class="small muted" style="margin:2px 0 8px">${P.bedrag?`${euro0(P.bedrag)} ${esc(P.cadansTxt||'')} \u00b7 `:''}uit reservering${P.laatste?` \u00b7 laatste betaling ${dagKort(P.laatste)}`:''}</div>
+    <div class="small muted" style="margin:2px 0 8px">${P.bedrag?`${euro0(P.bedrag)} ${esc(P.cadansTxt||'')} \u00b7 `:''}uit reservering${P.laatste?` \u00b7 laatste betaling ${dagKortJ(P.laatste)}`:''}</div>
     <div class="small" style="line-height:1.5">Deze post telt niet in nog te betalen. Is hij gestopt, of betaal je hem uit een reservering? Gestopt haalt hem ook uit wat een potje nodig heeft en uit te krap en te ruim. Uit reservering laat alles zoals het nu is.</div>
     <div class="row" style="gap:8px;margin-top:14px"><button class="btn sec" data-uitresantw="gestopt" onclick="uitResAntwZet('${kk}','gestopt')">Gestopt</button>
       <button class="btn sec" data-uitresantw="reservering" onclick="uitResAntwZet('${kk}','reservering')">Uit reservering</button></div></div>`;
@@ -10219,7 +10219,7 @@ function gripLetOpItems(RO, SIG, BV){
        15 jul"), en sorteert op het laatste bedrag mee (groep a, `bedrag`). `delen` houdt de vraag zichtbaar als de regel op de
        kaart wordt afgekapt (gripLetOpRij()). Een verlopen post met een laatste betaling ouder dan POST_OUD_MAANDEN staat niet
        los: die gaan samen in een regel (hieronder). */
-    const det=`${euro0(P.bedrag||0)} ${P.cadansTxt||''}`.replace(/\s+$/,''), dag=P.laatste?dagKort(P.laatste):'onbekend', post=P.naam||key;
+    const det=`${euro0(P.bedrag||0)} ${P.cadansTxt||''}`.replace(/\s+$/,''), dag=P.laatste?dagKortJ(P.laatste):'onbekend', post=P.naam||key;
     if(P.status==='verlopen' && !P.oud6 && !uitOpen.has(key)) L.push(postRegel({soort:'verlopen', groep:'a', bedrag:P.bedrag||0, key, sub:'verlopen, telt niet mee tot je antwoordt', dot:'let op', act:`openPostStatus('${kk}')`}, post, ' gestopt?', `${det} \u00b7 niet betaald sinds ${dag}`));
     /* v422: een gestopte post die daarna nog betaald werd staat niet meer in Let op maar in "Kloppen mijn gegevens?" bovenaan
        Zien (postNaStopVragen()): een vraag op een plek, niet twee keer op hetzelfde scherm */ }
@@ -13344,7 +13344,7 @@ function renderPotHerzien(){
     <div style="font-weight:800;font-size:var(--fs-lg)">${esc(x.naam)} · potje herzien</div>
     <div class="small muted" ${x.krap?'data-phkrap':''} style="margin:4px 0 2px">${x.krap?`te krap voor ${esc(x.posten.map(potKrapPostTekst).join(', '))}`:`${x.n} van ${x.ms.length} afgeronde maanden boven je ${esc(potBudgetTekst(x))}`}</div>
     <div class="small muted" style="margin:0 0 4px">${hist}</div>
-    ${x.krap?x.posten.map(p=>{ const P=postStatus(p.key); return opt('g:'+p.key, `${esc(p.naam)} is gestopt \u00b7 telt niet meer mee`, `laatste betaling ${P.laatste?esc(dagKort(P.laatste)+' '+P.laatste.slice(0,4)):'onbekend'} \u00b7 ${euro0(p.bedrag)} ${esc(P.cadansTxt||'')}`.replace(/\s+$/,'')); }).join(''):''}
+    ${x.krap?x.posten.map(p=>{ const P=postStatus(p.key); return opt('g:'+p.key, `${esc(p.naam)} is gestopt \u00b7 telt niet meer mee`, `laatste betaling ${P.laatste?esc(dagKortJ(P.laatste)+' '+P.laatste.slice(0,4)):'onbekend'} \u00b7 ${euro0(p.bedrag)} ${esc(P.cadansTxt||'')}`.replace(/\s+$/,'')); }).join(''):''}
     ${opt('a', `Naar het voorstel · ${euro0(x.voorstel)}`, x.krap?`de duurste maand van de komende 12: ${esc(maandJaar(x.vloerMaand))}, met ${esc(opsomming(x.posten.map(p=>p.naam)))}, op tien euro naar boven`:x.inclusief?`<span data-phinclusief>${esc(x.inclusief)}</span>`:'gemiddeld over de 3 maanden, afgerond op 5')}
     ${(()=>{ const VM=x.krap?{som:0}:potVastMaand(x.k); return VM.som>0?opt('v', `<span data-phvastopt>Potje op ${euro0(x.bud)} + ${euro0(VM.som)} vast \u00b7 ${euro0(x.bud+VM.som)}</span>`, `${esc(opsomming(VM.namen))} ${VM.namen.length===1?'is':'zijn'} een vaste last per maand in ${esc(x.naam)}; het variabele deel blijft ${euro0(x.bud)}`):''; })()}
     ${opt('b', 'Zelf een bedrag kiezen', 'hoger of lager dan nu', invoer+(N.reden&&S.bedrag!=null?`<div class="small" data-phbedragreden style="color:var(--amber);margin:4px 0 0 24px">${esc(N.reden)}</div>`:''))}
@@ -14615,7 +14615,7 @@ function openNietGezien(key, datum){ const x=nietGezienVv(key); if(!x) return op
 function ngVeldZoek(v){ if(window._ng){ window._ng.zoek=v; renderNietGezien(); } }
 function nietGezienLater(){ const O=window._ng; if(!O) return; const el=$('#nietGezien [data-nglaterdatum]'), dd=el?el.value:''; if(!/^\d{4}-\d{2}-\d{2}$/.test(dd)) return;
   const herstel=setSnap(['vastVerwacht']); SET.vastVerwacht=vvLijst().slice(); const y=SET.vastVerwacht.find(v=>v.id===O.id); if(!y) return;
-  y.eerste=dd; y.koppel=null; y.nee=[]; save(); window._rekV=null; try{ runMemoVergeten(); }catch(_){} keuzeKlaar(`${y.naam||'Vaste last'}: verwacht op ${dagKort(dd)}`, herstel); }
+  y.eerste=dd; y.koppel=null; y.nee=[]; save(); window._rekV=null; try{ runMemoVergeten(); }catch(_){} keuzeKlaar(`${y.naam||'Vaste last'}: verwacht op ${dagKortJ(dd)}`, herstel); }
 function nietGezienBetaald(tid){ const O=window._ng; if(!O) return; vvKoppel(O.id, tid, true); }
 function nietGezienGestopt(){ const O=window._ng; if(!O) return; vvWeg(O.id); }
 function renderNietGezien(){ const O=window._ng||{}, x=vvLijst().find(v=>v.id===O.id)||{naam:'Vaste last', bedrag:0}, nm=esc(x.naam||'Vaste last'), bedr=Math.round(+x.bedrag||0);
@@ -15600,20 +15600,20 @@ function totPotKeuzeZet(k, keuze, dag){ SET.totPotKeuze=SET.totPotKeuze||{}; con
 function renderTotSalaris(){ const acc=window._totsal, D=totSalarisData(acc);
   if(!D){ $('#sheet').innerHTML=`<div class="grab"></div><div id="totSalaris"><div style="font-weight:800">Tot je salaris</div><div class="small" style="margin-top:6px">Dit is nu niet te rekenen.</div></div>`; return; }
   const e=euro0, rij=(l,v,attr)=>`<div class="row" ${attr||''} style="gap:8px;padding:3px 0"><span class="small" style="flex:1;min-width:0">${l}</span><span class="small" style="white-space:nowrap">${v}</span></div>`;
-  const vastRij=D.vastRij.map(x=>{ const kb=x.nonSepa && x.key; const dag=`<span style="color:var(--mut2)">${esc(dagKort(x.date))}</span>`;
+  const vastRij=D.vastRij.map(x=>{ const kb=x.nonSepa && x.key; const dag=`<span style="color:var(--mut2)">${esc(dagKortJ(x.date))}</span>`;
     const naam=kb?`<span data-totvastpost="${esc(kb)}" role="button" style="color:var(--teal);cursor:pointer" onclick="window._totsalKeuze=window._totsalKeuze==='${esc(kb).replace(/'/g,"\\'")}'?'':'${esc(kb).replace(/'/g,"\\'")}';renderTotSalaris()">${esc(x.naam)} ›</span>`:esc(x.naam);
     const r=rij(`${dag} ${naam}`, `−${e(x.bedrag)} · ${x.onder?`<b style="color:var(--red)">${e(x.saldoNa)}</b>`:e(x.saldoNa)}`, `data-totvast="${esc(x.date)}"${kb?` data-totvastkey="${esc(kb)}"`:''}`);
     /* v489 (punt 4): onder de huur staat altijd de datum die nu geldt, met de reden ("25 nov · na je salaris van 24 nov"); de drie
        keuzes staan eronder zodra je de post opent (totBetaaldatumBlok noemt die datum dan opnieuw, dus hier alleen in gesloten staat). */
     const nu=kb?vastDatumNu(kb):null;
-    const nuRegel=(kb && window._totsalKeuze!==kb && nu)?`<div class="small" data-totvastnu="${esc(kb)}" style="margin:-1px 0 4px;color:var(--mut2)">${esc(dagKort(nu.datum))} · ${esc(nu.reden)}</div>`:'';
+    const nuRegel=(kb && window._totsalKeuze!==kb && nu)?`<div class="small" data-totvastnu="${esc(kb)}" style="margin:-1px 0 4px;color:var(--mut2)">${esc(dagKortJ(nu.datum))} · ${esc(nu.reden)}</div>`:'';
     return r + nuRegel + ((kb && window._totsalKeuze===kb)?totBetaaldatumBlok(kb):''); }).join('')||rij('geen vaste last tot je salaris','€0');
   /* v489 (punt 4): de niet-SEPA vaste lasten die na je salaris vallen (de huur met "Na mijn salaris") staan hier, met hun toegepaste
      datum en reden; ze tellen niet mee in de stand hierboven. De naam opent dezelfde drie keuzes als een in-periode post. */
   const naSalRij=(D.vastNaSal||[]).map(x=>{ const kq=esc(x.key).replace(/'/g,"\\'");
     const naam=`<span data-totvastpost="${esc(x.key)}" role="button" style="color:var(--teal);cursor:pointer" onclick="window._totsalKeuze=window._totsalKeuze==='${kq}'?'':'${kq}';renderTotSalaris()">${esc(x.naam)} ›</span>`;
     const r=rij(naam, `<span style="color:var(--mut2)">na je salaris</span>`, `data-totnasal="${esc(x.key)}"`);
-    const nuRegel=(window._totsalKeuze!==x.key)?`<div class="small" data-totvastnu="${esc(x.key)}" style="margin:-1px 0 4px;color:var(--mut2)">${esc(dagKort(x.datum))} · ${esc(x.reden)}</div>`:'';
+    const nuRegel=(window._totsalKeuze!==x.key)?`<div class="small" data-totvastnu="${esc(x.key)}" style="margin:-1px 0 4px;color:var(--mut2)">${esc(dagKortJ(x.datum))} · ${esc(x.reden)}</div>`:'';
     return r + nuRegel + ((window._totsalKeuze===x.key)?totBetaaldatumBlok(x.key):''); }).join('');
   /* v482 (punt 1/5): per potje de maandreeks, het aandeel, het ritme, wat er deze periode al ging en wat er nog verwacht wordt.
      Zelden staat niet in de daling maar als "kan komen"-regel, met of de rekening dan tekort komt. */
@@ -16086,7 +16086,7 @@ function renderVastPostKeuze(){ const S=window._vpk||{}, G=vastGestegenData(), p
   const reden=!S.optie?'Kies '+(kz.length>1?kz.slice(0,-1).join(', ')+' of '+kz[kz.length-1]:kz[0]):S.optie==='accepteren'&&!b?`Kies waar ${euro0(p.verschil)} vandaan komt`:S.optie==='vervangt'&&!gv?'Kies welke gestopte post hij vervangt':'';
   $('#sheet').innerHTML=`<div class="grab"></div><div id="vastPostKeuze" data-vastpost="${esc(p.key)}" data-vastpoststatus="${esc(p.status)}"><div class="small muted">${esc(vastGestegenTitel(G))} · zeker uit je boekingen</div>
     <div style="font-weight:800;font-size:var(--fs-lg);margin-top:2px">${esc(p.naam)} ${p.status==='nieuw'?'is nieuw':p.status==='vervangt'?'':'is gestegen'}</div>
-    <div class="small" data-vpkfeit style="margin-top:6px;line-height:1.45">${p.status==='nieuw'?`${p.sinds?`nieuw sinds ${esc(dagKort(p.sinds))}`:'nieuw'}, ${p.onbekend?'<span data-vpkonbekend>bedrag nog onbekend</span>':`${euro0(p.verschil)} per maand`}`:p.status==='vervangt'?`vervangt een gestopte post van ${euro0(p.mV)} · nu ${euro0(p.mN)} · verschil ${p.verschil>=0?'+':'−'}${euro0(Math.abs(p.verschil))} per maand`:`${G.voor.map(f3MN).join(' · ')}: ${p.voor.map(euro0).join(' · ')} → ${G.na.map(f3MN).join(' · ')}: ${p.na.map(euro0).join(' · ')} · +${euro0(p.verschil)} per maand`} · in ${esc(cn)}</div>
+    <div class="small" data-vpkfeit style="margin-top:6px;line-height:1.45">${p.status==='nieuw'?`${p.sinds?`nieuw sinds ${esc(dagKortJ(p.sinds))}`:'nieuw'}, ${p.onbekend?'<span data-vpkonbekend>bedrag nog onbekend</span>':`${euro0(p.verschil)} per maand`}`:p.status==='vervangt'?`vervangt een gestopte post van ${euro0(p.mV)} · nu ${euro0(p.mN)} · verschil ${p.verschil>=0?'+':'−'}${euro0(Math.abs(p.verschil))} per maand`:`${G.voor.map(f3MN).join(' · ')}: ${p.voor.map(euro0).join(' · ')} → ${G.na.map(f3MN).join(' · ')}: ${p.na.map(euro0).join(' · ')} · +${euro0(p.verschil)} per maand`} · in ${esc(cn)}</div>
     ${VS?`<div class="small" data-vpkvraag="${esc(VS.key)}" style="margin-top:8px;font-weight:700">Vervangt dit een gestopte post? <span class="muted" style="font-weight:400">Voorstel: ${esc(VS.naam)} (gestopt, ook ${esc((CATS[p.cat]||{}).name||p.cat)}) · niet aangevinkt</span></div>`:''}
     ${p.verschil>0?opt('accepteren', VS?`Nee, echt nieuw: ${esc(cn)} ${euro0(p.verschil)} omhoog`:`Accepteren: ${esc(cn)} ${euro0(p.verschil)} omhoog`, 'het vaste budget omhoog, jij kiest uit welk potje')+bron:''}
     ${opt('nakijken', 'Nakijken', 'de post openen: klopt hij, loopt hij nog')}
@@ -16478,7 +16478,7 @@ function gripZienOpvaltItems(C){ const items=[];
       const s=(()=>{ try{ return gripCyc().sym.find(y=>y.k===x.k); }catch(_){ return null; } })();
       items.push({soort:'tempo', k:x.k, naam:`${esc(x.contant?'Contant':x.naam)} boven tempo`, sub:`${euro0(x.uit)} van ${euro0(x.bud)} · tempo ${euro0(x.tempo)}`, act:s?`gripNaarSymptoom('${esc(s.id).replace(/'/g,"\\'")}')`:`gripKiesTab('begrijpen')`, chev:'waarom ›'}); }
     /* b. een vaste last of verwachte post die nog niet gezien is */
-    for(const x of (T.vastAchter||[])) items.push({soort:'nietgezien', key:x.key, naam:`${esc(x.naam||(CATS[x.cat]||{}).name||'')} nog niet gezien`, sub:`${euro0(x.bedrag)} verwacht op ${esc(dagKort(x.datum))}`, act:x.key?`openNietGezien('${esc(String(x.key)).replace(/'/g,"\\'")}','${esc(String(x.datum)).replace(/'/g,"\\'")}')`:`openInsVast()`, chev:'›'});   // v533 (aanvulling 1): één vraag (komt later / al betaald / gestopt), niet de toevoeg-vorm
+    for(const x of (T.vastAchter||[])) items.push({soort:'nietgezien', key:x.key, naam:`${esc(x.naam||(CATS[x.cat]||{}).name||'')} nog niet gezien`, sub:`${euro0(x.bedrag)} verwacht op ${esc(dagKortJ(x.datum))}`, act:x.key?`openNietGezien('${esc(String(x.key)).replace(/'/g,"\\'")}','${esc(String(x.datum)).replace(/'/g,"\\'")}')`:`openInsVast()`, chev:'›'});   // v533 (aanvulling 1): één vraag (komt later / al betaald / gestopt), niet de toevoeg-vorm
   }
   /* c. Betaalrekening op, ALLEEN als het patroon zich DEZE periode voordoet: de typische dag na je salaris (p.dag, de
      mediane afstand uit de historie) is in deze periode al verstreken. Het patroon zelf (gripPatronenRuw) leest de
@@ -16969,7 +16969,7 @@ function gripVastDrill(){
     <div class="small" data-vastzonderwoning style="margin-top:8px;line-height:1.45">Totaal ${MN(eerste.ym)} ${euro0(eerste.vast)} → ${MN(laatste.ym)} ${euro0(laatste.vast)}. Zonder woning: ${euro0(zw(eerste))} → ${euro0(zw(laatste))}.</div>
     <div class="hlabel" style="margin:10px 0 2px">Wat veranderde</div>
     ${NG.nieuw.map(x=>`<div class="small" data-vastnieuw="${esc(x.k)}">+ ${esc(titleCase(cleanMerch((NG.sched.find(s=>s.key===x.k)||{}).name||'')||x.k))} sinds ${esc(MN(x.d.slice(0,7)))}</div>`).join('')}
-    ${NG.gestopt.map(x=>`<div class="small" data-vastgestopt="${esc(x.k)}">− ${esc(x.naam)} ${esc(POST_STATUS_TXT[x.status]||x.status)}${x.lst?`, laatste betaling ${esc(dagKort(x.lst))}`:''}</div>`).join('')}
+    ${NG.gestopt.map(x=>`<div class="small" data-vastgestopt="${esc(x.k)}">− ${esc(x.naam)} ${esc(POST_STATUS_TXT[x.status]||x.status)}${x.lst?`, laatste betaling ${esc(dagKortJ(x.lst))}`:''}</div>`).join('')}
     ${!NG.nieuw.length&&!NG.gestopt.length?'<div class="small muted">geen nieuwe en geen gestopte posten</div>':''}
     <div class="small" data-vastpct style="margin-top:10px">vast = ${pct(D.Rc)==null?'-':pct(D.Rc)+'%'} van je salaris in ${esc(ymFull(D.cur))}${pct(laatste)!=null?` · ${esc(MN(laatste.ym))} ${pct(laatste)}%`:''}</div></div>`; }
 function gripBegrijpenNieuw(C, V){ const B=gripBeg();
@@ -18484,7 +18484,7 @@ function resYmPlus(o){ const n=new Date(); const d=new Date(n.getFullYear(), n.g
    De maand is een lokale ym uit resYmPlus() en geen offset: een offset schuift elke maand mee. */
 function resBetaald(v){ const f=(SET.resBetaald||{})[(v||{}).id];
   return (f && typeof f==='object' && f.maand) ? {op:String(f.op||''), maand:String(f.maand)} : null; }
-function resBetaaldLabel(v){ const B=resBetaald(v); if(!B) return ''; return B.op?`Betaald op ${dagKort(B.op)}`:'Betaald'; }
+function resBetaaldLabel(v){ const B=resBetaald(v); if(!B) return ''; return B.op?`Betaald op ${dagKortJ(B.op)}`:'Betaald'; }
 /* Eerstvolgende voorkomen als offset in maanden vanaf deze maand, of null.
    Verstreken vervalmaand met een interval rolt door naar de volgende cyclus; een verstreken
    eenmalige post vervalt volledig. Sinds v268 slaat hij ook over wat je als betaald vastlegde; dat
@@ -30481,7 +30481,7 @@ function openInsVast(){ const T=periodeTegelData(); if(!T || !T.V) return;
   const bet=T.V.vastePotjes.filter(x=>(+x.uit||0)>0).sort((a,b)=>b.uit-a.uit);
   $('#sheet').innerHTML=`<div class="grab"></div><div id="insVastSheet" data-inswaarde="${T.vastNog}">${insSheetKop('Vaste lasten · '+esc(T.P.label), `${euro0(T.vastBet)} betaald · nog ${euro0(T.vastNog)} op hun datum`, null)}
     <div class="hlabel" style="margin:12px 0 2px">Nog op hun datum</div>
-    ${T.vastLijst.map(x=>insRij(esc(x.naam||(CATS[x.cat]||{}).name||''), `${esc(dagKort(x.datum))}${x.achter?' · nog niet gezien':''}`, euro0(x.bedrag), ` data-vastnogrij="${x.bedrag}" data-vastnogdatum="${esc(x.datum)}"`)).join('')||'<div class="small muted">Er komt deze periode geen vaste last meer.</div>'}
+    ${T.vastLijst.map(x=>insRij(esc(x.naam||(CATS[x.cat]||{}).name||''), `${esc(dagKortJ(x.datum))}${x.achter?' · nog niet gezien':''}`, euro0(x.bedrag), ` data-vastnogrij="${x.bedrag}" data-vastnogdatum="${esc(x.datum)}"`)).join('')||'<div class="small muted">Er komt deze periode geen vaste last meer.</div>'}
     <div class="hlabel" style="margin:14px 0 2px">Betaald</div>
     ${bet.map(x=>insRij(esc(x.naam), '', euro0(x.uit), ` data-vastbetrij="${x.uit}"`)).join('')||'<div class="small muted">Nog niets betaald deze periode.</div>'}
     ${insGripLink()}</div>`;
@@ -43794,7 +43794,7 @@ function vvWeg(id){ const herstel=setSnap(['vastVerwacht']); SET.vastVerwacht=vv
 /* de rijen in de sheet Vaste lasten */
 function vvSectie(){ const L=vvLijst(); const rij=x=>{ const T=vvAlleTermijnen(x, rekDag(vandaagYMD(), 400)).filter(d=>d>=vandaagYMD() && !vvBetaald(x,d)), vol=T[0];
   return `<div class="row" data-vvrij="${esc(x.id)}" role="button" style="padding:9px 0;border-top:1px solid var(--line);gap:10px;cursor:pointer" onclick="openVastVerwacht({id:'${esc(x.id)}'})"><div style="min-width:0;flex:1"><div style="font-weight:600;font-size:var(--fs-md)">${esc(x.naam)}</div>
-    <div class="small muted">${euro0(vvBedrag(x))} ${VV_RITME[x.ritme]||''}${!x.koppel&&x.schatting!==false?' · schatting':''} · vanaf ${esc(dagKort(x.eerste))}${x.laatste?` t/m ${esc(dagKort(x.laatste))}`:''}${x.rest?` · nog ${euro0(x.rest)}`:''}${vol?` · volgende ${esc(dagKort(vol))}`:''}${x.koppel?' · gekoppeld':''}</div></div><span class="small" style="color:var(--teal)">›</span></div>`; };
+    <div class="small muted">${euro0(vvBedrag(x))} ${VV_RITME[x.ritme]||''}${!x.koppel&&x.schatting!==false?' · schatting':''} · vanaf ${esc(dagKortJ(x.eerste))}${x.laatste?` t/m ${esc(dagKortJ(x.laatste))}`:''}${x.rest?` · nog ${euro0(x.rest)}`:''}${vol?` · volgende ${esc(dagKortJ(vol))}`:''}${x.koppel?' · gekoppeld':''}</div></div><span class="small" style="color:var(--teal)">›</span></div>`; };
   return `<div data-vvsectie style="font-size:var(--fs-xs);font-weight:700;letter-spacing:.4px;text-transform:uppercase;color:var(--mut2);margin:16px 2px 4px">Verwacht vanaf een datum</div>${L.map(rij).join('')}
     <button class="cp-add" data-vvtoevoegen style="margin-top:8px" onclick="openVastVerwacht()">+ Verwachte vaste last toevoegen</button>`; }
 /* onderhoud1 (punt 3): DE WONING ALS RIJ IN VASTE LASTEN. Uit de kennis van de actieve woning (kennisWoningKey, met een bedrag), met de
