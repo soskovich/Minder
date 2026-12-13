@@ -1,0 +1,5 @@
+{"specs": ["tests/v532.spec.js", "tests/v533.spec.js", "tests/v546.spec.js"], "timeout": 900,
+ "sabotages": [
+  {"naam": "verwachte vaste last altijd boven het potje (v546c-stand)", "zoek": "const itK=importTotYmd(), verwK=!lopendK || !itK || itK<start;", "vervang": "const itK=importTotYmd(), verwK=true;"},
+  {"naam": "gestopte-post-regel overschrijft de correctie weer", "zoek": "rest=lopendK?rest0:Math.max(", "vervang": "rest=false?rest0:Math.max("}
+ ]}
