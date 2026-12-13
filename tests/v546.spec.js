@@ -140,6 +140,9 @@ async function huurWereld(page, o) {
     SET.periodeBudgetVast = {};
     try { applyOwnAccounts(); } catch (_) {} save(); try { buildAccMeta(); } catch (_) {} try { runMemoVergeten(); } catch (_) {} render();
   }, o);
+  /* v546c: o.komend rekent de periode die nog niet begonnen is (24 dec – 23 jan, vanaf een dag ervoor): daar werkt de gestopte-post-regel;
+     in de lopende periode gaat jouw correctie in blok 1 voor. */
+  if (o.komend) await page.evaluate(() => { const pv = periodeVan('2026-12-24'); window.periodeMoment = () => ({ ym: pv.ym, start: pv.start, eind: pv.eind }); });
   return page.evaluate((o) => { const PB = o.opStart ? periodeBudgetOpStart(periodeVan(vandaagYMD()).start) : periodeBudgetKern(); return { mm: window._mmKey || null, start: PB.start, huur: PB.vastDeel.huur || 0, los: PB.vasteLasten.filter((x) => x.cat === 'huur').length, vlSom: PB.vlSom, vast: PB.vast.totaal, potjes: PB.potjes.totaal, totaal: PB.totaal }; }, o);
 }
 test.describe('punt 81 · gestopte vaste last uit het potjesbudget, de verwachte huur een keer', () => {
@@ -151,9 +154,9 @@ test.describe('punt 81 · gestopte vaste last uit het potjesbudget, de verwachte
     expect(met.totaal - zonder.totaal).toBe(1666 - 71);
     expect(met.potjes).toBe(zonder.potjes);
   });
-  test('b - zonder verwachte huur: de gestopte Shurgard draagt vanaf 24 dec geen budget meer (Huur 0); actief blijft hij EUR 71', async ({ page }) => {
-    const gestopt = await huurWereld(page, { zonderHuur: true }), actief = await huurWereld(page, { zonderHuur: true, actief: true });
-    expect([gestopt.huur, actief.huur]).toEqual([0, 71]);
+  test('b - zonder verwachte huur: in de komende periode (24 dec) draagt de gestopte Shurgard geen budget meer (Huur 0); actief blijft hij EUR 71', async ({ page }) => {
+    const gestopt = await huurWereld(page, { dag: '2026-12-20', zonderHuur: true, komend: true }), actief = await huurWereld(page, { dag: '2026-12-20', zonderHuur: true, actief: true, komend: true });
+    expect([gestopt.start, gestopt.huur, actief.huur]).toEqual(['2026-12-24', 0, 71]);
   });
   test('c - 11 dec: deze periode blijft Huur EUR 71, want Shurgard is op 1 dec betaald', async ({ page }) => {
     const r = await huurWereld(page, { dag: '2026-12-11' });
@@ -172,12 +175,29 @@ test.describe('punt 81 · gestopte vaste last uit het potjesbudget, de verwachte
   test('f - de back-up is van voor de laatste betaling (1 dec niet binnen, bewaard 1 nov, gestopt 3 dec): de verwachte datum geldt, Huur blijft 71', async ({ page }) => {
     const r = await huurWereld(page, { dag: '2026-12-11', zonderDec: true });
     expect([r.start, r.huur]).toEqual(['2026-11-24', 71]);
-    const n = await huurWereld(page, { zonderHuur: true, zonderDec: true });
-    expect([n.start, n.huur], 'vanaf 24 dec valt hij wel weg').toEqual(['2026-12-24', 0]);
+    const n = await huurWereld(page, { dag: '2026-12-20', zonderHuur: true, zonderDec: true, komend: true });
+    expect([n.start, n.huur], 'in de komende periode (24 dec) valt hij wel weg').toEqual(['2026-12-24', 0]);
   });
-  test('e - vanaf 24 dec valt Shurgard weg, ook met de oude gestopte post erbij (Huur 0 zonder verwachte huur)', async ({ page }) => {
-    const r = await huurWereld(page, { zonderHuur: true, oud: true });
+  test('e - in de komende periode (24 dec) valt Shurgard weg, ook met de oude gestopte post erbij (Huur 0 zonder verwachte huur)', async ({ page }) => {
+    const r = await huurWereld(page, { dag: '2026-12-20', zonderHuur: true, oud: true, komend: true });
     expect([r.start, r.huur]).toEqual(['2026-12-24', 0]);
+  });
+  /* v546c (export-run van de gebruiker op 29 nov): in de LOPENDE periode gaat jouw correctie voor. De gestopte post blijft in het restant,
+     blok 1 toont hem als correctie, en toepassen haalt hem precies een keer weg (op het toestel: oude huur -EUR 300, budget 3.651 -> 3.351). */
+  test('g - lopende periode (24 dec): Huur houdt EUR 71, blok 1 biedt "oude huur" -EUR 71, en toepassen laat het periodebudget precies EUR 71 dalen', async ({ page }) => {
+    const r0 = await huurWereld(page, { zonderHuur: true });
+    expect([r0.start, r0.huur], 'de gestopte post staat nog in het restant').toEqual(['2026-12-24', 71]);
+    const r1 = await huurWereld(page, { dag: '2027-01-05', zonderHuur: true });
+    expect([r1.start, r1.huur], 'ook midden in de lopende periode, niet alleen op de startdag').toEqual(['2026-12-24', 71]);
+    await huurWereld(page, { zonderHuur: true });
+    const r = await page.evaluate(() => { const R = (n) => Math.round(+n || 0); SET.periodeBudgetVast = {}; save(); try { runMemoVergeten(); } catch (_) {}
+      const pb0 = R(periodeBudget().totaal), G = gripBudgetCorrecties(), c = G && G.correcties.find((x) => x.id === 'huur:huur');
+      const eff = G ? G.budget : null; gripBudgetKlopPas('huur:huur'); try { runMemoVergeten(); } catch (_) {}
+      return { pb0, delta: c ? c.delta : null, staaf: c ? c.staaf : null, eff, pbNa: R(periodeBudget().totaal), huur: (SET.budgets || {}).huur || 0 }; });
+    expect([r.staaf, r.delta], 'de correctie "oude huur" staat er met haar volle bedrag').toEqual(['vast', -71]);
+    expect(r.pb0 - r.pbNa, 'toepassen haalt hem een keer weg').toBe(71);
+    expect(r.pb0 + r.delta, 'het bedrag vooraf is wat toepassen doet').toBe(r.pbNa);
+    expect(r.huur).toBe(0);
   });
 });
 

@@ -1,0 +1,5 @@
+{"specs": ["tests/v546.spec.js", "tests/v532.spec.js", "tests/v533.spec.js"], "timeout": 300,
+ "sabotages": [
+  {"naam": "de gestopte-post-regel overschrijft de correctie weer (ook in de lopende periode)", "zoek": "rest=lopendK?rest0:Math.max(", "vervang": "rest=false?rest0:Math.max("},
+  {"naam": "lopend alleen op de startdag", "zoek": "lopendK=!!(start && eind && start<=vandaagK && vandaagK<=eind)", "vervang": "lopendK=!!(start && start===vandaagK)"}
+ ]}

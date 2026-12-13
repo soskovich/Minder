@@ -14429,8 +14429,15 @@ function periodeBudgetKern(P){ P=P||rekVoorstel(); if(!P||!P.ok||!P.per0) return
      dat potje, ook boven het potjesbudget: de huur van EUR 1.666 vanaf 25 dec is het vaste deel van Huur, zoals de lease het vaste deel
      van Vervoer is. Hij telt zo precies een keer: niet als losse vaste last (vasteLasten slaat een categorie met een potje over) en niet
      als potjesbudget ernaast. Wat boven het aangewezen vaste deel uitkomt (boven) gaat bij het totaal op. */
+  /* v546c (export-run van de gebruiker op 29 nov): JOUW CORRECTIE GAAT VOOR. In de lopende periode haalt de gestopte-post-regel niets weg:
+     het restant blijft staan, zodat blok 1 "Laat je budget kloppen" het als "oude <potje> (gestopt)" toont en jij beslist (toepassen of
+     laten staan). Tot v546c haalde de regel de oude huur (EUR 300) al zelf weg, en dan had de correctie "oude huur -EUR 300" niets meer om
+     af te halen (0 in plaats van -300, het effect EUR 2.998 in plaats van 2.988). De regel werkt alleen voor een periode die nog niet
+     begonnen is (de komende periode na een vroeg salaris). De vastlegging op de periodestart rekent met de dag op de start, dus ook die is
+     de lopende periode (gelijk aan v545). */
+  const vandaagK=vandaagYMD(), lopendK=!!(start && eind && start<=vandaagK && vandaagK<=eind);
   const vastDeel={}; let boven=0; for(const k in base){ if(k===CONTANT_CAT) continue; const b=Math.round(+base[k]||0); if(!(b>0)) continue;
-    const vo=+vastOud[k]||0; const a=Math.round(+AE.eind[k]||0), rest0=Math.max(vo-Math.round(+AE.mAct[k]||0),0), rest=Math.max(rest0-Math.round(+AE.gestopt[k]||0), Math.min(rest0, Math.round(+(AE.gestoptLoopt||{})[k]||0)), 0);   // v546b: wat nog loopt houdt zijn deel
+    const vo=+vastOud[k]||0; const a=Math.round(+AE.eind[k]||0), rest0=Math.max(vo-Math.round(+AE.mAct[k]||0),0), rest=lopendK?rest0:Math.max(rest0-Math.round(+AE.gestopt[k]||0), Math.min(rest0, Math.round(+(AE.gestoptLoopt||{})[k]||0)), 0);   // v546b: wat nog loopt houdt zijn deel; v546c: lopend gaat jouw correctie voor
     const vdOud=Math.min(b, a+rest), vd=Math.max(vdOud, Math.round(+AE.verw[k]||0)); if(vd>0) vastDeel[k]=vd;
     boven+=Math.max(vd-Math.max(vdOud, vo),0); }   // alleen wat de verwachte vaste last boven het oude vaste deel brengt
   let buitenPer=0; for(const k in vastOud) buitenPer+=Math.max((+vastOud[k]||0)-(+vastDeel[k]||0),0);   // de vaste last die buiten de periode valt, uit het budget

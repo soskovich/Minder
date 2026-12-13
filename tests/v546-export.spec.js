@@ -110,11 +110,13 @@ test('punt 81 · klok 24 dec: de huur van EUR 1.666 is het vaste deel van Huur, 
   console.log('V546 81 ' + JSON.stringify(R));
   /* voor v546: huur 71, vaste lasten 679, potjes 2.822 (incl. contant 400), vrij -151. Na v546: huur 1.666, vaste lasten 2.274, potjes 2.822,
      vrij -1.746. Na v546b (punt 3, de lease van Hiltermann van 11 jan blijft in de vooruitblik): vaste lasten 2.811, potjes 2.284, vrij -1.745
-     (de lease zat al in het potjesbudget van Vervoer, EUR 1.100: hij gaat van het variabele naar het vaste deel; EUR 1 is Travelcard, gestopt). */
+     (de lease zat al in het potjesbudget van Vervoer, EUR 1.100: hij gaat van het variabele naar het vaste deel; EUR 1 is Travelcard, gestopt).
+     Na v546c (jouw correctie gaat voor in de lopende periode): de EUR 1 van Travelcard blijft in het restant van Vervoer (onder de drempel van
+     blok 1, dus geen correctie), vaste lasten 2.812, totaal 5.096, vrij -1.746. */
   expect(R.pb).toEqual(['2026-12-24', '2027-01-24']);
   expect([R.huur, R.losHuur, R.vlSom]).toEqual([1666, 0, 0]);
-  expect([R.vast, R.potjes, R.contant, R.totaal]).toEqual([2811, 2284, 400, 5095]);
-  expect(R.vrij).toBe(-1745);
+  expect([R.vast, R.potjes, R.contant, R.totaal]).toEqual([2812, 2284, 400, 5096]);
+  expect(R.vrij).toBe(-1746);
   expect([R.huurBud, R.huurEind]).toEqual([1666, 1666]);
 });
 
@@ -131,7 +133,7 @@ test('punt 3 (v546b) · klok 24 dec: de lease van Hiltermann van 11 jan blijft i
   console.log('V546B 3 ' + JSON.stringify(R));
   expect([R.st, R.telt]).toEqual(['verlopen', false]);
   expect(R.vl).toEqual([['2027-01-11', 537]]);
-  expect([R.vervoer, R.inVoorstel]).toEqual([752, true]);
+  expect([R.vervoer, R.inVoorstel], 'v546c: 537 + 215 + EUR 1 van Travelcard (gestopt, in de lopende periode blijft het restant)').toEqual([753, true]);
 });
 
 test('punt 81 · klok 11 dec: deze periode blijft Huur EUR 71, want Shurgard is op 1 dec betaald', async ({ page }) => {
