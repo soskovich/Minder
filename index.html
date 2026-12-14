@@ -30621,9 +30621,20 @@ function liqRekeningen(){ const res=resAccId(), betaal=[], spaar=[], zonder=[];
   const sp=allAccounts().filter(a=>OWN.includes(a) && rekActief(a) && (isSavingsAcc(a) || a===res));
   for(const a of sp){ const b=accBalance(a); if(b==null) zonder.push(a); else spaar.push({acc:a, naam:rekNaam(a), saldo:Math.round(b*100)/100, datum:accBalanceDatum(a), res:a===res}); }
   return {betaal, spaar, zonder}; }
-/* het salarisbedrag: de laatste storting, salaris plus vergoedingen; zonder splitsing de storting min het eenmalige deel; anders je vaste salaris */
+/* het salarisbedrag: het salaris van de laatste storting plus je VASTE vergoedingen; zonder splitsing de storting min het eenmalige deel;
+   anders je vaste salaris.
+   v547 (aanpassing 1): DE VASTE VERGOEDINGEN zijn het LAAGSTE vergoedingsbedrag (salSplitsing().verg, jouw antwoord per storting in
+   SET.salSplitAntw) van je laatste LIQ_VERG_N salarisstortingen met een vergoeding. Een correctie of een eenmalig bedrag tilt een maand op en
+   verlaagt het vaste deel nooit, dus het laagste is het deel waar je op kunt rekenen (de voorzichtige kant, v168). GEMETEN op de back-up van
+   11 dec: nov EUR 412,05 (met een correctie van EUR 122,45, die alleen in een notitie staat: SET.txNotitie, geen toewijzing sinds v522b) en
+   okt EUR 287, dus vast EUR 287 en salaris EUR 5.216 + 287 = EUR 5.503. */
+const LIQ_VERG_N=3;
+function liqVastVerg(sl){ let k=null; try{ k=salBron().key; }catch(_){} const v=[];
+  const st=TX.filter(t=>t.amount>0 && !t.pending && k && recurKey(t)===k && String(t.date)<=String(sl.date)).sort((a,b)=>a.date<b.date?1:-1);
+  for(const t of st){ let S=null; try{ S=salSplitsing(t); }catch(_){} if(S && +S.verg>0) v.push({datum:String(t.date).slice(0,10), verg:Math.round(+S.verg*100)/100}); if(v.length>=LIQ_VERG_N) break; }
+  return v.length?{bedrag:Math.min(...v.map(x=>x.verg)), uit:v}:{bedrag:0, uit:[]}; }
 function liqSalarisBedrag(){ let sl=null; try{ sl=salBron().sl; }catch(_){}
-  if(sl){ let S=null; try{ S=salSplitsing(sl); }catch(_){} if(S) return {bedrag:Math.round((+S.salaris+(+S.verg||0))*100)/100, datum:String(sl.date).slice(0,10), verg:+S.verg||0, bron:'laatste'};
+  if(sl){ let S=null; try{ S=salSplitsing(sl); }catch(_){} if(S){ const V=liqVastVerg(sl); return {bedrag:Math.round((+S.salaris+V.bedrag)*100)/100, datum:String(sl.date).slice(0,10), salaris:+S.salaris, verg:V.bedrag, vergUit:V.uit, vergLaatste:+S.verg||0, bron:'laatste'}; }
     let e=0; try{ e=+inkomenEenmalig(sl)||0; }catch(_){} return {bedrag:Math.round((sl.amount-e)*100)/100, datum:String(sl.date).slice(0,10), verg:0, bron:'laatste'}; }
   let v=0; try{ v=+inkVast()||0; }catch(_){} return {bedrag:v, datum:null, verg:0, bron:'vast'}; }
 /* de salarisdata na vandaag tot en met tot. Het eerste salaris is dat van de volgende maand van de periode (salTonenDatum: jouw datum of de
@@ -30809,7 +30820,7 @@ function renderKanIkBetalen(){ const K=liqKeuzeHuidig(), L=liqVooruit(K.opties),
   const krap=L.krap, eo=L.eerstOnder;
   const vak=(attr, kop, v, sub)=>`<div ${attr} style="flex:1;min-width:0;padding:9px 10px;border-radius:10px;background:var(--card2)"><div class="small" style="color:var(--mut)">${kop}</div><div style="font-weight:800;font-size:var(--fs-lg);color:${v<0?'var(--red)':'var(--txt)'}">${bedr(v)}</div>${sub?`<div class="small" style="color:var(--mut);line-height:1.4">${sub}</div>`:''}</div>`;
   const opts=liqOpties(L), O=K.opties||{};
-  const sal=L.sal.length?`salaris ${euro0(L.SB.bedrag)} (je laatste netto salaris met vergoedingen) op ${L.sal.map(liqDag).join(' en ')}`:'geen salaris in deze periode';
+  const sal=L.sal.length?`salaris ${euro0(L.SB.bedrag)} (je laatste netto salaris${L.SB.verg>0?` met ${euro0(L.SB.verg)} vaste vergoedingen`:''}) op ${L.sal.map(liqDag).join(' en ')}`:'geen salaris in deze periode';
   const irr=L.irr.map(x=>`${esc(x.v.naam||'eenmalig inkomen')} ${euro0(+x.v.amount)} op ${liqDag(x.d)} (schatting, nog niet binnen)`).join(' · ');
   const opt=o=>{ const aan=liqOptAan(O, o.k); return `<label class="row" data-liqoptie="${esc(o.k)}" data-bedrag="${o.bedrag}" style="gap:10px;align-items:flex-start;padding:9px 0;border-top:1px solid var(--line);cursor:pointer"><input type="checkbox" data-liqvink="${esc(o.k)}" ${aan?'checked':''} onchange="liqOptZet('${esc(o.k)}', this.checked)" style="margin-top:3px;flex:none"><span style="flex:1;min-width:0"><span class="row" style="gap:8px"><b style="flex:1;min-width:0">${esc(o.titel)}</b><b style="white-space:nowrap">+${euro0(o.bedrag)}</b></span><span class="small" style="display:block;color:var(--mut);line-height:1.4">${esc(o.gevolg)}</span><span class="small" data-liqzelf style="display:block;color:var(--green);line-height:1.4">Zelf regelen: ${esc(o.zelf)}</span></span></label>`; };
   const gekozen=opts.filter(o=>liqOptAan(O, o.k));

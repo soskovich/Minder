@@ -110,3 +110,15 @@ for (const w of [360, 390]) {
     expect(r.mOver).toBe(false); expect(r.over).toBe(0); expect(r.sw).toBeLessThanOrEqual(r.cw); expect(r.bed).toBe(0);
   });
 }
+
+test('v547 aanpassing 1 · het salaris in liqVooruit() bevat geen correctie: salaris EUR 5.216 plus de vaste vergoedingen (de laagste: okt EUR 287, niet nov EUR 412,05)', async ({ page }) => {
+  const d = lees(); if (!d) { test.skip(); return; }
+  test.setTimeout(240000);
+  await laad(page, d);
+  const r = await page.evaluate(() => { const L = liqVooruit({}); return { SB: L.SB, sal: L.stappen.filter((x) => x.soort === 'salaris').map((x) => x.betaal), aann: (openKanIkBetalen(), document.querySelector('[data-liqaannames]').textContent) }; });
+  console.log('V547 salaris ' + JSON.stringify(r.SB));
+  expect([r.SB.salaris, r.SB.verg, r.SB.vergLaatste, r.SB.bedrag]).toEqual([5216, 287, 412.05, 5503]);
+  expect(r.SB.vergUit.map((x) => [x.datum, x.verg])).toEqual([['2026-11-25', 412.05], ['2026-10-26', 287]]);
+  expect(r.sal).toEqual([5503, 5503]);
+  expect(r.aann).toContain('salaris €5.503 (je laatste netto salaris met €287 vaste vergoedingen)');
+});

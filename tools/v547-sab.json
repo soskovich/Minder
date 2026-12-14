@@ -24,6 +24,11 @@
    "naam": "Beschermen overslaan past het plan niet aan",
    "zoek": "plan:skB?0:planBesch, planRuw:planBesch",
    "vervang": "plan:planBesch, planRuw:planBesch"
+  },
+  {
+   "naam": "aanpassing 1: de vergoedingen van de laatste storting, met de correctie",
+   "zoek": "return v.length?{bedrag:Math.min(...v.map(x=>x.verg)), uit:v}",
+   "vervang": "return v.length?{bedrag:v[0].verg, uit:v}"
   }
  ]
 }
