@@ -21741,7 +21741,7 @@ function lagenGestort(){
      aanvulling: wat er na de storting als "Aanvulling, niet terugzetten" weer uit ging. Het oordeel van de laag kijkt naar de storting. */
   /* v547 (punt 7): een keuze van deze periode ("Beschermen deze keer niet inleggen", "Groeien een periode pauzeren", SET.periodeKeuze) zet de
      inleg van die laag in het plan op EUR 0; planRuw houdt het plan VOOR de keuze (liqInleg() leest dat, en terugdraaien zet het terug) */
-  let kS=null; try{ kS=PW.perS||null; }catch(_){} const skB=!!(kS && periodeKeuzeOpt(kS,'beschermen')), skG=!!(kS && periodeKeuzeOpt(kS,'groeien'));
+  let kS=null; try{ kS=PW.perStart||null; }catch(_){} const skB=!!(kS && periodeKeuzeOpt(kS,'beschermen')), skG=!!(kS && periodeKeuzeOpt(kS,'groeien'));
   const lagen=[{k:'beschermen', plan:skB?0:planBesch, planRuw:planBesch, overgeslagen:skB, gestort:gBesch, sub:'noodfonds', erin:Math.round((gSav-gTerug-lsUit)*100)/100, aanvulling:eruitAanv},
     {k:'doelen', plan:planTerug, gestort:Math.round((gTerug-eruitDoelen+besteed+lsDoel)*100)/100, sub:planTerug>0?'terugzetten':'', erin:Math.round((gTerug+lsDoel)*100)/100, besteed, besteedPer},
     {k:'reserveren', plan:planRes, gestort:gRes, sub:'', erin:gRes},
@@ -30772,7 +30772,7 @@ function liqPotjesZet(){ const K=liqKeuzeHuidig(); if(!K.start || !K.opties.potj
 function liqPotjesTerug(start){ const K=(SET.periodeKeuze||{})[start]; if(!K || !K.potjesVoor) return; for(const k of Object.keys(K.potjesVoor.b||{})) potPlanZet(k, K.potjesVoor.ym, K.potjesVoor.b[k]);
   delete K.potjesVoor; delete K.potjesOp; }
 /* de controle per stap: klaar (met de datum) zodra Minder het in je boekingen ziet; kwam een overgeslagen inleg toch binnen, dan telt hij als inleg */
-function liqStapStand(k, start, K){ const vd=vandaagYMD(); let G=null; try{ G=lagenTegelData(); }catch(_){} const PW=G&&G.PW, hier=!!(PW && PW.perS===start);
+function liqStapStand(k, start, K){ const vd=vandaagYMD(); let G=null; try{ G=lagenTegelData(); }catch(_){} const PW=G&&G.PW, hier=!!(PW && PW.perStart===start);
   const laag=x=>((G&&G.lagen)||[]).find(l=>l.k===x)||{};
   if(k==='beschermen'){ if(!hier) return {stand:'nog', tekst:'nog niet: je salaris komt nog'}; const g=+laag('beschermen').gestort||0;
     if(g>0.5) return {stand:'toch', tekst:`je overboeking kwam toch binnen (${euro0(g)}); telt als inleg`}; return {stand:'klaar', tekst:`klaar · ${liqDag(PW.start)}`, datum:PW.start}; }
@@ -30785,7 +30785,7 @@ function liqStapStand(k, start, K){ const vd=vandaagYMD(); let G=null; try{ G=la
   if(k==='potjes') return K.potjesVoor?{stand:'klaar', tekst:`klaar · budget lager gezet op ${liqDag(K.potjesOp)}`, datum:K.potjesOp}:{stand:'bevestig', tekst:'nog niet: bevestig hieronder'};
   return {stand:'geen', tekst:'niets te controleren'}; }
 /* Wat nu opvalt: een overgeslagen inleg die toch binnenkwam */
-function liqTochItems(){ const uit=[]; let G=null; try{ G=lagenTegelData(); }catch(_){} if(!G || !G.PW) return uit; const start=G.PW.perS, K=start?periodeKeuze(start):null; if(!K) return uit;
+function liqTochItems(){ const uit=[]; let G=null; try{ G=lagenTegelData(); }catch(_){} if(!G || !G.PW) return uit; const start=G.PW.perStart, K=start?periodeKeuze(start):null; if(!K) return uit;
   for(const k of ['beschermen','groeien']){ if(!K.opties[k]) continue; const S=liqStapStand(k, start, K); if(S.stand!=='toch') continue;
     const rek=k==='beschermen'?(liqSpaarDoelRek()?rekNaam(liqSpaarDoelRek()):'je spaarrekening'):((liqInleg(G.PW.start).groeienNamen||[])[0]||'je belegging');
     uit.push({soort:'liqtoch', k:'liqtoch:'+k, naam:`Je overboeking naar ${esc(rek)} kwam toch binnen`, sub:'Telt als inleg.', act:'openKanIkBetalen()', chev:'›'}); }

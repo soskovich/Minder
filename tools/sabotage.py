@@ -86,14 +86,16 @@ def bij_signaal(sig, _frame):
     sys.exit(128 + sig)
 
 def draai(specs, config, timeout):
-    cmd = ['npx', 'playwright', 'test', *specs, '--reporter=line'] + (['-c', config] if config else [])
+    cmd = [shutil.which('npx') or 'npx', 'playwright', 'test', *specs, '--reporter=line'] + (['-c', config] if config else [])   # v547: op Windows is het npx.cmd
     env = dict(os.environ, TZ='Europe/Amsterdam')
-    p = subprocess.Popen(cmd, cwd=ROOT, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, start_new_session=True)
+    p = subprocess.Popen(cmd, cwd=ROOT, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding='utf-8', errors='replace', start_new_session=True)
     KIND['p'] = p
     try:
         out, _ = p.communicate(timeout=timeout)
     except subprocess.TimeoutExpired:
-        os.killpg(p.pid, signal.SIGKILL); p.communicate()
+        if os.name == 'nt': subprocess.run(['taskkill', '/F', '/T', '/PID', str(p.pid)], capture_output=True)   # v547: geen killpg op Windows
+        else: os.killpg(p.pid, signal.SIGKILL)
+        p.communicate()
         return 'TIMEOUT', ''
     finally:
         KIND['p'] = None

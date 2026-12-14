@@ -1,0 +1,29 @@
+{
+ "specs": [
+  "tests/v547.spec.js",
+  "tests/v547-export.spec.js"
+ ],
+ "timeout": 500,
+ "sabotages": [
+  {
+   "naam": "de inleg Groeien blijft in de totaallijn staan",
+   "zoek": "stap(s, 'groeien', 'Inleg Groeien', -gr, 0, {namen:I.groeienNamen});",
+   "vervang": "stap(s, 'groeien', 'Inleg Groeien', -gr, gr, {namen:I.groeienNamen});"
+  },
+  {
+   "naam": "een te late vaste last telt niet mee",
+   "zoek": "for(const x of vast){ const d=x.d<=vd?morgen:x.d;",
+   "vervang": "for(const x of vast){ if(x.laat) continue; const d=x.d<=vd?morgen:x.d;"
+  },
+  {
+   "naam": "een optie staat standaard aan",
+   "zoek": "<input type=\"checkbox\" data-liqvink=\"${esc(o.k)}\" ${aan?'checked':''}",
+   "vervang": "<input type=\"checkbox\" data-liqvink=\"${esc(o.k)}\" checked"
+  },
+  {
+   "naam": "Beschermen overslaan past het plan niet aan",
+   "zoek": "plan:skB?0:planBesch, planRuw:planBesch",
+   "vervang": "plan:planBesch, planRuw:planBesch"
+  }
+ ]
+}
