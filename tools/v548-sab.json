@@ -1,0 +1,29 @@
+{
+ "specs": [
+  "tests/v548.spec.js",
+  "tests/v548-export.spec.js"
+ ],
+ "timeout": 600,
+ "sabotages": [
+  {
+   "naam": "de keuze van 21 jan werkt ook op 21 dec",
+   "zoek": "if(eerste && O[l]) return 0; return periodeInleg(ks, l); };",
+   "vervang": "if(eerste && O[l]) return 0; const z=periodeInleg(ks, l); return z!=null?z:periodeInleg(liqKeuzeStart(sal[sal.length-1]), l); };"
+  },
+  {
+   "naam": "de opbouw rekent eigen getallen in plaats van de bron van liqVooruit()",
+   "zoek": "const som=r2(xs.reduce((a,x)=>a+x.betaal,0));",
+   "vervang": "const som=Math.round(xs.reduce((a,x)=>a+x.betaal,0));"
+  },
+  {
+   "naam": "een optie staat standaard aan",
+   "zoek": "if(k==='terug') return !!(O.terug && +O.terug.bedrag>0); return !!O[k]; }",
+   "vervang": "if(k==='terug') return !!(O.terug && +O.terug.bedrag>0); return k==='potjes'||!!O[k]; }"
+  },
+  {
+   "naam": "een bedrag boven het plan wordt geaccepteerd",
+   "zoek": "if(w==null || !isFinite(w) || w<0 || w>plan+0.004){",
+   "vervang": "if(w==null || !isFinite(w) || w<0){"
+  }
+ ]
+}

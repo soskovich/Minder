@@ -57,26 +57,28 @@ test('v547 · de melding staat bij Reserveren en verdwijnt als Reserveren de res
   expect(r.m1).toBe(false);
 });
 
-test('v547 · het sheet: grafiek, twee vakken, opties zonder voorkeuze; een vinkje verandert de krapste dag met zijn bedrag en Jouw stappen verschijnt', async ({ page }) => {
+/* v548 (gemigreerd): drie vakken (een per stuk tussen salarissen) in plaats van twee; Beschermen en Groeien zijn geen optie meer maar staan in
+   "Je inleg per salaris" (liqOptZet('groeien') is de vorm van v547 en wordt een inlegbedrag 0 voor het eerste salaris); "Zelf regelen" staat
+   alleen in Jouw stappen. */
+test('v547 · het sheet: grafiek, drie vakken, opties zonder voorkeuze; Groeien op EUR 0 verandert de krapste dag met zijn bedrag en Jouw stappen verschijnt', async ({ page }) => {
   const d = lees(); if (!d) { test.skip(); return; }
   test.setTimeout(240000);
   await laad(page, d);
   const r = await page.evaluate(() => { openKanIkBetalen(); const sh = document.querySelector('#kanIkBetalen');
     const o = { grafiek: !!sh.querySelector('[data-liqgrafiek] [data-liqbetaal]') && !!sh.querySelector('[data-liqgrafiek] [data-liqtotaal]') && !!sh.querySelector('[data-liqnul]') && !!sh.querySelector('[data-liqkrappunt]'),
-      salLab: sh.querySelectorAll('[data-liqsalaris]').length, rood: !!sh.querySelector('[data-liqrood]'), vakken: [!!sh.querySelector('[data-liqvakkrap]'), !!sh.querySelector('[data-liqvakeind]')],
+      salLab: sh.querySelectorAll('[data-liqsalaris]').length, rood: !!sh.querySelector('[data-liqrood]'), vakken: sh.querySelectorAll('[data-liqvak]').length,
       opties: [...sh.querySelectorAll('[data-liqoptie]')].map((x) => [x.dataset.liqoptie, +x.dataset.bedrag, x.querySelector('input').checked]), k0: +sh.dataset.liqkrapbetaal,
-      res: sh.querySelector('[data-liqresuitleg]').textContent, stappen0: !!sh.querySelector('[data-liqstappen]') };
+      res: sh.querySelector('[data-liqresuitleg]').textContent, stappen0: sh.querySelectorAll('[data-liqstap]').length };
     liqOptZet('groeien', true); const sh2 = document.querySelector('#kanIkBetalen'); o.k1 = +sh2.dataset.liqkrapbetaal; o.stappen1 = sh2.querySelectorAll('[data-liqstap]').length;
-    o.zelf = sh2.querySelector('[data-liqoptie="groeien"] [data-liqzelf]').textContent; return o; });
+    o.zelf = sh2.querySelector('[data-liqstap]').textContent; return o; });
   console.log('V547 opties ' + JSON.stringify(r.opties));
-  expect(r.grafiek).toBe(true); expect(r.salLab).toBe(2); expect(r.rood).toBe(true); expect(r.vakken).toEqual([true, true]);
-  expect(r.opties.map((x) => x[0])).toEqual(['beschermen', 'groeien', 'doel:gmvr79i5q', 'potjes', 'kas']);
+  expect(r.grafiek).toBe(true); expect(r.salLab).toBe(2); expect(r.rood).toBe(true); expect(r.vakken).toBe(3);
+  expect(r.opties.map((x) => x[0])).toEqual(['terug', 'doel:gmvr79i5q', 'potjes', 'kas']);
   expect(r.opties.every((x) => x[2] === false)).toBe(true);
-  expect(r.opties.find((x) => x[0] === 'beschermen')[1]).toBe(1630);
   expect(r.res).toBe('In Reserveren staat €42. Er moet dus €2.958 uit je salaris, je eenmalig inkomen of je spaargeld komen.');
-  expect(r.stappen0).toBe(false); expect(r.stappen1).toBe(1);
+  expect(r.stappen0).toBe(0); expect(r.stappen1).toBe(1);
   expect(Math.round((r.k1 - r.k0) * 100) / 100).toBe(200);
-  expect(r.zelf).toBe('Zelf regelen: Peaks > inleg van december pauzeren');
+  expect(r.zelf).toContain('Jij: Peaks · inleg december: uitzetten');
 });
 
 test('v547 · Beschermen overslaan: de salarisverdeling van de komende periode en (op 24 dec) het plan en de marge op EUR 0, terugdraaien zet ze terug', async ({ page }) => {
@@ -86,7 +88,8 @@ test('v547 · Beschermen overslaan: de salarisverdeling van de komende periode e
   const a = await page.evaluate(() => { const o0 = salKaartData(rekVoorstel()).opzijAfspraak; liqOptZet('beschermen', true); const o1 = salKaartData(rekVoorstel()).opzijAfspraak;
     const k = JSON.parse(JSON.stringify(SET.periodeKeuze)); liqOptZet('beschermen', false); return { o0, o1, o2: salKaartData(rekVoorstel()).opzijAfspraak, k, leeg: Object.keys(SET.periodeKeuze || {}).length }; });
   expect([a.o0, a.o1, a.o2]).toEqual([1630, 0, 1630]);
-  expect(a.k).toEqual({ '2026-12-24': { opties: { beschermen: true }, op: '2026-12-14' } }); expect(a.leeg).toBe(0);
+  /* v548: de vorm van v547 (opties.beschermen) is een inlegbedrag 0 in de periode van 24 dec */
+  expect(a.k).toEqual({ '2026-12-24': { opties: {}, inleg: { beschermen: 0 }, op: '2026-12-14' } }); expect(a.leeg).toBe(0);
   /* op 24 dec is dat de lopende periode: plan en marge */
   const p = await page.context().newPage(); await laad(p, d, '2026-12-24');
   const b = await p.evaluate(() => { const pl = () => lagenTegelData().lagen.find((l) => l.k === 'beschermen').plan; const p0 = pl(), m0 = margeData().inleg;
@@ -105,7 +108,7 @@ for (const w of [360, 390]) {
       const mOver = m.getBoundingClientRect().right > kaart.getBoundingClientRect().right + 1;
       liqOptZet('beschermen', true); liqOptZet('doel:gmvr79i5q', true); openKanIkBetalen(); const sh = document.querySelector('#sheet');
       const over = [...sh.querySelectorAll('*')].filter((e) => e.getBoundingClientRect().right > sh.getBoundingClientRect().right + 1).length;
-      const bed = [...sh.querySelectorAll('[data-liqvakkrap] div, [data-liqvakeind] div, [data-liqoptie] b, [data-liqres] b')].filter((e) => /^[−+]?€[\d.]+$/.test(e.textContent.trim()) && e.getClientRects().length > 1).length;
+      const bed = [...sh.querySelectorAll('[data-liqvak] div, [data-liqeindsamen] span, [data-liqoptie] b, [data-liqres] b')].filter((e) => /^[−+]?€[\d.]+$/.test(e.textContent.trim()) && e.getClientRects().length > 1).length;
       return { mOver, over, sw: sh.scrollWidth, cw: sh.clientWidth, bed }; });
     expect(r.mOver).toBe(false); expect(r.over).toBe(0); expect(r.sw).toBeLessThanOrEqual(r.cw); expect(r.bed).toBe(0);
   });
@@ -123,20 +126,17 @@ test('v547 aanpassing 1 · het salaris in liqVooruit() bevat geen correctie: sal
   expect(r.aann).toContain('salaris €5.503 (je laatste netto salaris met €287 vaste vergoedingen)');
 });
 
-test('v547 aanpassing 2 · de krapste dag valt na het salaris van 21 jan: twee vakken (vóór en daarna), de melding noemt de vroegste krappe dag', async ({ page }) => {
+/* v548 (gemigreerd): drie vakken; "Tot 21 dec" komt op 19 dec onder nul (krapste dag 20 dec), dus de melding noemt nu 20 dec, de vroegste
+   krappe dag (v547 aanpassing 2 noemde 20 jan: het eerste vak liep toen van vandaag tot 20 jan) */
+test('v547 aanpassing 2 · drie vakken (tot 21 dec, tot 21 jan, daarna), de melding noemt de vroegste krappe dag', async ({ page }) => {
   const d = lees(); if (!d) { test.skip(); return; }
   test.setTimeout(240000);
   await laad(page, d);
-  const r = await page.evaluate(() => { const L = liqVooruit({}), KD = liqKrapDelen(L); openKanIkBetalen(); const sh = document.querySelector('#kanIkBetalen');
-    const vak = (k) => { const v = sh.querySelector(`[data-liqvakkrap="${k}"]`); return v ? v.innerText.replace(/\s+/g, ' ').trim() : null; };
+  const r = await page.evaluate(() => { const L = liqVooruit({}), KD = liqVakken(L); openKanIkBetalen(); const sh = document.querySelector('#kanIkBetalen');
     go('vooruit'); render(); const m = document.querySelector('[data-liqmelding]');
-    return { KD: KD.map((x) => [x.soort, x.sal, x.krap.d, x.krap.betaal]), voor: vak('voor'), na: vak('na'), een: !!sh.querySelector('[data-liqvakkrap=""]'),
-      aann: sh.querySelector('[data-liqaannames]').textContent, melding: m.textContent, mKrap: m.dataset.liqkrap }; });
-  console.log('V547 delen ' + JSON.stringify(r.KD) + ' · ' + r.voor + ' | ' + r.na);
-  expect(r.KD.map((x) => [x[0], x[1], x[2]])).toEqual([['voor', '2027-01-21', '2027-01-20'], ['na', '2027-01-21', '2027-01-27']]);
-  expect(r.voor).toMatch(/^Vóór je salaris van 21 jan −€[\d.]+ krapste dag 20 jan · haal voor 19 dec geld van je spaarrekening$/);
-  expect(r.na).toMatch(/^Daarna −€[\d.]+ krapste dag 27 jan · haal voor 2[1-7] jan geld van je spaarrekening$/);
-  expect(r.een).toBe(false);
-  expect(r.aann).toContain('Je inleg gaat op de salarisdag naar je spaarrekening');
-  expect(r.mKrap).toBe('2027-01-20'); expect(r.melding).toContain('wordt het krap rond 20 jan');
+    return { KD: KD.map((x) => [liqVakKop(x), x.krap.d, x.onder && x.onder.d]), aann: sh.querySelector('[data-liqaannames]').textContent, melding: m.textContent, mKrap: m.dataset.liqkrap }; });
+  console.log('V547 vakken ' + JSON.stringify(r.KD));
+  expect(r.KD).toEqual([['Tot 21 dec', '2026-12-20', '2026-12-19'], ['Tot 21 jan', '2027-01-20', '2026-12-30'], ['Daarna', '2027-01-27', '2027-01-24']]);
+  expect(r.aann).toContain('inleg op de salarisdag naar je spaarrekening');
+  expect(r.mKrap).toBe('2026-12-20'); expect(r.melding).toContain('wordt het krap rond 20 dec');
 });

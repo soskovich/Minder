@@ -22,7 +22,7 @@
   },
   {
    "naam": "Beschermen overslaan past het plan niet aan",
-   "zoek": "plan:skB?0:planBesch, planRuw:planBesch",
+   "zoek": "plan:pB, planRuw:planBesch",
    "vervang": "plan:planBesch, planRuw:planBesch"
   },
   {
@@ -31,9 +31,9 @@
    "vervang": "return v.length?{bedrag:v[0].verg, uit:v}"
   },
   {
-   "naam": "aanpassing 2: altijd een krap-vak",
-   "zoek": "  if(!volg) return [{soort:'een', krap:L.krap}];",
-   "vervang": "  if(true) return [{soort:'een', krap:L.krap}];"
+   "naam": "aanpassing 2 (v548: een vak per stuk): altijd een vak",
+   "zoek": "const grenzen=[L.vd, ...sal];",
+   "vervang": "const grenzen=[L.vd];"
   },
   {
    "naam": "aanpassing 2: de melding noemt de krapste dag in plaats van de vroegste",

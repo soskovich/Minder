@@ -78,10 +78,11 @@ test.describe('v547', () => {
     await boot(page);
     const r = await page.evaluate(() => { SET.periodeKeuze = {}; save(); openKanIkBetalen(); const sh = document.querySelector('#kanIkBetalen');
       const v = [...sh.querySelectorAll('[data-liqvink]')].map((x) => [x.dataset.liqvink, x.checked]), stap0 = !!sh.querySelector('[data-liqstappen]');
-      const o = [...sh.querySelectorAll('[data-liqoptie]')].find((x) => x.dataset.liqoptie === 'beschermen'), bed = +o.dataset.bedrag, k0 = +sh.dataset.liqkrapbetaal, L0 = liqVooruit({}).laatste.betaal;
-      liqOptZet('beschermen', true); const sh2 = document.querySelector('#kanIkBetalen');
-      return { v, stap0, bed, k0, k1: +sh2.dataset.liqkrapbetaal, L0, L1: liqVooruit(liqKeuzeHuidig().opties).laatste.betaal, stap1: sh2.querySelectorAll('[data-liqstap]').length, aan: sh2.querySelector('[data-liqvink="beschermen"]').checked }; });
-    expect(r.v.length).toBeGreaterThan(1); expect(r.v.every((x) => x[1] === false)).toBe(true); expect(r.stap0).toBe(false);
+      /* v548: Beschermen is geen optie meer maar een cel in "Je inleg per salaris" (eerste salaris op EUR 0) */
+      const start = liqKeuzeHuidig().start, o = sh.querySelector(`[data-liqcel="${start}|beschermen"]`), bed = +o.dataset.plan, k0 = +sh.dataset.liqkrapbetaal, L0 = liqVooruit({}).laatste.betaal;
+      liqInlegKies(start, 'beschermen', '0'); const sh2 = document.querySelector('#kanIkBetalen');
+      return { v, stap0, bed, k0, k1: +sh2.dataset.liqkrapbetaal, L0, L1: liqVooruit(liqKeuzeHuidig().opties).laatste.betaal, stap1: sh2.querySelectorAll('[data-liqstap]').length, aan: sh2.querySelector(`[data-liqcel="${start}|beschermen"]`).dataset.afwijk === '1' }; });
+    expect(r.v.length).toBeGreaterThan(0); expect(r.v.every((x) => x[1] === false)).toBe(true); expect(r.stap0).toBe(false);
     expect(Math.abs(r.L1 - r.L0 - r.bed)).toBeLessThan(0.02);
     expect(r.k1).toBeGreaterThan(r.k0); expect(r.stap1).toBe(1); expect(r.aan).toBe(true);
   });
@@ -117,7 +118,7 @@ test.describe('v547', () => {
       await boot(page);
       const r = await page.evaluate(() => { liqOptZet('beschermen', true); openKanIkBetalen(); const sh = document.querySelector('#sheet');
         const over = [...sh.querySelectorAll('*')].filter((e) => e.getBoundingClientRect().right > sh.getBoundingClientRect().right + 1).map((e) => e.tagName + '.' + (e.className || '')).slice(0, 5);
-        const breek = [...sh.querySelectorAll('[data-liqvakkrap] div, [data-liqvakeind] div, [data-liqoptie] b, [data-liqres] b')].filter((e) => /€/.test(e.textContent) && e.getClientRects().length > 1 && !/\s/.test(e.textContent.trim())).length;
+        const breek = [...sh.querySelectorAll('[data-liqvak] div, [data-liqeindsamen] span, [data-liqoptie] b, [data-liqres] b')].filter((e) => /€/.test(e.textContent) && e.getClientRects().length > 1 && !/\s/.test(e.textContent.trim())).length;
         const bed = [...sh.querySelectorAll('span[style*="nowrap"], b')].filter((e) => /^[−+]?€[\d.]+$/.test(e.textContent.trim()) && e.getBoundingClientRect().height > 30).length;
         return { over, sw: sh.scrollWidth, cw: sh.clientWidth, breek, bed }; });
       expect(r.over).toEqual([]); expect(r.sw).toBeLessThanOrEqual(r.cw); expect(r.breek).toBe(0); expect(r.bed).toBe(0);
