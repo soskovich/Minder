@@ -16509,6 +16509,8 @@ function gripZienMetaRegel(C){ const n=C.kies.length; let HV=null; try{ HV=huidi
 function gripZienOpvaltItems(C){ const items=[];
   try{ const tp=margeTempoItem(); if(tp) items.push(tp); }catch(_){}   // v543b: hieronder de over te maken bedragen
   try{ for(const o of overTeMakenMeldingen()) items.push(o); }catch(_){}
+  /* v547 (punt 2): een verwacht eenmalig inkomen met een datum dat 5 werkdagen later nog niet binnen is */
+  try{ for(const x of irrLaat()) items.push({soort:'irrlaat', k:'irrlaat:'+x.v.id, naam:`${esc(x.v.naam||'Eenmalig inkomen')} nog niet binnen`, sub:`${euroC(+x.v.amount)} verwacht op ${esc(dagKortJ(x.datum))}`, act:`openIrregular('${esc(String(x.v.id)).replace(/'/g,"\\'")}')`, chev:'›'}); }catch(_){}
   // v541 (deel 4): bovenaan, de marge uit dezelfde functie als de tegel
   let T=null; try{ T=periodeTegelData(); }catch(_){}
   if(T){
@@ -19020,8 +19022,8 @@ function saveReservering(id){
   const v=x=>(document.getElementById(x)||{}).value;
   const naam=String(v('rNaam')||'').trim();
   if(!naam){ toast('Vul een naam in'); return; }
-  const maand=String(v('rMaand')||'').trim();
-  if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(maand)){ toast('Kies een vervalmaand'); return; }
+  const maand=String(v('rMaand')||'').trim(), dt0=String(v('rDatum')||'').trim();
+  if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(maand) && !/^\d{4}-\d{2}-\d{2}$/.test(dt0)){ toast('Kies een vervalmaand'); return; }
   const oud=resLijst().find(x=>x.id===id)||{};
   /* v547 (punt 1): een datum in het veld Vervaldag wint van de maand, want die draagt ook de maand; leeg = geen dag (resVervaldag() valt terug) */
   const dt=String(v('rDatum')||'').trim(), dOk=/^\d{4}-\d{2}-\d{2}$/.test(dt);
@@ -33700,6 +33702,18 @@ function setSpelregels(){
    per editor). Drie velden naast elkaar passen niet op 360px. */
 function irrLijst(){ return Array.isArray(SET.irregularIncome)?SET.irregularIncome:[]; }
 function irrGeldig(){ return irrLijst().filter(x=>x&&x.ym&&+x.amount); }   // dezelfde filter als financeModel()
+/* v547 (punt 2): DE DAG VAN EEN VERWACHT EENMALIG INKOMEN. Optioneel (SET.irregularIncome[].dag); de ENE lezer van de datum is irrDatum().
+   Zonder dag de LAATSTE dag van de maand: dan telt hij in de vooruitblik zo laat mogelijk, de voorzichtige kant. ym blijft het veld dat
+   irrGeldig(), irrPostOntvangen() en financeModel() lezen, dus voor hen verandert er niets. Binnen is hij zodra irrPostOntvangen() hem
+   herkent (de bestaande vraag "Is dit je ...?", of het eenmalige deel van je salaris); dan telt hij als eenmalig inkomen zoals nu en niet
+   meer in de vooruitblik. Niet binnen IRR_LAAT_WERKDAGEN werkdagen na zijn datum (werkdagPlus()): een melding in Wat nu opvalt
+   (irrLaat(), alleen voor een post met een dag: zonder dag is er geen datum om te laat op te zijn). */
+const IRR_LAAT_WERKDAGEN=5;
+function irrDatum(v){ const ym=String((v&&v.ym)||''); if(!/^\d{4}-\d{2}$/.test(ym)) return null; const dim=new Date(+ym.slice(0,4), +ym.slice(5,7), 0).getDate();
+  const dag=Math.round(+(v&&v.dag)||0); return ym+'-'+String(dag>0?Math.min(dag,dim):dim).padStart(2,'0'); }
+function irrBinnen(v){ try{ return !!irrPostOntvangen(v); }catch(_){ return false; } }
+function irrLaat(){ const vd=vandaagYMD(), uit=[]; for(const v of irrGeldig()){ if(!v.id || !(+v.dag>0) || irrBinnen(v)) continue;
+    const d=irrDatum(v); let grens=null; try{ grens=werkdagPlus(d, IRR_LAAT_WERKDAGEN); }catch(_){} if(grens && vd>grens) uit.push({v, datum:d, grens}); } return uit; }
 /* v369: EEN VERWACHTE POST IS OPEN TOT JIJ ZEGT DAT HIJ BINNEN IS. Hij telt niet mee in "nog te ontvangen" of in vrij
    te besteden (dat was al zo: alleen financeModel() leest SET.irregularIncome, voor latere maanden), en de opbouw van
    vrij te besteden noemt hem als eigen regel zonder term in de som. Komt er in zijn maand een bijschrijving binnen die
@@ -33804,6 +33818,9 @@ function openIrregular(id){
     <input id="irNaam" type="text" value="${esc(d.naam||'')}" placeholder="bv. Vakantiegeld" style="width:100%">
     <label class="fld" style="margin-top:10px">Maand</label>
     <input id="irMaand" type="month" value="${esc(d.ym||'')}" style="width:100%">
+    <label class="fld" style="margin-top:10px">Datum (optioneel)</label>
+    <input id="irDatum" type="date" data-irdatum value="${esc(+d.dag>0?(irrDatum(d)||''):'')}" style="width:100%">
+    <div class="small muted" style="margin-top:4px;line-height:1.45">Met een datum telt het op die dag in "Kan ik dit betalen?". Leeg: de laatste dag van de maand.</div>
     <label class="fld" style="margin-top:10px">Netto bedrag (€)</label>
     <input id="irBedrag" type="text" inputmode="decimal" value="${d.amount||''}" placeholder="bv. 2400" style="width:100%">
     <div class="small muted" style="margin-top:6px">Netto, dus wat er werkelijk op je rekening komt. Minder rekent nergens netto uit bruto.</div>
@@ -33816,14 +33833,16 @@ function saveIrregular(id){
   const v=x=>(document.getElementById(x)||{}).value;
   const naam=String(v('irNaam')||'').trim();
   if(!naam){ toast('Vul een omschrijving in'); return; }
-  const maand=String(v('irMaand')||'').trim();
-  if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(maand)){ toast('Kies een maand'); return; }
+  const maand=String(v('irMaand')||'').trim(), dt0=String(v('irDatum')||'').trim();
+  if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(maand) && !/^\d{4}-\d{2}-\d{2}$/.test(dt0)){ toast('Kies een maand'); return; }
   /* v543: de ene parser, met centen (vakantiegeld is geen rond bedrag), en een ongeldige invoer slaat niets op */
   const ruwB=String(v('irBedrag')||'').trim(), b=bedragIn(ruwB);
   if(ruwB && b==null){ toast(bedragVeldReden(ruwB)); return; }
   const bedrag=Math.round((b||0)*100)/100;
   if(!bedrag){ toast('Vul een bedrag in'); return; }
-  const g={ id:id||('ir'+Date.now().toString(36)), naam, ym:maand, amount:bedrag };
+  const dt=String(v('irDatum')||'').trim(), dOk=/^\d{4}-\d{2}-\d{2}$/.test(dt);   // v547 (punt 2): een datum wint van de maand
+  const g={ id:id||('ir'+Date.now().toString(36)), naam, ym:dOk?dt.slice(0,7):maand, amount:bedrag };
+  if(dOk) g.dag=+dt.slice(8,10);
   SET.irregularIncome=irrLijst().slice();
   const i=SET.irregularIncome.findIndex(x=>x.id===id);
   if(i>=0) SET.irregularIncome[i]=g; else SET.irregularIncome.push(g);
