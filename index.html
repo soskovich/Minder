@@ -18898,6 +18898,8 @@ function openReservering(id){
     <label class="fld">Waarvoor?</label><input id="rNaam" type="text" value="${esc(d.naam||'')}" placeholder="bv. Gemeentelijke aanslag" style="width:100%">
     <label class="fld" style="margin-top:10px">Bedrag (€)</label><input id="rBedrag" type="text" inputmode="decimal" value="${d.bedrag||''}" placeholder="bv. 480" style="width:100%">
     <label class="fld" style="margin-top:10px">Eerstvolgende vervalmaand</label><input id="rMaand" type="month" value="${esc(d.vervalmaand||'')}" style="width:100%">
+    <label class="fld" style="margin-top:10px">Vervaldag (optioneel)</label><input id="rDatum" type="date" data-resdatum value="${esc(resDagWaarde(d))}" style="width:100%">
+    <div class="small muted" data-resdatumuitleg style="margin-top:4px;line-height:1.45">${esc(RES_DAG_UITLEG)}</div>
     <label class="fld" style="margin-top:12px">Hoe vaak?</label>
     <div class="chips" id="rModes">${chips}</div>
     <label class="fld" style="margin-top:12px">Categorie (optioneel)</label>
@@ -18910,6 +18912,13 @@ function openReservering(id){
   showSheetBg();
   window._resIv=iv;
 }
+/* v547 (punt 1): DE VERVALDAG VAN EEN RESERVERING. Naast de vervalmaand een optionele dag (SET.reserveringen[].dag, 1-31). De ENE lezer
+   was er al: resVervaldag() (v523) las v.dag, maar niets schreef hem. Leeg blijft leeg: dan valt resVervaldag() terug op de dag van de
+   laatste betaling van die post en anders op de 1e (de voorzichtige kant: zo vroeg mogelijk). Bestaande reserveringen zonder dag
+   werken dus zoals ze werkten. Het veld toont de dag in de vervalmaand van de post. */
+const RES_DAG_UITLEG='Leeg: de dag van de laatste betaling van deze post, anders de 1e van de maand.';
+function resDagWaarde(v){ const dag=Math.round(+(v&&v.dag)||0), ym=String((v&&v.vervalmaand)||''); if(!(dag>0) || !/^\d{4}-\d{2}$/.test(ym)) return '';
+  const dim=new Date(+ym.slice(0,4), +ym.slice(5,7), 0).getDate(); return ym+'-'+String(Math.min(dag,dim)).padStart(2,'0'); }
 function resIntervalPick(w){ window._resIv=Math.max(Math.round(+w||0),0);
   const box=document.getElementById('rModes'); if(!box) return;
   box.innerHTML=RES_INTERVAL.map(([x,l])=>`<span class="chip ${window._resIv===x?'on':''}" onclick="resIntervalPick(${x})">${l}</span>`).join('');
@@ -19014,11 +19023,14 @@ function saveReservering(id){
   const maand=String(v('rMaand')||'').trim();
   if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(maand)){ toast('Kies een vervalmaand'); return; }
   const oud=resLijst().find(x=>x.id===id)||{};
+  /* v547 (punt 1): een datum in het veld Vervaldag wint van de maand, want die draagt ook de maand; leeg = geen dag (resVervaldag() valt terug) */
+  const dt=String(v('rDatum')||'').trim(), dOk=/^\d{4}-\d{2}-\d{2}$/.test(dt);
   const g={ id:id||('r'+Date.now().toString(36)), naam,
     bedrag:Math.round(numIn(v('rBedrag'))||0),
-    vervalmaand:maand,
+    vervalmaand:dOk?dt.slice(0,7):maand,
     intervalM:(window._resIv!=null?window._resIv:(+oud.intervalM||0)),
     cat:String(v('rCat')||'') };
+  if(dOk) g.dag=+dt.slice(8,10);
   if(oud.bron) g.bron=oud.bron;   // v329: de koppeling aan de incasso blijft bij een wijziging
   else if(!id && window._benoemRes) g.bron='benoem:'+window._benoemRes;   // v424: het voorstel uit Kiezen zwijgt daarna
   SET.reserveringen=resLijst().slice();
