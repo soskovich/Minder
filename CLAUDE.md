@@ -139,8 +139,8 @@ genoemde versietag.)*
   is de ENE berekening, los van het scherm: per dag `{betaal, totaal}` van vandaag tot `LIQ_NA_DAGEN` (3) na de laatste reservering binnen
   `LIQ_RES_DAGEN` (42). Begin = de ACTIEVE rekeningen met een bekend saldo: `rekBetaal()` en spaar (`isSavingsAcc`) plus Reserveren (`resAccId()`);
   contant en beleggingen niet. De ids "N26 Main", "N26 Buffer Rust" enz. zijn de rekeningen van de oude N26-CSV-import (`rekActief()` false) en tellen
-  niet. Salaris op `salTonenDatum()` en daarna een maand later met de weekendregel (of jouw datum voor die maand), bedrag = salaris plus
-  vergoedingen van de laatste storting (`salSplitsing()`, zonder eenmalig); eenmalig inkomen op `irrDatum()` zolang het niet binnen is; vaste lasten uit
+  niet. Salaris op `salTonenDatum()` en daarna een maand later met de weekendregel (of jouw datum voor die maand), bedrag = salaris plus de VASTE
+  vergoedingen: het laagste `salSplitsing().verg` van de laatste 3 stortingen met een vergoeding (`liqVastVerg()`; een correctie tilt een maand op, nooit het vaste deel); eenmalig inkomen op `irrDatum()` zolang het niet binnen is; vaste lasten uit
   `vastNogLijst` van deze periode en `periodeVooruitKern()` per volgende periode, een te late (de speling van v546) valt MORGEN, niet weg; potjes deze
   periode `max(rest / resterende dagen, budget / dagen)`, volgende periodes `budgetVoorPeriode()` zonder het vaste deel van een gesplitst potje (dat
   staat al als vaste last); de inleg op de salarisdag (Beschermen, Doelen, Reserveren van betaal naar spaar, Groeien eruit: `liqInleg()`, het plan
@@ -152,8 +152,9 @@ genoemde versietag.)*
   salaris in de laatste 7 dagen van een periode hoort bij de volgende). (7) Beschermen of Groeien overslaan zet die inleg in `lagenGestort()` (dus de
   tegel Lagen en de marge) op EUR 0 voor die periode (`PW.perStart`), Beschermen ook in `salKaartData().opzijAfspraak` voor het voorstel van die periode;
   komt de overboeking toch, dan een regel in Wat nu opvalt (`liqTochItems()`). Potjes 10% lager zet Minder pas na je bevestiging (`liqPotjesZet()`,
-  het oude bedrag in `potjesVoor`, terugdraaien zet het terug). Een stap is klaar als Minder het in je boekingen ziet (`liqStapStand()`). GEMETEN op
-  de back-up van 11 dec (klok 14 dec): krapste dag op betaal 27 jan -2.534, met Beschermen -904, met Beschermen en Groeien -704. Specs
+  het oude bedrag in `potjesVoor`, terugdraaien zet het terug). Een stap is klaar als Minder het in je boekingen ziet (`liqStapStand()`). Valt de krapste dag na een volgend salaris, dan twee vakken (Vóór je salaris
+  van <s> / Daarna, `liqKrapDelen()`) en noemt de melding de vroegste krappe dag. GEMETEN op de back-up van 11 dec (klok 14 dec, salaris 5.216 + 287):
+  krapste dag op betaal vóór 21 jan -2.307 (20 jan), daarna -2.784 (27 jan); met Beschermen -677 / -1.154; met Beschermen en Groeien -477 / -954. Specs
   `v547.spec.js`, `v547-export.spec.js`, sabotages `tools/v547-sab.json`.
 - **ONDERHOUD9 (v546): VASTE LASTEN STAAN TEGEN HET PLAN, DE ZIN REKENT MET DE TABEL, EEN GESTOPTE VASTE LAST DRAAGT GEEN POTJESBUDGET, EN DE
   VERWACHTE HUUR TELT EEN KEER** (`v546`, gevraagd door de gebruiker; cache `minder-v546`). (78) In Uitgegeven (opengeklapt) staat de rij Vaste
