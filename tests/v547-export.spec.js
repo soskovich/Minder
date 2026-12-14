@@ -122,3 +122,21 @@ test('v547 aanpassing 1 · het salaris in liqVooruit() bevat geen correctie: sal
   expect(r.sal).toEqual([5503, 5503]);
   expect(r.aann).toContain('salaris €5.503 (je laatste netto salaris met €287 vaste vergoedingen)');
 });
+
+test('v547 aanpassing 2 · de krapste dag valt na het salaris van 21 jan: twee vakken (vóór en daarna), de melding noemt de vroegste krappe dag', async ({ page }) => {
+  const d = lees(); if (!d) { test.skip(); return; }
+  test.setTimeout(240000);
+  await laad(page, d);
+  const r = await page.evaluate(() => { const L = liqVooruit({}), KD = liqKrapDelen(L); openKanIkBetalen(); const sh = document.querySelector('#kanIkBetalen');
+    const vak = (k) => { const v = sh.querySelector(`[data-liqvakkrap="${k}"]`); return v ? v.innerText.replace(/\s+/g, ' ').trim() : null; };
+    go('vooruit'); render(); const m = document.querySelector('[data-liqmelding]');
+    return { KD: KD.map((x) => [x.soort, x.sal, x.krap.d, x.krap.betaal]), voor: vak('voor'), na: vak('na'), een: !!sh.querySelector('[data-liqvakkrap=""]'),
+      aann: sh.querySelector('[data-liqaannames]').textContent, melding: m.textContent, mKrap: m.dataset.liqkrap }; });
+  console.log('V547 delen ' + JSON.stringify(r.KD) + ' · ' + r.voor + ' | ' + r.na);
+  expect(r.KD.map((x) => [x[0], x[1], x[2]])).toEqual([['voor', '2027-01-21', '2027-01-20'], ['na', '2027-01-21', '2027-01-27']]);
+  expect(r.voor).toMatch(/^Vóór je salaris van 21 jan −€[\d.]+ krapste dag 20 jan · haal voor 19 dec geld van je spaarrekening$/);
+  expect(r.na).toMatch(/^Daarna −€[\d.]+ krapste dag 27 jan · haal voor 2[1-7] jan geld van je spaarrekening$/);
+  expect(r.een).toBe(false);
+  expect(r.aann).toContain('Je inleg gaat op de salarisdag naar je spaarrekening');
+  expect(r.mKrap).toBe('2027-01-20'); expect(r.melding).toContain('wordt het krap rond 20 jan');
+});

@@ -30711,6 +30711,16 @@ function liqVooruit(opties){ const O=opties||{}, vd=vandaagYMD(), R=liqResKomend
   let laagT=dagen[0]; for(const x of dagen) if(x.totaal<laagT.totaal) laagT=x;
   const eerstOnder=dagen.find(x=>x.betaal<0)||null, laatste=dagen[dagen.length-1];
   return {vd, tot, R, K, begin:{betaal:r2(b0), spaar:r2(s0), totaal:r2(b0+s0)}, SB, sal, inleg, irr, vast, pot, kas, stappen, dagen, krap, laagT, eerstOnder, laatste, opties:O}; }
+/* v547 (aanpassing 2): DE KRAPSTE DAG IN TWEE DELEN. Valt de krapste dag op je betaalrekeningen na een VOLGEND salaris (niet het eerste in het
+   venster), dan zijn er twee vragen: hoe krap wordt het tot dat salaris, en hoe krap daarna. Dan twee vakken: "Vóór je salaris van <s>" (de
+   krapste dag tot en met de dag ervoor) en "Daarna" (de krapste dag van s tot het einde van het venster); anders een vak. De melding op Plan
+   noemt de VROEGSTE krappe dag: de krapste dag van het eerste deel dat onder nul komt. */
+function liqKrapDelen(L){ const D=L.dagen, min=a=>a.reduce((m,x)=>(!m || x.betaal<m.betaal)?x:m, null);
+  const volg=(L.sal||[]).slice(1).filter(s=>s<=L.krap.d).pop();
+  if(!volg) return [{soort:'een', krap:L.krap}];
+  const voor=min(D.filter(x=>x.d<volg)), na=min(D.filter(x=>x.d>=volg));
+  return [{soort:'voor', sal:volg, krap:voor}, {soort:'na', sal:volg, krap:na}]; }
+function liqVroegsteKrap(L){ const d=liqKrapDelen(L).find(x=>x.krap && x.krap.betaal<0); return d?d.krap:null; }
 function contantKeuzeBedrag(pot, tot){ let C=null; try{ C=contantRegelData(); }catch(_){} if(!C || !C.S || !(+C.S.telling>=0) || !(+C.bedrag>0.5)) return null;
   const p=(pot||[]).find(x=>!x.deze); if(!p) return null; let n=0; for(let d=p.start; d<=p.eind && d<=tot; d=rekDag(d,1)) n++; if(!n) return null;
   const bedrag=Math.min(+C.bedrag, p.perDag*n); return {start:p.start, bedrag:Math.round(bedrag*100)/100, perDag:bedrag/n, n, stand:+C.bedrag}; }
@@ -30724,7 +30734,7 @@ const MAAND_VOL=['januari','februari','maart','april','mei','juni','juli','augus
 function liqResSaldo(){ let s=null; try{ s=resSaldo(); }catch(_){} return s==null?null:+s; }
 function liqMeldingData(){ const R=liqResKomend(); if(!R.length) return null; const Y=liqResSaldo(); if(Y==null) return null;
   const som=R.reduce((a,x)=>a+x.bedrag,0); if(Y>=som) return null;
-  const K=liqKeuzeHuidig(), L=liqVooruit(K.opties); return {R, Y, som, L, past:L.laagT.totaal>=0, krap:L.krap.betaal<0, krapDag:L.krap.d, keuzeStart:K.start}; }
+  const K=liqKeuzeHuidig(), L=liqVooruit(K.opties), V=liqVroegsteKrap(L); return {R, Y, som, L, past:L.laagT.totaal>=0, krap:!!V, krapDag:V?V.d:null, keuzeStart:K.start}; }
 function liqMeldingHtml(){ let M=null; try{ M=liqMeldingData(); }catch(_){} if(!M) return '';
   const r0=M.R[0], n=Math.max(salDagenTussen(vandaagYMD(), r0.datum),0), rest=M.R.slice(1);
   const nog=rest.length?` (en nog ${rest.map(x=>`${euro0(x.bedrag)} op ${liqDag(x.datum)}`).join(', ')})`:'';
@@ -30831,8 +30841,13 @@ function renderKanIkBetalen(){ const K=liqKeuzeHuidig(), L=liqVooruit(K.opties),
     <div class="hlabel" style="margin:12px 0 2px">Reserveringen die eraan komen</div>${res||'<div class="small muted">Geen reservering in de komende zes weken.</div>'}
     <div class="small" data-liqresuitleg style="margin-top:6px;line-height:1.45">In Reserveren staat ${euro0(Y||0)}. Er moet dus ${euro0(Z)} uit je salaris, je eenmalig inkomen of je spaargeld komen.</div>
     <div class="hlabel" style="margin:14px 0 4px">Je geld per dag</div>${liqGrafiek(L)}
-    <div class="row" style="gap:8px;margin-top:10px">${vak('data-liqvakkrap', 'Krapste dag op je betaalrekeningen', krap.betaal, `${esc(liqDag(krap.d))}${krap.betaal<0 && eo?` · haal voor ${esc(liqDag(eo.d))} geld van je spaarrekening`:''}`)}${vak('data-liqvakeind', `${esc(liqDag(L.laatste.d))}, alles samen`, L.laatste.totaal, 'na alle reserveringen')}</div>
-    <div class="small" data-liqaannames style="color:var(--mut2);margin-top:8px;line-height:1.45">Gerekend met: ${esc(sal)}${irr?' · '+irr:''} · je inleg gaat op de salarisdag van je betaalrekening naar je spaarrekening (Groeien gaat eruit) · potjes volgens je budget, gelijk verdeeld over de dagen.</div>
+    ${(()=>{ const KD=liqKrapDelen(L), eind=vak('data-liqvakeind', `${esc(liqDag(L.laatste.d))}, alles samen`, L.laatste.totaal, 'na alle reserveringen');
+      /* "haal voor <dag> geld van je spaarrekening": de eerste dag onder nul binnen dat deel */
+      const haal=(x, van, tot)=>{ if(!(x.betaal<0)) return ''; const e=L.dagen.find(y=>y.betaal<0 && y.d>=van && y.d<=tot); return e?` · haal voor ${esc(liqDag(e.d))} geld van je spaarrekening`:''; };
+      if(KD.length===1) return `<div class="row" style="gap:8px;margin-top:10px">${vak('data-liqvakkrap', 'Krapste dag op je betaalrekeningen', krap.betaal, `${esc(liqDag(krap.d))}${haal(krap, L.vd, L.tot)}`)}${eind}</div>`;
+      const [v, n]=KD, dagVoor=rekDag(v.sal,-1);
+      return `<div class="row" style="gap:8px;margin-top:10px">${vak('data-liqvakkrap="voor"', `Vóór je salaris van ${esc(liqDag(v.sal))}`, v.krap.betaal, `krapste dag ${esc(liqDag(v.krap.d))}${haal(v.krap, L.vd, dagVoor)}`)}${vak('data-liqvakkrap="na"', 'Daarna', n.krap.betaal, `krapste dag ${esc(liqDag(n.krap.d))}${haal(n.krap, n.sal, L.tot)}`)}</div><div class="row" style="gap:8px;margin-top:8px">${eind}</div>`; })()}
+    <div class="small" data-liqaannames style="color:var(--mut2);margin-top:8px;line-height:1.45">Gerekend met: ${esc(sal)}${irr?' · '+irr:''}. Je inleg gaat op de salarisdag naar je spaarrekening (Groeien telt niet mee). Potjes volgens je budget, gelijk verdeeld over de dagen.</div>
     <div class="row" style="justify-content:space-between;gap:8px;margin:14px 0 2px"><span class="hlabel" style="margin:0">Wat je kunt doen</span><span class="small" data-liqstatus="${krap.betaal>=0?'past':'krap'}" style="font-weight:700;color:${krap.betaal>=0?'var(--green)':'var(--amber)'}">${krap.betaal>=0?'past':'krap op betaal'}</span></div>
     ${opts.length?opts.map(opt).join(''):'<div class="small muted">Er is geen optie op je gegevens.</div>'}
     ${stappen}

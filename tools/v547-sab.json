@@ -29,6 +29,16 @@
    "naam": "aanpassing 1: de vergoedingen van de laatste storting, met de correctie",
    "zoek": "return v.length?{bedrag:Math.min(...v.map(x=>x.verg)), uit:v}",
    "vervang": "return v.length?{bedrag:v[0].verg, uit:v}"
+  },
+  {
+   "naam": "aanpassing 2: altijd een krap-vak",
+   "zoek": "  if(!volg) return [{soort:'een', krap:L.krap}];",
+   "vervang": "  if(true) return [{soort:'een', krap:L.krap}];"
+  },
+  {
+   "naam": "aanpassing 2: de melding noemt de krapste dag in plaats van de vroegste",
+   "zoek": "krap:!!V, krapDag:V?V.d:null, keuzeStart:K.start};",
+   "vervang": "krap:L.krap.betaal<0, krapDag:L.krap.d, keuzeStart:K.start};"
   }
  ]
 }
