@@ -21735,10 +21735,13 @@ function lagenGestort(){
   const gBesch=Math.round((Math.max(gSav-gTerug-surplusGestort,0)-eruitBesch-lsUit)*100)/100;
   /* onderhoud5 (punt 9b): erin is wat er bruto binnenkwam (de storting zelf; kwam er iets, dan is het moment voorbij), en bij Beschermen
      aanvulling: wat er na de storting als "Aanvulling, niet terugzetten" weer uit ging. Het oordeel van de laag kijkt naar de storting. */
-  const lagen=[{k:'beschermen', plan:planBesch, gestort:gBesch, sub:'noodfonds', erin:Math.round((gSav-gTerug-lsUit)*100)/100, aanvulling:eruitAanv},
+  /* v547 (punt 7): een keuze van deze periode ("Beschermen deze keer niet inleggen", "Groeien een periode pauzeren", SET.periodeKeuze) zet de
+     inleg van die laag in het plan op EUR 0; planRuw houdt het plan VOOR de keuze (liqInleg() leest dat, en terugdraaien zet het terug) */
+  let kS=null; try{ kS=PW.perS||null; }catch(_){} const skB=!!(kS && periodeKeuzeOpt(kS,'beschermen')), skG=!!(kS && periodeKeuzeOpt(kS,'groeien'));
+  const lagen=[{k:'beschermen', plan:skB?0:planBesch, planRuw:planBesch, overgeslagen:skB, gestort:gBesch, sub:'noodfonds', erin:Math.round((gSav-gTerug-lsUit)*100)/100, aanvulling:eruitAanv},
     {k:'doelen', plan:planTerug, gestort:Math.round((gTerug-eruitDoelen+besteed+lsDoel)*100)/100, sub:planTerug>0?'terugzetten':'', erin:Math.round((gTerug+lsDoel)*100)/100, besteed, besteedPer},
     {k:'reserveren', plan:planRes, gestort:gRes, sub:'', erin:gRes},
-    {k:'groeien', plan:groeiI.nu, gestort:gGroei, sub:groeiI.nuNamen.join(' · '), later:(gGroei<=0.004 && groeiI.nu>0), erin:gGroei}];   // v524: alleen de beleggingen waarvan de inleg in deze periode valt (perVanaf <= periode); het pensioen komt vanaf januari
+    {k:'groeien', plan:skG?0:groeiI.nu, planRuw:groeiI.nu, overgeslagen:skG, gestort:gGroei, sub:groeiI.nuNamen.join(' · '), later:(gGroei<=0.004 && groeiI.nu>0), erin:gGroei}];   // v524: alleen de beleggingen waarvan de inleg in deze periode valt (perVanaf <= periode); het pensioen komt vanaf januari
   // Extra (surplus): standaard naar de eerste laag die niet vol is; jouw keuze (SET.lagenVolKeuze) stuurt het vanaf de volgende
   // salarisstorting (v524 onderdeel 8, vervolg): 'volgende' = de eerstvolgende niet-volle laag (zoals nu), een doel-id = dat doel
   // (ook als er een eerder niet-vol doel is), 'laten' = geen bestemming (telt niet als nog over te maken en komt niet bij Kiezen).
@@ -30580,6 +30583,123 @@ function gripStandKaart(){ let S=null; try{ S=periodeStandEind(); }catch(_){} if
     <div class="row" data-standrij="onder" style="justify-content:space-between;gap:8px;padding:2px 0"><span class="small muted" style="min-width:0">ondergrens · als elk potje op zijn hoogst uitkomt</span><span class="small" style="font-weight:700;white-space:nowrap">${euro0(S.onder)}</span></div>
     ${(()=>{ let imp=null; try{ imp=importTotYmd(); }catch(_){} return (imp && imp<String(S.P.start))?`<div class="small" data-standimportnoot style="color:var(--amber);margin-top:6px">vanaf je saldi van ${esc(dagKort(imp))} · uitgaven daarna ontbreken</div>`:''; })()}
     ${S.sal?`<div class="small" data-standsalaris="${esc(S.sal.datum)}" style="color:var(--mut2);margin-top:6px;line-height:1.45">Je salaris van ${esc(dagKort(S.sal.datum))} (+${euro0(S.sal.bedrag)}) zit hier niet in.${S.sal.binnen?' Het hoort bij je nieuwe periode.':''}</div>`:''}</div>`; }
+/* ===== v547 · KAN IK DIT BETALEN (foutenlijst 80 en 82) =====
+   Valt er binnenkort een reservering en heeft Reserveren te weinig, dan rekent Minder per dag wat er op je betaalrekeningen en op al je
+   rekeningen staat tot na de laatste van die reserveringen, waar het krap wordt, en welke opties je hebt. De opties voer je zelf uit buiten
+   Minder; Minder past je plan aan en kijkt in je boekingen of het gebeurd is.
+   liqVooruit(opties) is de ENE berekening (de melding op Plan, het sheet, de opties en de toetsen lezen hem), los van het scherm. Per dag,
+   van vandaag tot LIQ_NA_DAGEN na de laatste reservering binnen LIQ_RES_DAGEN:
+   - begin: de saldi van je betaalrekeningen (rekBetaal()) en van je spaarrekeningen plus Reserveren (resAccId()), alleen ACTIEVE rekeningen met
+     een bekend saldo. Contant telt niet mee, beleggingen ook niet. De namen die op een rekening lijken ("N26 Main", "N26 Buffer Rust", ...) zijn
+     de rekening-ids van de oude N26-CSV-import: rekActief() is false (gesloten of vervangen), dus ze tellen niet.
+   - salaris op de verwachte datum (salTonenDatum(), weekendregel), daarna een maand later met dezelfde regel (of jouw datum voor die maand);
+     bedrag = je laatste netto salaris plus de vergoedingen van die storting (salSplitsing(): salaris + verg, zonder het eenmalige deel);
+   - verwacht eenmalig inkomen (irrGeldig(), nog niet binnen) op irrDatum();
+   - vaste lasten op hun datum: de rest van deze periode (periodeStandEind().T.V.vastNogLijst) en daarna periodeVooruitKern() per periode, dus
+     ook de verwachte (SET.vastVerwacht, huur op 25 dec). Een vaste last van voor vandaag die nog niet gezien is (de speling van v546) is NOG TE
+     BETALEN en valt morgen, niet weg;
+   - potjes: deze periode wat er van het budget over is, gelijk over de resterende dagen, maar nooit minder per dag dan het budget per dag
+     (onder tempo rekent hij met het budget, niet met minder: liever te voorzichtig); volgende periodes het hele budget gelijk over de dagen;
+   - inleg op de salarisdag: Beschermen, Reserveren en Doelen van betaal naar spaar (het totaal blijft gelijk), Groeien gaat eruit;
+   - reserveringen op hun vervaldag (resVervaldag()), van betaal.
+   Elke stap draagt zijn bron (soort, naam, datum, bedrag), zodat het sheet elk getal kan verklaren. */
+const LIQ_RES_DAGEN=42, LIQ_NA_DAGEN=3, LIQ_SAL_VROEG=10;
+const LIQ_OPT=['beschermen','groeien','doel','potjes','contant'];
+function liqDag(d){ return `${+String(d).slice(8,10)} ${MNAMES[+String(d).slice(5,7)-1]}`; }
+/* de reserveringen die binnen LIQ_RES_DAGEN vallen, met hun vervaldag; een vervaldag die al voorbij is en niet betaald valt morgen */
+function liqResKomend(vd){ vd=vd||vandaagYMD(); const grens=rekDag(vd, LIQ_RES_DAGEN), morgen=rekDag(vd,1), uit=[];
+  for(const v of resLijst()){ if(!v || !v.id) continue; const bedrag=Math.round(+v.bedrag||0); if(!(bedrag>0)) continue;
+    const iv=Math.max(Math.round(+v.intervalM||0),0); let o=resVolgende(v), g=0;
+    while(o!=null && g++<24){ const ym=resYmPlus(o), R=resVervaldag(v, ym); let d=R.datum; if(d<morgen) d=morgen;
+      if(d>grens) break; uit.push({id:v.id, naam:v.naam||'Reservering', bedrag, datum:d, vervaldag:R.datum, dagBron:R.bron}); if(!iv) break; o+=iv; } }
+  return uit.sort((a,b)=>a.datum<b.datum?-1:a.datum>b.datum?1:String(a.naam).localeCompare(String(b.naam))); }
+function liqRekeningen(){ const res=resAccId(), betaal=[], spaar=[], zonder=[];
+  for(const a of rekBetaal()){ const b=accBalance(a); if(b==null) zonder.push(a); else betaal.push({acc:a, naam:rekNaam(a), saldo:Math.round(b*100)/100, datum:accBalanceDatum(a)}); }
+  const sp=allAccounts().filter(a=>OWN.includes(a) && rekActief(a) && (isSavingsAcc(a) || a===res));
+  for(const a of sp){ const b=accBalance(a); if(b==null) zonder.push(a); else spaar.push({acc:a, naam:rekNaam(a), saldo:Math.round(b*100)/100, datum:accBalanceDatum(a), res:a===res}); }
+  return {betaal, spaar, zonder}; }
+/* het salarisbedrag: de laatste storting, salaris plus vergoedingen; zonder splitsing de storting min het eenmalige deel; anders je vaste salaris */
+function liqSalarisBedrag(){ let sl=null; try{ sl=salBron().sl; }catch(_){}
+  if(sl){ let S=null; try{ S=salSplitsing(sl); }catch(_){} if(S) return {bedrag:Math.round((+S.salaris+(+S.verg||0))*100)/100, datum:String(sl.date).slice(0,10), verg:+S.verg||0, bron:'laatste'};
+    let e=0; try{ e=+inkomenEenmalig(sl)||0; }catch(_){} return {bedrag:Math.round((sl.amount-e)*100)/100, datum:String(sl.date).slice(0,10), verg:0, bron:'laatste'}; }
+  let v=0; try{ v=+inkVast()||0; }catch(_){} return {bedrag:v, datum:null, verg:0, bron:'vast'}; }
+/* de salarisdata na vandaag tot en met tot. Het eerste salaris is dat van de volgende maand van de periode (salTonenDatum: jouw datum of de
+   verwachte); kwam het al binnen (een storting binnen LIQ_SAL_VROEG dagen ervoor), dan telt het niet nog eens. */
+function liqSalarissen(vd, tot){ const P=periodeVan(vd); if(!P) return []; let ym=nextYM(P.soort==='periode'?P.ym:thisYM()), d=null; const uit=[];
+  let dagen=[]; try{ dagen=(salBron()||{}).dagen||[]; }catch(_){}
+  for(let i=0;i<4;i++){ const eigen=(SET.salVerwachtDatum||{})[ym]; let n=null;
+    if(d==null || eigen) n=salTonenDatum(ym); else n=salWeekendNa(rekMaandPlus(d,1));
+    if(!n) break; d=n; if(d>tot) break;
+    const al=dagen.some(x=>x>=rekDag(d,-LIQ_SAL_VROEG) && x<=vd);
+    if(d>vd && !al) uit.push(d); ym=nextYM(ym); }
+  return uit; }
+/* de periode waar de keuze bij hoort: die van het salaris. Een salaris dat vlak voor het einde van een periode valt (v523c, vroeg) hoort bij de
+   periode erna. */
+function liqKeuzeStart(s){ const P=periodeVan(s); if(!P) return null; if(P.soort==='periode' && salDagenTussen(s, P.eind)<7){ const Q=periodeVan(rekDag(P.eind,1)); return Q?Q.start:P.start; } return P.start; }
+function periodeKeuze(start){ const K=(SET.periodeKeuze||{})[start]; return (K && typeof K==='object' && K.opties)?K:null; }
+function periodeKeuzeOpt(start, k){ const K=periodeKeuze(start); return !!(K && K.opties && K.opties[k]); }
+/* de inleg op een salarisdag: Beschermen, Doelen en Reserveren uit je verdeling (lagenGestort(), het plan VOOR een keuze), Groeien uit je
+   beleggingen die in die maand inleggen (lagenGroeienInleg()) */
+function liqInleg(s){ let G=null; try{ G=lagenGestort(); }catch(_){}
+  const ruw=k=>{ const l=((G&&G.lagen)||[]).find(x=>x.k===k); return l?Math.max(Math.round(+(l.planRuw!=null?l.planRuw:l.plan)||0),0):0; };
+  let gr=0, namen=[]; try{ const I=lagenGroeienInleg({ym:String(s).slice(0,7)}); gr=Math.max(Math.round(+I.nu||0),0); namen=I.nuNamen||[]; }catch(_){}
+  return {beschermen:ruw('beschermen'), doelen:ruw('doelen'), reserveren:ruw('reserveren'), groeien:gr, groeienNamen:namen}; }
+function liqSpaarDoelen(){ let L=null; try{ L=lagenData(); }catch(_){} if(!L) return [];
+  return (L.P||[]).filter(p=>p.type==='goal').map(p=>({id:p.id, naam:p.naam||'Doel', stand:Math.round(Math.max(+((L.SE&&L.SE.per[p.id])||{}).geld||0,0)*100)/100})).filter(x=>x.stand>0.5); }
+function liqVooruit(opties){ const O=opties||{}, vd=vandaagYMD(), R=liqResKomend(vd);
+  const tot=R.length?rekDag(R[R.length-1].datum, LIQ_NA_DAGEN):rekDag(vd, LIQ_RES_DAGEN);
+  const K=liqRekeningen(), stappen=[], r2=x=>Math.round((+x||0)*100)/100;
+  const stap=(d, soort, naam, betaal, spaar, extra)=>{ if(Math.abs(betaal)<0.005 && Math.abs(spaar)<0.005) return; stappen.push(Object.assign({d, soort, naam, betaal:r2(betaal), spaar:r2(spaar)}, extra||{})); };
+  const morgen=rekDag(vd,1), P=periodeVan(vd);
+  /* salaris, en de inleg op die dag */
+  const SB=liqSalarisBedrag(), sal=liqSalarissen(vd, tot), inleg=[];
+  sal.forEach((s,i)=>{ stap(s, 'salaris', 'Salaris', SB.bedrag, 0, {bron:SB.bron});
+    const I=liqInleg(s), ks=liqKeuzeStart(s), eerste=i===0;
+    const skipB=eerste?!!O.beschermen:periodeKeuzeOpt(ks,'beschermen'), skipG=eerste?!!O.groeien:periodeKeuzeOpt(ks,'groeien');
+    const b=skipB?0:I.beschermen, gr=skipG?0:I.groeien;
+    inleg.push({s, keuzeStart:ks, I, skipB, skipG});
+    stap(s, 'inleg', 'Inleg Beschermen', -b, b); stap(s, 'inleg', 'Inleg Doelen', -I.doelen, I.doelen); stap(s, 'inleg', 'Inleg Reserveren', -I.reserveren, I.reserveren);
+    stap(s, 'groeien', 'Inleg Groeien', -gr, 0, {namen:I.groeienNamen}); });
+  /* verwacht eenmalig inkomen, nog niet binnen; een post die te laat is (voor zijn grens) valt morgen, daarna niet meer */
+  const irr=[]; for(const v of irrGeldig()){ if(irrBinnen(v)) continue; let d=irrDatum(v); if(!d) continue;
+    if(d<=vd){ let grens=null; try{ grens=werkdagPlus(d, IRR_LAAT_WERKDAGEN); }catch(_){} if(!(+v.dag>0) || (grens && vd>grens)) continue; d=morgen; }
+    if(d>tot) continue; irr.push({v, d}); stap(d, 'eenmalig', v.naam||'Eenmalig inkomen', +v.amount, 0, {schatting:true}); }
+  /* vaste lasten: de rest van deze periode, dan per periode tot tot */
+  const vast=[]; try{ const S=periodeStandEind(); for(const x of ((S&&S.T&&S.T.V&&S.T.V.vastNogLijst)||[])) vast.push({d:x.datum, naam:x.naam, bedrag:+x.bedrag||0, laat:x.datum<=vd}); }catch(_){}
+  if(P && P.soort==='periode'){ let Q=periodeVan(rekDag(P.eind,1)), g=0; while(Q && Q.start<=tot && g++<6){ let V=null; try{ V=periodeVooruitKern(Q); }catch(_){}
+      for(const x of ((V&&V.vastNogLijst)||[])) vast.push({d:x.datum, naam:x.naam, bedrag:+x.bedrag||0, laat:false}); Q=periodeVan(rekDag(Q.eind,1)); } }
+  for(const x of vast){ const d=x.d<=vd?morgen:x.d; if(d>tot) continue; stap(d, 'vast', x.naam, -x.bedrag, 0, {laat:x.laat, verwacht:x.d}); }
+  /* potjes */
+  const pot=[]; let Tp=null; try{ Tp=periodeTegelData(); }catch(_){}
+  if(P && P.soort==='periode'){ const nDag=Math.max(salDagenTussen(vd, P.eind),0);
+    if(Tp && nDag>0){ const rest=Math.max(+Tp.potBud-(+Tp.potUit||0),0), perDag=Math.max(rest/nDag, (+Tp.potBud||0)/Math.max(+Tp.dagen||1,1));
+      pot.push({start:P.start, eind:P.eind, perDag, rest, budget:+Tp.potBud||0, deze:true}); }
+    let Q=periodeVan(rekDag(P.eind,1)), g=0, eerste=true;
+    while(Q && Q.start<=tot && g++<6){ const B=budgetVoorPeriode(Q), sum=o=>Object.values(o||{}).reduce((a,x)=>a+Math.max(+x||0,0),0);
+      /* het vaste deel van een gesplitst potje (de huur in Huur) staat al als vaste last op zijn datum, dus niet nog eens bij de potjes */
+      const vastDeel=Object.values(B.split||{}).reduce((a,x)=>a+Math.max(+x.vast||0,0),0);
+      const keer=Math.max(sum(B.perKeer)-vastDeel,0), totB=sum(B.perDag)+keer+Math.max(+B.contant||0,0), min10=eerste && O.potjes?Math.round(keer*0.1):0;
+      pot.push({start:Q.start, eind:Q.eind, perDag:(totB-min10)/Math.max(+Q.dagen||1,1), budget:totB, keer, min10, deze:false}); eerste=false; Q=periodeVan(rekDag(Q.eind,1)); } }
+  /* contant gebruiken: het contant dat je hebt vervangt een deel van de potjes van de volgende periode, gelijk over die dagen */
+  let kas=null; if(O.contant){ const C=contantKeuzeBedrag(pot, tot); if(C) kas=C; }
+  for(const p of pot){ for(let d=rekDag(p.deze?vd:p.start, p.deze?1:0); d<=p.eind && d<=tot; d=rekDag(d,1)){ if(d<=vd) continue;
+      let v=p.perDag; if(kas && !p.deze && p.start===kas.start) v=Math.max(v-kas.perDag,0); stap(d, 'potjes', p.deze?'Potjes deze periode':'Potjes volgende periode', -v, 0, {periode:p.start}); } }
+  /* vrij geld uit een doel: van spaar naar betaal, morgen */
+  const doelOpt=(O.doel&&typeof O.doel==='object')?O.doel:{}; for(const id of Object.keys(doelOpt)){ const x=liqSpaarDoelen().find(g=>g.id===id); if(!x) continue;
+    const b=Math.min(+doelOpt[id]||x.stand, x.stand); stap(morgen, 'doel', 'Uit '+x.naam, b, -b, {doel:id}); }
+  /* reserveringen op hun vervaldag */
+  for(const r of R) stap(r.datum, 'reservering', r.naam, -r.bedrag, 0, {res:r.id, dagBron:r.dagBron});
+  /* de reeks */
+  const b0=K.betaal.reduce((a,x)=>a+x.saldo,0), s0=K.spaar.reduce((a,x)=>a+x.saldo,0), dagen=[]; let b=b0, s=s0;
+  dagen.push({d:vd, betaal:r2(b), totaal:r2(b+s)});
+  for(let d=morgen; d<=tot; d=rekDag(d,1)){ for(const x of stappen) if(x.d===d){ b+=x.betaal; s+=x.spaar; } dagen.push({d, betaal:r2(b), totaal:r2(b+s)}); }
+  let krap=dagen[0]; for(const x of dagen) if(x.betaal<krap.betaal) krap=x;
+  let laagT=dagen[0]; for(const x of dagen) if(x.totaal<laagT.totaal) laagT=x;
+  const eerstOnder=dagen.find(x=>x.betaal<0)||null, laatste=dagen[dagen.length-1];
+  return {vd, tot, R, K, begin:{betaal:r2(b0), spaar:r2(s0), totaal:r2(b0+s0)}, SB, sal, inleg, irr, vast, pot, kas, stappen, dagen, krap, laagT, eerstOnder, laatste, opties:O}; }
+function contantKeuzeBedrag(pot, tot){ let C=null; try{ C=contantRegelData(); }catch(_){} if(!C || !C.S || !(+C.S.telling>=0) || !(+C.bedrag>0.5)) return null;
+  const p=(pot||[]).find(x=>!x.deze); if(!p) return null; let n=0; for(let d=p.start; d<=p.eind && d<=tot; d=rekDag(d,1)) n++; if(!n) return null;
+  const bedrag=Math.min(+C.bedrag, p.perDag*n); return {start:p.start, bedrag:Math.round(bedrag*100)/100, perDag:bedrag/n, n, stand:+C.bedrag}; }
 /* ===== v541: DE MARGE (vervangt de Budget-tegel op Grip in de salarisperiode) =====
    De marge is wat je salaris deze periode overhoudt na je uitgaven EN je inleg in de lagen: geld zonder bestemming, een verwachting
    die tot het einde van de periode kan schuiven. margeData() is de ENE bron: de tegel, het sheet (de dagen-grafiek, de waterval, de som en
