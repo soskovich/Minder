@@ -30608,7 +30608,6 @@ function gripStandKaart(){ let S=null; try{ S=periodeStandEind(); }catch(_){} if
    - reserveringen op hun vervaldag (resVervaldag()), van betaal.
    Elke stap draagt zijn bron (soort, naam, datum, bedrag), zodat het sheet elk getal kan verklaren. */
 const LIQ_RES_DAGEN=42, LIQ_NA_DAGEN=3, LIQ_SAL_VROEG=10;
-const LIQ_OPT=['beschermen','groeien','doel','potjes','contant'];
 function liqDag(d){ return `${+String(d).slice(8,10)} ${MNAMES[+String(d).slice(5,7)-1]}`; }
 /* de reserveringen die binnen LIQ_RES_DAGEN vallen, met hun vervaldag; een vervaldag die al voorbij is en niet betaald valt morgen */
 function liqResKomend(vd){ vd=vd||vandaagYMD(); const grens=rekDag(vd, LIQ_RES_DAGEN), morgen=rekDag(vd,1), uit=[];
@@ -30685,7 +30684,7 @@ function liqVooruit(opties){ const O=opties||{}, vd=vandaagYMD(), R=liqResKomend
       const keer=Math.max(sum(B.perKeer)-vastDeel,0), totB=sum(B.perDag)+keer+Math.max(+B.contant||0,0), min10=eerste && O.potjes?Math.round(keer*0.1):0;
       pot.push({start:Q.start, eind:Q.eind, perDag:(totB-min10)/Math.max(+Q.dagen||1,1), budget:totB, keer, min10, deze:false}); eerste=false; Q=periodeVan(rekDag(Q.eind,1)); } }
   /* contant gebruiken: het contant dat je hebt vervangt een deel van de potjes van de volgende periode, gelijk over die dagen */
-  let kas=null; if(O.contant){ const C=contantKeuzeBedrag(pot, tot); if(C) kas=C; }
+  let kas=null; if(O.kas){ const C=contantKeuzeBedrag(pot, tot); if(C) kas=C; }
   for(const p of pot){ for(let d=rekDag(p.deze?vd:p.start, p.deze?1:0); d<=p.eind && d<=tot; d=rekDag(d,1)){ if(d<=vd) continue;
       let v=p.perDag; if(kas && !p.deze && p.start===kas.start) v=Math.max(v-kas.perDag,0); stap(d, 'potjes', p.deze?'Potjes deze periode':'Potjes volgende periode', -v, 0, {periode:p.start}); } }
   /* vrij geld uit een doel: van spaar naar betaal, morgen */
@@ -30749,7 +30748,7 @@ function liqOpties(L){ const uit=[], s1=L.sal[0]||null, I0=L.inleg[0]||null;
   const pn=L.pot.find(p=>!p.deze); if(pn && pn.keer>0){ const b=Math.round(pn.keer*0.1);
     if(b>0) uit.push({k:'potjes', titel:'Potjes per keer 10% lager in de volgende periode', bedrag:b, gevolg:`Je potjes per keer zijn van ${liqDag(pn.start)} samen ${euro0(b)} lager (${euro0(pn.keer)} naar ${euro0(pn.keer-b)}).`,
       zelf:'in Minder: Instellingen > Budget', minder:'Na je bevestiging zet Minder het budget van je potjes per keer zelf 10% lager.'}); }
-  const C=contantKeuzeBedrag(L.pot, L.tot); if(C) uit.push({k:'contant', titel:'Contant gebruiken', bedrag:C.bedrag,
+  const C=contantKeuzeBedrag(L.pot, L.tot); if(C) uit.push({k:'kas', titel:'Contant gebruiken', bedrag:C.bedrag,
     gevolg:`Je betaalt ${euro0(C.bedrag)} van je potjes met contant dat je al hebt (${euro0(C.stand)}), verdeeld over ${C.n} dagen.`,
     zelf:'niets om over te boeken; pin minder', minder:'Minder rekent met minder potjes van je betaalrekening; er valt niets te controleren.'});
   return uit; }
@@ -30785,7 +30784,7 @@ function liqStapStand(k, start, K){ const vd=vandaagYMD(); let G=null; try{ G=la
   if(k==='potjes') return K.potjesVoor?{stand:'klaar', tekst:`klaar · budget lager gezet op ${liqDag(K.potjesOp)}`, datum:K.potjesOp}:{stand:'bevestig', tekst:'nog niet: bevestig hieronder'};
   return {stand:'geen', tekst:'niets te controleren'}; }
 /* Wat nu opvalt: een overgeslagen inleg die toch binnenkwam */
-function liqTochItems(){ const uit=[]; let G=null; try{ G=lagenTegelData(); }catch(_){} if(!G || !G.PW) return uit; const start=G.PW.perStart, K=start?periodeKeuze(start):null; if(!K) return uit;
+function liqTochItems(){ const uit=[]; if(!Object.keys(SET.periodeKeuze||{}).length) return uit; let G=null; try{ G=lagenTegelData(); }catch(_){} if(!G || !G.PW) return uit; const start=G.PW.perStart, K=start?periodeKeuze(start):null; if(!K) return uit;
   for(const k of ['beschermen','groeien']){ if(!K.opties[k]) continue; const S=liqStapStand(k, start, K); if(S.stand!=='toch') continue;
     const rek=k==='beschermen'?(liqSpaarDoelRek()?rekNaam(liqSpaarDoelRek()):'je spaarrekening'):((liqInleg(G.PW.start).groeienNamen||[])[0]||'je belegging');
     uit.push({soort:'liqtoch', k:'liqtoch:'+k, naam:`Je overboeking naar ${esc(rek)} kwam toch binnen`, sub:'Telt als inleg.', act:'openKanIkBetalen()', chev:'›'}); }
@@ -33959,7 +33958,7 @@ const IRR_LAAT_WERKDAGEN=5;
 function irrDatum(v){ const ym=String((v&&v.ym)||''); if(!/^\d{4}-\d{2}$/.test(ym)) return null; const dim=new Date(+ym.slice(0,4), +ym.slice(5,7), 0).getDate();
   const dag=Math.round(+(v&&v.dag)||0); return ym+'-'+String(dag>0?Math.min(dag,dim):dim).padStart(2,'0'); }
 function irrBinnen(v){ try{ return !!irrPostOntvangen(v); }catch(_){ return false; } }
-function irrLaat(){ const vd=vandaagYMD(), uit=[]; for(const v of irrGeldig()){ if(!v.id || !(+v.dag>0) || irrBinnen(v)) continue;
+function irrLaat(){ const vd=vandaagYMD(), uit=[]; if(!irrGeldig().some(v=>+v.dag>0)) return uit; for(const v of irrGeldig()){ if(!v.id || !(+v.dag>0) || irrBinnen(v)) continue;
     const d=irrDatum(v); let grens=null; try{ grens=werkdagPlus(d, IRR_LAAT_WERKDAGEN); }catch(_){} if(grens && vd>grens) uit.push({v, datum:d, grens}); } return uit; }
 /* v369: EEN VERWACHTE POST IS OPEN TOT JIJ ZEGT DAT HIJ BINNEN IS. Hij telt niet mee in "nog te ontvangen" of in vrij
    te besteden (dat was al zo: alleen financeModel() leest SET.irregularIncome, voor latere maanden), en de opbouw van

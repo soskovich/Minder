@@ -70,7 +70,7 @@ test('v547 · het sheet: grafiek, twee vakken, opties zonder voorkeuze; een vink
     o.zelf = sh2.querySelector('[data-liqoptie="groeien"] [data-liqzelf]').textContent; return o; });
   console.log('V547 opties ' + JSON.stringify(r.opties));
   expect(r.grafiek).toBe(true); expect(r.salLab).toBe(2); expect(r.rood).toBe(true); expect(r.vakken).toEqual([true, true]);
-  expect(r.opties.map((x) => x[0])).toEqual(['beschermen', 'groeien', 'doel:gmvr79i5q', 'potjes', 'contant']);
+  expect(r.opties.map((x) => x[0])).toEqual(['beschermen', 'groeien', 'doel:gmvr79i5q', 'potjes', 'kas']);
   expect(r.opties.every((x) => x[2] === false)).toBe(true);
   expect(r.opties.find((x) => x[0] === 'beschermen')[1]).toBe(1630);
   expect(r.res).toBe('In Reserveren staat €42. Er moet dus €2.958 uit je salaris, je eenmalig inkomen of je spaargeld komen.');
