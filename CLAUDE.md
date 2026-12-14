@@ -130,6 +130,31 @@ ene staat en op het andere niet.
 ## Staande regels
 *(De redenering, de gemeten aanleiding en de valkuil per regel staan in `BESLISSINGEN.md` onder de
 genoemde versietag.)*
+- **v547: KAN IK DIT BETALEN. EEN VOORUITBLIK PER DAG TOT NA DE LAATSTE RESERVERING, MET OPTIES DIE JE ZELF UITVOERT EN DIE MINDER IN JE PLAN EN
+  JE BOEKINGEN VOLGT** (`v547`, gevraagd door de gebruiker, foutenlijst 80 en 82; cache `minder-v547`). (1) Een reservering draagt een optionele dag
+  (`SET.reserveringen[].dag`, datumveld in het sheet; een datum wint van de maand). De ENE lezer is `resVervaldag()` (v523), dus leeg = de dag van
+  de laatste betaling van die post, anders de 1e. (2) Een verwacht eenmalig inkomen draagt een optionele dag (`SET.irregularIncome[].dag`); `irrDatum()`
+  is de ENE lezer (zonder dag de LAATSTE dag van de maand, de voorzichtige kant); `ym` blijft wat `irrGeldig()`, `irrPostOntvangen()` en
+  `financeModel()` lezen. Niet binnen `IRR_LAAT_WERKDAGEN` (5) werkdagen na zijn datum: een regel in Wat nu opvalt (`irrLaat()`). (3) `liqVooruit(opties)`
+  is de ENE berekening, los van het scherm: per dag `{betaal, totaal}` van vandaag tot `LIQ_NA_DAGEN` (3) na de laatste reservering binnen
+  `LIQ_RES_DAGEN` (42). Begin = de ACTIEVE rekeningen met een bekend saldo: `rekBetaal()` en spaar (`isSavingsAcc`) plus Reserveren (`resAccId()`);
+  contant en beleggingen niet. De ids "N26 Main", "N26 Buffer Rust" enz. zijn de rekeningen van de oude N26-CSV-import (`rekActief()` false) en tellen
+  niet. Salaris op `salTonenDatum()` en daarna een maand later met de weekendregel (of jouw datum voor die maand), bedrag = salaris plus
+  vergoedingen van de laatste storting (`salSplitsing()`, zonder eenmalig); eenmalig inkomen op `irrDatum()` zolang het niet binnen is; vaste lasten uit
+  `vastNogLijst` van deze periode en `periodeVooruitKern()` per volgende periode, een te late (de speling van v546) valt MORGEN, niet weg; potjes deze
+  periode `max(rest / resterende dagen, budget / dagen)`, volgende periodes `budgetVoorPeriode()` zonder het vaste deel van een gesplitst potje (dat
+  staat al als vaste last); de inleg op de salarisdag (Beschermen, Doelen, Reserveren van betaal naar spaar, Groeien eruit: `liqInleg()`, het plan
+  VOOR een keuze, `planRuw`); reserveringen op hun vervaldag van betaal. Elke stap draagt soort, naam en datum. (4) De melding staat in de laag
+  Reserveren op Plan (`liqMeldingHtml()`) zolang het saldo van Reserveren onder de som van de reserveringen binnen 6 weken ligt: "je kunt het
+  betalen" = alles samen blijft op elke dag boven nul, "krap rond" = de krapste dag op betaal. (5) Het sheet (`openKanIkBetalen()`): reserveringen,
+  lijngrafiek (inline SVG), twee vakken, aannames, opties, Jouw stappen. (6) Opties (`liqOpties()`) alleen als ze op je gegevens kunnen, NIETS
+  VOORGEKOZEN; een vinkje IS de keuze (`SET.periodeKeuze[start]={opties, op}`, start = de periode van het eerstvolgende salaris, `liqKeuzeStart()`: een
+  salaris in de laatste 7 dagen van een periode hoort bij de volgende). (7) Beschermen of Groeien overslaan zet die inleg in `lagenGestort()` (dus de
+  tegel Lagen en de marge) op EUR 0 voor die periode (`PW.perStart`), Beschermen ook in `salKaartData().opzijAfspraak` voor het voorstel van die periode;
+  komt de overboeking toch, dan een regel in Wat nu opvalt (`liqTochItems()`). Potjes 10% lager zet Minder pas na je bevestiging (`liqPotjesZet()`,
+  het oude bedrag in `potjesVoor`, terugdraaien zet het terug). Een stap is klaar als Minder het in je boekingen ziet (`liqStapStand()`). GEMETEN op
+  de back-up van 11 dec (klok 14 dec): krapste dag op betaal 27 jan -2.534, met Beschermen -904, met Beschermen en Groeien -704. Specs
+  `v547.spec.js`, `v547-export.spec.js`, sabotages `tools/v547-sab.json`.
 - **ONDERHOUD9 (v546): VASTE LASTEN STAAN TEGEN HET PLAN, DE ZIN REKENT MET DE TABEL, EEN GESTOPTE VASTE LAST DRAAGT GEEN POTJESBUDGET, EN DE
   VERWACHTE HUUR TELT EEN KEER** (`v546`, gevraagd door de gebruiker; cache `minder-v546`). (78) In Uitgegeven (opengeklapt) staat de rij Vaste
   lasten tegen het plan van de periode (`vastPlanStand()`: betaald + nog op hun datum, `T.vastBet`/`T.vastNog`), niet tegen vorige op dezelfde dag:
