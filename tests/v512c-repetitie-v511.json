@@ -1,11 +1,11 @@
 {
- "bron": "huidige index.html",
+ "bron": "d46a6f1 (v511)",
  "fixture": "periode-stand op 2026-11-04 (GECONSTRUEERD)",
  "meting": {
   "2026-11-23": {
    "pb": {
-    "vast": 1737,
-    "potjes": 1583,
+    "vast": 2111,
+    "potjes": 1209,
     "contant": 400,
     "totaal": 3720
    },
@@ -38,8 +38,8 @@
   },
   "2026-11-24": {
    "pb": {
-    "vast": 1737,
-    "potjes": 1583,
+    "vast": 2111,
+    "potjes": 1209,
     "contant": 400,
     "totaal": 3720
    },
@@ -62,16 +62,16 @@
    },
    "hoe": {
     "vorm": "periode",
-    "vast": 1737,
-    "potjes": 1583,
+    "vast": 2111,
+    "potjes": 1209,
     "contant": 400,
     "totaal": 3720
    }
   },
   "2026-11-26": {
    "pb": {
-    "vast": 1737,
-    "potjes": 1583,
+    "vast": 2111,
+    "potjes": 1209,
     "contant": 400,
     "totaal": 3720
    },
@@ -94,16 +94,16 @@
    },
    "hoe": {
     "vorm": "periode",
-    "vast": 1737,
-    "potjes": 1583,
+    "vast": 2111,
+    "potjes": 1209,
     "contant": 400,
     "totaal": 3720
    }
   },
   "2026-12-01": {
    "pb": {
-    "vast": 1737,
-    "potjes": 1583,
+    "vast": 2111,
+    "potjes": 1209,
     "contant": 400,
     "totaal": 3720
    },
@@ -124,8 +124,8 @@
    },
    "hoe": {
     "vorm": "periode",
-    "vast": 1737,
-    "potjes": 1583,
+    "vast": 2111,
+    "potjes": 1209,
     "contant": 400,
     "totaal": 3720
    }

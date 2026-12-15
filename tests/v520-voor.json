@@ -2,7 +2,6 @@
  "home": [
   "€4.925"
  ],
- "insVastKop": null,
  "ins": [
   "€246",
   "€175",
@@ -242,7 +241,5 @@
   ],
   "NL01LEEF0000004444": []
  },
- "verschKaart": true,
- "insVastStap": null,
  "v520Lezer": false
 }
