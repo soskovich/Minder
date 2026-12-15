@@ -721,7 +721,12 @@ label.fld{display:block;font-size:var(--fs-sm);color:var(--mut);margin:14px 0 6p
 .ins-eruitleg{display:flex;flex-direction:column;gap:2px}.ins-eruitrij{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;padding:4px 0}.ins-eruitrij[role=button]{cursor:pointer}.ins-eruitrij .d{width:9px;height:9px;border-radius:3px;flex:none}.ins-eruitrij .n{min-width:0;overflow-wrap:anywhere;font-size:13px}.ins-eruitrij .a{text-align:right;font-variant-numeric:tabular-nums;font-weight:700;white-space:nowrap}
 .ins-eruitvakken{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.ins-eruitvak{background:var(--card2);border-radius:10px;padding:8px 10px;min-width:0}.ins-eruitvak .l{font-size:var(--fs-xs);color:var(--mut)}.ins-eruitvak .v{font-weight:800;font-size:var(--fs-lg);white-space:nowrap}.ins-eruitvak .s{font-size:var(--fs-xs);color:var(--mut);overflow-wrap:anywhere}.ins-eruitvak .p{font-size:var(--fs-xs);color:var(--txt);margin-top:1px}.ins-eruitvak .b{position:relative;height:5px;border-radius:3px;background:var(--line);margin:4px 0 3px;overflow:hidden}.ins-eruitvak .b i{position:absolute;left:0;top:0;bottom:0;border-radius:3px}.ins-eruitvak .b em{position:absolute;top:-1px;bottom:-1px;width:2px;background:var(--txt)}
 .ins-eruittab{display:flex;flex-direction:column;margin-top:4px}.ins-eruitt{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:2px 10px;align-items:baseline;padding:5px 0;border-top:1px solid var(--line);font-size:var(--fs-sm)}.ins-eruittab.een .ins-eruitt{grid-template-columns:minmax(0,1fr) auto}.ins-eruitt.kop{border-top:none;padding-bottom:2px;font-size:var(--fs-xs);color:var(--mut)}.ins-eruitt.som{font-weight:700}.ins-eruitt .d{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:6px}
-.pot-kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:6px;margin:8px 0}.pot-kpi>div{background:var(--card2);border-radius:10px;padding:7px 8px;min-width:0}.pot-kpi .l{font-size:var(--fs-xs);color:var(--mut)}.pot-kpi .v{font-weight:800;font-variant-numeric:tabular-nums}.pot-kpi .s{font-size:var(--fs-xs);color:var(--mut);overflow-wrap:anywhere}</style>
+.pot-kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:6px;margin:8px 0}.pot-kpi>div{background:var(--card2);border-radius:10px;padding:7px 8px;min-width:0}.pot-kpi .l{font-size:var(--fs-xs);color:var(--mut)}.pot-kpi .v{font-weight:800;font-variant-numeric:tabular-nums}.pot-kpi .s{font-size:var(--fs-xs);color:var(--mut);overflow-wrap:anywhere}
+/* v549 (Minder compact): een dichtklapbare sectie met de samenvatting in de kop (vak()), de regel-vorm van een lijst (.lregel) en de tegelregel
+   op een regel. De inhoud van een dichte sectie staat wel in de DOM (verborgen), zodat tests en tellers dezelfde gegevens lezen. */
+details.vak{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 13px;margin-bottom:10px}details.vak>summary{list-style:none;display:flex;align-items:center;gap:8px;cursor:pointer;min-height:24px}details.vak>summary::-webkit-details-marker{display:none}.vak-pijl{color:var(--mut);font-size:12px;transition:transform .15s;flex:none}details.vak[open]>summary .vak-pijl{transform:rotate(180deg)}.vak-in{margin-top:6px}.vkop-l{flex:1;min-width:0;font-size:var(--fs-xs);letter-spacing:.06em;text-transform:uppercase;font-weight:700;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.vkop-r{white-space:nowrap;font-weight:700;font-size:var(--fs-sm)}
+.ins-tg .ts{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ins-filt.chip{display:inline-flex;width:auto;max-width:100%;border-radius:999px;padding:5px 12px;margin:2px 0 10px;font-size:12.5px;white-space:nowrap;overflow:hidden}
+.lregel{display:flex;align-items:center;gap:9px;padding:8px 0;border-top:1px solid var(--line);cursor:pointer;min-width:0}.lregel:first-child{border-top:0}.lregel .kb{width:9px;height:9px;border-radius:2px;flex:none}.lregel .lm{flex:1;min-width:0}.lregel .ln{font-weight:700;font-size:var(--fs-sm);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lregel .ls{font-size:var(--fs-xs);color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lregel .lr{text-align:right;flex:none}.lregel .lb{font-weight:700;white-space:nowrap;font-size:var(--fs-sm)}.lregel .lv{font-size:var(--fs-xs);color:var(--mut);white-space:nowrap}</style>
 </head>
 <body>
 
@@ -30509,7 +30514,7 @@ function insPeriodeTegels(){ const T=periodeTegelData(); if(!T) return '';
   const noot=(imp && imp<String(P.start))?`<div class="small" data-insimportnoot data-saldoeindnoot="${esc(imp)}" style="margin:-4px 2px 6px;color:var(--amber)">vanaf je saldi van ${esc(dagKort(imp))} · uitgaven daarna ontbreken</div>`:'';
   /* v527b (punt 3): EEN REGEL, zoals de mockup: "Deze periode · 24 nov – 23 dec ▾ · dag 4 van 30". Het is het filter zelf (dezelfde
      keuzes, openInsFilter()); "Deze maand · alle uitgaven ▾" erboven is daarmee vervallen in deze stand. */
-  const kop=`<div class="ins-filt" id="insFilter" data-insper="nu" data-inssoort="alle" data-insdagteller role="button" onclick="openInsFilter()"><span><b>Deze periode</b> · ${esc(P.label)} <span class="muted">▾</span> <span class="small muted">· dag ${T.el} van ${T.dagen}</span>${onb?` <span data-insonbevestigd role="button" onclick="event.stopPropagation();openPeriodeStart()" style="cursor:pointer;font-weight:600;color:var(--amber)">· ● nog niet bevestigd</span>`:''}</span></div>${noot}`;
+  const kop=`<div class="ins-filt chip" id="insFilter" data-insper="nu" data-inssoort="alle" data-insdagteller role="button" onclick="openInsFilter()"><span><b>Deze periode</b> · ${esc(P.label)} <span class="muted">▾</span> <span class="small muted">· dag ${T.el} van ${T.dagen}</span>${onb?` <span data-insonbevestigd role="button" onclick="event.stopPropagation();openPeriodeStart()" style="cursor:pointer;font-weight:600;color:var(--amber)">· ● nog niet bevestigd</span>`:''}</span></div>${noot}`;
   /* v527e: drie gelijke tegels naast elkaar (mockup v5, deel 1): label · groot getal · subregel · dunne balk · statusregel. De uitleg
      "tempo over de potjes van elke dag en contant" staat sinds v527e bovenaan de sheet Potjes (openInsPotjesPeriode), niet op de tegel. */
   /* onderhoud7 (punt 66): de subregel, de balk en het streepje lezen dezelfde twee getallen: wat er uit de dag-potjes en contant ging
@@ -30530,7 +30535,10 @@ function insPeriodeTegels(){ const T=periodeTegelData(); if(!T) return '';
     <div class="ins-tb2"><i style="width:${vastPct.toFixed(2)}%"></i></div>
     <span class="tlab ${T.vastAchter.length?'w':'g'}" data-insvastachter="${T.vastAchter.length}">${T.vastAchter.length?`${T.vastAchter.length} ${T.vastAchter.length===1?'post':'posten'} nog niet gezien`:'alles op tijd'}</span></div>`;
   const I=T.ink, delen=[['salaris',I.salaris],['vergoedingen',I.verg],['eenmalig',I.eenmalig],['overig',I.overig]].filter(x=>x[1]!==0);
-  const ink=I.totaal?`<div class="card" id="insInkomen" data-insinkomen="${I.totaal}" data-inksalaris="${I.salaris}" data-inkverg="${I.verg}" data-inkeenmalig="${I.eenmalig}" style="padding:11px 13px"><div class="row" style="justify-content:space-between;gap:8px"><span class="hlabel" style="margin:0">Binnen deze periode</span><b>${euro0(I.totaal)}</b></div><div class="small muted">${delen.map(x=>`${x[0]} ${euro0(x[1])}`).join(' · ')}</div></div>`:'';
+  /* v549: Binnen deze periode is dicht met het totaal in de kop; de delen staan in de (verborgen) inhoud */
+  const ink=I.totaal?vak('insinkomen', `<span class="vkop-l">Binnen deze periode</span><span class="vkop-r" data-inskoptotaal>${euro0(I.totaal)}</span>`,
+    `<div class="small muted" data-inkdelen>${delen.map(x=>nwB(`${x[0]} ${euro0(x[1])}`)).join(' · ')}</div>`,
+    {id:'insInkomen', attr:` data-insinkomen="${I.totaal}" data-inksalaris="${I.salaris}" data-inkverg="${I.verg}" data-inkeenmalig="${I.eenmalig}"`}):'';
   return {kop, pot, vast, ink};
 }
 function insGripLink(){ const P=periodeVan(vandaagYMD()); if(!P || P.soort!=='periode') return '';
@@ -32123,7 +32131,10 @@ function eruitVenster(start, tot, U){
   const totaal=Math.round(rows.reduce((a,x)=>a+x.v,0));
   const soort=brugAfronden(rows, totaal);
   const perDoel={}; for(const t of doelTx){ const id=uitDoelVan(t)||''; (perDoel[id]=perDoel[id]||{tx:[], c:0}); perDoel[id].tx.push(t); perDoel[id].c+=uitDoelDeel(t); }
-  return {start, tot, U, totaal, soort, doelTx, resTx, perDoel}; }
+  /* v549 (punt 2): Uit inkomen (potjes + vaste lasten) telt in centen op en rondt EEN keer af (regel v271), zoals Grip ("uit" van de
+     budgetbalk). Tot v549 telde Inzichten de twee afgeronde delen op: 1.646 + 1.001 = 2.647 tegen 2.646,44 op Grip (15 dec). */
+  const uitInkomen=Math.round(rows[0].v+rows[1].v);
+  return {start, tot, U, totaal, soort, doelTx, resTx, perDoel, uitInkomen}; }
 function allesEruitGing(){
   const T=periodeTegelData(); if(!T) return null;
   const W=eruitVenster(T.P.start, T.tot, T.U);
@@ -32164,6 +32175,14 @@ function potjesIndeling(W, dagSet){ dagSet=dagSet||potDagSet(); const U=W.U, per
   const eenmaligEcht=eTx.length>0 && Math.abs(eenm)>=1;
   return {dag, keer, G, eenmaligEcht, rauw:{dag:som(dag), keer:som(keer), eenmalig:eenm}}; }
 /* onderhoud8 (punt 71): een bedrag met valuta breekt niet over twee regels */
+/* v549: EEN DICHTKLAPBARE SECTIE (<details>) met de samenvatting in de kop. Open of dicht wordt per toestel onthouden (localStorage
+   minder_vak, met try/catch, zoals minder_eruitOpen); zonder keuze geldt de standaard van de aanroeper. De inhoud staat altijd in de DOM. */
+const VAK_KEY='minder_vak';
+function vakStand(){ try{ return JSON.parse(localStorage.getItem(VAK_KEY)||'{}')||{}; }catch(_){ return {}; } }
+function vakOpen(k, standaard){ const m=vakStand(); return (k in m)?!!m[k]:!!standaard; }
+function vakZet(k, open){ try{ const m=vakStand(); m[k]=!!open; localStorage.setItem(VAK_KEY, JSON.stringify(m)); }catch(_){} }
+function vak(k, kop, inhoud, o){ o=o||{};
+  return `<details class="vak" data-vak="${esc(k)}"${o.id?` id="${o.id}"`:''}${o.attr||''}${vakOpen(k, o.open)?' open':''} ontoggle="vakZet('${esc(k)}', this.open)"><summary class="vak-kop">${kop}<span class="vak-pijl">▾</span></summary><div class="vak-in">${inhoud}</div></details>`; }
 function nwB(x){ return `<span style="white-space:nowrap">${x}</span>`; }
 function deltaTxt(d){ return d>0?'+'+euro0(d):d<0?'−'+euro0(-d):euro0(0); }
 function deltaKleur(d){ return d<0?'var(--green)':d>0?'var(--amber)':'var(--mut)'; }
@@ -32229,7 +32248,7 @@ function insEruitGing(){
     return `<div class="ins-eruitt${o.som?' som':''}" data-eruitrij="${k}" data-eruitbedrag="${nu}"${vg?` data-eruitvorig="${vo}" data-eruitdelta="${d}"`:''}${o.attr||''}${tik}>
       <span style="min-width:0">${o.dot?`<span class="d" style="background:${nu>0?ERUIT_KLEUR[k]:'var(--line)'}"></span>`:''}${naam}${o.tik&&nu>0?' <span style="color:var(--teal);font-weight:700">›</span>':''}${sub}</span>
       ${cel(euro0(nu))}${C?(vg?cel(euro0(vo),';color:var(--mut)')+cel(deltaTxt(d),';color:'+deltaKleur(d)):cel('·',';color:var(--mut)')+cel(o.delta||'',';color:'+(o.deltaKleur||'var(--mut)'))):''}</div>`; };
-  const uitIn=S.potjes+S.vast;
+  const uitIn=E.uitInkomen!=null?E.uitInkomen:S.potjes+S.vast;   // v549: in centen opgeteld, een keer afgerond
   /* v546 (punt 78): de vaste lasten tegen het plan; het subtotaal en het totaal dragen geen vorige en geen verschil meer, want de vaste
      lasten erin zijn op datum niet vergelijkbaar */
   const VP=vastPlanStand(E), vastSub=onv?'':vastPlanSub(VP, N.sal);

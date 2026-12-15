@@ -174,7 +174,7 @@ test.describe('v526', () => {
         out[dag] = await page.evaluate(() => {
           const re = /-?€\s?[\d.]+(?:,\d{2})?/g;
           const lees = (id) => (document.getElementById(id).innerText.match(re) || []);
-          const u = {}; go('dash'); renderDash(); { const dash = document.getElementById('s-dash').cloneNode(true); dash.querySelectorAll('.homelist').forEach((e) => e.remove()); u.home = (dash.innerText.match(re) || []); }   // v528: de recent-lijst (3 → tot 7 rijen) is bewust veranderd, de saldo-kant niet
+          const u = {}; go('dash'); renderDash(); { const dash = document.getElementById('s-dash').cloneNode(true); dash.querySelectorAll('.homelist,[data-saldolegenda]').forEach((e) => e.remove()); u.home = (dash.innerText.match(re) || []); }   // v528: de recent-lijst (3 → tot 7 rijen) is bewust veranderd, de saldo-kant niet
           go('ins'); renderIns(); u.ins = lees('s-ins');
           go('vooruit'); renderVooruit(); u.doelTerug = [...document.querySelectorAll('#s-vooruit [data-doelterug]')].map((e) => e.innerText); u.resFlag = [...document.querySelectorAll('#s-vooruit [data-reserverenflag]')].map((e) => e.innerText);
           /* onderhoud5: blok 2 (Naar je lagen, Waarom, Verschuivingen, Bijsturen) staat niet meer op Plan (punt 8), het label bij Reserveren alleen bij een afwijking (punt 7) en "vol" alleen als het geld het doel haalt (punt 4); die gaan buiten de vergelijking van de stand en komen apart terug */
