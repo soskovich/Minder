@@ -1,0 +1,18 @@
+{
+ "specs": ["tests/v549.spec.js"],
+ "timeout": 500,
+ "sabotages": [
+  {"naam": "een vierde melding is zichtbaar", "zoek": "const GRIP_OPVALT_MAX=3;", "vervang": "const GRIP_OPVALT_MAX=4;"},
+  {"naam": "een getal verdwijnt uit de DOM (de delen van Binnen deze periode)", "zoek": "${delen.map(x=>nwB(`${x[0]} ${euro0(x[1])}`)).join(' · ')}", "vervang": ""},
+  {"naam": "een bedrag mag afbreken (de uitsplitsing van Budget)", "zoek": "style=\"font-weight:700;white-space:nowrap;color:var(--${c.kleur})\">${esc(c.kort||c.tekst)}</span>", "vervang": "style=\"font-weight:700;white-space:normal;display:inline-block;width:40px;color:var(--${c.kleur})\">${esc(c.kort||c.tekst)}</span>"},
+  {"naam": "Binnen deze periode staat standaard open", "zoek": "{id:'insInkomen', attr:", "vervang": "{open:true, id:'insInkomen', attr:"},
+  {"naam": "nog N bij Wat nu opvalt staat standaard open", "zoek": "vakOpen('opvaltnog', false)", "vervang": "vakOpen('opvaltnog', true)"},
+  {"naam": "nog N telt alle meldingen", "zoek": "data-opvaltnog=\"${rest.length}\"", "vervang": "data-opvaltnog=\"${items.length}\""},
+  {"naam": "open of dicht wordt niet bewaard", "zoek": "function vakZet(k, open){ try{", "vervang": "function vakZet(k, open){ return; try{"},
+  {"naam": "Uit inkomen telt de afgeronde delen op (2.647)", "zoek": "const uitIn=E.uitInkomen!=null?E.uitInkomen:S.potjes+S.vast;", "vervang": "const uitIn=S.potjes+S.vast;"},
+  {"naam": "de chip op Plan leest de dekking in plaats van de inleg", "zoek": "st=laagInlegStatus(l), v=+L[k]||0", "vervang": "st=(()=>{ try{ return lagenKpi(k, L).label; }catch(_){ return null; } })(), v=+L[k]||0"},
+  {"naam": "het icoon van Grip is weer de agenda", "zoek": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><circle cx=\"12\" cy=\"12\" r=\"2.2\"/>", "vervang": "<rect x=\"3\" y=\"5\" width=\"18\" height=\"16\" rx=\"2\"/>"},
+  {"naam": "de saldobalk telt contant bij betaal", "zoek": "return {betaal:D.betaal/100, spaar:", "vervang": "return {betaal:D.betaal/100+(totalBalance().contant||0), spaar:"},
+  {"naam": "de voetregel van Grip staat weer bovenaan met de weekmeting als eigen kaart", "zoek": "+gripGegevensKaart(C)+gripZienMetaRegel(C, (()=>{ try{ return weekmZienRegel(true); }catch(_){ return ''; } })());", "vervang": "+gripGegevensKaart(C)+gripZienMetaRegel(C, '')+(()=>{ try{ return weekmZienRegel(); }catch(_){ return ''; } })()+'<div style=\"height:60px\"></div>';"}
+ ]
+}
