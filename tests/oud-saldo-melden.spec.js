@@ -438,7 +438,7 @@ test.describe('5 · de regel staat in de hero, bij de getallen waarop je beslist
       expect(r.note).toMatch(/niet bijgewerkt bij de laatste synchronisatie/);
       expect(r.kaders).toBe(0);
       expect(r.rekkaart).toBe(1);   // v462 (B5): de kaart "niet bijgewerkt" met Opnieuw koppelen is het enige kader
-      expect(r.h).toBeLessThan(330);   // v462: gemeten 307 (360px) en 287 (390px) met de kaart, gegroepeerd per bank
+      expect(r.h).toBeLessThan(365);   // v462: gemeten 307 (360px) en 287 (390px) met de kaart, gegroepeerd per bank. v549: de saldobalk (balk en legenda in een regel) komt erbij, gemeten 339 op 360px; de grens ging van 330 naar 365 (de vorm, geen bedrag)
     });
   }
 

@@ -1,0 +1,30 @@
+/* v549 · gedeelde lader voor de back-up van 15 dec (MINDER_EXPORT_15DEC), klok 15 dec, 390 x 844. De back-up staat nooit in de repo. */
+const fs = require('fs');
+const { pinDatum } = require('./vaste-dag');
+const lees = () => { const p = process.env.MINDER_EXPORT_15DEC; return p ? JSON.parse(fs.readFileSync(p, 'utf8')) : null; };
+async function laad(page, d, w, h, pre) {
+  const ls = { minder_tx: JSON.stringify(d.tx || []), minder_ovr: JSON.stringify(d.ovr || {}), minder_own: JSON.stringify(d.own || []),
+    minder_accmeta: JSON.stringify(d.accmeta || {}), minder_plan: JSON.stringify(d.plan || {}), minder_set: JSON.stringify(d.set || {}) };
+  await page.addInitScript(([o, pre]) => { if (!sessionStorage.getItem('rep')) { for (const k in o) localStorage.setItem(k, o[k]); if (pre) for (const k in pre) localStorage.setItem(k, pre[k]); sessionStorage.setItem('rep', '1'); } }, [ls, pre || null]);
+  await page.setViewportSize({ width: w || 390, height: h || 844 });
+  await pinDatum(page, '2026-12-15');
+  await page.goto('/index.html');
+  await page.waitForTimeout(400);
+  await page.evaluate(() => { try { closeSheet(); } catch (_) {} });
+}
+async function naar(page, s) { await page.evaluate((s) => { go(s); }, s); await page.waitForTimeout(250); await page.evaluate(() => { try { closeSheet(); } catch (_) {} }); await page.waitForTimeout(150); }
+/* de onderkant van de zichtbare inhoud tegen de grens (de onderbalk, of op Grip de koopbalk) */
+const pas = (page, s) => page.evaluate((s) => { const root = document.getElementById('s-' + s); let max = 0;
+  const kb = document.getElementById('gripKoopbalk'), nav = document.querySelector('.nav');
+  const grens = s === 'maand' && kb ? kb.getBoundingClientRect().top : nav.getBoundingClientRect().top;
+  for (const el of root.querySelectorAll('*')) { if (el.closest('#gripKoopbalk')) continue; const r = el.getBoundingClientRect(); if (r.height > 0 && r.width > 0 && getComputedStyle(el).visibility !== 'hidden') max = Math.max(max, r.bottom); }
+  return { bodem: Math.round(max), grens: Math.round(grens), scrollH: document.documentElement.scrollHeight, clientH: document.documentElement.clientHeight }; }, s);
+/* elk bedrag dat over twee regels breekt: per tekstknoop met een euroteken de rects van het bedrag */
+const breuken = (page, s) => page.evaluate((s) => { const root = document.getElementById('s-' + s), uit = [];
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let n;
+  while ((n = w.nextNode())) { const t = n.nodeValue; const re = /[-+−]?\s?€\s?[\d.,]+/g; let m;
+    while ((m = re.exec(t))) { const r = document.createRange(); r.setStart(n, m.index); r.setEnd(n, m.index + m[0].length);
+      const R = [...r.getClientRects()].filter((x) => x.width > 0); if (!R.length) continue;
+      const tops = new Set(R.map((x) => Math.round(x.top))); if (tops.size > 1) uit.push(m[0] + ' in ' + t.slice(0, 60)); } }
+  return uit; }, s);
+module.exports = { lees, laad, naar, pas, breuken };

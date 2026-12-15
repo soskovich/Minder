@@ -5690,8 +5690,26 @@ function saldoBlok(saldo){
     <div class="hh-lbl">Totaal saldo${chip}</div>
     <div class="row" style="align-items:center;gap:10px"><div class="hh-big${neg?'':' grad'}" data-totaalsaldo="${Math.round(+saldo||0)}" style="margin-bottom:6px${neg?';color:var(--red)':''}">${euro0(saldo)}</div><span style="color:var(--teal);font-size:var(--fs-xl);font-weight:700;margin-left:auto">\u203a</span></div>
     ${(()=>{ const C=contantRegelData(); return C?`<div class="small" data-contantregel="${C.schatting?'schatting':'geteld'}" data-contantbedrag="${Math.round(C.bedrag)}" style="color:var(--mut);margin:-4px 0 6px">${esc(contantRegelTekst(C))}</div>`:''; })()}
+    ${saldoBalkHtml()}
   </div>`;
 }
+/* v549 (Minder compact): HET BANKSALDO VERDEELD OVER BETAAL, SPAAR EN RESERVEREN, uit de bestaande saldi per rekening (accBalance()),
+   over dezelfde rekeningen die totalBalance() telt (OWN, actief, bekend saldo). Geen nieuwe berekening: een rekening is reserveren als
+   hij je reserveringsrekening is (resAccId()), spaar als isSavingsAcc(), en anders betaal. De drie delen tellen in centen op tot het
+   bankdeel van het totaal (het getal erboven). Een negatief deel krijgt geen breedte in de balk, het bedrag staat wel in de legenda. */
+const SALDO_BALK_KLEUR={betaal:'var(--mut)', spaar:'var(--teal)', reserveren:'var(--amber)'};   /* dezelfde kleuren als Beschermen en Reserveren in LAAG_KLEUR (die staat later in het script) */
+function saldoVerdeling(){ let res=''; try{ res=resAccId(); }catch(_){} const D={betaal:0, spaar:0, reserveren:0}, n={betaal:0, spaar:0, reserveren:0};
+  for(const acc of OWN){ if(!rekActief(acc)) continue; const b=accBalance(acc); if(b==null) continue;
+    const k=acc===res?'reserveren':isSavingsAcc(acc)?'spaar':'betaal'; D[k]+=Math.round(b*100); n[k]++; }
+  return {betaal:D.betaal/100, spaar:D.spaar/100, reserveren:D.reserveren/100, n}; }
+function saldoBalkHtml(){ let V=null; try{ V=saldoVerdeling(); }catch(_){} if(!V) return '';
+  const K=['betaal','spaar','reserveren'].filter(k=>V.n[k]>0); if(K.length<2) return '';
+  const pos=K.reduce((a,k)=>a+Math.max(V[k],0),0); if(!(pos>0)) return '';
+  const nm={betaal:'betaal', spaar:'spaar', reserveren:'reserveren'};
+  const seg=k=>{ const w=Math.max(V[k],0)/pos*100; return w>0?`<i data-saldoseg="${k}" style="display:block;height:100%;width:${w.toFixed(2)}%;background:${SALDO_BALK_KLEUR[k]}"></i>`:''; };
+  const leg=k=>`<span data-saldoleg="${k}" data-bedrag="${V[k]}" style="display:inline-flex;align-items:center;gap:4px;white-space:nowrap"><i style="width:8px;height:8px;border-radius:2px;background:${SALDO_BALK_KLEUR[k]}"></i>${nm[k]} <span class="num">${euro0(V[k])}</span></span>`;
+  return `<div data-saldobalk style="display:flex;height:7px;border-radius:4px;overflow:hidden;background:var(--bar);margin:2px 0 6px">${K.map(seg).join('')}</div>
+    <div data-saldolegenda class="small" style="display:flex;gap:10px;color:var(--mut);font-size:var(--fs-xs);white-space:nowrap;overflow:hidden">${K.map(leg).join('')}</div>`; }
 /* NOG TE ONTVANGEN (v365, sinds v378 een smalle regel in de hero, in de vorm van "Verwacht eind"). Dezelfde berekening
    (monthLiquidity().incDue) en dezelfde sheet achter de tik (openInsTegel('ontvangen')). Het bedrag staat EEN keer;
    "nog niets binnen" is weg, want het bedrag zegt dat al. Een gedeeltelijk binnengekomen salaris verlaagt het bedrag.
