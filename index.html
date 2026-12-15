@@ -726,7 +726,7 @@ label.fld{display:block;font-size:var(--fs-sm);color:var(--mut);margin:14px 0 6p
    op een regel. De inhoud van een dichte sectie staat wel in de DOM (verborgen), zodat tests en tellers dezelfde gegevens lezen. */
 details.vak{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 13px;margin-bottom:10px}details.vak>summary{list-style:none;display:flex;align-items:center;gap:8px;cursor:pointer;min-height:24px}details.vak>summary::-webkit-details-marker{display:none}.vak-pijl{color:var(--mut);font-size:12px;transition:transform .15s;flex:none}details.vak[open]>summary .vak-pijl{transform:rotate(180deg)}.vak-in{margin-top:6px}.vkop-l{flex:1;min-width:0;font-size:var(--fs-xs);letter-spacing:.06em;text-transform:uppercase;font-weight:700;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.vkop-r{white-space:nowrap;font-weight:700;font-size:var(--fs-sm)}
 .ins-tg .ts{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ins-filt.chip{display:inline-flex;width:auto;max-width:100%;border-radius:999px;padding:5px 12px;margin:2px 0 10px;font-size:12.5px;white-space:nowrap;overflow:hidden}
-.lregel{display:flex;align-items:center;gap:9px;padding:8px 0;border-top:1px solid var(--line);cursor:pointer;min-width:0}.lregel:first-child{border-top:0}.lregel .kb{width:9px;height:9px;border-radius:2px;flex:none}.lregel .lm{flex:1;min-width:0}.lregel .ln{font-weight:700;font-size:var(--fs-sm);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lregel .ls{font-size:var(--fs-xs);color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lregel .lr{text-align:right;flex:none}.lregel .lb{font-weight:700;white-space:nowrap;font-size:var(--fs-sm)}.lregel .lv{font-size:var(--fs-xs);color:var(--mut);white-space:nowrap}</style>
+.lregel{display:grid;grid-template-columns:9px minmax(0,1fr) auto;grid-template-areas:"kb ln lr" "kb ls lr" "kb bk lr";column-gap:9px;align-items:center;padding:8px 0;cursor:pointer;min-width:0}.laag+.laag .lregel,.laag+.laag{border-top:1px solid var(--line)}.lregel .kb{grid-area:kb;width:9px;height:9px;border-radius:2px;align-self:start;margin-top:5px}.lregel .ln{grid-area:ln;min-width:0;font-weight:700;font-size:var(--fs-sm);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lregel .ls{grid-area:ls;min-width:0;font-size:var(--fs-xs);color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lregel .lr{grid-area:lr;text-align:right}.lregel [data-laagbalk]{grid-area:bk}.lregel .lb{font-weight:700;white-space:nowrap;font-size:var(--fs-sm)}.lregel .lv{font-size:var(--fs-xs);color:var(--mut);white-space:nowrap}</style>
 </head>
 <body>
 
@@ -12608,8 +12608,12 @@ function renderAflossen(){ const id=window._aflosId, S=aflosScenarios(id); if(!S
 /* LAGEN OP GRIP: alleen Reserveren, Doelen en Groeien, uit lagenTegelData() (dezelfde telling als Plan). Op plan is gehaald, of zonder plan en
    zonder storting; de laag die het meest achter ligt draagt het grote getal, met zijn naam. */
 const LAGEN_GRIP=['reserveren','doelen','groeien'];
+/* v549: DE STATUS VAN EEN LAAG IS DE INLEG VAN DEZE PERIODE, EEN BRON met twee lezers: de tegel Lagen op Grip (lagenGripData) en de chip
+   per laag op Plan (planLagenKaart). Op plan als de storting het plan haalt, of als er geen plan is en er niets netto uit ging. */
+function laagOpPlan(l){ return !!l && (l.stand==='gehaald' || (l.stand==='geen' && l.voorStort>-0.5)); }
+function laagInlegStatus(l){ if(!l) return null; return laagOpPlan(l)?'op plan':l.stand==='nognie'?'nog niet':'achter'; }
 function lagenGripData(){ let T=null; try{ T=lagenTegelData(); }catch(_){} if(!T) return null;
-  const lagen=LAGEN_GRIP.map(k=>T.lagen.find(l=>l.k===k)).filter(Boolean).map(l=>Object.assign({}, l, {opPlan:l.stand==='gehaald' || (l.stand==='geen' && l.voorStort>-0.5), achter:Math.max(Math.round((l.plan-l.voorStort)*100)/100,0)}));
+  const lagen=LAGEN_GRIP.map(k=>T.lagen.find(l=>l.k===k)).filter(Boolean).map(l=>Object.assign({}, l, {opPlan:laagOpPlan(l), achter:Math.max(Math.round((l.plan-l.voorStort)*100)/100,0)}));
   const niet=lagen.filter(l=>!l.opPlan).sort((a,b)=>(a.stand==='nognie')-(b.stand==='nognie') || b.achter-a.achter);
   return {T, G:T.G, PW:T.PW, lagen, n:lagen.length, opPlan:lagen.filter(l=>l.opPlan).length, achter:niet[0]||null}; }
 /* Groeien: per belegging de inleg per periode en of hij loopt, door jou gepauzeerd is, of later start. */
@@ -21373,8 +21377,7 @@ function planLagenHero(L){
     <div class="row" style="gap:8px;align-items:center"><span style="flex:1;min-width:0;font-size:var(--fs-xs);letter-spacing:.06em;text-transform:uppercase;font-weight:700">Je geld in lagen · samen</span><span role="button" data-planinstel onclick="openPlanInstel()" style="font-size:var(--fs-sm);font-weight:700;cursor:pointer;white-space:nowrap">verdeling ⚙</span></div>
     <div data-lagenkoptekst style="font-family:var(--font-head);font-size:28px;font-weight:800;line-height:1.15;margin-top:3px">${euro0(L.kop)}</div>
     <div class="small" data-lagenhsub style="opacity:.85;margin-top:2px">${esc(hsub)}</div>
-    <div data-lagenbalk style="display:flex;height:9px;border-radius:5px;margin:9px 0 9px;overflow:hidden;background:color-mix(in srgb,var(--kpi-txt) 18%,transparent)">${seg(L.beschermen,LAAG_KLEUR.beschermen)}${seg(L.reserveren,LAAG_KLEUR.reserveren)}${seg(L.doelen,LAAG_KLEUR.doelen)}${seg(L.groeien,LAAG_KLEUR.groeien)}${L.vrij>0?seg(L.vrij,'color-mix(in srgb,var(--kpi-txt) 35%,transparent)'):''}</div>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px 14px;font-size:var(--fs-xs)">${leg('beschermen')}${leg('reserveren')}${leg('doelen')}${leg('groeien')}</div></div>`;
+    <div data-lagenbalk style="display:flex;height:9px;border-radius:5px;margin:9px 0 9px;overflow:hidden;background:color-mix(in srgb,var(--kpi-txt) 18%,transparent)">${seg(L.beschermen,LAAG_KLEUR.beschermen)}${seg(L.reserveren,LAAG_KLEUR.reserveren)}${seg(L.doelen,LAAG_KLEUR.doelen)}${seg(L.groeien,LAAG_KLEUR.groeien)}${L.vrij>0?seg(L.vrij,'color-mix(in srgb,var(--kpi-txt) 35%,transparent)'):''}</div></div>`;   /* v549: de vier percentages staan bij de regels (planLagenKaart) */
 }
 /* onderhoud3 (punt 1): HET AANDEEL PER LAAG, met de methode van de grootste rest: elke laag krijgt het afgeronde-naar-beneden
    percentage, en de punten die dan nog ontbreken tot 100 gaan naar de lagen met de grootste rest (bij gelijke rest de volgorde
@@ -21482,26 +21485,37 @@ function openSpaarSlot(){ const L=lagenData(), S=spaarSlot(L);
     ${KP.length?`<div class="small" style="font-weight:700;margin:12px 0 2px">Waar het vandaan komt: je opnames</div>${opn}`:''}
     ${sheetVoet('<button class="btn sec" onclick="closeSheet()">Sluiten</button>','')}</div>`; showSheetBg(); }
 function planLagenKaart(L, TL){
-  L=L||lagenData(); const PW=lagenPeriode();
-  const rij=(k, val, doel, sub, extra, onclick, valHtml)=>`<div class="laag" data-laag="${k}" ${onclick?`role="button" onclick="${onclick}"`:''} style="padding:9px 0;border-top:1px solid var(--line);cursor:${onclick?'pointer':'default'}">
-      <div class="row" style="gap:8px;align-items:center;font-weight:700"><i style="width:10px;height:10px;border-radius:3px;flex:none;background:${LAAG_KLEUR[k]}"></i><span>${LAAG_NAAM[k]}</span><span style="margin-left:auto;font-variant-numeric:tabular-nums">${valHtml!=null?valHtml:`${euro0(val)}${doel!=null?` <span class="small" style="font-weight:500;color:var(--mut)">/ ${euro0(doel)}</span>`:''}`}</span></div>
-      <div class="small" data-laagsub style="color:var(--mut);padding-left:18px;margin-top:3px;line-height:1.45">${sub} <span style="color:var(--teal);font-weight:700">›</span></div>${extra||''}</div>`;
-  const g0=(L.P||[]).find(p=>p.type==='goal' && !planPaused(p.id)) || (L.P||[]).find(p=>p.type==='goal');
-  /* v530b (fix 3): de Doelen-kop wordt "EUR vrij van EUR gespaard" (vrij = gespaard - besteed - toegezegd, DEEL 2), in plaats van
-     "EUR geld / EUR doelbedrag". Het eerste getal is dus VRIJ, niet het laag-bedrag (L.doelen) en niet het doelbedrag; de KPI-regel
-     toont alleen per doel dat achter ligt (en anders alleen "op plan"). */
-  /* v534 (deel A4): de Doelen-kop is het bedrag van de laag (L.doelen, dezelfde som als de slotregel), niet het onbegrensde
-     doel-niveau; kan een doel zijn gespaarde bedrag niet dragen, dan staat dat eronder als eigen regel. */
-  let doelenKop=null; try{ const DK=lagenKpi('doelen', L); doelenKop=`<span data-doelenkop="${L.doelen}">${euro0(L.doelen)} <span class="small" style="font-weight:500;color:var(--mut)">vrij van ${euro0(DK.gespaard)}</span></span>`; }catch(_){}
-  const ngH=k=>(L.nietGedekt||[]).filter(x=>k==='doelen'?x.type==='goal':x.type==='noodfonds').filter(x=>x.bedrag>=0.5).map(x=>`<div class="small" data-nietgedekt="${esc(x.id)}" data-nietgedektbedrag="${x.bedrag}" role="button" onclick="event.stopPropagation();openSpaarSlot()" style="padding-left:18px;margin-top:3px;color:var(--warn);cursor:pointer">${esc(x.naam)} ${euro0(x.niveau)} · ${euro0(x.bedrag)} niet gedekt door je saldo <span style="font-weight:700">›</span></div>`).join('');
-  return `<div class="card" id="planLagenKaart" style="padding:2px 14px 8px">
-    <div class="small" style="font-size:var(--fs-xs);font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);padding:11px 0 1px">Per laag · stand</div>
+  L=L||lagenData(); const PW=lagenPeriode(); let T=null; try{ T=lagenTegelData(); }catch(_){}
+  /* v549 (Minder compact): ELKE LAAG IS EEN REGEL: kleurblokje, naam met zijn aandeel (lagenPct, tot v549 de legenda in de kop), de
+     status van de inleg van deze periode (laagInlegStatus(), dezelfde bron als de tegel Lagen op Grip), een regel uitleg (afgekapt), een
+     balkje stand tegen doel waar er een doel is, en rechts het bedrag met "van EUR Y". Een tik opent het bestaande laag-sheet. De melding
+     van v547 staat direct onder Reserveren. "Deze periode ingelegd" (de KPI-regels per laag, met de maat van elke laag) is dicht. */
+  const PCT=lagenPct(L);
+  let DK=null; try{ DK=lagenKpi('doelen', L); }catch(_){}
+  const ngH=k=>(L.nietGedekt||[]).filter(x=>k==='doelen'?x.type==='goal':x.type==='noodfonds').filter(x=>x.bedrag>=0.5).map(x=>`<div class="small" data-nietgedekt="${esc(x.id)}" data-nietgedektbedrag="${x.bedrag}" role="button" onclick="event.stopPropagation();openSpaarSlot()" style="padding-left:18px;margin:0 0 4px;color:var(--warn);cursor:pointer">${esc(x.naam)} ${euro0(x.niveau)} · ${euro0(x.bedrag)} niet gedekt door je saldo <span style="font-weight:700">›</span></div>`).join('');
+  const van={beschermen:L.beschermenDoel||null, reserveren:null, doelen:DK?DK.gespaard:null, groeien:null};
+  const sub={beschermen:()=>lagenBeschermenSub(L, TL), reserveren:()=>lagenReserverenSub(), doelen:()=>lagenDoelenSub(L), groeien:()=>lagenGroeienSub(L, PW)};
+  const act={beschermen:'openLaagBeschermen()', reserveren:'openReserveringen()', doelen:'openLaagDoelen()', groeien:'openGroeien()'};
+  const extra={beschermen:()=>ngH('beschermen'), reserveren:()=>liqMeldingHtml()+lagenReserverenFlag(PW), doelen:()=>ngH('doelen'), groeien:()=>''};
+  const CHIP={'op plan':'ok', 'achter':'hi', 'nog niet':''};
+  const rij=k=>{ const l=T&&T.lagen?T.lagen.find(x=>x.k===k):null, st=laagInlegStatus(l), v=+L[k]||0, vv=van[k];
+    let sb=''; try{ sb=sub[k](); }catch(_){}
+    const balk=vv>0?`<div data-laagbalk="${k}" style="height:4px;border-radius:2px;background:var(--bar);margin-top:4px;overflow:hidden"><i style="display:block;height:100%;width:${Math.min(Math.max(v/vv*100,0),100).toFixed(1)}%;background:${LAAG_KLEUR[k]}"></i></div>`:'';
+    const bedrag=euro0(v);
+    /* de volgorde in de DOM is naam, bedrag, uitleg (een grid zet ze op hun plek), zodat de bedragen in de volgorde van v548 staan */
+    return `<div class="laag" data-laag="${k}" role="button" onclick="${act[k]}" style="cursor:pointer"><div class="lregel" data-laagregel="${k}">
+      <i class="kb" style="background:${LAAG_KLEUR[k]}"></i>
+      <div class="ln">${LAAG_NAAM[k]} <span data-laaglegenda="${k}" data-laagpct="${PCT[k]}" style="font-weight:500;color:var(--mut);font-size:var(--fs-xs)">${PCT[k]}%</span>${st?` <span class="bchip ${CHIP[st]}" data-laagstatus="${esc(st)}"${CHIP[st]?'':' style="background:var(--card2);color:var(--mut)"'}>${esc(st)}</span>`:''}</div>
+      <div class="lr"${k==='doelen'?` data-doelenkop="${L.doelen}"`:''}><div class="lb">${bedrag}</div>${vv!=null?`<div class="lv">${k==='doelen'?'vrij van':'van'} ${euro0(vv)}</div>`:''}</div>
+      <div class="ls" data-laagsub>${sb}</div>${balk}</div>${extra[k]()}</div>`; };
+  /* "Deze periode ingelegd": de kop telt de regels per laag op (gestort in centen, een keer afgerond; plan per laag in hele euro's) */
+  let gs=0, pl=0; for(const l of ((T&&T.lagen)||[])){ gs+=Math.round((+l.gestort||0)*100); pl+=Math.round(+l.plan||0); }
+  const ingelegd=(T&&T.lagen&&T.lagen.length)?vak('planingelegd', `<span class="vkop-l">Deze periode ingelegd</span><span class="vkop-r" data-ingelegdkop data-gestort="${gs/100}" data-plan="${pl}">${euro0(gs/100)} van ${euro0(pl)}</span>`,
+    LAAG_VOLG.map(k=>`<div data-ingelegdlaag="${k}" style="padding:5px 0;border-top:1px solid var(--line)"><b class="small">${LAAG_NAAM[k]}</b>${lagenKpiRegel(k, L, null, PW, true)}</div>`).join(''), {attr:' style="margin-top:8px"'}):'';
+  return `<div class="card" id="planLagenKaart" style="padding:4px 14px 6px">
     ${spaarSluitPlanRegel(L)}
-    ${rij('beschermen', L.beschermen, L.beschermenDoel||null, lagenBeschermenSub(L, TL), ngH('beschermen')+lagenKpiRegel('beschermen', L, null, PW), 'openLaagBeschermen()')}
-    ${rij('reserveren', L.reserveren, null, lagenReserverenSub(), liqMeldingHtml()+lagenReserverenFlag(PW)+lagenKpiRegel('reserveren', L, null, PW), 'openReserveringen()')}
-    ${rij('doelen', L.doelen, null, lagenDoelenSub(L), ngH('doelen')+lagenKpiRegel('doelen', L, null, PW), 'openLaagDoelen()', doelenKop)}
-    ${rij('groeien', L.groeien, null, lagenGroeienSub(L, PW), lagenKpiRegel('groeien', L, null, PW), 'openGroeien()')}
-  </div>`;
+    ${LAAG_VOLG.map(rij).join('')}
+  </div>${ingelegd}`;
 }
 /* ===== v530 (DEEL 4): ÉÉN KPI-REGEL PER LAAG OP PLAN (mockup sectie 1). Onder de stand van elke laag een regel met een label
    (op plan / achter / nog niet) en "deze periode EUR X van EUR Y", plus de laag-eigen maat. Het pad volgt Plan; er is geen apart
@@ -21572,7 +21586,7 @@ function lagenKpiKern(k, L, T){
     const D=dekking(12); dek=D.graad; draagt=(b && b.stand==='gehaald') && (D.graad!=null && D.graad>=100); }catch(_){}
   return {k, label, tekst:`fundament draagt de inleg: ${draagt?'ja':'nee'}`, deze:{gestort:deze.gestort, plan:Math.round(plan)}, draagt, besch, dek};
 }
-function lagenKpiRegel(k, L, T, PW){
+function lagenKpiRegel(k, L, T, PW, geenLabel){
   let K=null; try{ K=lagenKpi(k, L, T); }catch(_){ return ''; } if(!K) return '';
   const kleur=LAGENKPI_KLEUR[K.label]||'var(--mut2)';
   /* v535 (deel 4b): bij Doelen noemt "achter" welk doel achter ligt ("Kosten Koper achter"), zodat het label niet zonder naam boven
@@ -21584,7 +21598,9 @@ function lagenKpiRegel(k, L, T, PW){
          "storting achter · EUR 0 van EUR 0" geen achterstand: geen label. Ging er netto geld uit (gestort onder nul, v539b: -EUR 86 van
          EUR 0), dan blijft de regel: dat is een onttrekking en geen nul. De regels "besteed uit" blijven; zonder die regels staat er niets. */
       labTekst=(Math.round(+tl.plan||0)>0 || Math.round(+tl.gestort||0)<0)?`storting achter · ${euro0(+tl.gestort||0)} van ${euro0(+tl.plan||0)}`:null; } }
-  const badge=labTekst==null?'':`<span data-lagenkpilabel="${esc(K.label)}" data-lagenkpilabeltekst="${esc(labTekst)}" style="font-weight:700;color:${kleur};background:color-mix(in srgb,${kleur} 14%,transparent);border-radius:8px;padding:1px 7px">${esc(labTekst)}</span>`;
+  /* v549: in 'Deze periode ingelegd' op Plan staat geen kaal label: de status van de laag is de chip op zijn regel (de inleg). Een label dat
+     meer zegt (welk doel achter ligt, of de storting met zijn bedrag) blijft staan. */
+  const badge=(labTekst==null||(geenLabel && labTekst===K.label))?'':`<span data-lagenkpilabel="${esc(K.label)}" data-lagenkpilabeltekst="${esc(labTekst)}" style="font-weight:700;color:${kleur};background:color-mix(in srgb,${kleur} 14%,transparent);border-radius:8px;padding:1px 7px">${esc(labTekst)}</span>`;
   let body='';
   if(k==='doelen'){
     /* v530b: de kop ("EUR vrij van EUR gespaard") staat op de laag-kop zelf (planLagenKaart); de KPI-regel toont per doel dat
@@ -25549,7 +25565,8 @@ function renderVooruit(){
      renderPlan(), binnen dezelfde kaart, onder de sluitpost. */
   /* v543 (punt 55): een ingang naar de budgeteditor ook op Plan (gevraagd door de gebruiker; draait de keuze van v364 om dat Plan er geen kreeg).
      Dezelfde GRIP_BUDGETLINK en dezelfde editor op de lopende maand (v61): een extra ingang, geen tweede editor. */
-  $('#s-vooruit').innerHTML = doelZone + `<div class="small" data-planbudgetlink style="margin:4px 2px 0;text-align:right">${GRIP_BUDGETLINK}</div>` + VOORUIT_FOOT;
+  /* v549: "Budget aanpassen" en "datums zijn een schatting" zijn een voetregel */
+  $('#s-vooruit').innerHTML = doelZone + `<div class="row small" data-planvoet style="gap:10px;align-items:center;margin:6px 2px 0"><span class="scr-foot" style="flex:1;min-width:0;margin:0;padding:0;text-align:left">De looptijden en datums hier zijn een schatting, geen belofte.</span><span data-planbudgetlink style="white-space:nowrap">${GRIP_BUDGETLINK}</span></div>`;
 }
 function hasAutoSaving(){ try{ const ms=months().slice(-3); let n=0; for(const mm of ms){ for(const t of txOfMonth(mm)){ if(catOf(t)==='sparen' || /(monthly|weekly) rule|round[\s-]?up|income sorter/i.test(t.name||'')) n++; } } return n>=2; }catch(_){ return false; } }
 /* v196: hier stond coachItems(), de vijf regels van het opgeheven coachscherm. Alle vijf leven

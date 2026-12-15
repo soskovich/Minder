@@ -47,7 +47,7 @@ test('b: "Ja, uit Inrichting" voor beide: noodfonds terug, vrij 0, en de Doelen-
   const P = await planKaart(page);
   const kop = await page.evaluate(() => +document.querySelector('[data-doelenkop]').dataset.doelenkop);
   expect(kop).toBe(s.doelen);
-  expect(P.t).toMatch(/Doelen\n€1\.174 vrij van €3\.000/);
+  expect(P.t).toMatch(/Doelen [^\n]*\n€1\.174\nvrij van €3\.000/);   // v549: de laag is een regel (naam met aandeel en status, dan het bedrag en "vrij van")
   expect(P.t).toMatch(/Inrichting €1\.260 · €86 niet gedekt door je saldo/);
   /* kop + niet gedekt = het doel-niveau (vrijDoel) */
   const ng = s.ng.find((x) => x.id === 'iw');
@@ -142,7 +142,7 @@ test('e: EIGENSCHAP: op elke stand sluit de slotregel binnen EUR 1, en geen "op 
 test('f: Doelen toont "besteed uit Inrichting" en geen negatief gestort; Beschermen geen "op plan" naast een negatief bedrag', async ({ page }) => {
   await S.boot(page, { bron: 'inrichting' });
   const P = await planKaart(page);
-  expect(P.t).toMatch(/besteed uit Inrichting €1\.740/);
+  expect(await page.evaluate(() => document.querySelector('[data-ingelegdlaag="doelen"]').textContent)).toMatch(/besteed uit Inrichting €1\.740/);   // v549: de regel staat in "Deze periode ingelegd" (dicht)
   await page.evaluate(() => openGripLagen());
   const sh = await page.evaluate(() => { const r = document.querySelector('[data-lagenrij="doelen"]'); return { t: r.innerText, g: +r.dataset.gestort }; });
   expect(sh.t).toMatch(/besteed uit Inrichting €1\.740 · geen tekort/);

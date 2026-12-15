@@ -63,7 +63,7 @@ test.describe('a · Vooruitblik toont de kaart niet meer', () => {
       const kids = [...document.getElementById('s-vooruit').children];
       const plan = kids.findIndex((k) => k.id === 'planLagenHero');
       return { voor: kids.slice(0, Math.max(plan, 0)).map((k) => k.className + ' ' + (k.id === 'planWacht' ? 'plan-wacht' : '')), plan, zone: document.querySelectorAll('#s-vooruit [data-zone]').length,
-               foot: kids.findIndex((k) => k.classList.contains('scr-foot')) };
+               foot: kids.findIndex((k) => k.classList.contains('scr-foot') || !!k.querySelector('.scr-foot')) };   // v549: de voetregel is een rij met de schattingsregel en Budget aanpassen
     });
     expect(idx.zone).toBe(0);
     // v380: voor de kop staan alleen de regels van het plan zelf (planWachtRegel, sinds v540b de reden bij een onbekend spaarsaldo)

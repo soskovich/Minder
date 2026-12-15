@@ -235,7 +235,7 @@ test('j (punt 8): Naar je lagen en Waarom staan in het Lagen-sheet op Grip en ni
   expect(plan.t).not.toMatch(/Waarom €[\d.]+ (meer|minder) opzij/);
   expect(plan.t).not.toContain('Bijsturen op Grip');
   expect(plan.gestort).toBe(false);
-  expect(plan.t).toContain('PER LAAG · STAND');   // de stand blijft op Plan
+  expect(plan.lagen).toBe(true);   // de stand blijft op Plan (v549: de kop "Per laag · stand" is weg, de vier lagen zijn regels)
   const sh = await lagenSheet(page);
   expect(sh.tekst).toContain('Naar je lagen · €2.137 netto gestort (€2.500 erin, €363 eruit), plan €1.630');   // v537: achter de stroomregel
   expect(sh.tekst).toMatch(/WAAROM €507 MEER OPZIJ/i);

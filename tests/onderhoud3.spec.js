@@ -59,7 +59,7 @@ test.describe('punt 1 · Plan: elk getal één keer', () => {
   test('b. de legenda: naam, kleur en procent, samen 100 (grootste rest), een laag van EUR 0 is 0%', async ({ page }) => {
     await keuzeC(page);
     const r = await page.evaluate(() => {
-      const leg = [...document.querySelectorAll('#planLagenHero [data-laaglegenda]')].map((e) => ({ k: e.dataset.laaglegenda, p: +e.dataset.laagpct, t: e.textContent }));
+      const leg = [...document.querySelectorAll('#planLagenKaart [data-laaglegenda]')   /* v549: het aandeel staat bij de regel van de laag, niet meer in de legenda van de kop */].map((e) => ({ k: e.dataset.laaglegenda, p: +e.dataset.laagpct, t: e.textContent }));
       const st = (b, r, d, g) => lagenPct({ beschermen: b, reserveren: r, doelen: d, groeien: g });
       return { leg, s1: st(3326, 0, 3000, 4150), s2: st(1, 1, 1, 0), s3: st(100, 200, 300, 400), s4: st(0, 0, 0, 0) };
     });
