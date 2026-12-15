@@ -1,0 +1,5 @@
+const { test } = require('../klok'); const H = require('../v549-helpers');
+for (const w of [360, 390]) for (const dag of ['2026-11-29','2026-12-04','2026-12-11','2026-12-15']) test(`plan ${w} ${dag}`, async ({ page }) => { if (!H.lees()) test.skip(); await H.laad(page, H.lees(), w, 844, null, dag); await H.naar(page, 'vooruit'); console.log('PLAN', w, dag, JSON.stringify(await H.pas(page, 'vooruit'))); });
+test('plan shot', async ({ page }) => { if (!H.lees()) test.skip(); await H.laad(page, H.lees(), 390, 844); await H.naar(page, 'vooruit');
+  console.log('BLOKKEN', await page.evaluate(() => [...document.getElementById('s-vooruit').querySelectorAll('.card, details, [data-planvoet], #planKpi, #planLagenHero')].map((e) => (e.id || e.dataset.vak || e.className).toString().slice(0, 25) + ':' + Math.round(e.getBoundingClientRect().top) + '+' + Math.round(e.getBoundingClientRect().height)).join(' | ')));
+  await page.screenshot({ path: '/tmp/claude-0/s/521269883482/scratchpad/plan-b.png' }); });

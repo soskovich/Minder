@@ -726,7 +726,7 @@ label.fld{display:block;font-size:var(--fs-sm);color:var(--mut);margin:14px 0 6p
    op een regel. De inhoud van een dichte sectie staat wel in de DOM (verborgen), zodat tests en tellers dezelfde gegevens lezen. */
 details.vak{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 13px;margin-bottom:10px}details.vak>summary{list-style:none;display:flex;align-items:center;gap:8px;cursor:pointer;min-height:24px}details.vak>summary::-webkit-details-marker{display:none}.vak-pijl{color:var(--mut);font-size:12px;transition:transform .15s;flex:none}details.vak[open]>summary .vak-pijl{transform:rotate(180deg)}.vak-in{margin-top:6px}.vkop-l{flex:1;min-width:0;font-size:var(--fs-xs);letter-spacing:.06em;text-transform:uppercase;font-weight:700;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.vkop-r{white-space:nowrap;font-weight:700;font-size:var(--fs-sm)}
 /* v549b: de subregel van een tegel breekt af zoals op main (onderhoud7 punt 66/67: geen overloop, en de volle tekst blijft staan) */.ins-filt.chip{display:inline-flex;width:auto;max-width:100%;border-radius:999px;padding:5px 12px;margin:2px 0 10px;font-size:var(--fs-sm);white-space:nowrap;overflow:hidden}
-.lregel{display:grid;grid-template-columns:9px minmax(0,1fr) auto;grid-template-areas:"kb ln lr" "kb ls lr" "kb bk lr";column-gap:9px;align-items:center;padding:8px 0;cursor:pointer;min-width:0}.laag+.laag .lregel,.laag+.laag{border-top:1px solid var(--line)}.lregel .kb{grid-area:kb;width:9px;height:9px;border-radius:2px;align-self:start;margin-top:5px}.lregel .ln{grid-area:ln;min-width:0;font-weight:700;font-size:var(--fs-sm);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lregel .ls{grid-area:ls;min-width:0;font-size:var(--fs-xs);color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lregel .lr{grid-area:lr;text-align:right;display:block}.lregel [data-laagbalk]{grid-area:bk}.lregel .lb{font-weight:700;white-space:nowrap;font-size:var(--fs-sm)}.lregel .lv{font-size:var(--fs-xs);color:var(--mut);white-space:nowrap}</style>
+.lregel{display:grid;grid-template-columns:9px minmax(0,1fr) auto;grid-template-areas:"kb ln lr" "kb ls lr" "kb bk lr";column-gap:9px;align-items:center;padding:6px 0;cursor:pointer;min-width:0}.laag+.laag .lregel,.laag+.laag{border-top:1px solid var(--line)}.lregel .kb{grid-area:kb;width:9px;height:9px;border-radius:2px;align-self:start;margin-top:5px}.lregel .ln{grid-area:ln;min-width:0;font-weight:700;font-size:var(--fs-sm);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lregel .ls{grid-area:ls;min-width:0;font-size:var(--fs-xs);color:var(--mut);display:flex;gap:4px}.lregel .ls>.lst{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lregel .ls>.lsp{flex:none;color:var(--teal);font-weight:700}.lregel .lr{grid-area:lr;text-align:right;display:block}.lregel [data-laagbalk]{grid-area:bk}.lregel .lb{font-weight:700;white-space:nowrap;font-size:var(--fs-sm)}.lregel .lv{font-size:var(--fs-xs);color:var(--mut);white-space:nowrap}</style>
 </head>
 <body>
 
@@ -17614,12 +17614,12 @@ function gripTerugAfgesloten(){
    GRIP_KOOPBALK_H is de terugval voor de eerste tekening (de echte hoogte wordt daarna gemeten). */
 const GRIP_KOOPBALK_H=71;
 /* v549b: ZIEN PAST ALTIJD BOVEN DE KOOPBALK. Bij langere gegevens (meer kaarten, een voetregel over twee regels) schuift Wat nu opvalt
-   regel voor regel naar "nog N" (onderaan, de laatste eerst), tot de pagina niet meer scrolt of er geen regel meer zichtbaar is. Er gaat
+   regel voor regel naar "nog N" (onderaan, de laatste eerst), tot de pagina niet meer scrolt; de eerste (belangrijkste) blijft staan. Er gaat
    niets weg: de regels staan in "nog N", een tik verder. Alleen weergave; het meet de getekende pagina (het scherm is dan actief). */
 function gripZienPas(C){ try{ const de=document.documentElement, g=document.getElementById('gripInhoud');
   if(!g || !g.offsetHeight) return; const past=()=>de.scrollHeight<=de.clientHeight;
   let o=document.getElementById('gripOpvalt'), k=o?+o.dataset.opvaltzicht:0;
-  while(o && k>0 && !past()){ k--; o.outerHTML=gripZienWatNuOpvalt(C, k); o=document.getElementById('gripOpvalt'); } }catch(_){} }
+  while(o && k>1 && !past()){   /* de belangrijkste melding blijft altijd zichtbaar */ k--; o.outerHTML=gripZienWatNuOpvalt(C, k); o=document.getElementById('gripOpvalt'); } }catch(_){} }
 function gripKoopbalkMaat(){ try{ const nav=document.querySelector('.nav'), b=document.querySelector('#s-maand [data-koopbalk]'), g=document.getElementById('gripInhoud');
   if(nav && nav.offsetHeight) document.documentElement.style.setProperty('--nav-h', nav.offsetHeight+'px');
   if(b && g && b.offsetHeight) g.style.paddingBottom=(b.offsetHeight+16)+'px'; }catch(_){} }
@@ -21398,9 +21398,9 @@ function planLagenHero(L){
   const hsub='spaarrekening, reserveringsrekening en beleggingen samen';
   return `<div id="planLagenHero" data-lagenkop="${L.kop}" data-laagbeschermen="${L.beschermen}" data-laagreserveren="${L.reserveren}" data-laagdoelen="${L.doelen}" data-laaggroeien="${L.groeien}" data-laagsaldo="${L.saldo}" data-laagres="${L.res}" data-laagvrij="${L.vrij}" style="background:var(--kpi-bg);color:var(--kpi-txt);border-radius:16px;padding:13px 14px;margin-bottom:9px">
     <div class="row" style="gap:8px;align-items:center"><span style="flex:1;min-width:0;font-size:var(--fs-xs);letter-spacing:.06em;text-transform:uppercase;font-weight:700">Je geld in lagen · samen</span><span role="button" data-planinstel onclick="openPlanInstel()" style="font-size:var(--fs-sm);font-weight:700;cursor:pointer;white-space:nowrap">verdeling ⚙</span></div>
-    <div data-lagenkoptekst style="font-family:var(--font-head);font-size:28px;font-weight:800;line-height:1.15;margin-top:3px">${euro0(L.kop)}</div>
-    <div class="small" data-lagenhsub style="opacity:.85;margin-top:2px">${esc(hsub)}</div>
-    <div data-lagenbalk style="display:flex;height:9px;border-radius:5px;margin:9px 0 9px;overflow:hidden;background:color-mix(in srgb,var(--kpi-txt) 18%,transparent)">${seg(L.beschermen,LAAG_KLEUR.beschermen)}${seg(L.reserveren,LAAG_KLEUR.reserveren)}${seg(L.doelen,LAAG_KLEUR.doelen)}${seg(L.groeien,LAAG_KLEUR.groeien)}${L.vrij>0?seg(L.vrij,'color-mix(in srgb,var(--kpi-txt) 35%,transparent)'):''}</div></div>`;   /* v549: de vier percentages staan bij de regels (planLagenKaart) */
+    <div class="row" style="gap:12px;align-items:center;justify-content:flex-start;margin-top:2px"><div data-lagenkoptekst style="font-family:var(--font-head);font-size:28px;font-weight:800;line-height:1.15;white-space:nowrap">${euro0(L.kop)}</div>
+    <div class="small" data-lagenhsub style="opacity:.85;font-size:var(--fs-xs);line-height:1.35;min-width:0">${esc(hsub)}</div></div>
+    <div data-lagenbalk style="display:flex;height:8px;border-radius:5px;margin:7px 0 2px;overflow:hidden;background:color-mix(in srgb,var(--kpi-txt) 18%,transparent)">${seg(L.beschermen,LAAG_KLEUR.beschermen)}${seg(L.reserveren,LAAG_KLEUR.reserveren)}${seg(L.doelen,LAAG_KLEUR.doelen)}${seg(L.groeien,LAAG_KLEUR.groeien)}${L.vrij>0?seg(L.vrij,'color-mix(in srgb,var(--kpi-txt) 35%,transparent)'):''}</div></div>`;   /* v549: de vier percentages staan bij de regels (planLagenKaart) */
 }
 /* onderhoud3 (punt 1): HET AANDEEL PER LAAG, met de methode van de grootste rest: elke laag krijgt het afgeronde-naar-beneden
    percentage, en de punten die dan nog ontbreken tot 100 gaan naar de lagen met de grootste rest (bij gelijke rest de volgorde
@@ -21532,7 +21532,7 @@ function planLagenKaart(L, TL){
       <i class="kb" style="background:${LAAG_KLEUR[k]}"></i>
       <div class="ln">${LAAG_NAAM[k]} <span data-laaglegenda="${k}" data-laagpct="${PCT[k]}" style="font-weight:500;color:var(--mut);font-size:var(--fs-xs)">${PCT[k]}%</span>${st?` <span class="bchip ${CHIP[st]}" data-laagstatus="${esc(st)}"${CHIP[st]?'':' style="background:var(--card2);color:var(--mut)"'}>${esc(st)}</span>`:''}</div>
       <div class="lr row"${k==='doelen'?` data-doelenkop="${L.doelen}"`:''}><div class="lb">${bedrag}</div>${vv!=null?`<div class="lv">${k==='doelen'?'vrij van':'van'} ${euro0(vv)}</div>`:''}</div>
-      <div class="ls" data-laagsub>${sb} <span style="color:var(--teal);font-weight:700">›</span></div>${balk}</div>${extra[k]()}${lagenKpiRegel(k, L, T, PW, st||true, true)}</div>`; };
+      <div class="ls" data-laagsub><span class="lst">${sb}</span><span class="lsp">›</span></div>${balk}</div>${extra[k]()}${lagenKpiRegel(k, L, T, PW, st||true, true)}</div>`; };
   return `<div class="card" id="planLagenKaart" style="padding:4px 14px 6px">
     ${spaarSluitPlanRegel(L)}
     ${LAAG_VOLG.map(rij).join('')}
@@ -21635,8 +21635,8 @@ function lagenKpiRegel(k, L, T, PW, geenLabel, kort){
       :`<span data-lagenkpitekst>${pre}${esc(K.tekst)}</span><div class="small" data-lagenkpideze="${K.deze.gestort}" data-lagenkpiplan="${K.deze.plan}" style="color:var(--mut);margin-top:1px">deze periode ${euro0(K.deze.gestort)} van ${euro0(K.deze.plan)}</div>`;
   }
   if(labTekst==null && !body) return '';
-  /* v549b: kort = een regel onder de laag op Plan (afgekapt, de volle tekst in het sheet erachter en in de DOM) */
-  const stijl=kort?'padding-left:18px;margin:-4px 0 7px;font-size:var(--fs-xs);color:var(--mut);line-height:1.45;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis':'padding-left:18px;margin-top:5px;line-height:1.45;cursor:pointer';
+  /* v549b: kort = een regel onder de laag op Plan, in klein schrift; hij breekt af in plaats van af te kappen (een afgekapt bedrag is weg) */
+  const stijl=kort?'padding-left:18px;margin:-2px 0 6px;font-size:var(--fs-xs);color:var(--mut);line-height:1.35;cursor:pointer':'padding-left:18px;margin-top:5px;line-height:1.45;cursor:pointer';
   return `<div class="small" data-lagenkpi="${esc(k)}" data-lagenkpistand="${esc(K.label)}" role="button" onclick="event.stopPropagation();openLagenKpi('${esc(k)}')" style="${stijl}">${badge} ${body} <span style="color:var(--teal);font-weight:700">›</span></div>`;
 }
 /* Het sheet: de invoergetallen en de boekingen erachter. Geen getal zonder herkomst. */

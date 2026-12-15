@@ -2,6 +2,7 @@
  "home": [
   "€4.925"
  ],
+ "insVastKop": null,
  "ins": [
   "€246",
   "€175",
@@ -241,6 +242,8 @@
   ],
   "NL01LEEF0000004444": []
  },
+ "verschKaart": true,
+ "insVastStap": null,
  "verdelingVoor": {
   "NL01MAIN0000001111": {
    "laten": 1250,

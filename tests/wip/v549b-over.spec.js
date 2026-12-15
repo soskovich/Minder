@@ -1,0 +1,3 @@
+const { test } = require('../klok'); const H = require('../v549-helpers');
+for (const w of [360, 390]) test('over ' + w, async ({ page }) => { if (!H.lees()) test.skip(); await H.laad(page, H.lees(), w); await H.naar(page, 'vooruit');
+  console.log(w, JSON.stringify(await page.evaluate(() => { const w = document.documentElement.clientWidth, o = []; for (const e of document.querySelectorAll('#s-vooruit *')) { const b = e.getBoundingClientRect(); if (b.width && b.right > w + 1) o.push(e.tagName + '.' + e.className + ' ' + Object.keys(e.dataset).join(',') + ' ' + (e.textContent || '').slice(0, 40)); } return o; }))); });
