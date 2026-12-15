@@ -11,7 +11,7 @@ const GETALLEN = {
   dash: ['€4.212', '€737', '-€8,98', '-€23,41', '-€537,33', '-€15,00', '-€26,99'],
   ins: ['€1.645', '€824', '€760', '€64', '€125', '€199', '€1.001', '€40', '€4.949', '51%', '65%', '+€311', '€2.302', '60%', '€5.727', '€5.216', '€412', '€99', '€2.646'],
   vooruit: ['€7.891', '38%', '0%', '10%', '52%', '€2.966', '€5.766', '€1.607', '€1.630', '€42', '€1.500', '€3.063', '€36', '€784', '€3.086', '€2.245', '€4.099', '€200', '€400'],
-  maand: ['+€440', '€2.800', '€181', '+€23', '−€204', '€2.646', '€3.423', '€3.604', '€105', '€94', '€69', '€381', '€488', '€358', '€63', '€54', '€40', '€26', '€19', '€51', '€22'],
+  maand: ['+€440', '€2.800', '€181', '€23', '€204',   /* v549b: de richting staat in woorden ("boven budget", "onder budget"), niet ook in een teken; het bedrag is gelijk */ '€2.646', '€3.423', '€3.604', '€105', '€94', '€69', '€381', '€488', '€358', '€63', '€54', '€40', '€26', '€19', '€51', '€22'],
 };
 const PAG = ['dash', 'ins', 'vooruit', 'maand'];
 
@@ -48,6 +48,22 @@ test.describe('v549', () => {
     for (const nm of r.verborgenNamen) expect(r.namen).toContain(nm);
   });
 
+  test('c2 · ook met ruimte genoeg staan er hooguit drie meldingen (de grens is drie, niet de hoogte van het scherm)', async ({ page }) => {
+    await H.laad(page, H.lees(), 390, 1400); await H.naar(page, 'maand');
+    const r = await page.evaluate(() => { const k = document.getElementById('gripOpvalt'); return { n: +k.dataset.opvaltn, zicht: +k.dataset.opvaltzicht, nog: +(k.querySelector('[data-opvaltnog]') || { dataset: { opvaltnog: 0 } }).dataset.opvaltnog }; });
+    expect(r).toEqual({ n: 6, zicht: 3, nog: 3 });
+  });
+
+  test('c3 · bij een lagere pagina schuiven regels naar nog N tot Grip past; niets valt weg', async ({ page }) => {
+    await H.laad(page, H.lees(), 390, 760); await H.naar(page, 'maand');
+    const r = await page.evaluate(() => { const k = document.getElementById('gripOpvalt'), de = document.documentElement;
+      return { n: +k.dataset.opvaltn, zicht: +k.dataset.opvaltzicht, nog: +k.querySelector('[data-opvaltnog]').dataset.opvaltnog, rijen: k.querySelectorAll('[data-opvalt]').length, scroll: de.scrollHeight - de.clientHeight }; });
+    expect(r.zicht).toBeLessThan(3);
+    expect(r.zicht + r.nog).toBe(r.n);
+    expect(r.rijen).toBe(r.n);   // elke regel staat in de DOM, zichtbaar of in nog N
+    expect(r.scroll).toBeLessThanOrEqual(0);
+  });
+
   for (const w of [360, 390]) test(`d · ${w}px: geen bedrag breekt over twee regels`, async ({ page }) => {
     test.setTimeout(120000);
     await H.laad(page, H.lees(), w);
@@ -66,11 +82,10 @@ test.describe('v549', () => {
     expect((await st()).ink).toBe(false);
   });
 
-  test('f · standaard dicht: Binnen deze periode, Deze periode ingelegd, nog N bij Wat nu opvalt', async ({ page }) => {
+  test('f · standaard dicht: Binnen deze periode en nog N bij Wat nu opvalt', async ({ page }) => {
     await H.laad(page, H.lees());
     const open = async (s, sel) => { await H.naar(page, s); return page.evaluate((sel) => { const e = document.querySelector(sel); return e ? e.open : null; }, sel); };
     expect(await open('ins', '#insInkomen')).toBe(false);
-    expect(await open('vooruit', '[data-vak="planingelegd"]')).toBe(false);
     expect(await open('maand', '[data-vak="opvaltnog"]')).toBe(false);
   });
 
@@ -95,6 +110,37 @@ test.describe('v549', () => {
     for (const k of Object.keys(r.grip)) expect(r.plan[k], k).toBe(r.grip[k]);
     expect(r.plan.reserveren).toBe('op plan');
     expect(r.opplan).toBe(r.n);   // de tegel Lagen zegt 3/3 op plan
+  });
+
+  test('k · Budget op Grip: elke chip zegt zijn richting in woorden, en die richting volgt het teken van het bedrag', async ({ page }) => {
+    await H.laad(page, H.lees()); await H.naar(page, 'maand');
+    const c = await page.evaluate(() => [...document.querySelectorAll('#gripBudgetBalk [data-budgetchip]')].map((e) => ({ k: e.dataset.budgetchip, v: +e.dataset.bedrag, t: e.innerText })));
+    expect(c.length).toBeGreaterThan(1);
+    expect(c.some((x) => x.v > 0) && c.some((x) => x.v < 0)).toBe(true);   // invoer: op 15 dec staat er een chip boven en een onder
+    for (const x of c) { expect(x.t).toMatch(/minder uitgegeven|meer uitgegeven|boven budget|onder budget|niet gebruikt/);
+      expect(x.t).not.toMatch(/[−+-]\s?€/);   // geen teken naast het woord
+      if (x.k !== 'bzu') expect(x.t).toContain(x.v > 0 ? 'boven budget' : 'onder budget'); }
+  });
+
+  test('l · Plan: elke laag draagt zichtbaar zijn KPI-regel (v530), de subregel en de kop van Doelen', async ({ page }) => {
+    await H.laad(page, H.lees()); await H.naar(page, 'vooruit');
+    const r = await page.evaluate(() => { const o = {}; for (const k of ['beschermen', 'reserveren', 'doelen', 'groeien']) { const e = document.querySelector(`#s-vooruit [data-laag="${k}"] [data-lagenkpi="${k}"]`); o[k] = e ? e.innerText.replace(/\s+/g, ' ').trim() : null; }
+      o.sub = document.querySelector('#s-vooruit [data-laag="beschermen"] [data-laagsub]').innerText.replace(/\s+/g, ' ').trim();
+      o.kop = document.querySelector('#s-vooruit [data-laag="doelen"] .row').innerText.replace(/\s+/g, ' ').trim(); return o; });
+    expect(r.beschermen).toContain('Noodfonds · 1,0 van 2 maanden');
+    expect(r.beschermen).toContain('deze periode €1.607 van €1.630');
+    expect(r.reserveren).toContain('gedekt');
+    expect(r.doelen).toContain('besteed uit Inrichting woning €2.245');
+    expect(r.groeien).toContain('deze periode €200 van €200');
+    expect(r.sub).toBe('Noodfonds ›');
+    expect(r.kop).toBe('€784 vrij van €3.086');
+  });
+
+  for (const w of [360, 390]) test(`m · ${w}px: geen subregel van een Inzichten-tegel loopt horizontaal over (onderhoud7 punt 66/67)`, async ({ page }) => {
+    await H.laad(page, H.lees(), w); await H.naar(page, 'ins');
+    const r = await page.evaluate(() => [...document.querySelectorAll('#s-ins .ins-tg .ts')].map((e) => e.scrollWidth - e.clientWidth));
+    expect(r.length).toBeGreaterThan(0);
+    expect(Math.max(...r)).toBe(0);
   });
 
   test('j · de saldobalk op Home telt in centen op tot het bankdeel van het totaal', async ({ page }) => {

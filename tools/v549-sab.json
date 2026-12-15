@@ -1,18 +1,99 @@
 {
- "specs": ["tests/v549.spec.js"],
+ "specs": [
+  "tests/v549.spec.js",
+  "tests/v549b-fit.spec.js"
+ ],
  "timeout": 500,
  "sabotages": [
-  {"naam": "een vierde melding is zichtbaar", "zoek": "const GRIP_OPVALT_MAX=3;", "vervang": "const GRIP_OPVALT_MAX=4;"},
-  {"naam": "een getal verdwijnt uit de DOM (de delen van Binnen deze periode)", "zoek": "${delen.map(x=>nwB(`${x[0]} ${euro0(x[1])}`)).join(' · ')}", "vervang": ""},
-  {"naam": "een bedrag mag afbreken (de uitsplitsing van Budget)", "zoek": "style=\"font-weight:700;white-space:nowrap;color:var(--${c.kleur})\">${esc(c.kort||c.tekst)}</span>", "vervang": "style=\"font-weight:700;white-space:normal;display:inline-block;width:40px;color:var(--${c.kleur})\">${esc(c.kort||c.tekst)}</span>"},
-  {"naam": "Binnen deze periode staat standaard open", "zoek": "{id:'insInkomen', attr:", "vervang": "{open:true, id:'insInkomen', attr:"},
-  {"naam": "nog N bij Wat nu opvalt staat standaard open", "zoek": "vakOpen('opvaltnog', false)", "vervang": "vakOpen('opvaltnog', true)"},
-  {"naam": "nog N telt alle meldingen", "zoek": "data-opvaltnog=\"${rest.length}\"", "vervang": "data-opvaltnog=\"${items.length}\""},
-  {"naam": "open of dicht wordt niet bewaard", "zoek": "function vakZet(k, open){ try{", "vervang": "function vakZet(k, open){ return; try{"},
-  {"naam": "Uit inkomen telt de afgeronde delen op (2.647)", "zoek": "const uitIn=E.uitInkomen!=null?E.uitInkomen:S.potjes+S.vast;", "vervang": "const uitIn=S.potjes+S.vast;"},
-  {"naam": "de chip op Plan leest de dekking in plaats van de inleg", "zoek": "st=laagInlegStatus(l), v=+L[k]||0", "vervang": "st=(()=>{ try{ return lagenKpi(k, L).label; }catch(_){ return null; } })(), v=+L[k]||0"},
-  {"naam": "het icoon van Grip is weer de agenda", "zoek": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><circle cx=\"12\" cy=\"12\" r=\"2.2\"/>", "vervang": "<rect x=\"3\" y=\"5\" width=\"18\" height=\"16\" rx=\"2\"/>"},
-  {"naam": "de saldobalk telt contant bij betaal", "zoek": "return {betaal:D.betaal/100, spaar:", "vervang": "return {betaal:D.betaal/100+(totalBalance().contant||0), spaar:"},
-  {"naam": "de voetregel van Grip staat weer bovenaan met de weekmeting als eigen kaart", "zoek": "+gripGegevensKaart(C)+gripZienMetaRegel(C, (()=>{ try{ return weekmZienRegel(true); }catch(_){ return ''; } })());", "vervang": "+gripGegevensKaart(C)+gripZienMetaRegel(C, '')+(()=>{ try{ return weekmZienRegel(); }catch(_){ return ''; } })()+'<div style=\"height:60px\"></div>';"}
+  {
+   "naam": "een vierde melding is zichtbaar",
+   "zoek": "const GRIP_OPVALT_MAX=3;",
+   "vervang": "const GRIP_OPVALT_MAX=4;"
+  },
+  {
+   "naam": "een getal verdwijnt uit de DOM (de delen van Binnen deze periode)",
+   "zoek": "${delen.map(x=>nwB(`${x[0]} ${euro0(x[1])}`)).join(' · ')}",
+   "vervang": ""
+  },
+  {
+   "naam": "een bedrag mag afbreken (de uitsplitsing van Budget)",
+   "zoek": "style=\"font-weight:700;white-space:nowrap;color:var(--${c.kleur})\">${esc(c.kort||c.tekst)}</span>",
+   "vervang": "style=\"font-weight:700;white-space:normal;display:inline-block;width:40px;color:var(--${c.kleur})\">${esc(c.kort||c.tekst)}</span>"
+  },
+  {
+   "naam": "Binnen deze periode staat standaard open",
+   "zoek": "{id:'insInkomen', attr:",
+   "vervang": "{open:true, id:'insInkomen', attr:"
+  },
+  {
+   "naam": "nog N bij Wat nu opvalt staat standaard open",
+   "zoek": "vakOpen('opvaltnog', false)",
+   "vervang": "vakOpen('opvaltnog', true)"
+  },
+  {
+   "naam": "nog N telt alle meldingen",
+   "zoek": "data-opvaltnog=\"${rest.length}\"",
+   "vervang": "data-opvaltnog=\"${items.length}\""
+  },
+  {
+   "naam": "open of dicht wordt niet bewaard",
+   "zoek": "function vakZet(k, open){ try{",
+   "vervang": "function vakZet(k, open){ return; try{"
+  },
+  {
+   "naam": "Uit inkomen telt de afgeronde delen op (2.647)",
+   "zoek": "const uitIn=E.uitInkomen!=null?E.uitInkomen:S.potjes+S.vast;",
+   "vervang": "const uitIn=S.potjes+S.vast;"
+  },
+  {
+   "naam": "de chip op Plan leest de dekking in plaats van de inleg",
+   "zoek": "st=laagInlegStatus(l), v=+L[k]||0",
+   "vervang": "st=(()=>{ try{ return lagenKpi(k, L).label; }catch(_){ return null; } })(), v=+L[k]||0"
+  },
+  {
+   "naam": "het icoon van Grip is weer de agenda",
+   "zoek": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><circle cx=\"12\" cy=\"12\" r=\"2.2\"/>",
+   "vervang": "<rect x=\"3\" y=\"5\" width=\"18\" height=\"16\" rx=\"2\"/>"
+  },
+  {
+   "naam": "de saldobalk telt contant bij betaal",
+   "zoek": "return {betaal:D.betaal/100, spaar:",
+   "vervang": "return {betaal:D.betaal/100+(totalBalance().contant||0), spaar:"
+  },
+  {
+   "naam": "de voetregel van Grip staat weer bovenaan met de weekmeting als eigen kaart",
+   "zoek": "+gripGegevensKaart(C)+gripZienMetaRegel(C, (()=>{ try{ return weekmZienRegel(true); }catch(_){ return ''; } })());",
+   "vervang": "+gripGegevensKaart(C)+gripZienMetaRegel(C, '')+(()=>{ try{ return weekmZienRegel(); }catch(_){ return ''; } })()+'<div style=\"height:60px\"></div>';"
+  },
+  {
+   "naam": "v549b: de voetregel van Grip is 200px hoger",
+   "zoek": "data-gripvoet style=\"justify-content:space-between;flex-wrap:wrap;gap:4px 10px;margin:2px 2px 2px\"",
+   "vervang": "data-gripvoet style=\"justify-content:space-between;flex-wrap:wrap;gap:4px 10px;margin:2px 2px 2px;padding-bottom:200px\""
+  },
+  {
+   "naam": "v549b: de richting van potjes is omgedraaid",
+   "zoek": "const kort={potjes:v=>`potjes ${euro0(Math.abs(v))} ${v<0?'onder':'boven'} budget`",
+   "vervang": "const kort={potjes:v=>`potjes ${euro0(Math.abs(v))} ${v<0?'boven':'onder'} budget`"
+  },
+  {
+   "naam": "v549b: de chip draagt weer een teken naast het woord",
+   "zoek": "vast:v=>`vaste lasten ${euro0(Math.abs(v))} ${v>0?'boven':'onder'} budget`",
+   "vervang": "vast:v=>`vaste lasten ${v<0?'−':'+'}${euro0(Math.abs(v))} ${v>0?'boven':'onder'} budget`"
+  },
+  {
+   "naam": "v549b: de KPI-regel staat niet meer in de laag",
+   "zoek": "${extra[k]()}${lagenKpiRegel(k, L, T, PW, st||true, true)}</div>",
+   "vervang": "${extra[k]()}</div>"
+  },
+  {
+   "naam": "v549b: de subregel van een Inzichten-tegel staat weer op een regel",
+   "zoek": "/* v549b: de subregel van een tegel breekt af zoals op main (onderhoud7 punt 66/67: geen overloop, en de volle tekst blijft staan) */",
+   "vervang": ".ins-tg .ts{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}"
+  },
+  {
+   "naam": "v549b: Grip schuift geen regels naar nog N als het niet past",
+   "zoek": "  if(tab==='zien') gripZienPas(C);\n",
+   "vervang": "\n"
+  }
  ]
 }

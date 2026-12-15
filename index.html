@@ -725,8 +725,8 @@ label.fld{display:block;font-size:var(--fs-sm);color:var(--mut);margin:14px 0 6p
 /* v549 (Minder compact): een dichtklapbare sectie met de samenvatting in de kop (vak()), de regel-vorm van een lijst (.lregel) en de tegelregel
    op een regel. De inhoud van een dichte sectie staat wel in de DOM (verborgen), zodat tests en tellers dezelfde gegevens lezen. */
 details.vak{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 13px;margin-bottom:10px}details.vak>summary{list-style:none;display:flex;align-items:center;gap:8px;cursor:pointer;min-height:24px}details.vak>summary::-webkit-details-marker{display:none}.vak-pijl{color:var(--mut);font-size:12px;transition:transform .15s;flex:none}details.vak[open]>summary .vak-pijl{transform:rotate(180deg)}.vak-in{margin-top:6px}.vkop-l{flex:1;min-width:0;font-size:var(--fs-xs);letter-spacing:.06em;text-transform:uppercase;font-weight:700;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.vkop-r{white-space:nowrap;font-weight:700;font-size:var(--fs-sm)}
-.ins-tg .ts{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ins-filt.chip{display:inline-flex;width:auto;max-width:100%;border-radius:999px;padding:5px 12px;margin:2px 0 10px;font-size:var(--fs-sm);white-space:nowrap;overflow:hidden}
-.lregel{display:grid;grid-template-columns:9px minmax(0,1fr) auto;grid-template-areas:"kb ln lr" "kb ls lr" "kb bk lr";column-gap:9px;align-items:center;padding:8px 0;cursor:pointer;min-width:0}.laag+.laag .lregel,.laag+.laag{border-top:1px solid var(--line)}.lregel .kb{grid-area:kb;width:9px;height:9px;border-radius:2px;align-self:start;margin-top:5px}.lregel .ln{grid-area:ln;min-width:0;font-weight:700;font-size:var(--fs-sm);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lregel .ls{grid-area:ls;min-width:0;font-size:var(--fs-xs);color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lregel .lr{grid-area:lr;text-align:right}.lregel [data-laagbalk]{grid-area:bk}.lregel .lb{font-weight:700;white-space:nowrap;font-size:var(--fs-sm)}.lregel .lv{font-size:var(--fs-xs);color:var(--mut);white-space:nowrap}</style>
+/* v549b: de subregel van een tegel breekt af zoals op main (onderhoud7 punt 66/67: geen overloop, en de volle tekst blijft staan) */.ins-filt.chip{display:inline-flex;width:auto;max-width:100%;border-radius:999px;padding:5px 12px;margin:2px 0 10px;font-size:var(--fs-sm);white-space:nowrap;overflow:hidden}
+.lregel{display:grid;grid-template-columns:9px minmax(0,1fr) auto;grid-template-areas:"kb ln lr" "kb ls lr" "kb bk lr";column-gap:9px;align-items:center;padding:8px 0;cursor:pointer;min-width:0}.laag+.laag .lregel,.laag+.laag{border-top:1px solid var(--line)}.lregel .kb{grid-area:kb;width:9px;height:9px;border-radius:2px;align-self:start;margin-top:5px}.lregel .ln{grid-area:ln;min-width:0;font-weight:700;font-size:var(--fs-sm);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lregel .ls{grid-area:ls;min-width:0;font-size:var(--fs-xs);color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lregel .lr{grid-area:lr;text-align:right;display:block}.lregel [data-laagbalk]{grid-area:bk}.lregel .lb{font-weight:700;white-space:nowrap;font-size:var(--fs-sm)}.lregel .lv{font-size:var(--fs-xs);color:var(--mut);white-space:nowrap}</style>
 </head>
 <body>
 
@@ -16593,13 +16593,13 @@ function openOverTeMaken(doel){ let A=null; try{ A=spaarPlanAansl(); }catch(_){}
    "nog N ▾" met hun namen in een regel (een dichte sectie, vak(), de inhoud staat in de DOM). Elke regel is twee regels hoog: naam en
    uitleg op een regel, afgekapt; de volle tekst staat in de DOM en in het sheet achter de tik. */
 const GRIP_OPVALT_MAX=3;
-function gripZienWatNuOpvalt(C){ const items=gripZienOpvaltItems(C);
+function gripZienWatNuOpvalt(C, max){ const items=gripZienOpvaltItems(C); const M=max==null?GRIP_OPVALT_MAX:Math.max(0, Math.min(max, GRIP_OPVALT_MAX));
   const een='white-space:nowrap;overflow:hidden;text-overflow:ellipsis';
   const rij=x=>`<div class="row" data-opvalt="${esc(x.k||x.key||x.soort)}" data-opvaltsoort="${esc(x.soort)}" role="button" style="gap:8px;align-items:center;padding:7px 0;border-top:1px solid var(--line);cursor:pointer" onclick="${x.act}"><span class="small" style="flex:1;min-width:0"><span style="display:block;font-weight:700;${een}">${x.naam}</span>${x.sub?`<span style="display:block;color:var(--mut2);font-size:var(--fs-xs);line-height:1.35;${een}">${x.sub}</span>`:''}</span><span class="small" style="color:var(--teal);font-weight:700;white-space:nowrap">${esc(x.chev)}</span></div>`;
-  const zicht=items.slice(0, GRIP_OPVALT_MAX), rest=items.slice(GRIP_OPVALT_MAX);
+  const zicht=items.slice(0, M), rest=items.slice(M);
   const tekst=h=>String(h).replace(/<[^>]*>/g,'');   // de naam is al ge-escaped in gripZienOpvaltItems(); alleen de tags gaan eruit
   const nog=rest.length?`<details class="vak" data-vak="opvaltnog" data-opvaltnog="${rest.length}"${vakOpen('opvaltnog', false)?' open':''} ontoggle="vakZet('opvaltnog', this.open)" style="background:none;border:0;border-top:1px solid var(--line);border-radius:0;padding:7px 0 0;margin:0"><summary class="vak-kop"><span class="small" style="font-weight:700;color:var(--teal);white-space:nowrap">nog ${rest.length}</span><span class="small" data-opvaltnamen style="flex:1;min-width:0;color:var(--mut);${een}">${rest.map(x=>tekst(x.naam)).join(' · ')}</span><span class="vak-pijl">▾</span></summary><div class="vak-in" style="margin-top:0">${rest.map(rij).join('')}</div></details>`:'';
-  return `<div class="card" id="gripOpvalt" data-opvaltn="${items.length}"><div class="hlabel" style="margin:0 0 2px">Wat nu opvalt</div>${items.length?zicht.map(rij).join('')+nog:'<div class="small muted" data-opvaltgeen style="padding:4px 0">Niets dat deze periode opvalt.</div>'}</div>`; }
+  return `<div class="card" id="gripOpvalt" data-opvaltn="${items.length}" data-opvaltzicht="${zicht.length}"><div class="hlabel" style="margin:0 0 2px">Wat nu opvalt</div>${items.length?zicht.map(rij).join('')+nog:'<div class="small muted" data-opvaltgeen style="padding:4px 0">Niets dat deze periode opvalt.</div>'}</div>`; }
 /* ===== v542 (punt 2): DE BUDGETBALK ONDER DE DRIE TEGELS (mockup "Budgetbalk B1 v2", deel 3 links) =====
    Vervangt de kaart "Als je zo doorgaat" op Zien; hij staat onder Marge · Lagen · Fundament en boven de tabs, dus op elke tab.
    GEEN NIEUWE REKENBRON: budget, verwacht en de drie oorzaken komen uit begBrug(maandVooruit()) (dezelfde bron als de brug in Begrijpen en
@@ -16617,8 +16617,9 @@ function budgetBalkData(B, uit, dag, dagen, eind){ if(!B) return null;
     vast:v=>v>0?`+${euro0(v)} vaste lasten boven budget`:`−${euro0(-v)} vaste lasten onder budget`,
     bzu:v=>`${v<0?'−':'+'}${euro0(Math.abs(v))} budget niet gebruikt`};
   /* v549: de korte vorm voor de regel met de uitsplitsing op de kaart (de lange vorm staat in title) */
-  const kort={potjes:v=>`potjes ${v<0?'−':'+'}${euro0(Math.abs(v))} ${v<0?'onder':'boven'}`, vast:v=>`vaste lasten ${v<0?'−':'+'}${euro0(Math.abs(v))} ${v>0?'boven':'onder'}`,
-    bzu:v=>`${v<0?'−':'+'}${euro0(Math.abs(v))} niet gebruikt`};
+  /* v549b: de richting staat in woorden en niet ook in een teken ("−EUR 40 onder" las dubbel): onder of boven budget, of niet gebruikt */
+  const kort={potjes:v=>`potjes ${euro0(Math.abs(v))} ${v<0?'onder':'boven'} budget`, vast:v=>`vaste lasten ${euro0(Math.abs(v))} ${v>0?'boven':'onder'} budget`,
+    bzu:v=>`${euro0(Math.abs(v))} niet gebruikt`};   // bzu is per constructie nooit positief (begBrug: v - b met v = 0)
   const kleurChip=(k,v)=>k==='bzu'?'blue':v<0?'green':'amber';
   const chips=['potjes','vast','bzu'].filter(k=>Math.abs(raw[k])>=BUDGETBALK_MIN).map(k=>({k, v:af[k], raw:raw[k], tekst:tekst[k](af[k]), kort:kort[k](af[k]), kleur:kleurChip(k, raw[k])}));
   const op=Math.abs(vs)<1, kleur=op?'txt':vs>0?'amber':(Math.round(raw.potjes)>0?'blue':'green');
@@ -17612,6 +17613,13 @@ function gripTerugAfgesloten(){
 /* v434: de balk zit op de menubalk (de hoogte daarvan in --nav-h) en de opvulling onder elke tab is zijn eigen hoogte plus 16px.
    GRIP_KOOPBALK_H is de terugval voor de eerste tekening (de echte hoogte wordt daarna gemeten). */
 const GRIP_KOOPBALK_H=71;
+/* v549b: ZIEN PAST ALTIJD BOVEN DE KOOPBALK. Bij langere gegevens (meer kaarten, een voetregel over twee regels) schuift Wat nu opvalt
+   regel voor regel naar "nog N" (onderaan, de laatste eerst), tot de pagina niet meer scrolt of er geen regel meer zichtbaar is. Er gaat
+   niets weg: de regels staan in "nog N", een tik verder. Alleen weergave; het meet de getekende pagina (het scherm is dan actief). */
+function gripZienPas(C){ try{ const de=document.documentElement, g=document.getElementById('gripInhoud');
+  if(!g || !g.offsetHeight) return; const past=()=>de.scrollHeight<=de.clientHeight;
+  let o=document.getElementById('gripOpvalt'), k=o?+o.dataset.opvaltzicht:0;
+  while(o && k>0 && !past()){ k--; o.outerHTML=gripZienWatNuOpvalt(C, k); o=document.getElementById('gripOpvalt'); } }catch(_){} }
 function gripKoopbalkMaat(){ try{ const nav=document.querySelector('.nav'), b=document.querySelector('#s-maand [data-koopbalk]'), g=document.getElementById('gripInhoud');
   if(nav && nav.offsetHeight) document.documentElement.style.setProperty('--nav-h', nav.offsetHeight+'px');
   if(b && g && b.offsetHeight) g.style.paddingBottom=(b.offsetHeight+16)+'px'; }catch(_){} }
@@ -17653,6 +17661,7 @@ function renderMaand(){
   $('#s-maand').innerHTML=`${gripMeters()}${gripBudgetBalk()}${gripTabsHtml()}<div id="gripInhoud" data-griptabinhoud="${tab}" style="padding-bottom:${GRIP_KOOPBALK_H+16}px">${inhoud}</div>
     <div class="grip-koopbalk" id="gripKoopbalk" data-koopbalk>${koopbalkKnop()}</div>`;   // v519: "Vraag" met vragen aan en online
   gripKoopbalkMaat();
+  if(tab==='zien') gripZienPas(C);
   try{ if(document.getElementById('gripLetOpSheet') && $('#sheetBg').classList.contains('show')) renderGripLetOp(); }catch(_){}
 }
 /* ===== v388: GRIP DEEL 2: BEGRIJPEN, KIEZEN EN TERUGBLIK =====
@@ -21503,7 +21512,9 @@ function planLagenKaart(L, TL){
   /* v549 (Minder compact): ELKE LAAG IS EEN REGEL: kleurblokje, naam met zijn aandeel (lagenPct, tot v549 de legenda in de kop), de
      status van de inleg van deze periode (laagInlegStatus(), dezelfde bron als de tegel Lagen op Grip), een regel uitleg (afgekapt), een
      balkje stand tegen doel waar er een doel is, en rechts het bedrag met "van EUR Y". Een tik opent het bestaande laag-sheet. De melding
-     van v547 staat direct onder Reserveren. "Deze periode ingelegd" (de KPI-regels per laag, met de maat van elke laag) is dicht. */
+     van v547 staat direct onder Reserveren. v549b: de KPI-regel van v530 (de maat van de laag en "deze periode EUR X van EUR Y") staat
+     zichtbaar onder elke laag, op een regel (lagenKpiRegel met kort); tot v549b stond hij in een dichte sectie "Deze periode ingelegd",
+     en compact mag geen informatie weghalen. Zijn label staat er alleen als het iets anders zegt dan de chip op de regel. */
   const PCT=lagenPct(L);
   let DK=null; try{ DK=lagenKpi('doelen', L); }catch(_){}
   const ngH=k=>(L.nietGedekt||[]).filter(x=>k==='doelen'?x.type==='goal':x.type==='noodfonds').filter(x=>x.bedrag>=0.5).map(x=>`<div class="small" data-nietgedekt="${esc(x.id)}" data-nietgedektbedrag="${x.bedrag}" role="button" onclick="event.stopPropagation();openSpaarSlot()" style="padding-left:18px;margin:0 0 4px;color:var(--warn);cursor:pointer">${esc(x.naam)} ${euro0(x.niveau)} · ${euro0(x.bedrag)} niet gedekt door je saldo <span style="font-weight:700">›</span></div>`).join('');
@@ -21520,16 +21531,12 @@ function planLagenKaart(L, TL){
     return `<div class="laag" data-laag="${k}" role="button" onclick="${act[k]}" style="cursor:pointer"><div class="lregel" data-laagregel="${k}">
       <i class="kb" style="background:${LAAG_KLEUR[k]}"></i>
       <div class="ln">${LAAG_NAAM[k]} <span data-laaglegenda="${k}" data-laagpct="${PCT[k]}" style="font-weight:500;color:var(--mut);font-size:var(--fs-xs)">${PCT[k]}%</span>${st?` <span class="bchip ${CHIP[st]}" data-laagstatus="${esc(st)}"${CHIP[st]?'':' style="background:var(--card2);color:var(--mut)"'}>${esc(st)}</span>`:''}</div>
-      <div class="lr"${k==='doelen'?` data-doelenkop="${L.doelen}"`:''}><div class="lb">${bedrag}</div>${vv!=null?`<div class="lv">${k==='doelen'?'vrij van':'van'} ${euro0(vv)}</div>`:''}</div>
-      <div class="ls" data-laagsub>${sb}</div>${balk}</div>${extra[k]()}</div>`; };
-  /* "Deze periode ingelegd": de kop telt de regels per laag op (gestort in centen, een keer afgerond; plan per laag in hele euro's) */
-  let gs=0, pl=0; for(const l of ((T&&T.lagen)||[])){ gs+=Math.round((+l.gestort||0)*100); pl+=Math.round(+l.plan||0); }
-  const ingelegd=(T&&T.lagen&&T.lagen.length)?vak('planingelegd', `<span class="vkop-l">Deze periode ingelegd</span><span class="vkop-r" data-ingelegdkop data-gestort="${gs/100}" data-plan="${pl}">${euro0(gs/100)} van ${euro0(pl)}</span>`,
-    LAAG_VOLG.map(k=>`<div data-ingelegdlaag="${k}" style="padding:5px 0;border-top:1px solid var(--line)"><b class="small">${LAAG_NAAM[k]}</b>${lagenKpiRegel(k, L, null, PW, true)}</div>`).join(''), {attr:' style="margin-top:8px"'}):'';
+      <div class="lr row"${k==='doelen'?` data-doelenkop="${L.doelen}"`:''}><div class="lb">${bedrag}</div>${vv!=null?`<div class="lv">${k==='doelen'?'vrij van':'van'} ${euro0(vv)}</div>`:''}</div>
+      <div class="ls" data-laagsub>${sb} <span style="color:var(--teal);font-weight:700">›</span></div>${balk}</div>${extra[k]()}${lagenKpiRegel(k, L, T, PW, st||true, true)}</div>`; };
   return `<div class="card" id="planLagenKaart" style="padding:4px 14px 6px">
     ${spaarSluitPlanRegel(L)}
     ${LAAG_VOLG.map(rij).join('')}
-  </div>${ingelegd}`;
+  </div>`;
 }
 /* ===== v530 (DEEL 4): ÉÉN KPI-REGEL PER LAAG OP PLAN (mockup sectie 1). Onder de stand van elke laag een regel met een label
    (op plan / achter / nog niet) en "deze periode EUR X van EUR Y", plus de laag-eigen maat. Het pad volgt Plan; er is geen apart
@@ -21600,7 +21607,7 @@ function lagenKpiKern(k, L, T){
     const D=dekking(12); dek=D.graad; draagt=(b && b.stand==='gehaald') && (D.graad!=null && D.graad>=100); }catch(_){}
   return {k, label, tekst:`fundament draagt de inleg: ${draagt?'ja':'nee'}`, deze:{gestort:deze.gestort, plan:Math.round(plan)}, draagt, besch, dek};
 }
-function lagenKpiRegel(k, L, T, PW, geenLabel){
+function lagenKpiRegel(k, L, T, PW, geenLabel, kort){
   let K=null; try{ K=lagenKpi(k, L, T); }catch(_){ return ''; } if(!K) return '';
   const kleur=LAGENKPI_KLEUR[K.label]||'var(--mut2)';
   /* v535 (deel 4b): bij Doelen noemt "achter" welk doel achter ligt ("Kosten Koper achter"), zodat het label niet zonder naam boven
@@ -21614,19 +21621,23 @@ function lagenKpiRegel(k, L, T, PW, geenLabel){
       labTekst=(Math.round(+tl.plan||0)>0 || Math.round(+tl.gestort||0)<0)?`storting achter · ${euro0(+tl.gestort||0)} van ${euro0(+tl.plan||0)}`:null; } }
   /* v549: in 'Deze periode ingelegd' op Plan staat geen kaal label: de status van de laag is de chip op zijn regel (de inleg). Een label dat
      meer zegt (welk doel achter ligt, of de storting met zijn bedrag) blijft staan. */
-  const badge=(labTekst==null||(geenLabel && labTekst===K.label))?'':`<span data-lagenkpilabel="${esc(K.label)}" data-lagenkpilabeltekst="${esc(labTekst)}" style="font-weight:700;color:${kleur};background:color-mix(in srgb,${kleur} 14%,transparent);border-radius:8px;padding:1px 7px">${esc(labTekst)}</span>`;
+  const badge=(labTekst==null||(geenLabel && labTekst===(typeof geenLabel==='string'?geenLabel:K.label)))?'':`<span data-lagenkpilabel="${esc(K.label)}" data-lagenkpilabeltekst="${esc(labTekst)}" style="font-weight:700;color:${kleur};background:color-mix(in srgb,${kleur} 14%,transparent);border-radius:8px;padding:1px 7px">${esc(labTekst)}</span>`;
   let body='';
   if(k==='doelen'){
     /* v530b: de kop ("EUR vrij van EUR gespaard") staat op de laag-kop zelf (planLagenKaart); de KPI-regel toont per doel dat
        achter ligt een eigen regel, en anders alleen het label "op plan". Niet "vrij van EUR doelbedrag". */
-    body=K.achterL.map(a=>`<div class="small" data-lagenkpiachter="${esc(a.id)}" style="color:var(--warn);margin-top:2px">${esc(a.naam)} ${euro0(a.achter)} achter · streefdatum ${esc(doelDatumLabel(a.streefdatum,true))}</div>`).join('')
-      +(K.besteed||[]).map(b=>`<div class="small" data-lagenbesteed="${esc(b.id)}" data-lagenbesteedbedrag="${b.bedrag}" style="color:var(--mut);margin-top:2px">besteed uit ${esc(b.naam)} ${euro0(b.bedrag)} · deze periode, geen tekort</div>`).join('');   // v534 (deel C2)
+    const tg=kort?'span':'div', st2=kort?'':';margin-top:2px', sep=kort?' · ':'';
+    body=[...K.achterL.map(a=>`<${tg} class="small" data-lagenkpiachter="${esc(a.id)}" style="color:var(--warn)${st2}">${esc(a.naam)} ${euro0(a.achter)} achter · streefdatum ${esc(doelDatumLabel(a.streefdatum,true))}</${tg}>`),
+      ...(K.besteed||[]).map(b=>`<${tg} class="small" data-lagenbesteed="${esc(b.id)}" data-lagenbesteedbedrag="${b.bedrag}" style="color:var(--mut)${st2}">besteed uit ${esc(b.naam)} ${euro0(b.bedrag)} · deze periode, geen tekort</${tg}>`)].join(sep);   // v534 (deel C2)
   } else {
     const pre=k==='beschermen'?'Noodfonds · ':'';   // v530b: de maat staat alleen hier, met de laag ervoor
-    body=`<span data-lagenkpitekst>${pre}${esc(K.tekst)}</span><div class="small" data-lagenkpideze="${K.deze.gestort}" data-lagenkpiplan="${K.deze.plan}" style="color:var(--mut);margin-top:1px">deze periode ${euro0(K.deze.gestort)} van ${euro0(K.deze.plan)}</div>`;
+    body=kort?`<span data-lagenkpitekst>${pre}${esc(K.tekst)}</span><span data-lagenkpideze="${K.deze.gestort}" data-lagenkpiplan="${K.deze.plan}"> · deze periode ${euro0(K.deze.gestort)} van ${euro0(K.deze.plan)}</span>`
+      :`<span data-lagenkpitekst>${pre}${esc(K.tekst)}</span><div class="small" data-lagenkpideze="${K.deze.gestort}" data-lagenkpiplan="${K.deze.plan}" style="color:var(--mut);margin-top:1px">deze periode ${euro0(K.deze.gestort)} van ${euro0(K.deze.plan)}</div>`;
   }
   if(labTekst==null && !body) return '';
-  return `<div class="small" data-lagenkpi="${esc(k)}" data-lagenkpistand="${esc(K.label)}" role="button" onclick="event.stopPropagation();openLagenKpi('${esc(k)}')" style="padding-left:18px;margin-top:5px;line-height:1.45;cursor:pointer">${badge} ${body} <span style="color:var(--teal);font-weight:700">›</span></div>`;
+  /* v549b: kort = een regel onder de laag op Plan (afgekapt, de volle tekst in het sheet erachter en in de DOM) */
+  const stijl=kort?'padding-left:18px;margin:-4px 0 7px;font-size:var(--fs-xs);color:var(--mut);line-height:1.45;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis':'padding-left:18px;margin-top:5px;line-height:1.45;cursor:pointer';
+  return `<div class="small" data-lagenkpi="${esc(k)}" data-lagenkpistand="${esc(K.label)}" role="button" onclick="event.stopPropagation();openLagenKpi('${esc(k)}')" style="${stijl}">${badge} ${body} <span style="color:var(--teal);font-weight:700">›</span></div>`;
 }
 /* Het sheet: de invoergetallen en de boekingen erachter. Geen getal zonder herkomst. */
 function openLagenKpi(k){

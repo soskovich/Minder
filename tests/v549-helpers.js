@@ -2,12 +2,12 @@
 const fs = require('fs');
 const { pinDatum } = require('./vaste-dag');
 const lees = () => { const p = process.env.MINDER_EXPORT_15DEC; return p ? JSON.parse(fs.readFileSync(p, 'utf8')) : null; };
-async function laad(page, d, w, h, pre) {
+async function laad(page, d, w, h, pre, dag) {
   const ls = { minder_tx: JSON.stringify(d.tx || []), minder_ovr: JSON.stringify(d.ovr || {}), minder_own: JSON.stringify(d.own || []),
     minder_accmeta: JSON.stringify(d.accmeta || {}), minder_plan: JSON.stringify(d.plan || {}), minder_set: JSON.stringify(d.set || {}) };
   await page.addInitScript(([o, pre]) => { if (!sessionStorage.getItem('rep')) { for (const k in o) localStorage.setItem(k, o[k]); if (pre) for (const k in pre) localStorage.setItem(k, pre[k]); sessionStorage.setItem('rep', '1'); } }, [ls, pre || null]);
   await page.setViewportSize({ width: w || 390, height: h || 844 });
-  await pinDatum(page, '2026-12-15');
+  await pinDatum(page, dag || '2026-12-15');
   await page.goto('/index.html');
   await page.waitForTimeout(400);
   await page.evaluate(() => { try { closeSheet(); } catch (_) {} });

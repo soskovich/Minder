@@ -142,7 +142,7 @@ test('e: EIGENSCHAP: op elke stand sluit de slotregel binnen EUR 1, en geen "op 
 test('f: Doelen toont "besteed uit Inrichting" en geen negatief gestort; Beschermen geen "op plan" naast een negatief bedrag', async ({ page }) => {
   await S.boot(page, { bron: 'inrichting' });
   const P = await planKaart(page);
-  expect(await page.evaluate(() => document.querySelector('[data-ingelegdlaag="doelen"]').textContent)).toMatch(/besteed uit Inrichting €1\.740/);   // v549: de regel staat in "Deze periode ingelegd" (dicht)
+  expect(P.t).toMatch(/besteed uit Inrichting €1\.740/);
   await page.evaluate(() => openGripLagen());
   const sh = await page.evaluate(() => { const r = document.querySelector('[data-lagenrij="doelen"]'); return { t: r.innerText, g: +r.dataset.gestort }; });
   expect(sh.t).toMatch(/besteed uit Inrichting €1\.740 · geen tekort/);

@@ -166,7 +166,7 @@ test('f: deel 4 · Beschermen op plan binnen de marge, "achter" bij Doelen noemt
   expect(b).toBe(false);
   const d = await page.evaluate(() => { go('vooruit'); render(); const e = document.querySelector('[data-lagenkpi="doelen"] [data-lagenkpilabel]'); const K = lagenKpi('doelen');
     const tl = (lagenTegelData().lagen || []).find((l) => l.k === 'doelen') || {};
-    return { label: K.label, achter: (K.achterL || []).map((a) => a.naam), tekst: e ? e.textContent : null /* v549: het label staat in "Deze periode ingelegd", een dichte sectie; innerText leest daar niets */, st: `${euro0(tl.gestort)} van ${euro0(tl.plan)}` }; });
+    return { label: K.label, achter: (K.achterL || []).map((a) => a.naam), tekst: e ? e.innerText : null, st: `${euro0(tl.gestort)} van ${euro0(tl.plan)}` }; });
   /* "achter" staat nooit zonder wat er achter ligt: het doel, of anders de storting met zijn bedrag */
   if (d.label === 'achter') expect(d.tekst).toBe(d.achter.length ? `${d.achter.join(' en ')} achter` : `storting achter · ${d.st}`);
   expect(d.tekst).not.toBe('achter');
