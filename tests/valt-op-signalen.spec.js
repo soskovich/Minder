@@ -550,6 +550,7 @@ test.describe('de lek-regel op Inzichten', () => {
     await expect(page.locator('#gripInhoud [data-letop="sig"]')).toHaveCount(0);
     await expect(page.locator('#gripInhoud [data-letop="lek"]')).toHaveCount(0);
     await page.evaluate(() => gripKiesTab('zien'));
+    await page.locator('#gripGegevens summary').click();   // v549: Kloppen mijn gegevens is standaard dicht, het aantal staat in de kop
     const rij = page.locator('#gripGegevens [data-gegevenskies^="lo:lek:"]');
     await expect(rij).toHaveCount(1);
     await expect(rij).toContainText('Zalando');

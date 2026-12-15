@@ -17,7 +17,7 @@ async function naar(page, s) { await page.evaluate((s) => { go(s); }, s); await 
 const pas = (page, s) => page.evaluate((s) => { const root = document.getElementById('s-' + s); let max = 0;
   const kb = document.getElementById('gripKoopbalk'), nav = document.querySelector('.nav');
   const grens = s === 'maand' && kb ? kb.getBoundingClientRect().top : nav.getBoundingClientRect().top;
-  for (const el of root.querySelectorAll('*')) { if (el.closest('#gripKoopbalk')) continue; const r = el.getBoundingClientRect(); if (r.height > 0 && r.width > 0 && getComputedStyle(el).visibility !== 'hidden') max = Math.max(max, r.bottom); }
+  for (const el of root.querySelectorAll('*')) { if (el.closest('#gripKoopbalk')) continue; const dt = el.closest('details'); if (dt && !dt.open && !el.closest('summary')) continue;   /* een dichte sectie: Chromium geeft de inhoud wel een box, maar tekent hem niet */ const r = el.getBoundingClientRect(), cs = getComputedStyle(el); if (r.height > 0 && r.width > 0 && cs.visibility !== 'hidden') max = Math.max(max, r.bottom - parseFloat(cs.paddingBottom || 0) - parseFloat(cs.borderBottomWidth || 0)); }   /* de opvulling onder een blok (bij Grip de ruimte voor de koopbalk) is geen inhoud */
   return { bodem: Math.round(max), grens: Math.round(grens), scrollH: document.documentElement.scrollHeight, clientH: document.documentElement.clientHeight }; }, s);
 /* elk bedrag dat over twee regels breekt: per tekstknoop met een euroteken de rects van het bedrag */
 const breuken = (page, s) => page.evaluate((s) => { const root = document.getElementById('s-' + s), uit = [];

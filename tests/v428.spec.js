@@ -92,6 +92,7 @@ test.describe('v428 · Grip als cyclus', () => {
     await boot(page);
     const r = await page.evaluate(() => ({ dom: [...document.querySelectorAll('#gripGegevens [data-gegevenskaart]')].map(e => e.dataset.gegevenskaart), Q: gegevensOpen().slice(0, KENNIS_MAX_OPEN).map(q => q.qkey) }));
     expect(r.dom.length).toBeGreaterThan(0); expect(r.dom.length).toBeLessThanOrEqual(3); expect(r.dom).toEqual(r.Q);
+    await page.evaluate(() => { document.querySelectorAll('#gripGegevens').forEach((x) => { x.open = true; });   /* v549: Kloppen mijn gegevens is standaard dicht */ });
     await page.locator('#gripGegevens [data-gegevenskaart]').first().click();
     expect(await page.evaluate(() => [...document.querySelectorAll('#gegevensSheet [data-vraagwrap]')].map(e => e.dataset.vraagwrap))).toEqual([r.Q[0]]);
   });
@@ -203,7 +204,7 @@ test.describe('v428 · Grip als cyclus', () => {
     expect(r.letop).toBe(0);
     const act = await page.evaluate(() => { const x = gripCyclusLees().L.find(x => x.soort === 'krap'); return x.act; });
     await tab(page, 'zien');
-    const g = await page.evaluate(() => [...document.querySelectorAll('#gripGegevens [data-gegevenskies^="lo:"]')].map(e => ({ id: e.dataset.gegevenskies, tik: e.getAttribute('onclick'), regels: e.innerText.split('\n').map(l => l.trim()).filter(Boolean).length })));
+    const g = await page.evaluate(() => { document.querySelectorAll('#gripGegevens').forEach((x) => { x.open = true; });   /* v549: Kloppen mijn gegevens is standaard dicht */ return [...document.querySelectorAll('#gripGegevens [data-gegevenskies^="lo:"]')].map(e => ({ id: e.dataset.gegevenskies, tik: e.getAttribute('onclick'), regels: e.innerText.split('\n').map(l => l.trim()).filter(Boolean).length })); });
     expect(g.length).toBeGreaterThan(3); for (const x of g) expect(x.regels, x.id).toBeGreaterThanOrEqual(2);
     expect(g.find(x => x.id.startsWith('lo:krap:')).tik).toBe(act);
   });

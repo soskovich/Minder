@@ -63,7 +63,7 @@ test.describe('2 · naam en vraag vooraan, en het vraagteken blijft staan', () =
       await post(page, naam, 900, 'sport', ['2026-05-13', '2026-06-13', '2026-07-13']);
       /* v428: de korte vorm van de Let op-kaart (naam en vraag op een regel met ellipsis) is met de kaart vervallen. Op Zien
          staat het feit onder Signalen, in Kiezen de keuze; beide breken af en kappen niets af, dus de vraag staat er altijd. */
-      const r = await page.evaluate(() => { go('maand');
+      const r = await page.evaluate(() => { go('maand'); document.querySelectorAll('#gripGegevens').forEach((x) => { x.open = true; });   /* v549: Kloppen mijn gegevens is standaard dicht */ 
         const sig = [...document.querySelectorAll('#gripSignalen [data-signaal^="lo:verlopen:"]')].map(e => ({ t: e.innerText, af: e.scrollWidth > e.clientWidth + 1 }));
         /* v535b (punt 1): de vraag staat op Zien onder "Kloppen mijn gegevens?" */
         const row = document.querySelector('#gripGegevens [data-gegevenskies^="lo:verlopen:"]'); if (!row) return null;
