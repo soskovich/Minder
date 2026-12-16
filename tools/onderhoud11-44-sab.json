@@ -1,0 +1,16 @@
+{
+ "specs": ["tests/onderhoud11-lening-id.spec.js"],
+ "timeout": 200,
+ "sabotages": [
+  {
+   "naam": "de oude lening-id (Date.now plus een van 1000 achtervoegsels, zonder toets op bestaande ids)",
+   "zoek": "  SET.loans.push({id:loanNieuwId(),",
+   "vervang": "  SET.loans.push({id:'l'+Date.now().toString(36)+Math.floor(Math.random()*1e3).toString(36),"
+  },
+  {
+   "naam": "een breder achtervoegsel zonder de toets op bestaande ids",
+   "zoek": "  let id=basis, n=0; while(bezet.has(id)){ n++; id=basis+'_'+n; } return id; }",
+   "vervang": "  return basis; }"
+  }
+ ]
+}

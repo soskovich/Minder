@@ -32659,12 +32659,19 @@ function loanTotals(){
   return {uit:Math.round(uit), in:Math.round(inn)};
 }
 // markeren: categorie omzetten én een post in het grootboek. Eén tik is genoeg; de rest is optioneel.
+/* onderhoud 11 (punt 44): EEN LENING-ID IS UNIEK. Tot hier was hij 'l' + Date.now() + een van 1000 willekeurige achtervoegsels. Twee
+   leningen in dezelfde milliseconde (een vaste klok in de test, of twee markeringen in een handeling) kregen zo eens per ~500 keer
+   dezelfde id, en dan vond loanRepay(id) de EERSTE lening met die id: de terugbetaling landde op een andere lening en de gekozen bleef
+   open (v420 "uitgeleend", 1 op 100 tot 1 op 1700 rood). Nu een breder achtervoegsel en een toets tegen de bestaande leningen;
+   bestaande ids veranderen niet. */
+function loanNieuwId(){ const bezet=new Set(loans().map(l=>l.id)), basis='l'+Date.now().toString(36)+Math.floor(Math.random()*1e6).toString(36);
+  let id=basis, n=0; while(bezet.has(id)){ n++; id=basis+'_'+n; } return id; }
 function markLoan(txId, richting, soort){
   const t=TX.find(x=>x.id===txId); if(!t) return;
   if(catOf(t)==='huur'){ try{ toast('Dit is je huur, geen lening'); }catch(_){} return; }   // v440 item 6: een huurbetaling wordt nooit een lening of uitgeleend
   const bedrag=Math.round(Math.abs(+t.amount||0)*100)/100; if(!(bedrag>0)) return;   // v420: in centen (Western Union 405,99)
   SET.loans=loans().filter(l=>l.txId!==txId);
-  SET.loans.push({id:'l'+Date.now().toString(36)+Math.floor(Math.random()*1e3).toString(36),
+  SET.loans.push({id:loanNieuwId(),
     txId, naam:(cleanMerch(t.name)||t.name||'onbekend').slice(0,40), richting:(richting==='in'?'in':'uit'),
     soort:(soort==='borg'?'borg':'lening'), bedrag, open:bedrag, datum:t.date, terug:'',
     log:[{dag:vandaagYMD(), knop:(richting==='in'?'Geld geleend':(soort==='borg'?'Borg / voorschot':'Geld uitgeleend'))+' gemarkeerd', bedrag, open:bedrag}]});
