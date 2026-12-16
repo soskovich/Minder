@@ -194,6 +194,8 @@ test.describe('v436 · 4. tekort-waarschuwingen alleen na Akkoord', () => {
     await expect(page.locator('[data-salvvolgend]')).toHaveCount(0);
     expect(await page.evaluate(() => salTekortData().length)).toBe(0);
     await expect(page.locator('[data-saltekort]')).toHaveCount(0);
+    /* v549b (punt 1): de kaart staat op Zien dicht tot een regel; eerst openen, dan lezen (de bewering is gelijk) */
+    await page.locator('#salVoorstelKaart summary').click();
     const k = await page.locator('#salVoorstelKaart').innerText();
     /* v525: een oordeel, een rij per rekening (erbij nodig · je overboeking · verschil) en opzij onderaan; geen "Voorstel klaar" als lopende tekst */
     expect(k).toMatch(/Je salarisverdeling · 26 okt/i); expect(k).not.toMatch(/Voorstel klaar/); expect(k).toMatch(/Opzij naar je spaarrekening/);

@@ -35,16 +35,55 @@ test('welke back-ups ontbreken (een melding, geen toets)', async ({}, ti) => {
   console.log('V549B ontbrekende back-ups:', mist.length ? mist.join(', ') : 'geen');
 });
 
-for (const b of BACKUPS) {
-  test(`fit · ${b.naam}: Home, Inzichten, Plan en Grip passen op 390 x 844`, async ({ page }, ti) => {
+/* v549b (punt 1): BENADERINGEN ROND HET SALARIS: een back-up op een gepinde latere dag (de klok, niet de gegevens). Ligt de dag voor de
+   tijdstempel van de back-up, dan skipt hij met die reden (een back-up kan geen dag van voor zijn eigen export dragen). */
+const GEPIND = [
+  ...['2026-12-17', '2026-12-19', '2026-12-21', '2026-12-22'].map((dag) => ({ naam: `15 dec op ${dag.slice(8)} dec`, dag, vars: ['MINDER_EXPORT_15DEC'], gepind: true })),
+  ...['2026-11-25', '2026-11-27'].map((dag) => ({ naam: `29 nov op ${dag.slice(8)} nov`, dag, vars: ['MINDER_EXPORT_29NOV'], gepind: true })),
+];
+/* de eerste melding van Wat nu opvalt staat volledig boven de koopbalk */
+const eersteMelding = (page) => page.evaluate(() => { const o = document.querySelector('#gripOpvalt [data-opvalt]'); const kb = document.getElementById('gripKoopbalk');
+  if (!o || !kb) return null; return { bodem: Math.round(o.getBoundingClientRect().bottom), grens: Math.round(kb.getBoundingClientRect().top) }; });
+
+for (const b of [...BACKUPS, ...GEPIND]) {
+  test(`fit · ${b.naam}: ${b.gepind ? 'Grip past' : 'Home, Inzichten, Plan en Grip passen'} op 390 x 844`, async ({ page }, ti) => {
     const p = pad(b); if (!p) { ti.skip(true, `back-up ${b.naam} ontbreekt: zet ${b.vars.join(' of ')}`); return; }
     test.setTimeout(120000);
-    await H.laad(page, JSON.parse(fs.readFileSync(p, 'utf8')), 390, 844, null, b.dag);
+    const d = JSON.parse(fs.readFileSync(p, 'utf8'));
+    if (b.gepind && d.ts && amsDag(d.ts) > b.dag) { console.log('V549B gepind overgeslagen', b.naam, 'tijdstempel', amsDag(d.ts)); ti.skip(true, `${b.naam}: de dag ligt voor de tijdstempel van de back-up (${amsDag(d.ts)})`); return; }
+    await H.laad(page, d, 390, 844, null, b.dag);
     const fout = [];
-    for (const s of Object.keys(PAG)) { await H.naar(page, s); const r = await H.pas(page, s);
+    /* een gepinde dag is een benadering van Grip rond het salaris: de gegevens blijven van de exportdag, dus Home draagt daar de
+       meldingen over een oude sync (niet bijgewerkt sinds, data is N dagen oud) die op een echte back-up van die dag niet staan */
+    for (const s of (b.gepind ? ['maand'] : Object.keys(PAG))) { await H.naar(page, s); const r = await H.pas(page, s);
       console.log('V549B fit', b.naam, PAG[s], JSON.stringify(r));
       if (r.bodem > r.grens) fout.push(`${PAG[s]}: onderkant ${r.bodem} onder de ${s === 'maand' ? 'koopbalk' : 'onderbalk'} (${r.grens})`);
-      if (r.scrollH > r.clientH) fout.push(`${PAG[s]}: scrollHeight ${r.scrollH} > ${r.clientH}`); }
+      if (r.scrollH > r.clientH) fout.push(`${PAG[s]}: scrollHeight ${r.scrollH} > ${r.clientH}`);
+      if (s === 'maand') { const m = await eersteMelding(page); console.log('V549B eerste melding', b.naam, JSON.stringify(m));
+        if (m && m.bodem > m.grens) fout.push(`Grip: eerste melding van Wat nu opvalt eindigt op ${m.bodem}, onder de koopbalk (${m.grens})`); } }
     expect(fout, b.naam).toEqual([]);
   });
+}
+
+/* v549b (punt 2): DE BUDGET-REGEL OP GRIP STAAT VOLLEDIG IN BEELD op 360 en 390 px: geen horizontale overloop, en "onder budget" / "boven
+   budget" ligt binnen de rechterrand van de kaart (een Range rond het woord, niet innerText: die leest ook afgekapte tekst). */
+for (const b of [...BACKUPS, { naam: '15 dec op 21 dec', dag: '2026-12-21', vars: ['MINDER_EXPORT_15DEC'], gepind: true }]) {
+  for (const w of [360, 390]) {
+    test(`budget-regel in beeld · ${b.naam} · ${w}px`, async ({ page }, ti) => {
+      const p = pad(b); if (!p) { ti.skip(true, `back-up ${b.naam} ontbreekt: zet ${b.vars.join(' of ')}`); return; }
+      test.setTimeout(90000);
+      await H.laad(page, JSON.parse(fs.readFileSync(p, 'utf8')), w, 844, null, b.dag); await H.naar(page, 'maand');
+      const r = await page.evaluate(() => { const c = document.querySelector('#gripBudgetBalk [data-budgetchips]'); if (!c) return null;
+        const kaart = document.getElementById('gripBudgetBalk').getBoundingClientRect(), uit = [], woorden = [];
+        if (c.scrollWidth > c.clientWidth) uit.push(`scrollWidth ${c.scrollWidth} > clientWidth ${c.clientWidth}`);
+        const tw = document.createTreeWalker(c, NodeFilter.SHOW_TEXT); let n;
+        while ((n = tw.nextNode())) { const re = /(onder|boven) budget/g; let m; while ((m = re.exec(n.nodeValue))) { const rg = document.createRange(); rg.setStart(n, m.index); rg.setEnd(n, m.index + m[0].length);
+          for (const q of rg.getClientRects()) { if (!q.width) continue; woorden.push(m[0]); if (q.right > kaart.right + 0.5 || q.left < kaart.left - 0.5) uit.push(`"${m[0]}" buiten de kaart (${Math.round(q.right)} > ${Math.round(kaart.right)})`); } } }
+        return { uit, woorden, tekst: c.textContent }; });
+      if (!r) { ti.skip(true, `${b.naam}: geen budget-regel op deze dag`); return; }
+      console.log('V549B budget-regel', b.naam, w, JSON.stringify(r));
+      expect(r.woorden.length, 'de richting staat in woorden').toBeGreaterThan(0);
+      expect(r.uit, `${b.naam} ${w}px`).toEqual([]);
+    });
+  }
 }

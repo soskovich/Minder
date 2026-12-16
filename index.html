@@ -724,7 +724,7 @@ label.fld{display:block;font-size:var(--fs-sm);color:var(--mut);margin:14px 0 6p
 .pot-kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:6px;margin:8px 0}.pot-kpi>div{background:var(--card2);border-radius:10px;padding:7px 8px;min-width:0}.pot-kpi .l{font-size:var(--fs-xs);color:var(--mut)}.pot-kpi .v{font-weight:800;font-variant-numeric:tabular-nums}.pot-kpi .s{font-size:var(--fs-xs);color:var(--mut);overflow-wrap:anywhere}
 /* v549 (Minder compact): een dichtklapbare sectie met de samenvatting in de kop (vak()), de regel-vorm van een lijst (.lregel) en de tegelregel
    op een regel. De inhoud van een dichte sectie staat wel in de DOM (verborgen), zodat tests en tellers dezelfde gegevens lezen. */
-details.vak{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 13px;margin-bottom:10px}details.vak>summary{list-style:none;display:flex;align-items:center;gap:8px;cursor:pointer;min-height:24px}details.vak>summary::-webkit-details-marker{display:none}.vak-pijl{color:var(--mut);font-size:12px;transition:transform .15s;flex:none}details.vak[open]>summary .vak-pijl{transform:rotate(180deg)}.vak-in{margin-top:6px}.vkop-l{flex:1;min-width:0;font-size:var(--fs-xs);letter-spacing:.06em;text-transform:uppercase;font-weight:700;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.vkop-r{white-space:nowrap;font-weight:700;font-size:var(--fs-sm)}
+details.vak{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 13px;margin-bottom:10px}details.vak>summary{list-style:none;display:flex;align-items:center;gap:8px;cursor:pointer;min-height:24px}details.vak>summary::-webkit-details-marker{display:none}.vak-pijl{color:var(--mut);font-size:12px;transition:transform .15s;flex:none}details.vak[open]>summary .vak-pijl{transform:rotate(180deg)}.vak-in{margin-top:6px}details.vak.vak-plat{background:none;border:0;border-radius:0;padding:0;margin:0}.vkop-l{flex:1;min-width:0;font-size:var(--fs-xs);letter-spacing:.06em;text-transform:uppercase;font-weight:700;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.vkop-r{white-space:nowrap;font-weight:700;font-size:var(--fs-sm)}
 /* v549b: de subregel van een tegel breekt af zoals op main (onderhoud7 punt 66/67: geen overloop, en de volle tekst blijft staan) */.ins-filt.chip{display:inline-flex;width:auto;max-width:100%;border-radius:999px;padding:5px 12px;margin:2px 0 10px;font-size:var(--fs-sm);white-space:nowrap;overflow:hidden}
 .lregel{display:grid;grid-template-columns:9px minmax(0,1fr) auto;grid-template-areas:"kb ln lr" "kb ls lr" "kb bk lr";column-gap:9px;align-items:center;padding:6px 0;cursor:pointer;min-width:0}.laag+.laag .lregel,.laag+.laag{border-top:1px solid var(--line)}.lregel .kb{grid-area:kb;width:9px;height:9px;border-radius:2px;align-self:start;margin-top:5px}.lregel .ln{grid-area:ln;min-width:0;font-weight:700;font-size:var(--fs-sm);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lregel .ls{grid-area:ls;min-width:0;font-size:var(--fs-xs);color:var(--mut);display:flex;gap:4px}.lregel .ls>.lst{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lregel .ls>.lsp{flex:none;color:var(--teal);font-weight:700}.lregel .lr{grid-area:lr;text-align:right;display:block}.lregel [data-laagbalk]{grid-area:bk}.lregel .lb{font-weight:700;white-space:nowrap;font-size:var(--fs-sm)}.lregel .lv{font-size:var(--fs-xs);color:var(--mut);white-space:nowrap}</style>
 </head>
@@ -15394,10 +15394,12 @@ function salVerdelingMelding(){ const SV=SET.salVerdeling; if(!SV || !SV.rek) re
   return {sal, K, R, nog:nogL.map(o=>({naam:o.soort==='opzij'?'Opzij':o.soort==='reserveringen'?'Reserveringen':rekNaam(o.naar), nog:Math.round(o.nog)}))}; }
 function salVerdelingMeldingHtml(){ const M=salVerdelingMelding(); if(!M) return '';
   const e=euro0, oord=M.nog.length?`Nog verwacht: ${M.nog.map(x=>`${x.naam} ${e(x.nog)}`).join(' · ')}`:'Je overboekingen zijn binnen.';
-  return `<div class="card" data-salvmelding data-salkaart="dit" data-salym="${esc(M.K.ym)}" data-salwerkelijk="${esc(M.sal)}" style="padding:10px 14px"><div class="hlabel" style="margin:0">Salaris binnen · ${esc(dagKort(M.sal))}</div>
+  /* v549b (punt 1): op Zien EEN regel met de kern; een tik klapt de hele kaart open (vak(), de inhoud staat altijd in de DOM) */
+  const nogSom=M.nog.reduce((a,x)=>a+x.nog,0), kern=M.nog.length?`nog verwacht ${nwB(e(nogSom))}`:'overboekingen binnen';
+  return `<div class="card" data-salvmelding data-salkaart="dit" data-salym="${esc(M.K.ym)}" data-salwerkelijk="${esc(M.sal)}" style="padding:10px 14px">${vak('salbinnen', `<span class="small" data-salvbinnenkop style="flex:1;min-width:0;font-weight:700;line-height:1.45">Salaris binnen · ${esc(dagKort(M.sal))} · ${kern}</span>`, `
     <div class="small" data-salvbinnenoordeel style="font-weight:700;line-height:1.45;margin-top:4px">${esc(oord)}</div>
     ${M.R.map(x=>`<div class="row" data-salvbinnen="${esc(x.k)}" data-binnen="${x.binnen==null?'':x.binnen}" data-afspraak="${x.afspraak==null?'':x.afspraak}" style="gap:8px;padding:5px 0;border-top:1px solid var(--line);font-size:var(--fs-sm)"><span style="flex:1;min-width:0">${esc(x.naam)}${x.sal?' <span style="color:var(--mut2)">· staat nog</span>':''}</span><b style="white-space:nowrap">${x.binnen==null?'onbekend':e(x.binnen)}</b>${x.afwijk?`<span class="small" data-salvbinnenafspraak style="color:var(--mut2);white-space:nowrap">afspraak ${e(x.afspraak)}</span>`:''}</div>`).join('')}
-    ${gripSub('alleen een melding · Minder verplaatst niets')}</div>`; }
+    ${gripSub('alleen een melding · Minder verplaatst niets')}`, {attr:' data-salvbinnenvak', plat:1})}</div>`; }
 /* ===== v496: DE MOMENT-1-SHEET EN DE KAART =====
    De sheet van punt 1 is renderSalVerdeling in de periode-modus (S.periode): dezelfde verdeling van v440 met een budget-blok ervoor
    (periodeBudgetHtml) en de knoppen Vastleggen / Aanpassen / Later. Vastleggen legt budget EN verdeling samen vast. */
@@ -15791,8 +15793,10 @@ function salVoorstelKaartHtml(){ let P=null; try{ P=rekVoorstel(); }catch(_){} i
   const kol=salKaartKol, vTxt=salKaartVTxt;
   const rijHtml=x=>{ const kq=esc(x.k).replace(/'/g,"\\'"); return salKaartRijHtml(x, {attr:'salvrekrij', aan:!!open[x.k], tik:`event.stopPropagation();salKaartTik('${kq}')`}); };
   const oc=D.tekort.length?'background:var(--warn-soft,var(--card2))':'background:var(--card2)';
-  return `<div class="card" id="salVoorstelKaart" data-salvoorstel="${esc(P.start||'')}" data-salkaart="${K?K.soort:''}" data-salvopzijbron="voorstel" data-salvkaartopzij="${D.opzijMinder}"${D.opzijAfspraak!=null?` data-salvverdeling="${D.opzijAfspraak}"`:''}${(P.SP && P.SP.era && P.SP.cur && P.SP.cur.binnen===false)?' data-salvlaat':''} style="padding:12px 14px">
-    <div class="hlabel" style="margin:0">Je salarisverdeling · ${esc(periodeLabel(P.start, P.eind))}</div>
+  /* v549b (punt 1): de kern op EEN regel (de kop van de dichte kaart), uit het oordeel en zonder eigen rekensom: welke rekeningen te weinig
+     krijgen (zonder bedrag, die staan in het oordeel), anders gedekt of nog geen afspraak */
+  const kern=!D.heeftA?'nog geen afspraak':D.tekort.length?`te weinig: ${D.tekort.map(x=>esc(x.naam)).join(', ')}`:'gedekt';
+  return `<div class="card" id="salVoorstelKaart" data-salvoorstel="${esc(P.start||'')}" data-salkaart="${K?K.soort:''}" data-salvopzijbron="voorstel" data-salvkaartopzij="${D.opzijMinder}"${D.opzijAfspraak!=null?` data-salvverdeling="${D.opzijAfspraak}"`:''}${(P.SP && P.SP.era && P.SP.cur && P.SP.cur.binnen===false)?' data-salvlaat':''} style="padding:10px 14px">${vak('salvoorstel', `<span class="small" data-salvvoorstelkop style="flex:1;min-width:0;font-weight:700;line-height:1.45">Je salarisverdeling · ${esc(periodeLabel(P.start, P.eind))} · ${kern}</span>`, `
     <div data-salvoordeel="${D.tekort.map(x=>x.k).join('|')}" style="margin-top:8px;padding:10px 12px;border-radius:12px;${oc}"><div class="small" style="font-weight:700;line-height:1.4">${esc(D.oordeel)}</div>${D.oordeelSub?`<div class="small" style="color:var(--mut2);margin-top:2px;line-height:1.4">${esc(D.oordeelSub)}</div>`:''}</div>
     <div class="row small" style="gap:6px;margin-top:8px;color:var(--mut2);font-size:var(--fs-xs)"><span style="flex:1">Rekening</span>${kol('Erbij nodig')}${kol('Je overboeking')}${kol('')}</div>
     ${D.rijen.map(rijHtml).join('')}
@@ -15802,7 +15806,7 @@ function salVoorstelKaartHtml(){ let P=null; try{ P=rekVoorstel(); }catch(_){} i
     ${D.dekRijen.map(x=>`<div class="small" data-salvdekking="${esc(x.acc)}" data-gedekttot="${esc(x.tot||'')}" data-voorstel="${x.voorstel}" style="color:var(--mut2);line-height:1.45;margin-top:2px"><b>${esc(x.naam)}</b>: nog niet te beoordelen · gegevens t/m ${x.tot?esc(dagKort(x.tot)):'onbekend'} · je afspraak ${e(x.afspraak)} blijft</div>`).join('')}
     ${rekBelegNietHtml()}
     ${D.imp?`<div class="small" data-salvoorstelimport style="color:var(--mut2);margin-top:2px">${esc(D.imp)}</div>`:''}
-    <button class="btn sec" data-salvhoeopen style="margin-top:8px" onclick="openSalVerdeling('salverdeling')">Zo is het gerekend ›</button></div>`; }
+    <button class="btn sec" data-salvhoeopen style="margin-top:8px" onclick="openSalVerdeling('salverdeling')">Zo is het gerekend ›</button>`, {attr:' data-salvvoorstelvak', plat:1})}</div>`; }
 /* v525: EEN TIK OP EEN RIJ opent zijn rekensom; alleen weergave (window._salk), er wordt niets geschreven */
 function salKaartTik(k){ window._salk=window._salk||{}; window._salk[k]=!window._salk[k]; try{ if(typeof gripKiesTab==='function' && window._gripTab) gripKiesTab(window._gripTab); else render(); }catch(_){ try{ render(); }catch(__){} } }
 const SALK_MARGE=10, SALK_VOLGEND_WERKDAGEN=5;
@@ -16632,10 +16636,10 @@ function gripBudgetBalkData(){ let P=null; try{ P=periodeVan(vandaagYMD()); }cat
 function budgetBalkHtml(D){ if(!D) return '';
   const max=Math.max(D.Bud, D.P, D.uit, 1)*1.06, pc=v=>Math.max(0, Math.min(100, v/max*100)).toFixed(2);
   const chip=c=>`<span data-budgetchip="${c.k}" data-bedrag="${c.v}" title="${esc(c.tekst)}" style="font-weight:700;white-space:nowrap;color:var(--${c.kleur})">${esc(c.kort||c.tekst)}</span>`;   // v549: tekst op een regel, geen pil
-  return `<div class="card" id="gripBudgetBalk" data-budgetbalk="${D.vs}" data-bbbudget="${D.Bud}" data-bbverwacht="${D.P}" data-bbuit="${Math.round(D.uit*100)/100}" data-bbdag="${D.dag}" data-bbdagen="${D.dagen}" data-bbkleur="${D.kleur}" role="button" style="cursor:pointer;margin-bottom:10px" onclick="gripNaarBrug()">
+  return `<div class="card" id="gripBudgetBalk" data-budgetbalk="${D.vs}" data-bbbudget="${D.Bud}" data-bbverwacht="${D.P}" data-bbuit="${Math.round(D.uit*100)/100}" data-bbdag="${D.dag}" data-bbdagen="${D.dagen}" data-bbkleur="${D.kleur}" role="button" style="cursor:pointer;margin-bottom:8px;padding-top:11px;padding-bottom:11px" onclick="gripNaarBrug()">
     <div class="row" style="justify-content:space-between;align-items:baseline;gap:8px"><span class="hlabel" style="margin:0">Budget op ${esc(dagKort(D.eind))}</span><span data-bbkop style="font-weight:800;font-size:var(--fs-lg,1.05rem);white-space:nowrap;color:var(--${D.kleur})">${esc(D.kop)}</span></div>
-    ${D.chips.length?`<div class="small" data-budgetchips style="margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${D.chips.map(chip).join('<span style="color:var(--mut)"> · </span>')}</div>`:''}
-    <div data-bbbalk style="position:relative;height:10px;border-radius:5px;background:var(--card2);margin:7px 0 4px">
+    ${D.chips.length?`<div class="small" data-budgetchips style="margin-top:1px;line-height:1.35">${D.chips.map(chip).join('<span style="color:var(--mut)"> · </span>')}</div>`:''}
+    <div data-bbbalk style="position:relative;height:10px;border-radius:5px;background:var(--card2);margin:6px 0 3px">
       <i data-bbverw style="position:absolute;left:0;top:0;bottom:0;width:${pc(D.P)}%;border-radius:6px;background:color-mix(in srgb,var(--teal) 35%,var(--card2))"></i>
       <i data-bbuitbar style="position:absolute;left:0;top:0;bottom:0;width:${pc(D.uit)}%;border-radius:6px;background:var(--teal)"></i>
       <em data-bbstreep style="position:absolute;top:-4px;bottom:-4px;left:${pc(D.Bud)}%;width:2px;margin-left:-1px;background:var(--txt)"></em>
@@ -32224,7 +32228,7 @@ function vakStand(){ try{ return JSON.parse(localStorage.getItem(VAK_KEY)||'{}')
 function vakOpen(k, standaard){ const m=vakStand(); return (k in m)?!!m[k]:!!standaard; }
 function vakZet(k, open){ try{ const m=vakStand(); m[k]=!!open; localStorage.setItem(VAK_KEY, JSON.stringify(m)); }catch(_){} }
 function vak(k, kop, inhoud, o){ o=o||{};
-  return `<details class="vak" data-vak="${esc(k)}"${o.id?` id="${o.id}"`:''}${o.attr||''}${vakOpen(k, o.open)?' open':''} ontoggle="vakZet('${esc(k)}', this.open)"><summary class="vak-kop">${kop}<span class="vak-pijl">▾</span></summary><div class="vak-in">${inhoud}</div></details>`; }
+  return `<details class="vak${o.plat?' vak-plat':''}" data-vak="${esc(k)}"${o.id?` id="${o.id}"`:''}${o.attr||''}${vakOpen(k, o.open)?' open':''} ontoggle="vakZet('${esc(k)}', this.open)"><summary class="vak-kop">${kop}<span class="vak-pijl">▾</span></summary><div class="vak-in">${inhoud}</div></details>`; }
 function nwB(x){ return `<span style="white-space:nowrap">${x}</span>`; }
 function deltaTxt(d){ return d>0?'+'+euro0(d):d<0?'−'+euro0(-d):euro0(0); }
 function deltaKleur(d){ return d<0?'var(--green)':d>0?'var(--amber)':'var(--mut)'; }

@@ -1,7 +1,8 @@
 {
  "specs": [
   "tests/v549.spec.js",
-  "tests/v549b-fit.spec.js"
+  "tests/v549b-fit.spec.js",
+  "tests/v549b-salaris.spec.js"
  ],
  "timeout": 500,
  "sabotages": [
@@ -94,6 +95,26 @@
    "naam": "v549b: Grip schuift geen regels naar nog N als het niet past",
    "zoek": "  if(tab==='zien') gripZienPas(C);\n",
    "vervang": "\n"
+  },
+  {
+   "naam": "v549b punt 1: de voorstelkaart staat weer open op Zien",
+   "zoek": "{attr:' data-salvvoorstelvak', plat:1}",
+   "vervang": "{attr:' data-salvvoorstelvak', plat:1, open:1}"
+  },
+  {
+   "naam": "v549b punt 1: Salaris binnen staat weer open op Zien",
+   "zoek": "{attr:' data-salvbinnenvak', plat:1}",
+   "vervang": "{attr:' data-salvbinnenvak', plat:1, open:1}"
+  },
+  {
+   "naam": "v549b punt 2: de Budget-regel staat weer op een regel met ellipsis",
+   "zoek": "data-budgetchips style=\"margin-top:1px;line-height:1.35\"",
+   "vervang": "data-budgetchips style=\"margin-top:1px;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis\""
+  },
+  {
+   "naam": "v549b punt 2: de Budget-kaart is weer even hoog als voor de compactere opmaak",
+   "zoek": "margin-bottom:8px;padding-top:11px;padding-bottom:11px",
+   "vervang": "margin-bottom:10px"
   }
  ]
 }

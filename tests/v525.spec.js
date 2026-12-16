@@ -21,6 +21,8 @@ const zet = (page, o) => page.evaluate(({ A, o }) => {
   TX.sort((a, b) => a.date.localeCompare(b.date)); save(); try { buildAccMeta(); } catch (_) {} try { runMemoVergeten(); } catch (_) {} window._rekV = null; window._salTek = null; window._salk = {};
 }, { A, o });
 const zien = (page) => page.evaluate(() => { go('maand'); gripKiesTab('zien');
+  /* v549b (punt 1): beide salariskaarten staan op Zien dicht tot een regel; de toets leest de geopende kaart (de bewering is gelijk) */
+  document.querySelectorAll('details[data-vak="salbinnen"], details[data-vak="salvoorstel"]').forEach((d) => { d.open = true; });
   /* v529 (deel 1): de losse regel "Volgend salaris rond <dag>" (data-salvvolgend) is weg; die datum staat nu in de metaregel
      (#gripSlim data-salrond, altijd aanwezig in de era). De staat dit/rust/volgend wordt onderscheiden door de voorstelkaart. */
   const k = document.getElementById('salVoorstelKaart'), m = document.querySelector('[data-salvmelding]'), v = document.querySelector('[data-salvvolgend]'), mv = document.querySelector('#gripSlim [data-salrond]');

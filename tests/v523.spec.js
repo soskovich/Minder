@@ -40,7 +40,10 @@ test.describe('v523', () => {
     expect(r.SV.vorige.rek[S.BET]).toBe(1600);   // de oude afspraak verdwijnt niet stil
     const o = await page.evaluate(({ BET }) => {
       const D = totSalarisData(BET), N = salVoorstelNu(), O = opzijPeriode();
-      go('maand'); gripKiesTab('zien'); const zien = document.getElementById('s-maand').innerText;
+      go('maand'); gripKiesTab('zien');
+      /* v549b (punt 1): de salariskaart staat op Zien dicht tot een regel; eerst openen, dan lezen (de bewering is gelijk) */
+      document.querySelectorAll('details[data-vak="salbinnen"], details[data-vak="salvoorstel"]').forEach((d) => { d.open = true; });
+      const zien = document.getElementById('s-maand').innerText;
       return { totAfspraak: D.afspraak, nAfspraak: N.rek.find((x) => x.acc === BET).afspraak, doel: O.doel, zien, ov: overboekVerwacht().find((x) => x.naar === BET).bedrag };
     }, A);
     expect(o.totAfspraak).toBe(1700);
