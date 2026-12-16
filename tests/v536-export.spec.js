@@ -16,8 +16,12 @@ async function laad(page, d, body) {
   const ls = { minder_tx: JSON.stringify(d.tx || []), minder_ovr: JSON.stringify(d.ovr || {}), minder_own: JSON.stringify(d.own || []),
     minder_accmeta: JSON.stringify(d.accmeta || {}), minder_plan: JSON.stringify(d.plan || {}), minder_set: JSON.stringify(d.set || {}) };
   await page.addInitScript((o) => { if (!sessionStorage.getItem('rep')) { for (const k in o) localStorage.setItem(k, o[k]); sessionStorage.setItem('rep', '1'); } }, ls);
-  await pinDatum(page, '2026-12-07');
+  /* onderhoud 11 (punt 69): de klok staat vast op 7 dec 17:40 (tot hier 12:00 via de standaard van pinDatum, en de vergelijking hing aan
+     de tijd van de run: "Cijfers gecontroleerd · <tijd>" en de sync-regel). En beide pagina's lezen pas als de controle-run klaar is
+     (!window._ctrlTimer, CLAUDE.md v461), zodat de getoonde run-tijd niet afhangt van hoe snel de run is. Geen bewering veranderd. */
+  await pinDatum(page, '2026-12-07', '17:40');
   await page.goto('/index.html');
+  await page.waitForFunction(() => typeof runControles === 'function' && !window._ctrlTimer, null, { timeout: 30000 }).catch(() => {});
 }
 const schermen = (page) => page.evaluate(() => {
   const clean = (s) => String(s == null ? '' : s).replace(/\s+/g, ' ').trim();

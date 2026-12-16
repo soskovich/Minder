@@ -158,6 +158,7 @@ genoemde versietag.)*
   (84) Het gedrag van v533b item 2/3 en v533-aanvulling 1a/1b/2a/2b staat in `v533-gedrag.spec.js` op een stand die de test zelf opbouwt
   (de back-up van 2 dec draagt die situaties niet meer); de zes oude tests staan op `test.skip` met die reden. `v537-export` laat de
   saldolegenda van Home (368f9af) aan beide kanten weg. Sabotages `tools/onderhoud11-84-sab.json`.
+  (69) `pinDatum(page, ymd, 'uu:mm')` draagt een optionele tijd; `v536-export` i staat op 7 dec 17:40 en wacht op `!window._ctrlTimer`.
 - **v549: MINDER COMPACT. ELKE HOOFDPAGINA PAST OP 390 X 844 BOVEN DE ONDERBALK (OP GRIP BOVEN DE KOOPBALK), WAT DICHT STAAT STAAT IN DE DOM, EN
   ER VERDWIJNT GEEN GETAL** (`v549`, gevraagd door de gebruiker, foutenlijst 87; cache `minder-v549`). `vak(k, kop, inhoud, o)` is de ENE dichtklapbare
   sectie (`<details>` met de samenvatting in de kop), open/dicht per toestel in localStorage `minder_vak` (try/catch); Chromium geeft de inhoud van een

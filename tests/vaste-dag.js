@@ -72,10 +72,14 @@ async function pinDag(page, dagenOver = DAGEN_OVER) {
    aangeroepen en `vaste-testdag.spec.js` zijn lijst zetters volledig kan houden.
    DE MIDDAG OM DEZELFDE REDEN ALS HIERBOVEN: op middernacht kan een zomertijdsprong de dag
    verschuiven. */
-async function pinDatum(page, ymd) {
+/* onderhoud 11 (punt 69): een optionele tijd ('uu:mm', standaard 12:00), voor een test die een getoonde tijd vergelijkt (de tijd van de
+   controle-run, "Cijfers gecontroleerd · 17:40"). Zonder tijd is het gedrag ongewijzigd. */
+async function pinDatum(page, ymd, hhmm) {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(ymd || ''));
   if (!m) throw new Error('vaste-dag: pinDatum wil jjjj-mm-dd, kreeg ' + ymd);
-  const d = new Date(+m[1], +m[2] - 1, +m[3], 12, 0, 0);
+  const u = hhmm == null ? [12, 0] : (/^(\d{2}):(\d{2})$/.exec(String(hhmm)) || []).slice(1).map(Number);
+  if (u.length !== 2 || u[0] > 23 || u[1] > 59) throw new Error('vaste-dag: pinDatum wil uu:mm, kreeg ' + hhmm);
+  const d = new Date(+m[1], +m[2] - 1, +m[3], u[0], u[1], 0);
   if (d.getMonth() !== +m[2] - 1 || d.getDate() !== +m[3])
     throw new Error('vaste-dag: ' + ymd + ' bestaat niet');
   await zetKlok(page, d);
