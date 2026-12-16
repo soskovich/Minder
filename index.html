@@ -5530,7 +5530,6 @@ function renderDash(){
   const hero = balKnown
     ? `<div class="homehero" style="cursor:default">
     ${saldoBlok(S2.saldo-(totalBalance().contant||0))}
-    ${homeRekKaart()}
     ${cijferRegel()}
     ${''/* v439: vrij te besteden, de potje-stap bij een krappe maand en Verwacht eind staan niet meer op Home (gevraagd door de gebruiker) */}
   </div>`
@@ -5568,7 +5567,7 @@ function renderDash(){
   }catch(_){ }
   // v195: hier stonden freshStartReflection() en freshStartCard(). De kaart is opgeheven en de
   // terugblik staat nu op Maand, bij de afspraaklus die dezelfde vraag stelt.
-  $('#s-dash').innerHTML = renderReminder() + modeTop + hero + vermogenCard() + recentBlock + modeBot;   // v365: de koopcheck staat op Grip; v378: Nog te ontvangen staat in de hero, tussen het saldo en vrij te besteden
+  $('#s-dash').innerHTML = homeVersheidRegel() + modeTop + hero + vermogenCard() + recentBlock + modeBot;   // v365: de koopcheck staat op Grip; v378: Nog te ontvangen staat in de hero, tussen het saldo en vrij te besteden
   /* v528: na het tekenen de lijst Recent passend maken (zoveel volledige rijen als tussen de lijst en de menubalk passen, minimaal 3). */
   try{ homeRecentFit(); }catch(_){}
   try{ requestAnimationFrame(()=>{ try{ homeRecentFit(); }catch(_){} }); }catch(_){}
@@ -33828,6 +33827,27 @@ function homeRekKaart(){ let V=[], G=[]; try{ V=rekVersheid().filter(v=>v.oud); 
     rijen.push(`<div data-reknietactueel="${esc(L.map(v=>v.acc).join(','))}" style="padding:2px 0"><b>${B}: ${L.length} rekeningen niet bijgewerkt sinds ${esc(sinds(L))}</b><div class="small muted">${esc(L.map(v=>v.naam).join(' \u00b7 '))}</div></div>`); }
   if(!rijen.length) return '';
   return `<div class="card" data-homerekkaart style="margin:10px 0 0;padding:10px 12px;cursor:default">${rijen.join('')}${knopNodig?knop:''}</div>`; }
+/* onderhoud 11 (punt 88): DE WAARSCHUWINGEN OVER EEN OUDE SYNC ZIJN EEN REGEL BOVENAAN HOME. Bij een sync van dagen oud stonden
+   renderReminder() ("Je data is N dagen oud") en homeRekKaart() ("niet bijgewerkt sinds ...") samen bovenaan, en dan liep Home op
+   390 x 844 tot 846 px tegen de onderbalk op 772 (gemeten in v549c op de gepinde dagen). Nu is het EEN regel in de warn-vorm (eigen
+   kleur, niet dichtgeklapt): "Niet bijgewerkt sinds 11 dec · 8 dagen ›". Een tik opent openVersheid(): daarin staan beide blokken
+   ongewijzigd (de zin, de knop Vernieuwen/Opnieuw verbinden, elke rekening met waarom, en Opnieuw koppelen), dus er gaat niets weg.
+   De twee bronnen rekenen niets anders; deze regel leest hun uitkomst en de oudste geslaagde sync uit rekVersheid(). */
+function homeVersheidDelen(){ let rem='', kaart=''; try{ rem=renderReminder(); }catch(_){} try{ kaart=homeRekKaart(); }catch(_){}
+  if(!rem && !kaart) return null;
+  let V=[], G=[]; try{ V=rekVersheid().filter(v=>v.oud && v.sindsMs!=null); }catch(_){} try{ G=bankVerval().filter(g=>g.verlopen||g.binnenkort); }catch(_){}
+  const dag=864e5; let titel='', dagen=null;
+  if(V.length){ const ms=Math.min(...V.map(v=>v.sindsMs)); dagen=Math.max(0,Math.floor((Date.now()-ms)/dag)); titel=`Niet bijgewerkt sinds ${nlDagMaand(ms)}`; }
+  else if(rem){ const L=laatsteImport(); if(L){ dagen=L.dagen; titel=`Niet bijgewerkt sinds ${+L.datum.slice(8,10)} ${MNAMES[+L.datum.slice(5,7)-1]}`; } }
+  if(!titel && G.length){ const g=G[0]; titel=`${bankKort(g.bank)}: toestemming ${g.verlopen?'verlopen op':'verloopt op'} ${g.exp?`${+g.exp.slice(8,10)} ${MNAMES[+g.exp.slice(5,7)-1]}`:'onbekend'}`; }
+  if(!titel) titel='Niet bijgewerkt';
+  return {rem, kaart, titel, dagen}; }
+function homeVersheidRegel(){ const D=homeVersheidDelen(); if(!D) return '';
+  const tekst=D.titel+(D.dagen!=null?` \u00b7 ${D.dagen} ${D.dagen===1?'dag':'dagen'}`:'');
+  return `<div class="signal warn" data-homeversheid data-dagen="${D.dagen==null?'':D.dagen}" role="button" onclick="openVersheid()" style="margin-bottom:2px;min-height:44px;align-items:center;cursor:pointer"><div class="si">${ICON('clock')}</div><div class="st" style="flex:1;min-width:0;display:flex;gap:6px;align-items:center"><b style="flex:1;min-width:0">${esc(tekst)}</b><span style="color:var(--teal);font-weight:700">\u203a</span></div></div>`; }
+function openVersheid(){ const D=homeVersheidDelen(); if(!D) return;
+  $('#sheet').innerHTML=`<div class="grab"></div><div class="row" style="margin-bottom:6px"><span class="hlabel" style="margin:0;flex:1">${esc(D.titel)}</span><span class="small" style="color:var(--teal);cursor:pointer;font-weight:600;min-height:44px;display:inline-flex;align-items:center" onclick="closeSheet()">Klaar</span></div><div data-versheidsheet>${D.rem}${D.kaart}</div>`;
+  showSheetBg(); }
 /* B6: de drempel voor een vraag (soort 3): vanaf EUR 25 in de laatste 120 dagen, of elk bedrag in de lopende salarisperiode.
    Een vraag zonder boeking (een lening, een wissel) heeft geen datum en staat altijd boven de drempel. */
 const VRAAG_MIN=25;

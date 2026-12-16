@@ -45,7 +45,7 @@ const koppel = (page, accounts) => page.evaluate(async (accounts) => {
   while (window._ctrlTimer) await new Promise((r) => setTimeout(r, 20));
 }, accounts);
 const MAIN = { uid: 'u5', account_id: { iban: N26 }, identification_hash: 'HMAIN', name: 'Main', cash_account_type: 'CACC', product: 'N26 Standard' };
-const kaart = (page) => page.evaluate(() => { renderDash(); const k = document.querySelector('[data-homerekkaart]');
+const kaart = (page) => page.evaluate(() => { renderDash(); openVersheid(); /* onderhoud 11 (punt 88): de kaart staat in de sheet achter de regel bovenaan Home */  const k = document.querySelector('[data-homerekkaart]');
   return { t: k ? k.innerText.replace(/\s+/g, ' ') : '', knop: !!document.querySelector('[data-opnieuwkoppelen]'), nietmee: !!document.querySelector('[data-reknietmee]') }; });
 const blok8 = (page) => page.evaluate(() => [].concat(diagRekeningen()).join('\n'));
 

@@ -137,8 +137,8 @@ test.describe('2 · een rekening op een oudere sessie', () => {
     const t = Date.parse('2026-10-24T07:00:00Z');
     await boot(page, Object.assign({}, oudeSpace, { set: { syncGelukt: { DE89370400440532013000: t, 521200806: t } } }));
     /* zoals op het toestel: psd2_94a07621 staat alleen nog in SET.psd2Diag (v456), niet meer in SET.psd2Accounts */
-    const r = await page.evaluate(() => { delete SET.psd2Accounts['psd2_94a07621']; psd2DiagOpruim(); renderDash(); const a = document.querySelector('[data-reknietactueel="7586"]').innerText.replace(/\s+/g, ' ');
-      SET.controles = SET.controles || {}; SET.controles.aansluiting = { '7586': { hist: [], laatste: { tijd: Date.parse('2026-10-23T08:26:00Z') } } }; renderDash();
+    const r = await page.evaluate(() => { delete SET.psd2Accounts['psd2_94a07621']; psd2DiagOpruim(); renderDash(); openVersheid(); /* onderhoud 11 (punt 88): de kaart staat in de sheet achter de regel bovenaan Home */  const a = document.querySelector('[data-reknietactueel="7586"]').innerText.replace(/\s+/g, ' ');
+      SET.controles = SET.controles || {}; SET.controles.aansluiting = { '7586': { hist: [], laatste: { tijd: Date.parse('2026-10-23T08:26:00Z') } } }; renderDash(); openVersheid();
       const b = document.querySelector('[data-reknietactueel="7586"]').innerText.replace(/\s+/g, ' '); return { a, b }; });
     expect(r.a).toContain('niet bijgewerkt sinds 23 okt');
     expect(r.a).not.toContain('onbekend');

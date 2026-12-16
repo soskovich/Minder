@@ -41,12 +41,16 @@ const GEPIND = [
   ...['2026-12-17', '2026-12-19', '2026-12-21', '2026-12-22'].map((dag) => ({ naam: `15 dec op ${dag.slice(8)} dec`, dag, vars: ['MINDER_EXPORT_15DEC'], gepind: true })),
   ...['2026-11-25', '2026-11-27'].map((dag) => ({ naam: `29 nov op ${dag.slice(8)} nov`, dag, vars: ['MINDER_EXPORT_29NOV'], gepind: true })),
 ];
+/* onderhoud 11 (punt 88): DE BACK-UP VAN 15 DEC OP 19 EN 23 DEC (de laatste sync 4 en 8 dagen oud): Home, Inzichten, Plan en Grip passen,
+   en de waarschuwing over de oude sync staat als EEN regel bovenaan Home, zichtbaar, met het aantal dagen ("Niet bijgewerkt sinds ... · N
+   dagen ›"). Tot onderhoud 11 droegen deze dagen twee losse meldingen en liep Home tot 846 px tegen 772 (v549c). */
+const OUDESYNC = ['2026-12-19', '2026-12-23'].map((dag) => ({ naam: `15 dec op ${dag.slice(8)} dec (oude sync)`, dag, vars: ['MINDER_EXPORT_15DEC'], gepind: true, alle: true }));
 /* de eerste melding van Wat nu opvalt staat volledig boven de koopbalk */
 const eersteMelding = (page) => page.evaluate(() => { const o = document.querySelector('#gripOpvalt [data-opvalt]'); const kb = document.getElementById('gripKoopbalk');
   if (!o || !kb) return null; return { bodem: Math.round(o.getBoundingClientRect().bottom), grens: Math.round(kb.getBoundingClientRect().top) }; });
 
-for (const b of [...BACKUPS, ...GEPIND]) {
-  test(`fit · ${b.naam}: ${b.gepind ? 'Grip past' : 'Home, Inzichten, Plan en Grip passen'} op 390 x 844`, async ({ page }, ti) => {
+for (const b of [...BACKUPS, ...GEPIND, ...OUDESYNC]) {
+  test(`fit · ${b.naam}: ${b.gepind && !b.alle ? 'Grip past' : 'Home, Inzichten, Plan en Grip passen'} op 390 x 844`, async ({ page }, ti) => {
     const p = pad(b); if (!p) { ti.skip(true, `back-up ${b.naam} ontbreekt: zet ${b.vars.join(' of ')}`); return; }
     test.setTimeout(120000);
     const d = JSON.parse(fs.readFileSync(p, 'utf8'));
@@ -55,12 +59,19 @@ for (const b of [...BACKUPS, ...GEPIND]) {
     const fout = [];
     /* een gepinde dag is een benadering van Grip rond het salaris: de gegevens blijven van de exportdag, dus Home draagt daar de
        meldingen over een oude sync (niet bijgewerkt sinds, data is N dagen oud) die op een echte back-up van die dag niet staan */
-    for (const s of (b.gepind ? ['maand'] : Object.keys(PAG))) { await H.naar(page, s); const r = await H.pas(page, s);
+    for (const s of (b.gepind && !b.alle ? ['maand'] : Object.keys(PAG))) { await H.naar(page, s); const r = await H.pas(page, s);
       console.log('V549B fit', b.naam, PAG[s], JSON.stringify(r));
       if (r.bodem > r.grens) fout.push(`${PAG[s]}: onderkant ${r.bodem} onder de ${s === 'maand' ? 'koopbalk' : 'onderbalk'} (${r.grens})`);
       if (r.scrollH > r.clientH) fout.push(`${PAG[s]}: scrollHeight ${r.scrollH} > ${r.clientH}`);
       if (s === 'maand') { const m = await eersteMelding(page); console.log('V549B eerste melding', b.naam, JSON.stringify(m));
         if (m && m.bodem > m.grens) fout.push(`Grip: eerste melding van Wat nu opvalt eindigt op ${m.bodem}, onder de koopbalk (${m.grens})`); } }
+    if (b.alle) { await H.naar(page, 'dash');
+      const w = await page.evaluate(() => { const e = document.querySelector('#s-dash [data-homeversheid]'); if (!e) return null; const r = e.getBoundingClientRect();
+        return { tekst: e.innerText.replace(/\s+/g, ' ').trim(), eerste: document.getElementById('s-dash').firstElementChild === e, top: Math.round(r.top), bodem: Math.round(r.bottom), h: Math.round(r.height), warn: e.classList.contains('warn') }; });
+      console.log('V549B oude sync', b.naam, JSON.stringify(w));
+      if (!w) fout.push('Home: geen waarschuwingsregel over de oude sync');
+      else { if (!/^Niet bijgewerkt sinds \d+ \w+ · \d+ dagen? ›$/.test(w.tekst)) fout.push(`Home: de regel noemt geen datum en aantal dagen: "${w.tekst}"`);
+        if (!w.eerste || !w.warn || w.h <= 0 || w.bodem > 844) fout.push(`Home: de regel staat niet zichtbaar bovenaan (${JSON.stringify(w)})`); } }
     expect(fout, b.naam).toEqual([]);
   });
 }

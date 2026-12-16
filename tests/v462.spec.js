@@ -134,7 +134,7 @@ test.describe('B5 · versheid per rekening', () => {
   });
   test('b. een sync ouder dan 24 uur geeft de kaart op Home met Opnieuw koppelen; de pill zegt hoeveel actueel zijn', async ({ page }) => {
     await boot(page, { spaceDiag: { balGeland: true, txFout: '' }, set: { syncGelukt: { [N26]: Date.parse('2026-10-24T07:00:00Z'), [ABN]: Date.parse('2026-10-22T06:00:00Z'), [SPACE]: Date.parse('2026-10-24T07:00:00Z') } } });
-    const r = await page.evaluate(() => { renderDash(); const k = document.querySelector('[data-homerekkaart]'), p = document.querySelector('[data-versheid]');
+    const r = await page.evaluate(() => { renderDash(); openVersheid(); /* onderhoud 11 (punt 88): de kaart staat in de sheet achter de regel bovenaan Home */  const k = document.querySelector('[data-homerekkaart]'), p = document.querySelector('[data-versheid]');
       return { kaart: k ? k.innerText.replace(/\s+/g, ' ') : '', knop: !!(k && k.querySelector('[data-opnieuwkoppelen]')), pill: p ? p.innerText : '', rek: [...document.querySelectorAll('[data-reknietactueel]')].map((e) => e.dataset.reknietactueel) }; });
     expect(r.kaart).toContain('niet bijgewerkt sinds 22 okt');
     expect(r.rek).toEqual([ABN]);
@@ -151,7 +151,7 @@ test.describe('B5 · versheid per rekening', () => {
   test('d. 14 dagen voor het verlopen van de toestemming: de kaart met de datum en het aantal rekeningen', async ({ page }) => {
     const t = Date.parse('2026-12-20T08:00:00Z');
     await boot(page, { spaceDiag: { balGeland: true, txFout: '' }, set: { syncGelukt: { [N26]: t, [ABN]: t, [SPACE]: t } } }, '2026-12-20');
-    const r = await page.evaluate(() => { renderDash(); const k = document.querySelector('[data-homerekkaart]'); return { kaart: k ? k.innerText.replace(/\s+/g, ' ') : '', pill: document.querySelector('[data-versheid]').innerText }; });
+    const r = await page.evaluate(() => { renderDash(); openVersheid(); /* onderhoud 11 (punt 88): de kaart staat in de sheet achter de regel bovenaan Home */  const k = document.querySelector('[data-homerekkaart]'); return { kaart: k ? k.innerText.replace(/\s+/g, ' ') : '', pill: document.querySelector('[data-versheid]').innerText }; });
     expect(r.kaart).toContain('N26: toestemming verloopt op 3 januari');
     expect(r.kaart).toContain('daarna stopt de sync van 2 rekeningen');
     expect(r.kaart).not.toContain('ABN');       // ABN verloopt op 8 januari: 19 dagen, buiten de 14
@@ -163,7 +163,7 @@ test.describe('B5 · twee of meer van dezelfde bank zijn een regel', () => {
   test('e. vijf N26-rekeningen die falen: een regel "N26: n rekeningen niet bijgewerkt sinds" met de namen', async ({ page }) => {
     const oud = Date.parse('2026-10-20T08:00:00Z');
     await boot(page, { set: { syncGelukt: { [N26]: oud, [ABN]: Date.parse('2026-10-24T07:00:00Z'), [SPACE]: oud } } });
-    const r = await page.evaluate(() => { renderDash(); return [...document.querySelectorAll('[data-reknietactueel]')].map((e) => e.innerText.replace(/\s+/g, ' ')); });
+    const r = await page.evaluate(() => { renderDash(); openVersheid(); /* onderhoud 11 (punt 88): de kaart staat in de sheet achter de regel bovenaan Home */  return [...document.querySelectorAll('[data-reknietactueel]')].map((e) => e.innerText.replace(/\s+/g, ' ')); });
     expect(r).toEqual([expect.stringMatching(/^N26: 2 rekeningen niet bijgewerkt sinds 20 okt/)]);
   });
 });

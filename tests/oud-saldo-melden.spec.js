@@ -430,14 +430,15 @@ test.describe('5 · de regel staat in de hero, bij de getallen waarop je beslist
         go('dash'); renderDash();
         const hero = document.querySelector('.homehero'), blok = hero.querySelector('[data-saldoblok]');
         const lab = blok.querySelector('[data-bijgewerkt]');
-        return { lab: lab && lab.innerText, hero: hero.innerText, h: Math.round(hero.getBoundingClientRect().height), kaders: hero.querySelectorAll('.card:not([data-homerekkaart])').length, rekkaart: hero.querySelectorAll('[data-homerekkaart]').length,
+        return { lab: lab && lab.innerText, hero: hero.innerText, h: Math.round(hero.getBoundingClientRect().height), kaders: hero.querySelectorAll('.card:not([data-homerekkaart])').length, rekkaart: hero.querySelectorAll('[data-homerekkaart]').length, versheid: document.querySelectorAll('#s-dash [data-homeversheid]').length,
           note: NOTES.saldoachter || '' };
       });
       expect(r.lab).toMatch(/^\d+ van \d+ rekeningen actueel/);   // v464 (punt 3): de pill is de versheid; het label van v378 staat achter de i
       expect(r.hero).not.toMatch(/niet bijgewerkt bij de laatste synchronisatie/);
       expect(r.note).toMatch(/niet bijgewerkt bij de laatste synchronisatie/);
       expect(r.kaders).toBe(0);
-      expect(r.rekkaart).toBe(1);   // v462 (B5): de kaart "niet bijgewerkt" met Opnieuw koppelen is het enige kader
+      expect(r.rekkaart).toBe(0);   // onderhoud 11 (punt 88): de kaart "niet bijgewerkt" staat in de sheet achter de regel bovenaan Home (v462: hij stond in de hero)
+      expect(r.versheid).toBe(1);
       expect(r.h).toBeLessThan(365);   // v462: gemeten 307 (360px) en 287 (390px) met de kaart, gegroepeerd per bank. v549: de saldobalk (balk en legenda in een regel) komt erbij, gemeten 339 op 360px; de grens ging van 330 naar 365 (de vorm, geen bedrag)
     });
   }

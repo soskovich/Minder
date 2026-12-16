@@ -1,0 +1,21 @@
+{
+ "specs": ["tests/onderhoud11-versheid.spec.js"],
+ "timeout": 300,
+ "sabotages": [
+  {
+   "naam": "de twee losse regels terug (de kaart in de hero, de herinnering bovenaan): fit Home rood",
+   "zoek": "  $('#s-dash').innerHTML = homeVersheidRegel() + modeTop + hero",
+   "vervang": "  $('#s-dash').innerHTML = renderReminder() + modeTop + hero.replace('<div class=\"row\" data-cijferregel', homeRekKaart()+'<div class=\"row\" data-cijferregel')"
+  },
+  {
+   "naam": "de regel noemt het aantal dagen niet",
+   "zoek": "const tekst=D.titel+(D.dagen!=null?` \\u00b7 ${D.dagen} ${D.dagen===1?'dag':'dagen'}`:'');",
+   "vervang": "const tekst=D.titel;"
+  },
+  {
+   "naam": "de sheet laat de herinnering weg (informatie weg)",
+   "zoek": "<div data-versheidsheet>${D.rem}${D.kaart}</div>",
+   "vervang": "<div data-versheidsheet>${D.kaart}</div>"
+  }
+ ]
+}

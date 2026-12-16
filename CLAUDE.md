@@ -147,6 +147,14 @@ genoemde versietag.)*
   sheet en in de rekensom van de kaart waarom er wel of niets opzij gaat. (4) `salKaartSalDatum(P)` is `salTonenDatum(P.per0.ym)` (op de
   stortingsdag de werkelijke), dezelfde bron als `data-salrond` op Grip; de periode blijft. Een post voor de periodestart en op of na die datum:
   "EUR X op <dag> overmaken (vervalt <dag>)". Spec `v550.spec.js`, sabotages `tools/v550-sab.json`.
+- **ONDERHOUD11: BIJ EEN OUDE SYNC IS DE WAARSCHUWING EEN REGEL BOVENAAN HOME, EN HOME PAST** (`onderhoud11`, gevraagd door de gebruiker,
+  foutenlijst 88, 84, 69, 44; cache `minder-v549d`). (88) `homeVersheidRegel()` vervangt `renderReminder()` bovenaan en `homeRekKaart()` in de
+  hero: EEN regel in de warn-vorm (eigen kleur, nooit dichtgeklapt), "Niet bijgewerkt sinds 11 dec · 8 dagen ›" (`data-homeversheid`,
+  `data-dagen`; de dagen zijn kalenderdagen sinds de oudste geslaagde sync uit `rekVersheid()`, zonder sync-gegevens de laatste boeking; alleen
+  een toestemming die verloopt: "<bank>: toestemming verloopt op <dag>"). Een tik opent `openVersheid()` met BEIDE blokken ongewijzigd (de zin,
+  Vernieuwen/Opnieuw verbinden, elke rekening met waarom, Opnieuw koppelen), dus er gaat niets weg; een lezer van de kaart (`data-homerekkaart`,
+  `data-reknietactueel`, `data-bankverval`) opent eerst die sheet. GEMETEN op een geconstrueerde stand: Home 818/889 px naar 695 tegen 772.
+  Specs `onderhoud11-versheid.spec.js`, `v549b-fit.spec.js` (15 dec op 19 en 23 dec, alle vier de pagina's), sabotages `tools/onderhoud11-88-sab.json`.
 - **v549: MINDER COMPACT. ELKE HOOFDPAGINA PAST OP 390 X 844 BOVEN DE ONDERBALK (OP GRIP BOVEN DE KOOPBALK), WAT DICHT STAAT STAAT IN DE DOM, EN
   ER VERDWIJNT GEEN GETAL** (`v549`, gevraagd door de gebruiker, foutenlijst 87; cache `minder-v549`). `vak(k, kop, inhoud, o)` is de ENE dichtklapbare
   sectie (`<details>` met de samenvatting in de kop), open/dicht per toestel in localStorage `minder_vak` (try/catch); Chromium geeft de inhoud van een

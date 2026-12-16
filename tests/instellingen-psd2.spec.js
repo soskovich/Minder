@@ -262,7 +262,7 @@ test.describe('g · geen CommandCenter meer', () => {
 test.describe('h · de vervalregel op Home', () => {
   test('vanaf 14 dagen ervoor: "verloopt over N dagen · vernieuwen"', async ({ page }) => {
     await boot(page, fixture({ expDagen: 14 }));
-    const t = await page.evaluate(() => { go('dash'); renderDash(); const el = document.querySelector('[data-bankverval]'); return el ? el.innerText : ''; });
+    const t = await page.evaluate(() => { go('dash'); renderDash(); openVersheid(); /* onderhoud 11 (punt 88): de kaart staat in de sheet achter de regel bovenaan Home */  const el = document.querySelector('[data-bankverval]'); return el ? el.innerText : ''; });
     expect(t).toContain('ABN: toestemming verloopt op');   // v462 (B5): de kaart op Home met de datum en Opnieuw koppelen
     expect(t).toContain('daarna stopt de sync van');
   });
@@ -273,7 +273,7 @@ test.describe('h · de vervalregel op Home', () => {
   });
   test('na verlopen: "Gegevens van ABN tot [datum] · opnieuw koppelen", en het saldo blijft staan', async ({ page }) => {
     await boot(page, fixture({ expDagen: -2 }));
-    const r = await page.evaluate(() => { go('dash'); renderDash(); const el = document.querySelector('[data-bankverval]');
+    const r = await page.evaluate(() => { go('dash'); renderDash(); openVersheid(); /* onderhoud 11 (punt 88): de kaart staat in de sheet achter de regel bovenaan Home */  const el = document.querySelector('[data-bankverval]');
       return { t: el ? el.innerText : '', saldo: !!document.querySelector('[data-totaalsaldo]'), balk: (document.querySelector('#s-set') && (openSetSub(null), (document.querySelector('[data-setmelding="bank"]') || {}).innerText)) || '' }; });
     expect(r.t).toContain('Gegevens van ABN tot 9 okt');
     expect(r.t).toContain('ABN: toestemming verlopen op');   // v462 (B5): de kaart; de knop staat eronder
@@ -286,7 +286,7 @@ test.describe('h · de vervalregel op Home', () => {
 // kwam uit het verslag (de placeholder <datum> viel daar als HTML-tag weg); deze tests eisen de VOLLEDIGE tekst, op
 // Home en in de statusbalk, ook als de saldodatum een tijdstempel of een getal is, en "onbekend" als er geen dag is.
 test.describe('h2 · de vervalregel draagt de datum, volledig', () => {
-  const lees = (page) => page.evaluate(() => { go('dash'); renderDash();
+  const lees = (page) => page.evaluate(() => { go('dash'); renderDash(); openVersheid(); /* onderhoud 11 (punt 88): de kaart staat in de sheet achter de regel bovenaan Home */ 
     const home = (document.querySelector('[data-bankverval]') || {}).innerText || '';
     openSetSub(null); const balk = (document.querySelector('[data-setmelding="bank"]') || {}).innerText || '';
     return { home: home.replace(/\s+/g, ' ').trim(), balk: balk.replace(/\s+/g, ' ').trim() }; });
