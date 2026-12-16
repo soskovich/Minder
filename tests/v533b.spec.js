@@ -97,6 +97,7 @@ test('item3 · 29 nov: de "zonder potje"-correctie noemt het periode-budget-effe
 });
 
 test('item3 · 2 dec: de "zonder potje"-correctie noemt het periode-budget-effect (€65), niet €66', async ({ page }) => {
+  test.skip(true, 'back-up van 2 dec bestaat niet meer in die stand; gedrag getoetst in v533-gedrag.spec.js · onderhoud 11');
   const p = process.env.MINDER_EXPORT_1202; if (!p) { test.skip(); return; }
   test.setTimeout(120000);
   await laad(page, JSON.parse(fs.readFileSync(p, 'utf8')), '2026-12-01');
@@ -108,6 +109,7 @@ test('item3 · 2 dec: de "zonder potje"-correctie noemt het periode-budget-effec
 
 /* item 2: de opname van 30 nov (€826, zonder bron) komt als eigen vraag op Kiezen; kies je een doel, dan valt hij niet meer op Beschermen. */
 test('item2 · 2 dec: de opname zonder bron is een eigen Kiezen-kaart, en een doel kiezen haalt hem van Beschermen af', async ({ page }) => {
+  test.skip(true, 'back-up van 2 dec bestaat niet meer in die stand; gedrag getoetst in v533-gedrag.spec.js · onderhoud 11');
   const p = process.env.MINDER_EXPORT_1202; if (!p) { test.skip(); return; }
   test.setTimeout(120000);
   await laad(page, JSON.parse(fs.readFileSync(p, 'utf8')), '2026-12-01');

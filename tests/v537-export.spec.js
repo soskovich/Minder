@@ -25,7 +25,11 @@ async function laad(page, d, body) {
 }
 const schermen = (page) => page.evaluate(() => {
   const clean = (s) => String(s == null ? '' : s).replace(/\s+/g, ' ').trim(); const uit = {};
-  go('dash'); try { renderDash(); } catch (_) {} uit.home = clean(document.querySelector('#s-dash') && document.querySelector('#s-dash').innerText);
+  /* onderhoud 11 (punt 84, migratie): Home draagt sinds 368f9af (v549 Home: de saldobalk verdeelt het bankdeel over betaal, spaar en
+     reserveren) onder het saldo de regel "betaal €X spaar €Y reserveren €Z" ([data-saldolegenda], saldoBalkHtml()). Die regel valt aan
+     beide kanten buiten de vergelijking; d1d6c74 heeft hem niet, dus daar haalt dit niets weg. De rest van Home blijft byte-gelijk. */
+  go('dash'); try { renderDash(); } catch (_) {} { const pd = document.querySelector('#s-dash'); if (pd) for (const e of pd.querySelectorAll('[data-saldolegenda]')) e.remove();
+    uit.home = clean(pd && pd.innerText); }
   go('ins'); try { renderIns(); } catch (_) {} uit.ins = clean(document.querySelector('#s-ins') && document.querySelector('#s-ins').innerText);
   /* v539: Plan draagt geen kaart "Fundament · dure schuld" meer (die stond er bij v538/v538b), dus Plan wordt weer zonder uitzondering vergeleken. */
   /* v540b: de slotregel (data-spaarslot, d1d6c74) is van Plan af, en vrij geld staat er sinds v540 alleen nog in de twee

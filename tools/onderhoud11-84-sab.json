@@ -1,0 +1,26 @@
+{
+ "specs": ["tests/v533-gedrag.spec.js"],
+ "timeout": 300,
+ "sabotages": [
+  {
+   "naam": "een opname zonder bron telt niet meer in Beschermen",
+   "zoek": "function lagenLaagVanBron(b){ return (!b || b==='noodfonds' || b===OPN_AANVULLING)?'beschermen':'doelen'; }",
+   "vervang": "function lagenLaagVanBron(b){ return (b==='noodfonds' || b===OPN_AANVULLING)?'beschermen':(!b?null:'doelen'); }"
+  },
+  {
+   "naam": "de Kiezen-kaart \"Waar kwam deze opname uit?\" verschijnt niet",
+   "zoek": "function opnameBronVraagKaart(){",
+   "vervang": "function opnameBronVraagKaart(){ return '';"
+  },
+  {
+   "naam": "\"nog niet gezien\" opent de toevoeg-vorm",
+   "zoek": "act:x.key?`openNietGezien(",
+   "vervang": "act:x.key?`openVastVerwacht("
+  },
+  {
+   "naam": "de \"zonder potje\"-correctie noemt het potjebedrag",
+   "zoek": "  if(pbKernOk) for(const c of C){ if(c.staaf==='zonder' && c.nieuw){",
+   "vervang": "  if(false) for(const c of C){ if(c.staaf==='zonder' && c.nieuw){"
+  }
+ ]
+}
