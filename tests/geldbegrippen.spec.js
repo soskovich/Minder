@@ -51,7 +51,10 @@ test.describe('b · één term per begrip', () => {
     const gezien = await page.evaluate(() => {
       const uit = [];
       for (const s of ['dash', 'ins', 'vooruit', 'vermogen', 'set', 'maand']) {   // v196: geen 'act'; v524: opzij staat op Grip (s-maand)
-        go(s); const el = document.getElementById('s-' + s); if (el) uit.push(el.innerText);
+        go(s);
+        /* v549c: de salariskaarten staan op Grip dicht tot een regel; de toets leest de geopende kaart (de bewering is gelijk) */
+        document.querySelectorAll('details[data-vak="salbinnen"], details[data-vak="salvoorstel"]').forEach((d) => { d.open = true; });
+        const el = document.getElementById('s-' + s); if (el) uit.push(el.innerText);
       }
       // plus de sheets waar de term stond
       uit.push(renderPlan ? renderPlan() : '');

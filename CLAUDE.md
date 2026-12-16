@@ -162,8 +162,8 @@ genoemde versietag.)*
   (1) BEIDE SALARISKAARTEN OP ZIEN ZIJN EEN REGEL MET DE KERN, een `vak()` in de kaart (`plat`, zonder eigen rand): "Salaris binnen · 25 nov ·
   nog verwacht €X" (of "overboekingen binnen", `salbinnen`) en "Je salarisverdeling · <periode> · te weinig: <rekeningen>" (of "gedekt" / "nog geen
   afspraak", `salvoorstel`; de naam van de kaart bleef, de kern komt uit het oordeel zonder eigen rekensom). Een tik klapt de hele kaart open; elke
-  regel en rekensom staat er nog. GEMETEN op de back-up van 15 dec op 17-22 dec: dicht 58px, open 631px, Grip 652 tegen de koopbalk op 699. Gemigreerd
-  (eerst openen, de bewering gelijk): `v436` 4a, `v523` a, `v525` zien() (a, b, d). (2) DE BUDGET-REGEL BREEKT AF in plaats van een ellipsis (de
+  regel en rekensom staat er nog. GEMETEN op de back-up van 15 dec op 17-22 dec: dicht 58px, open 631px, Grip 652 tegen de koopbalk op 699. De naam staat in de titelstijl van de kaart (`hlabel`, hoofdletters), de kern erachter. Gemigreerd
+  (eerst openen, de bewering gelijk): `v436` 4a, `v523` a, `v525` zien() (a, b, d), `geldbegrippen` b ("opzij" kwam uit de open voorstelkaart). (2) DE BUDGET-REGEL BREEKT AF in plaats van een ellipsis (de
   richting stond buiten beeld); de 20px komen terug uit de opmaak van de Budget-kaart (padding 11px, marges), zodat Wat nu opvalt drie regels houdt.
   `v549b-fit.spec.js` draagt de gepinde dagen (15 dec op 17, 19, 21, 22 dec; 29 nov op 25, 27 nov, alleen Grip: Home draagt daar de meldingen over een
   oude sync van de benadering), de eerste melding boven de koopbalk, en de Budget-regel in beeld op 360 en 390 (Range rond "onder/boven budget").
