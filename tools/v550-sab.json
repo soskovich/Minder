@@ -1,0 +1,6 @@
+{"specs":["tests/v550.spec.js"],"timeout":240,"sabotages":[
+ {"naam":"onregelmatig inkomen niet meetellen","zoek":"totaal:sal+L.reduce((a,x)=>a+x.bedrag,0)}","vervang":"totaal:sal}"},
+ {"naam":"tekort terug naar som van nodig","zoek":"o[r.acc]=(U && U.erbij!=null)?Math.max(U.erbij,0):Math.round(+r.laten||0); }","vervang":"o[r.acc]=Math.round(+r.laten||0); }"},
+ {"naam":"keuze uit salaris genegeerd","zoek":"uitSalaris:v.uitSalaris===true}","vervang":"uitSalaris:false}"},
+ {"naam":"salarisdatum op de kaart = periodestart","zoek":"let d=null; try{ d=salTonenDatum(P.per0 && P.per0.ym); }catch(_){} return d||","vervang":"let d=null; return d||"}
+]}
