@@ -44,7 +44,12 @@ const GEPIND = [
 /* onderhoud 11 (punt 88): DE BACK-UP VAN 15 DEC OP 19 EN 23 DEC (de laatste sync 4 en 8 dagen oud): Home, Inzichten, Plan en Grip passen,
    en de waarschuwing over de oude sync staat als EEN regel bovenaan Home, zichtbaar, met het aantal dagen ("Niet bijgewerkt sinds ... · N
    dagen ›"). Tot onderhoud 11 droegen deze dagen twee losse meldingen en liep Home tot 846 px tegen 772 (v549c). */
-const OUDESYNC = ['2026-12-19', '2026-12-23'].map((dag) => ({ naam: `15 dec op ${dag.slice(8)} dec (oude sync)`, dag, vars: ['MINDER_EXPORT_15DEC'], gepind: true, alle: true }));
+/* onderhoud 12 (punt 2): ook de back-up van 11 dec_1 op 19 en 23 dec (gemeten door de gebruiker: Grip scrolde 32 px, inhoud tot 694 tegen
+   de koopbalk op 699, scrollHeight 876; onder de pagina een leeg DIV.vak-in met een BUTTON.btn.sec, de dichte kaart "Je salarisverdeling").
+   Op deze dagen toetst de fit ook dat na laden geen element met hoogte > 0 onder de viewport ligt, behalve de vaste balken (H.onderViewport):
+   de inhoud van een dichte sectie telt daar wel mee, en mag dus geen hoogte hebben. */
+const OUDESYNC = [['15 dec', 'MINDER_EXPORT_15DEC'], ['11 dec_1', 'MINDER_EXPORT_11DEC1']].flatMap(([b, v]) => ['2026-12-19', '2026-12-23']
+  .map((dag) => ({ naam: `${b} op ${dag.slice(8)} dec (oude sync)`, dag, vars: [v], gepind: true, alle: true })));
 /* de eerste melding van Wat nu opvalt staat volledig boven de koopbalk */
 const eersteMelding = (page) => page.evaluate(() => { const o = document.querySelector('#gripOpvalt [data-opvalt]'); const kb = document.getElementById('gripKoopbalk');
   if (!o || !kb) return null; return { bodem: Math.round(o.getBoundingClientRect().bottom), grens: Math.round(kb.getBoundingClientRect().top) }; });
@@ -63,6 +68,7 @@ for (const b of [...BACKUPS, ...GEPIND, ...OUDESYNC]) {
       console.log('V549B fit', b.naam, PAG[s], JSON.stringify(r));
       if (r.bodem > r.grens) fout.push(`${PAG[s]}: onderkant ${r.bodem} onder de ${s === 'maand' ? 'koopbalk' : 'onderbalk'} (${r.grens})`);
       if (r.scrollH > r.clientH) fout.push(`${PAG[s]}: scrollHeight ${r.scrollH} > ${r.clientH}`);
+      if (b.alle) { const o = await H.onderViewport(page, s); if (o.length) fout.push(`${PAG[s]}: onder de viewport: ${o.join(', ')}`); }
       if (s === 'maand') { const m = await eersteMelding(page); console.log('V549B eerste melding', b.naam, JSON.stringify(m));
         if (m && m.bodem > m.grens) fout.push(`Grip: eerste melding van Wat nu opvalt eindigt op ${m.bodem}, onder de koopbalk (${m.grens})`); } }
     if (b.alle) { await H.naar(page, 'dash');

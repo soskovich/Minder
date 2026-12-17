@@ -1,0 +1,16 @@
+{
+ "specs": ["tests/onderhoud11-versheid.spec.js", "tests/v434.spec.js"],
+ "timeout": 300,
+ "sabotages": [
+  {
+   "naam": "het lege vak terug: de inhoud van een dicht vak krijgt weer een box (onderhoud11-versheid, dicht vak rood)",
+   "zoek": "details.vak:not([open])>.vak-in{display:none}",
+   "vervang": ""
+  },
+  {
+   "naam": "de opvulling onder Grip weer koopbalk + 16 bovenop scherm en body (Grip scrolt: fit rood, v434 rood)",
+   "zoek": "g.style.paddingBottom=Math.max(0, Math.round(b.offsetHeight+nh-(sm?px(sm):0)-px(document.body)))+'px';",
+   "vervang": "g.style.paddingBottom=(b.offsetHeight+16)+'px';"
+  }
+ ]
+}

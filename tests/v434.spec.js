@@ -135,14 +135,19 @@ test.describe('v434 · 3. de koopknop is een vaste balk op de menubalk', () => {
         const B = b.getBoundingClientRect(), K = k.getBoundingClientRect(), N = nav.getBoundingClientRect(), cs = getComputedStyle(b);
         const kids = [...g.querySelectorAll('*')].filter(e => e.offsetParent && e.getBoundingClientRect().height > 0 && /\S/.test(e.innerText || e.value || '') );
         const onder = Math.max(...kids.map(e => e.getBoundingClientRect().bottom));
-        return { bBot: B.bottom, bTop: B.top, kBot: K.bottom, nTop: N.top, pos: cs.position, bg: cs.backgroundColor, body: (()=>{ const p=document.createElement('div'); p.style.background='var(--bg)'; document.body.appendChild(p); const c=getComputedStyle(p).backgroundColor; p.remove(); return c; })(), rand: cs.borderTopWidth, onder, pad: parseFloat(getComputedStyle(g).paddingBottom), bh: B.height,
+        return { bBot: B.bottom, bTop: B.top, kBot: K.bottom, nTop: N.top, pos: cs.position, bg: cs.backgroundColor, body: (()=>{ const p=document.createElement('div'); p.style.background='var(--bg)'; document.body.appendChild(p); const c=getComputedStyle(p).backgroundColor; p.remove(); return c; })(), rand: cs.borderTopWidth, onder, pad: parseFloat(getComputedStyle(g).paddingBottom), padScherm: parseFloat(getComputedStyle(document.getElementById('s-maand')).paddingBottom), padBody: parseFloat(getComputedStyle(document.body).paddingBottom), nh: nav.offsetHeight, bh: B.height,
           eind: Math.abs(window.scrollY + innerHeight - document.documentElement.scrollHeight) < 2 }; });
       expect(r.pos).toBe('fixed');
       expect(Math.abs(r.bBot - r.nTop)).toBeLessThanOrEqual(1);   // sluit op de menubalk aan
       expect(r.nTop - r.kBot).toBeGreaterThanOrEqual(16);       // de knop staat minstens 16px boven de menubalk
       expect(r.bg).toBe(r.body); expect(r.bg).not.toMatch(/rgba\(.*, 0\)|transparent/);
       expect(r.rand).toBe('1px');
-      expect(r.pad).toBe(Math.round(r.bh) + 16);
+      /* onderhoud 12 (punt 2, migratie): tot hier eiste dit pad = balkhoogte + 16. Die 16 kwam bovenop de opvulling van het scherm en
+         body, samen 182 px onder de inhoud tegen 145 px voor koopbalk en menubalk, en dan scrolde een pagina die boven de koopbalk eindigde
+         toch (gemeten door de gebruiker: 32 px). De eigenschap: de opvulling onder de inhoud (Grip, scherm en body samen) is precies
+         koopbalk plus menubalk, dus een pagina die boven de koopbalk eindigt scrolt niet; "de laatste kaart valt niet achter de balk"
+         (onder <= bTop) en de 16 px van de knop boven de menubalk blijven hieronder en hierboven staan. */
+      expect(Math.round(r.pad + r.padScherm + r.padBody)).toBe(Math.round(r.bh + r.nh));
       expect(r.eind).toBe(true);
       expect(r.onder).toBeLessThanOrEqual(r.bTop);              // de laatste kaart valt niet achter de balk
     });

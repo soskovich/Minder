@@ -147,6 +147,17 @@ genoemde versietag.)*
   sheet en in de rekensom van de kaart waarom er wel of niets opzij gaat. (4) `salKaartSalDatum(P)` is `salTonenDatum(P.per0.ym)` (op de
   stortingsdag de werkelijke), dezelfde bron als `data-salrond` op Grip; de periode blijft. Een post voor de periodestart en op of na die datum:
   "EUR X op <dag> overmaken (vervalt <dag>)". Spec `v550.spec.js`, sabotages `tools/v550-sab.json`.
+- **ONDERHOUD12: EEN EXPORT-SPEC TOETST ZIJN EIGEN ONDERWERP, EEN DICHT VAK HEEFT GEEN HOOGTE, EN GRIP SCROLT NIET ALS HIJ PAST** (`onderhoud12`,
+  gevraagd door de gebruiker; cache `minder-v549e`). (1) `v536-export` i en `v537-export` dragen geen "byte-gelijk aan een oude main" meer
+  voor de pagina's buiten hun ronde (die brak bij elke bewuste verandering); de weggehaalde beweringen en de commits die het verschil maakten
+  staan in een commentaar in de test en in de changelog. Een nieuwe export-spec vergelijkt alleen wat zijn eigen ronde bouwde. (2) GEMETEN:
+  de inhoud van een dicht vak telt in Chromium niet mee in scrollHeight (900 px extra in een dicht vak liet hem staan); de 32 px scroll op
+  Grip kwam uit de opvulling: `gripKoopbalkMaat()` zette koopbalk + 16 bovenop de opvulling van `#s-maand` en body (samen 182 px tegen 145
+  voor koopbalk en menubalk). Nu is de opvulling onder de inhoud samen precies koopbalk plus menubalk, dus een pagina die boven de koopbalk
+  eindigt scrolt niet (dit vervangt "de balkhoogte plus 16px als opvulling" van v434). Daarnaast heeft de inhoud van een dicht vak geen box
+  meer (`details.vak:not([open])>.vak-in{display:none}`; de tekst staat nog in de DOM, `textContent` leest hem). `H.onderViewport()` toetst
+  dat na laden geen element met hoogte > 0 onder de viewport ligt behalve de vaste balken (`v549b-fit` op de gepinde dagen met oude sync,
+  ook 11 dec_1 op 19 en 23 dec; `onderhoud11-versheid` op alle vier de pagina's). Sabotages `tools/onderhoud12-1-sab.json`, `tools/onderhoud12-2-sab.json`.
 - **ONDERHOUD11: BIJ EEN OUDE SYNC IS DE WAARSCHUWING EEN REGEL BOVENAAN HOME, EN HOME PAST** (`onderhoud11`, gevraagd door de gebruiker,
   foutenlijst 88, 84, 69, 44; cache `minder-v549d`). (88) `homeVersheidRegel()` vervangt `renderReminder()` bovenaan en `homeRekKaart()` in de
   hero: EEN regel in de warn-vorm (eigen kleur, nooit dichtgeklapt), "Niet bijgewerkt sinds 11 dec · 8 dagen ›" (`data-homeversheid`,

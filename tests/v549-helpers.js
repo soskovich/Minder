@@ -27,4 +27,14 @@ const breuken = (page, s) => page.evaluate((s) => { const root = document.getEle
       const R = [...r.getClientRects()].filter((x) => x.width > 0); if (!R.length) continue;
       const tops = new Set(R.map((x) => Math.round(x.top))); if (tops.size > 1) uit.push(m[0] + ' in ' + t.slice(0, 60)); } }
   return uit; }, s);
-module.exports = { lees, laad, naar, pas, breuken };
+/* onderhoud 12 (punt 2): na laden heeft geen element met hoogte > 0 zijn onderkant onder de viewport, behalve de vaste onderbalk en de
+   koopbalk (position: fixed, en wat erin staat). Anders dan pas() slaat dit de inhoud van een dichte sectie NIET over: die mag geen hoogte
+   hebben (gemeten door de gebruiker op Grip: de dichte kaart "Je salarisverdeling" met een knop en een kleine regel tot 928 px, zonder
+   tekst). html en body vallen erbuiten: hun hoogte is de scrollHeight, en die toetst pas(). */
+const onderViewport = (page, s) => page.evaluate((s) => { const root = document.getElementById('s-' + s), vh = innerHeight, uit = [];
+  const vast = (el) => { for (let e = el; e && e !== document.body; e = e.parentElement) if (getComputedStyle(e).position === 'fixed') return true; return false; };
+  for (const el of [root, ...root.querySelectorAll('*')]) { const r = el.getBoundingClientRect(); if (!(r.height > 0 && r.width > 0)) continue;
+    const bodem = r.bottom + scrollY; if (bodem <= vh + 0.5 || vast(el)) continue;
+    uit.push(`${el.tagName}.${String(el.className || '').trim().replace(/\s+/g, '.')}${el.closest('details') ? ' in ' + (el.closest('details').getAttribute('data-vak') || 'details') + (el.closest('details').open ? '' : ' (dicht)') : ''} tot ${Math.round(bodem)}`); }
+  return uit.slice(0, 8); }, s);
+module.exports = { lees, laad, naar, pas, breuken, onderViewport };

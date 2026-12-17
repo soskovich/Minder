@@ -19,19 +19,21 @@ function seed() {
     set: { psd2Accounts: ps, psd2Diag: { [N26]: { balGeland: true, txFout: '', _op: t, _veldOp: { balGeland: t } }, [ABN]: { balGeland: true, txFout: '', _op: t, _veldOp: { balGeland: t } } }, syncGelukt: { [N26]: t, [ABN]: t },
       psd2LastSync: 4102444800000, psd2Url: 'https://x.test', psd2Token: 't', limit: 70, budgets: { boodschappen: 400, vervoer: 100 } }, plan: {}, ovr: {} };
 }
-/* Grip doet hier niet mee: op deze kale stand (zonder plan, reserveringen of salarisverdeling) loopt Grip 13 px door, met of zonder
-   deze ronde (de waarschuwing staat niet op Grip). De fit van Grip op de echte back-up toetst v549b-fit.spec.js. */
-const PAG = { dash: 'Home', ins: 'Inzichten', vooruit: 'Plan' };
+/* onderhoud 12 (punt 2): Grip doet weer mee. Tot hier liep Grip op deze kale stand 13 px door (scrollHeight 857), met of zonder onderhoud
+   11: de opvulling onder Grip was koopbalk + 16 bovenop die van het scherm en body. Sinds onderhoud 12 is die opvulling precies koopbalk
+   plus menubalk, en Grip scrolt hier niet meer. Op elke pagina ligt na laden ook geen element met hoogte onder de viewport (H.onderViewport). */
+const PAG = { dash: 'Home', ins: 'Inzichten', vooruit: 'Plan', maand: 'Grip' };
 const regel = (page) => page.evaluate(() => { const e = document.querySelector('#s-dash [data-homeversheid]'); if (!e) return null; const r = e.getBoundingClientRect();
   return { tekst: e.innerText.replace(/\s+/g, ' ').trim(), dagen: e.dataset.dagen, eerste: document.getElementById('s-dash').firstElementChild === e, top: Math.round(r.top), h: Math.round(r.height),
     kleur: getComputedStyle(e, '::before').backgroundColor, warn: e.classList.contains('warn'), dicht: !!e.closest('details') }; });
 
 for (const [dag, dagen] of [['2026-12-15', 4], ['2026-12-19', 8], ['2026-12-23', 12]]) {
-  test(`${dag}: Home, Inzichten en Plan passen op 390 x 844, en de regel noemt ${dagen} dagen`, async ({ page }) => {
+  test(`${dag}: Home, Inzichten, Plan en Grip passen op 390 x 844, en de regel noemt ${dagen} dagen`, async ({ page }) => {
     await H.laad(page, seed(), 390, 844, null, dag);
     const fout = [];
     for (const s of Object.keys(PAG)) { await H.naar(page, s); const r = await H.pas(page, s);
-      if (r.bodem > r.grens) fout.push(`${PAG[s]}: onderkant ${r.bodem} onder ${r.grens}`); if (r.scrollH > r.clientH) fout.push(`${PAG[s]}: scrollHeight ${r.scrollH}`); }
+      if (r.bodem > r.grens) fout.push(`${PAG[s]}: onderkant ${r.bodem} onder ${r.grens}`); if (r.scrollH > r.clientH) fout.push(`${PAG[s]}: scrollHeight ${r.scrollH}`);
+      const o = await H.onderViewport(page, s); if (o.length) fout.push(`${PAG[s]}: onder de viewport: ${o.join(', ')}`); }
     expect(fout).toEqual([]);
     await H.naar(page, 'dash');
     const R = await regel(page);
@@ -72,4 +74,29 @@ test('actueel: geen regel, Home onveranderd', async ({ page }) => {
   expect(await regel(page)).toBeNull();
   await page.evaluate(() => openVersheid());
   expect(await page.evaluate(() => document.getElementById('sheetBg').classList.contains('show'))).toBe(false);
+});
+
+/* onderhoud 12 (punt 2): EEN DICHT VAK NEEMT GEEN HOOGTE IN. Bij de gebruiker (11 dec_1 op 19 en 23 dec) stond onder Grip de inhoud van de
+   dichte kaart "Je salarisverdeling" tot 928 px, zonder tekst (Chromium tekent hem niet, maar geeft hem wel een box). Hier GECONSTRUEERD:
+   het echte dichte vak "Kloppen mijn gegevens?" op Grip krijgt in de DOM twaalf regels extra, zodat zijn inhoud ver onder de pagina zou
+   reiken. Dicht heeft die inhoud geen hoogte (details.vak:not([open])>.vak-in{display:none}); open staat alles er en reikt hij eronder. */
+test('een dicht vak op Grip heeft geen hoogte, ook met lange inhoud; open staat de inhoud er', async ({ page }) => {
+  await H.laad(page, seed(), 390, 844, null, '2026-12-19');
+  await H.naar(page, 'maand');
+  const voor = await page.evaluate(() => { const d = document.querySelector('#gripGegevens'); if (!d || d.open) return null;
+    const i = d.querySelector(':scope > .vak-in'); for (let n = 0; n < 12; n++) i.insertAdjacentHTML('beforeend', `<div class="row small" data-extra style="padding:7px 0;border-top:1px solid var(--line)">extra regel ${n}</div>`);
+    i.insertAdjacentHTML('beforeend', '<button class="btn sec" data-extra>knop</button>');
+    return { regels: i.querySelectorAll('[data-extra]').length, h: Math.round(i.getBoundingClientRect().height), tekst: i.textContent.includes('extra regel 11') }; });
+  expect(voor).not.toBeNull();
+  expect(voor.regels).toBe(13);
+  expect(voor.tekst).toBe(true);          // de inhoud staat in de DOM
+  expect(voor.h).toBe(0);                  // maar dicht neemt hij geen hoogte in
+  expect(await H.onderViewport(page, 'maand')).toEqual([]);
+  const r = await H.pas(page, 'maand');
+  expect(r.scrollH).toBeLessThanOrEqual(r.clientH);
+  /* open: de inhoud staat er wel en reikt onder de viewport (de meting kan een uitstekend vak dus zien) */
+  await page.evaluate(() => { document.querySelector('#gripGegevens').open = true; });
+  const open = await page.evaluate(() => Math.round(document.querySelector('#gripGegevens > .vak-in').getBoundingClientRect().bottom));
+  expect(open).toBeGreaterThan(844);
+  expect((await H.onderViewport(page, 'maand')).length).toBeGreaterThan(0);
 });
