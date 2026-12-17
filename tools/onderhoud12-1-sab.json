@@ -1,0 +1,19 @@
+{
+ "specs": [
+  "tests/v536-export.spec.js",
+  "tests/v537-export.spec.js"
+ ],
+ "timeout": 300,
+ "sabotages": [
+  {
+   "naam": "de open weekvraag staat niet meer in blok 3, ook niet als antwoordregel (v536-export i rood)",
+   "zoek": "if(V.stand==='open') h+=`<div data-weekvraag=",
+   "vervang": "if(V.stand==='open'){} else if(0) h+=`<div data-weekvraag="
+  },
+  {
+   "naam": "de tegel Lagen staat niet meer op Grip (v537-export rood)",
+   "zoek": "return `<div class=\"gm\" id=\"gripMeters\">${mt||b}${d}${l}</div>`;",
+   "vervang": "return `<div class=\"gm\" id=\"gripMeters\">${mt||b}${l}</div>`;"
+  }
+ ]
+}

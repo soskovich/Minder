@@ -2,53 +2,22 @@
  * Zonder MINDER_EXPORT skipt hij. Het rapport staat in de uitvoer (console.log, "V537 METING ...").
  *   MINDER_EXPORT=C:/Users/Vincent/Downloads/minder-backup-2026-12-04.json TZ=Europe/Amsterdam npx playwright test tests/v537-export.spec.js --reporter=line
  * Toetst: Beschermen alleen in Fundament, Reserveren alleen in Lagen, Lagen telt 3; de lease is duur en Klarna en DUO niet (bij de standaard-
- * grens van 5%); de einddatum van elke dure schuld is de annuiteit uit rest, rente en termijn (hier onafhankelijk nagerekend); en Home,
- * Inzichten, Plan en Begrijpen zijn byte-gelijk aan d1d6c74 (v536): alleen Grip verandert. Sinds v539 weer zonder uitzondering op Plan
- * (de kaart #planFundament van v538 is van Plan af). Sinds v540b buiten de vergelijking: de slotregel, de twee vrij-regels van v540
- * en spaarVrijLine; de "nog terug" van spaarPlanRegel wordt apart vergeleken. De back-up komt nooit in de repo. */
+ * grens van 5%); en de einddatum van elke dure schuld is de annuiteit uit rest, rente en termijn (hier onafhankelijk nagerekend).
+ * Sinds onderhoud 12 geen vergelijking meer met d1d6c74 buiten Grip (zie het commentaar in de test). De back-up komt nooit in de repo. */
 const fs = require('fs');
-const path = require('path');
-const { execSync } = require('child_process');
 const { test, expect } = require('./klok');
 const { pinDatum } = require('./vaste-dag');
 const data = () => { const p = process.env.MINDER_EXPORT; if (!p) return null; return JSON.parse(fs.readFileSync(p, 'utf8')); };
-const BASIS = 'd1d6c74';
 const DAG = process.env.MINDER_DAG || '2026-12-04';
-async function laad(page, d, body) {
+async function laad(page, d) {
   await page.route('**/sw.js', (r) => r.abort());
-  if (body) await page.route('**/index.html', (r) => r.fulfill({ status: 200, contentType: 'text/html', body }));
   const ls = { minder_tx: JSON.stringify(d.tx || []), minder_ovr: JSON.stringify(d.ovr || {}), minder_own: JSON.stringify(d.own || []),
     minder_accmeta: JSON.stringify(d.accmeta || {}), minder_plan: JSON.stringify(d.plan || {}), minder_set: JSON.stringify(d.set || {}) };
   await page.addInitScript((o) => { if (!sessionStorage.getItem('rep')) { for (const k in o) localStorage.setItem(k, o[k]); sessionStorage.setItem('rep', '1'); } }, ls);
   await pinDatum(page, DAG);
   await page.goto('/index.html');
 }
-const schermen = (page) => page.evaluate(() => {
-  const clean = (s) => String(s == null ? '' : s).replace(/\s+/g, ' ').trim(); const uit = {};
-  /* onderhoud 11 (punt 84, migratie): Home draagt sinds 368f9af (v549 Home: de saldobalk verdeelt het bankdeel over betaal, spaar en
-     reserveren) onder het saldo de regel "betaal €X spaar €Y reserveren €Z" ([data-saldolegenda], saldoBalkHtml()). Die regel valt aan
-     beide kanten buiten de vergelijking; d1d6c74 heeft hem niet, dus daar haalt dit niets weg. De rest van Home blijft byte-gelijk. */
-  go('dash'); try { renderDash(); } catch (_) {} { const pd = document.querySelector('#s-dash'); if (pd) for (const e of pd.querySelectorAll('[data-saldolegenda]')) e.remove();
-    uit.home = clean(pd && pd.innerText); }
-  go('ins'); try { renderIns(); } catch (_) {} uit.ins = clean(document.querySelector('#s-ins') && document.querySelector('#s-ins').innerText);
-  /* v539: Plan draagt geen kaart "Fundament · dure schuld" meer (die stond er bij v538/v538b), dus Plan wordt weer zonder uitzondering vergeleken. */
-  /* v540b: de slotregel (data-spaarslot, d1d6c74) is van Plan af, en vrij geld staat er sinds v540 alleen nog in de twee
-     regels van v540 ("niet toegewezen · Wijs toe" en "sluit niet", eigen spec v540). spaarVrijLine (.spaar-vrij, v172) is bij
-     v540b van het scherm (spec v540b). Die vier vallen aan beide kanten buiten de vergelijking. spaarPlanRegel droeg tot v540
-     ook "niet toegewezen"; daarom gaat die regel uit de tekst en wordt zijn "nog terug" apart vergeleken (uit.planNog). */
-  go('vooruit'); const pv = document.querySelector('#s-vooruit');
-  if (pv) { const sp = pv.querySelector('#spaarPlanRegel'); uit.planNog = sp ? Math.round((+sp.getAttribute('data-spaarplannog') || 0) * 100) / 100 : 0; if (uit.planNog < 0.5) uit.planNog = 0;
-    /* v543 (migratie, gevraagd door de gebruiker na de export-run op d3d5c3b): Plan draagt sinds v543 de link "Budget aanpassen ›"
-       (data-planbudgetlink, punt 55: de budgeteditor heeft een ingang op Plan). Die link valt aan beide kanten buiten de vergelijking;
-       de oude commit heeft hem niet, dus daar haalt dit niets weg. De rest van Plan blijft byte-gelijk. */
-    for (const e of pv.querySelectorAll('[data-spaarslot], [data-spaarvrij], [data-spaarnietsluit], .spaar-vrij, #spaarPlanRegel, [data-planbudgetlink]')) e.remove(); }
-  uit.plan = clean(pv && pv.innerText);
-  /* v543: Begrijpen draagt sinds v543 ook "Budget aanpassen ›" (data-begbudgetlink, punt 55). Die regel valt aan beide kanten
-     buiten de vergelijking, net als de link op Plan hierboven; de rest van Begrijpen blijft byte-gelijk. */
-  go('maand'); window._gripTab = 'begrijpen'; renderMaand(); { const gi = document.getElementById('gripInhoud'); for (const e of gi.querySelectorAll('[data-begbudgetlink]')) e.remove(); uit.begrijpen = clean(gi.innerText); }
-  return uit; });
-
-test('v537 · 4 dec op je back-up: deel 0b, de tegels, en buiten Grip gelijk aan v536', async ({ page, browser }) => {
+test('v537 · 4 dec op je back-up: deel 0b en de tegels', async ({ page }) => {
   const d = data(); if (!d) { test.skip(); return; }
   test.setTimeout(300000);
   await laad(page, d);
@@ -80,11 +49,12 @@ test('v537 · 4 dec op je back-up: deel 0b, de tegels, en buiten Grip gelijk aan
     expect(x.ok, `${x.naam}: einddatum ${x.vrij} is de annuiteit (${n} termijnen${paidThis ? ', deze maand betaald' : ''})`).toBe(true);
     expect(x.rentePM).toBeCloseTo(Math.round(x.rest * j * 100) / 100, 1); }
 
-  const nu = await schermen(page);
-  const oud = await browser.newPage();
-  const body = execSync(`git show ${BASIS}:index.html`, { cwd: path.join(__dirname, '..'), maxBuffer: 64 * 1024 * 1024 }).toString('utf8');
-  await laad(oud, d, body);
-  const was = await schermen(oud);
-  for (const k of ['home', 'ins', 'plan', 'planNog', 'begrijpen']) expect(nu[k], `${k} is gelijk aan ${BASIS}`).toBe(was[k]);
-  await oud.close();
+  /* onderhoud 12 (punt 1, gevraagd door de gebruiker): de vergelijking "Home, Inzichten, Plan en Begrijpen byte-gelijk aan d1d6c74
+     (v536)" is weggehaald. Die eiste dat de pagina's buiten het onderwerp van v537 nooit meer bewust veranderen, en brak bij elke
+     ronde erna; ze was al vijf keer gemigreerd (v539, v540b, v543, onderhoud 11). Op 4 dec verschilde Inzichten nog door onderhoud7
+     da57c8d (punt 66: tegel "tempo: €X van €Y tot vandaag") en 067c846 (punt 67), onderhoud8 041dc5f (punt 73: Uitgegeven dichtgeklapt,
+     Uit inkomen / Uit spaargeld) en 266295a (punt 74: Verschuivingen van Inzichten), v546 8aeda00, 34f6e6f en ab1b46a (punt 78, 77,
+     79: vaste lasten tegen het plan, de conclusiezin, "N% van je salaris · plan M%") en v549 69f29e0 (Inzichten compact); Home door
+     368f9af (v549 Home: de saldolegenda). Weggehaalde beweringen: home, ins, plan, planNog en begrijpen gelijk aan d1d6c74. Wat v537
+     bouwde (deel 0b en de tegels Fundament en Lagen) staat hierboven. */
 });
