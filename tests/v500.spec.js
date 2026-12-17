@@ -33,17 +33,19 @@ test.describe('v500', () => {
       openSalVerdeling('salverdeling');
       const sheet = Object.fromEntries([...document.querySelectorAll('[data-salvrek]')].map(e => [e.dataset.salvrek, (e.querySelector('[data-salvbedrag]') || e).innerText]));
       const sheetOpzij = (document.querySelector('[data-salvopzij]') || {}).innerText; closeSheet();
-      return { N: Object.fromEntries(N.rek.map(x => [x.acc, x.voorstel])), Nopzij: N.opzij, bron: N.rek.map(x => x.bron), zien, zienOpzij, m2, m2Opzij, m2Tekst, sheet, sheetOpzij };
+      const P0 = rekVoorstel(), A0 = salAfspraakBedragen(P0, {});
+      return { adv: salAdviesB(P0), Z: Math.round(A0.opzij), N: Object.fromEntries(N.rek.map(x => [x.acc, x.voorstel])), Nopzij: N.opzij, bron: N.rek.map(x => x.bron), zien, zienOpzij, m2, m2Opzij, m2Tekst, sheet, sheetOpzij };
     });
     const accs = Object.keys(r.N); expect(accs.length).toBe(2);
     expect(r.bron).toEqual(['voorstel', 'voorstel']);   // invoer: de periode is gedekt, dus het voorstel is het voorstel en niet de afspraak
     for (const a of accs) {
       expect(r.zien[a], 'Zien ' + a).toBe(r.N[a]);
       expect(r.m2[a], 'Terugblik ' + a).toBe(r.N[a]);
-      expect(num(r.sheet[a]), 'sheet ' + a).toBe(r.N[a]);
+      expect(num(r.sheet[a]), 'sheet ' + a).toBe(r.adv[a]);   // v550 (punt 2): de sheet toont wat je overmaakt (erbij nodig), Zien en de Terugblik het voorstel
     }
-    expect(r.m2Opzij).toBe(r.Nopzij); expect(num(r.sheetOpzij)).toBe(r.Nopzij);
-    expect(r.zienOpzij).toBe(r.Nopzij);   // v501: altijd, ook onder SALV_AFWIJK (de €14 van 26 nov bleef hierdoor onzichtbaar)
+    /* v550 (punt 2): de kaart op Zien en de sheet delen de ene bron voor opzij en tekort (salVerdeelSaldo); de Terugblik houdt het voorstel (laten staan) */
+    expect(r.m2Opzij).toBe(r.Nopzij); expect(num(r.sheetOpzij)).toBe(Math.abs(r.Z));
+    expect(r.zienOpzij).toBe(r.Z);   // v501: altijd, ook onder SALV_AFWIJK (de €14 van 26 nov bleef hierdoor onzichtbaar)
     expect(r.m2Tekst).toContain('hetzelfde als "Je salarisverdeling" op Zien');
     /* het voorstel wijkt af van de afspraak (1.200 / 850), anders is "hetzelfde voorstel" niet van "allebei de afspraak" te onderscheiden */
     expect(Object.values(r.N).some(v => v !== 1200 && v !== 850)).toBe(true);

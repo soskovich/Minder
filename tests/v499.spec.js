@@ -201,7 +201,7 @@ test('v499 i: een opzij-bedrag, het voorstel over 24 nov met zijn afwijking', as
     const k = document.getElementById('salVoorstelKaart'), P = rekVoorstel(), O = opzijPeriode();
     const t = k ? k.innerText : '';
     return { aanwezig: !!k, start: k ? k.getAttribute('data-salvoorstel') : null, bron: k ? k.getAttribute('data-salvopzijbron') : null, opzij: k ? +k.getAttribute('data-salvkaartopzij') : null,
-      laat: k ? k.hasAttribute('data-salvlaat') : null, t, afw: k ? (k.querySelector('[data-salvminderopzij]') || {}).innerText || null : null, opzijGroot: k ? +(k.querySelector('[data-salvopzijbedrag]') || {}).innerText.replace(/\D/g, '') : null, verdeling: k ? +k.getAttribute('data-salvverdeling') : null, N: salVoorstelNu().opzij,
+      laat: k ? k.hasAttribute('data-salvlaat') : null, t, afw: k ? (k.querySelector('[data-salvminderopzij]') || {}).innerText || null : null, opzijGroot: k ? +(k.querySelector('[data-salvopzijbedrag]') || {}).innerText.replace(/\D/g, '') : null, verdeling: k ? +k.getAttribute('data-salvverdeling') : null, N: salVoorstelNu().opzij, Z: Math.round(salAfspraakBedragen(P, {}).opzij),
       voorstelOpzij: P.opzij, doel: O.doel, opzijTelling: (t.match(/opzij/gi) || []).length, rijen: k ? [...k.querySelectorAll('[data-salvrekrij]')].map(e => ({ nodig: e.dataset.nodig, saldo: e.dataset.saldo, erbij: e.dataset.erbijruw })) : [] };
   });
   expect(r.aanwezig).toBe(true);
@@ -210,13 +210,13 @@ test('v499 i: een opzij-bedrag, het voorstel over 24 nov met zijn afwijking', as
   /* v501 (punt 1): het ene opzij-getal van de kaart is het voorstel (salVoorstelNu, hetzelfde als de Terugblik en de sheet); je verdeling
      (3.000, dezelfde bron als de Doelen-meter) staat als data-salvverdeling en, zodra het voorstel afwijkt, in de regel eronder met het verschil */
   expect(r.bron).toBe('voorstel');
-  expect(r.opzij).toBe(r.N);
+  expect(r.opzij).toBe(r.Z);   // v550 (punt 2): de bron van de sheet (salVerdeelSaldo), niet meer salVoorstelNu
   expect(r.verdeling).toBe(3000);
   expect(r.doel).toBe(3000);                                          // dezelfde bron als Zien en de Doelen-meter
   /* v525: het grote opzij-getal is je overboeking (de afspraak, 3.000); het voorstel staat eronder als "Volgens Minder kan er €X opzij", geen
      correctie "volgens je verdeling · −€X" meer */
   expect(r.opzijGroot).toBe(3000);
-  if (r.N !== 3000) { expect(r.afw).toMatch(new RegExp('Volgens Minder kan er €' + r.N.toLocaleString('nl-NL').replace('.', '\\.') + ' opzij')); expect(r.opzijTelling).toBe(2); }
+  if (r.Z !== 3000) { expect(r.afw).toMatch(new RegExp('Volgens Minder kan er €' + r.Z.toLocaleString('nl-NL').replace('.', '\\.') + ' opzij')); expect(r.opzijTelling).toBe(2); }
   expect(r.t).not.toMatch(/volgens je verdeling/);
   expect(r.rijen.length).toBeGreaterThan(0); for (const u of r.rijen) if (u.nodig !== '') expect(+u.nodig - +u.saldo).toBe(+u.erbij);   // v500 (punt 1): de rekensom per rekening sluit
 });

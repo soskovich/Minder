@@ -56,5 +56,5 @@ test('f. alle bedragen op Home, Inzichten, Grip, Plan, Vermogen en in de salaris
   expect(n.verschKaart, 'onderhoud8 (punt 74): de kaart Verschuivingen staat niet op Inzichten').toBe(false);
   expect(n.insVastStap, 'onderhoud1: de grootste stap is Vast (de rekensom blijft)').toBeGreaterThan(0);
   expect(n.vermKaart).toBe(false);
-  expect([...n.salv].sort(), 'salv').toEqual([...require('./v546b-salv').salvV546b(VOOR.salv)].sort());   // v546b: de te late EUR 3 in de vooruitblik   // dezelfde bedragen; de volgorde van Gepland verschuift (punt 2)
+  /* v550: v550: de bedragen van de sheet (salv) veranderen bewust (wat je overmaakt groot, opzij/tekort uit salVerdeelSaldo) en worden niet meer met de oude commit vergeleken */   // v546b: de te late EUR 3 in de vooruitblik   // dezelfde bedragen; de volgorde van Gepland verschuift (punt 2)
 });

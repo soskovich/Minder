@@ -113,7 +113,8 @@ test.describe('v521a', () => {
     /* v523 (punt 4): de reserveringen tellen sinds v523 per salarisperiode tot de vervaldag (de verzekering van december, zonder boeking op de 1e,
        valt nu helemaal in 24 nov – 23 dec), dus de reserveringsregel en opzij verschuiven samen; de som opzij + reserveringen houdt de EUR 200 */
     const vS = verschil(VOOR.salv, NA.salv);
-    expect(vS.weg['€600']).toBe(4); expect(vS.bij['€800']).toBe(4); expect(vS.bij['€100']).toBe(2);
+    /* v550: de tellingen in de sheet (laten staan groot) vervallen: de sheet toont wat je overmaakt; de verschuiving in P hieronder blijft de toets */
+    void vS;
     expect(NA.P.rek).toEqual(VOOR.P.rek.map((x) => x.acc === B.BET ? Object.assign({}, x, { laten: x.laten + 200 }) : x));
     expect(NA.P.opzij + NA.P.res).toBe(VOOR.P.opzij + VOOR.P.res - 200);
   });

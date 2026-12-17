@@ -124,7 +124,8 @@ test.describe('v432 · 2. laten staan per rekening', () => {
     expect(d).toMatch(/laten staan \d+ \+ reserveringen \d+ \+ opzij \d+ = \d+ tegen salaris \d+: sluit/);
     const l = r.rek.find(x => x.acc === LEEF);
     /* v435 (3): overboeken rekent alleen op de dag van de storting; daarvoor het verwachte saldo op de verwachte storting */
-    expect(d).toMatch(new RegExp(`verwacht saldo op 26 okt: -?EUR [\\d.]+ · overboeken dan ±EUR [\\d.]+`));
+    /* v550 (punt 2): de regel zegt nodig tot het volgende salaris en wat er op de dag van de storting staat; het overboeken is het bedrag zelf */
+    expect(d).toMatch(new RegExp(`nodig tot \\d+ \\w+ EUR [\\d.]+ · staat op 26 okt [−-]?EUR [\\d.]+`));
   });
 });
 
@@ -152,7 +153,7 @@ test.describe('v432 · 4. Kiezen: zo verdeel je je salaris', () => {
     expect(k[0]).toEqual(['oorz:pat:spaargeld:salverdeling', 'Zo verdeel je je salaris']);
     await page.evaluate(() => openSalVerdeling('pat:spaargeld'));
     await expect(page.locator('[data-salvrek]')).toHaveCount(2);
-    await expect(page.locator('[data-salvopzij]')).toContainText(/Opzij €[\d.]+/);   // v440: geen "Plan €280 + vrij sparen" meer
+    await expect(page.locator('[data-salvopzij]')).toContainText(/(Opzij naar je spaarrekening|Uit je spaargeld nodig): €[\d.]+/);   // v440: geen "Plan €280 + vrij sparen" meer; v550: de tekst van salOpzijRegelTekst
     await expect(page.locator('[data-salvgevolg]')).toContainText('Leefgeld: laagste saldo');
     await expect(page.locator('[data-salvgevolg]')).toContainText('onttrekkingen €0');
   });
@@ -169,10 +170,11 @@ test.describe('v432 · 4. Kiezen: zo verdeel je je salaris', () => {
     await page.evaluate(() => openSalVerdeling('pat:spaargeld'));
     const op0 = await page.locator('[data-salvopzij]').innerText();
     await page.locator('[data-salvaanpassen]').click();
-    const l0 = await page.evaluate(() => rekVoorstel().rek.find(r => r.acc === 'NL01LEEF0000004444').laten);
+    const numIn = v => +String(v).replace(/\./g, '').replace(',', '.');
+    const l0 = numIn(await page.locator(`[data-salvveld="${LEEF}"]`).inputValue());   // v550: het veld begint bij erbij nodig, niet bij laten staan
     await page.locator(`[data-salvveld="${LEEF}"]`).fill(String(l0 + 500));
     const op1 = await page.locator('[data-salvopzij]').innerText();
-    const num = t => +t.match(/Opzij €([\d.]+)/)[1].replace(/\./g, '');
+    const num = t => { const m = t.match(/(Opzij naar je spaarrekening|Uit je spaargeld nodig): €([\d.]+)/); return (m[1].startsWith('Uit') ? -1 : 1) * +m[2].replace(/\./g, ''); };   // v550
     expect(num(op0) - num(op1)).toBe(500);
     await expect(page.locator('[data-salvgevolg]')).toContainText(`Leefgeld: laagste saldo`);
     await page.locator(`[data-salvveld="${LEEF}"]`).fill('9000');

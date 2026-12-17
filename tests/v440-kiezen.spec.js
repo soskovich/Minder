@@ -26,9 +26,9 @@ test('b. Andere verdeling: aanpasvelden, opzij rekent mee (som = salaris), gevol
   expect(b).toEqual(['Deze kiezen', 'Terug naar advies']);           // geen Niet nu meer in de aanpas-modus
   await expect(page.locator('#salVerdeling [data-salvakkoord]')).toHaveText('Deze kiezen');
   // opzij rekent mee: 500 meer op Leefgeld is 500 minder opzij (de som blijft het salaris)
-  const laten = await page.evaluate((a) => rekVoorstel().rek.find(r => r.acc === a).laten, LEEF);
+  const laten = +String(await page.locator(`#salVerdeling [data-salvveld="${LEEF}"]`).inputValue()).replace(/\./g, '');   // v550: het veld begint bij erbij nodig
   await page.locator(`#salVerdeling [data-salvveld="${LEEF}"]`).fill(String(laten + 500));
-  const num = t => +t.match(/Opzij €([\d.]+)/)[1].replace(/\./g, '');
+  const num = t => { const m = t.match(/(Opzij naar je spaarrekening|Uit je spaargeld nodig): €([\d.]+)/); return (m[1].startsWith('Uit') ? -1 : 1) * +m[2].replace(/\./g, ''); };   // v550
   expect(num(op0) - num(await txt(page, '[data-salvopzij]'))).toBe(500);
   await expect(page.locator('#salVerdeling [data-salvgevolg]')).toContainText('laagste saldo');
 });

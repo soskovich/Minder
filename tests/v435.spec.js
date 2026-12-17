@@ -142,13 +142,17 @@ test.describe('v435 · 2/3. contant en overboeken', () => {
     const r = await page.evaluate(acc => { const P = rekVoorstel(), r = P.rek.find(x => x.acc === acc); let y = r.saldo; for (let d = '2026-10-17'; d < '2026-10-26'; d = rekDag(d, 1)) y -= r.uitDag(d); return { nu: P.nu, ob: r.overboeken, vs: r.verwachtSaldo, y, laten: r.laten }; }, LEEF);
     expect(r.nu).toBe(false); expect(r.ob).toBeNull(); expect(r.vs).toBeCloseTo(r.y, 6);
     await page.evaluate(() => { go('maand'); openSalVerdeling('x'); });
-    await expect(page.locator(`[data-salvrekblok="${LEEF}"] [data-salvsaldo]`)).toHaveText(`verwacht saldo op 26 okt: ${r.vs < 0 ? '-' : ''}€${Math.abs(Math.round(r.vs)).toLocaleString('nl-NL')} · overboeken dan ±€${Math.round(r.laten - r.vs).toLocaleString('nl-NL')}`);
+    /* v550 (punt 2): groot staat wat je overmaakt (erbij nodig), eronder nodig en het verwachte saldo op de dag van de storting */
+    await expect(page.locator(`[data-salvrekblok="${LEEF}"] [data-salvsaldo]`)).toHaveText(`nodig tot 23 nov €${Math.round(r.laten).toLocaleString('nl-NL')} · staat op 26 okt ${r.vs < 0 ? '−' : ''}€${Math.abs(Math.round(r.vs)).toLocaleString('nl-NL')}`);
+    await expect(page.locator(`[data-salvrek="${LEEF}"] [data-salvbedrag]`)).toHaveText(`€${Math.max(Math.round(r.laten) - Math.round(r.vs), 0).toLocaleString('nl-NL')}`);
     await boot(page, { dag: '2026-10-26' });
     await add(page, [sal('2026-10-26')]);
     const n = await page.evaluate(acc => { const P = rekVoorstel(), r = P.rek.find(x => x.acc === acc); return { nu: P.nu, start: P.start, eind: P.eind, ob: r.overboeken, saldo: r.saldo, laten: r.laten }; }, LEEF);
     expect(n).toMatchObject({ nu: true, start: '2026-10-26', eind: '2026-11-23' }); expect(n.ob).toBeCloseTo(n.laten - n.saldo, 6);
     await page.evaluate(() => { go('maand'); openSalVerdeling('x'); });
-    await expect(page.locator(`[data-salvrekblok="${LEEF}"] [data-salvsaldo]`)).toContainText(`overboeken €`);
+    /* v550 (punt 2): op de stortingsdag staat het saldo van nu onder de rij, en groot wat je overmaakt (nodig − saldo nu) */
+    await expect(page.locator(`[data-salvrekblok="${LEEF}"] [data-salvsaldo]`)).toContainText(`staat er nu €${Math.round(n.saldo).toLocaleString('nl-NL')}`);
+    await expect(page.locator(`[data-salvrek="${LEEF}"] [data-salvbedrag]`)).toHaveText(`€${Math.max(Math.round(n.laten) - Math.round(n.saldo), 0).toLocaleString('nl-NL')}`);
   });
 });
 
@@ -232,7 +236,7 @@ test.describe('v435 · 4/5/6. de momenten', () => {
     await expect(page.locator('text=Was het bedrag te laag?')).toHaveCount(0);
     await k.locator('[data-m2open]').click();
     /* v500 (punt 1): de sheet opent zonder eigen bedragen (eigen is null), want het voorstel IS het ene voorstel; de bedragen in de sheet zijn die van de Terugblik */
-    expect(await page.evaluate(acc => [window._salv.bron, window._salv.eigen, (document.querySelector(`[data-salvrek="${acc}"] [data-salvbedrag]`) || {}).innerText], LEEF)).toEqual(['moment2', null, euro(l[4])]);
+    expect(await page.evaluate(acc => [window._salv.bron, window._salv.eigen, (document.querySelector(`[data-salvrek="${acc}"] [data-salvbedrag]`) || {}).innerText, salAdviesB(rekVoorstel())[acc]], LEEF).then((x) => [x[0], x[1], x[2] === euro(x[3])])).toEqual(['moment2', null, true]);   // v550 (punt 2): de sheet toont wat je overmaakt (salAdviesB), de Terugblik het voorstel (laten staan)
     await expect(page.locator('#salVerdeling [data-salvakkoord]')).toBeVisible();
     const d = await page.evaluate(() => diagRekVerdeling().join('\n'));
     expect(d).toMatch(/moment 2: voorstellen \d+ \+ opzij \d+ = 5216 tegen salaris 5216: sluit/);

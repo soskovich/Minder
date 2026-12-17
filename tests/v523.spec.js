@@ -34,7 +34,7 @@ test.describe('v523', () => {
     expect(r.on.find((x) => x[0] === '__res')[2]).toBe('36');
     expect(r.voet).not.toContain('→');
     expect(r.rest).toContain('€285');   // 5216 − 1700 − 1695 − 36 − 1500
-    expect(r.gevolg).toContain('Opzij €1.500');   // het gevolg rekent met je eigen reserveringen, niet met het voorstel
+    expect(r.gevolg).toContain('Opzij naar je spaarrekening: €1.500');   // v550: salOpzijRegelTekst   // het gevolg rekent met je eigen reserveringen, niet met het voorstel
     expect(r.SV.rek).toEqual({ [S.MAIN]: 285, [S.BET]: 1700, [S.LEEF]: 1695 });
     expect([r.SV.opzij, r.SV.reserveringen]).toEqual([1500, 36]);
     expect(r.SV.vorige.rek[S.BET]).toBe(1600);   // de oude afspraak verdwijnt niet stil

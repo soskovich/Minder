@@ -34,15 +34,16 @@ test.describe('v501', () => {
       const groot = +String((k.querySelector('[data-salvopzijbedrag]') || {}).innerText || '').replace(/\D/g, ''), vsTxt = k.innerText, vsAttr = +(k.querySelector('[data-salvminderopzij]') || { dataset: {} }).dataset.salvminderopzij;
       gripKiesTab('terugblik');
       const m2 = document.querySelector('[data-m2volgopzij]'); const m2Txt = m2.innerText, m2Attr = +m2.dataset.m2volgopzij;
-      const VS = salOpzijVerschil(N);
-      return { N: N.opzij, res: N.P.reserveringen, zienTxt, zienAttr, verdeling, groot, vsTxt, vsAttr, m2Txt, m2Attr, delen: VS.delen, delenSom: VS.totaal };
+      const VS = salOpzijVerschil(N), Z = Math.round(salAfspraakBedragen(rekVoorstel(), {}).opzij);
+      return { Z, N: N.opzij, res: N.P.reserveringen, zienTxt, zienAttr, verdeling, groot, vsTxt, vsAttr, m2Txt, m2Attr, delen: VS.delen, delenSom: VS.totaal };
     });
-    expect(r.zienAttr).toBe(r.N); expect(r.m2Attr).toBe(r.N);
-    const zien = num(r.zienTxt.replace(/^.*kan er/, '')), m2 = num(r.m2Txt.replace(/^.*opzij/, ''));
-    expect(zien, 'Zien toont het ene getal').toBe(r.N); expect(m2, 'de Terugblik toont hetzelfde getal').toBe(zien);
+    /* v550 (punt 2): de kaart op Zien leest de bron van de sheet (salVerdeelSaldo: te verdelen − erbij nodig − reserveringen); de Terugblik houdt het voorstel (laten staan) */
+    expect(r.zienAttr).toBe(r.Z); expect(r.m2Attr).toBe(r.N);
+    const zien = num(r.zienTxt.replace(/^.*(kan er|is er)/, '')), m2 = num(r.m2Txt.replace(/^.*opzij/, ''));
+    expect(zien, 'Zien toont het getal van de sheet').toBe(Math.abs(r.Z)); expect(m2, 'de Terugblik toont het voorstel').toBe(r.N);
     /* het verschil met je verdeling staat eronder, bij naam, OOK als het onder SALV_AFWIJK ligt (de €14 van 26 nov) */
     expect(r.verdeling).toBe(3000); expect(r.N, 'invoer: het voorstel wijkt af van de afspraak').not.toBe(3000);
-    expect(r.vsAttr).toBe(r.N); expect(r.groot).toBe(3000); expect(r.vsTxt).not.toMatch(/volgens je verdeling/);
+    expect(r.vsAttr).toBe(r.Z); expect(r.groot).toBe(3000); expect(r.vsTxt).not.toMatch(/volgens je verdeling/);
     expect(r.delen.length).toBeGreaterThan(0); expect(r.delenSom).toBe(r.N - 3000);   // de delen tellen op tot het verschil
   });
 
