@@ -29,21 +29,24 @@ test.describe('v501', () => {
     const r = await page.evaluate(() => {
       const N = salVoorstelNu(); renderMaand(); gripKiesTab('zien');
       const k = document.getElementById('salVoorstelKaart');
-      /* v525: het grote getal is je overboeking (de afspraak); het voorstel staat eronder als "Volgens Minder kan er €X opzij", zonder correctie */
-      const zienTxt = (k.querySelector('[data-salvminderopzij]') || {}).innerText || '', zienAttr = +k.dataset.salvkaartopzij, verdeling = +k.dataset.salvverdeling;
-      const groot = +String((k.querySelector('[data-salvopzijbedrag]') || {}).innerText || '').replace(/\D/g, ''), vsTxt = k.innerText, vsAttr = +(k.querySelector('[data-salvminderopzij]') || { dataset: {} }).dataset.salvminderopzij;
+      /* onderhoud 12b (punt 3): het grote getal is het bedrag van Minder (salVerdeelSaldo); je afspraak staat eronder ("je afspraak: €X") */
+      const zienTxt = (k.querySelector('[data-salvopzijbedrag]') || {}).innerText || '', zienLabel = (k.querySelector('[data-salvopzijlabel]') || {}).innerText || '', zienAttr = +k.dataset.salvkaartopzij, verdeling = +k.dataset.salvverdeling;
+      const afspraak = +(k.querySelector('[data-salvopzijafspraak]') || { dataset: {} }).dataset.salvopzijafspraak, afsprTxt = (k.querySelector('[data-salvopzijafspraak]') || {}).innerText || '', vsTxt = k.textContent;
       gripKiesTab('terugblik');
-      const m2 = document.querySelector('[data-m2volgopzij]'); const m2Txt = m2.innerText, m2Attr = +m2.dataset.m2volgopzij;
+      const m2 = document.querySelector('[data-m2volgopzij]'); const m2Txt = (m2.querySelector('[data-m2volgopzijtekst]') || {}).innerText || '', m2Attr = +m2.dataset.m2volgopzij;
       const VS = salOpzijVerschil(N), Z = Math.round(salAfspraakBedragen(rekVoorstel(), {}).opzij);
-      return { Z, N: N.opzij, res: N.P.reserveringen, zienTxt, zienAttr, verdeling, groot, vsTxt, vsAttr, m2Txt, m2Attr, delen: VS.delen, delenSom: VS.totaal };
+      return { Z, N: N.opzij, zienTxt, zienLabel, zienAttr, verdeling, afspraak, afsprTxt, vsTxt, m2Txt, m2Attr, delen: VS.delen, delenSom: VS.totaal, regel: salOpzijRegelTekst(Z) };
     });
-    /* v550 (punt 2): de kaart op Zien leest de bron van de sheet (salVerdeelSaldo: te verdelen − erbij nodig − reserveringen); de Terugblik houdt het voorstel (laten staan) */
-    expect(r.zienAttr).toBe(r.Z); expect(r.m2Attr).toBe(r.N);
-    const zien = num(r.zienTxt.replace(/^.*(kan er|is er)/, '')), m2 = num(r.m2Txt.replace(/^.*opzij/, ''));
-    expect(zien, 'Zien toont het getal van de sheet').toBe(Math.abs(r.Z)); expect(m2, 'de Terugblik toont het voorstel').toBe(r.N);
-    /* het verschil met je verdeling staat eronder, bij naam, OOK als het onder SALV_AFWIJK ligt (de €14 van 26 nov) */
-    expect(r.verdeling).toBe(3000); expect(r.N, 'invoer: het voorstel wijkt af van de afspraak').not.toBe(3000);
-    expect(r.vsAttr).toBe(r.Z); expect(r.groot).toBe(3000); expect(r.vsTxt).not.toMatch(/volgens je verdeling/);
+    /* onderhoud 12b (punt 2): de oorspronkelijke bewering van v501, nu op de bron van v550: opzij op Zien = opzij in de Terugblik, in
+       euro's en in de getoonde tekst (salVerdeelSaldo via salAfspraakBedragen; tot onderhoud 12b las de Terugblik laten staan, salVoorstelNu) */
+    expect(r.zienAttr).toBe(r.Z); expect(r.m2Attr, 'de Terugblik leest hetzelfde getal als de kaart').toBe(r.zienAttr);
+    expect(num(r.zienTxt), 'Zien toont het ene getal').toBe(Math.abs(r.Z)); expect(num(r.m2Txt), 'de Terugblik toont hetzelfde getal').toBe(num(r.zienTxt));
+    expect(r.m2Txt, 'dezelfde woorden, geen minteken voor een woord').toBe(r.regel); expect(r.m2Txt).not.toMatch(/[−-]\s*€/);
+    expect(r.zienLabel).toBe(r.Z < 0 ? 'Uit je spaargeld' : 'Opzij naar je spaarrekening');
+    expect(r.N, 'invoer: laten staan (salVoorstelNu) en de nieuwe bron lopen uiteen, anders toetst dit niets').not.toBe(r.Z);
+    /* de afspraak staat eronder, OOK als hij weinig afwijkt */
+    expect(r.verdeling).toBe(3000); expect(r.afspraak).toBe(3000); expect(r.afsprTxt).toMatch(/^je afspraak: €3\.000 · tik om aan te passen/);
+    expect(r.vsTxt).not.toMatch(/volgens je verdeling/);
     expect(r.delen.length).toBeGreaterThan(0); expect(r.delenSom).toBe(r.N - 3000);   // de delen tellen op tot het verschil
   });
 
@@ -51,15 +54,15 @@ test.describe('v501', () => {
     await S.boot(page, { res: true });
     const r = await page.evaluate(() => { const N = salVoorstelNu(); renderMaand(); gripKiesTab('zien'); const k = document.getElementById('salVoorstelKaart');
       const rr = k.querySelector('[data-salvrekrij="__res"]');
-      return { res: N.P.reserveringen, N: N.opzij, afsprRes: Math.round(SET.salVerdeling.reserveringen || 0), vs: (k.querySelector('[data-salvminderopzij]') || {}).innerText || '', resErbij: rr ? +rr.dataset.erbij : null, resVerschil: rr ? +rr.dataset.verschil : null, oordeel: (k.querySelector('[data-salvoordeel]') || {}).innerText || '', m2: (document.querySelector('[data-m2volgopzij]') || { dataset: {} }).dataset.m2volgopzij }; });
+      return { res: N.P.reserveringen, N: N.opzij, Z: Math.round(salAfspraakBedragen(rekVoorstel(), {}).opzij), afsprRes: Math.round(SET.salVerdeling.reserveringen || 0), vs: (k.querySelector('[data-salvopzijres]') || {}).textContent || '', resErbij: rr ? +rr.dataset.erbij : null, resVerschil: rr ? +rr.dataset.verschil : null, oordeel: (k.querySelector('[data-salvoordeel]') || {}).innerText || '', m2: (document.querySelector('[data-m2volgopzij]') || { dataset: {} }).dataset.m2volgopzij }; });
     expect(r.res, 'invoer: de komende periode rekent reserveringen toe').toBeGreaterThan(0); expect(r.afsprRes).toBe(0);
     /* v525: de reden staat nu als eigen rij: Reserveringen erbij nodig €X tegen je overboeking €0, en in het oordeel */
     expect(r.resErbij).toBe(Math.round(r.res)); expect(r.resVerschil).toBe(-Math.round(r.res));
     expect(r.oordeel).toMatch(new RegExp('Reserveringen €' + Math.round(r.res).toLocaleString('nl-NL').replace('.', '\\.')));
-    expect(r.vs).toMatch(new RegExp('als je reserveringen hun €' + Math.round(r.res).toLocaleString('nl-NL').replace('.', '\\.') + ' krijgen'));
-    /* en juist hier scheiden salaris − som en het voorstel: de Terugblik toont het voorstel (sabotage a leest salaris − som) */
-    const m2 = await page.evaluate(() => { gripKiesTab('terugblik'); const e = document.querySelector('[data-m2volgopzij]'); return { attr: +e.dataset.m2volgopzij, t: e.innerText }; });
-    expect(m2.attr).toBe(r.N); expect(num(m2.t.replace(/^.*opzij/, ''))).toBe(r.N);
+    expect(r.vs).toMatch(new RegExp('rekent je reserveringen mee \\(€' + Math.round(r.res).toLocaleString('nl-NL').replace('.', '\\.') + '\\)'));
+    /* onderhoud 12b: de Terugblik leest dezelfde bron als de kaart (met de reserveringen eraf), niet laten staan */
+    const m2 = await page.evaluate(() => { gripKiesTab('terugblik'); const e = document.querySelector('[data-m2volgopzij]'); return { attr: +e.dataset.m2volgopzij, t: e.querySelector('[data-m2volgopzijtekst]').innerText }; });
+    expect(m2.attr).toBe(r.Z); expect(num(m2.t)).toBe(Math.abs(r.Z));
   });
 
   test('b. de opzij op de verdelingkaart draagt zijn venster, en het spaardoel zijn eenheid', async ({ page }) => {

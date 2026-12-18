@@ -1,0 +1,6 @@
+{"specs":["tests/v501.spec.js","tests/onderhoud12b.spec.js"],"timeout":240,"sabotages":[
+ {"naam":"Terugblik terug op de oude som (laten staan, salVoorstelNu)","zoek":"opzijVolg:A0?Math.round(A0.opzij):(N?N.opzij:salaris-som)}","vervang":"opzijVolg:N?N.opzij:salaris-som}"},
+ {"naam":"Terugblik zonder de woorden van salOpzijRegelTekst (opzij met minteken)","zoek":"<span data-m2volgopzijtekst>${esc(salOpzijRegelTekst(M.opzijVolg))}</span>","vervang":"<span data-m2volgopzijtekst>opzij ${euro0(M.opzijVolg)}</span>"},
+ {"naam":"kaart: bij een tekort weer Opzij met de afspraak groot","zoek":"${D.opzijMinder<0?'Uit je spaargeld':'Opzij naar je spaarrekening'}</span><b data-salvopzijbedrag data-salvminderopzij=\"${D.opzijMinder}\" style=\"font-size:var(--fs-lg)\">${e(Math.abs(D.opzijMinder))}</b>","vervang":"${'Opzij naar je spaarrekening'}</span><b data-salvopzijbedrag data-salvminderopzij=\"${D.opzijMinder}\" style=\"font-size:var(--fs-lg)\">${e(D.opzijAfspraak!=null?D.opzijAfspraak:Math.abs(D.opzijMinder))}</b>"},
+ {"naam":"kaart: afspraak niet meer eronder","zoek":"${D.opzijAfspraak!=null?`<div class=\"small\" data-salvopzijafspraak","vervang":"${false?`<div class=\"small\" data-salvopzijafspraak"}
+]}

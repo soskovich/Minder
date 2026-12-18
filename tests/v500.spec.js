@@ -40,11 +40,11 @@ test.describe('v500', () => {
     expect(r.bron).toEqual(['voorstel', 'voorstel']);   // invoer: de periode is gedekt, dus het voorstel is het voorstel en niet de afspraak
     for (const a of accs) {
       expect(r.zien[a], 'Zien ' + a).toBe(r.N[a]);
-      expect(r.m2[a], 'Terugblik ' + a).toBe(r.N[a]);
+      expect(r.m2[a], 'Terugblik ' + a).toBe(r.adv[a]);   // onderhoud 12b: de Terugblik toont wat je overmaakt, zoals de kolom Erbij nodig op Zien en de sheet
       expect(num(r.sheet[a]), 'sheet ' + a).toBe(r.adv[a]);   // v550 (punt 2): de sheet toont wat je overmaakt (erbij nodig), Zien en de Terugblik het voorstel
     }
-    /* v550 (punt 2): de kaart op Zien en de sheet delen de ene bron voor opzij en tekort (salVerdeelSaldo); de Terugblik houdt het voorstel (laten staan) */
-    expect(r.m2Opzij).toBe(r.Nopzij); expect(num(r.sheetOpzij)).toBe(Math.abs(r.Z));
+    /* v550 (punt 2) en onderhoud 12b: de kaart op Zien, de Terugblik en de sheet delen de ene bron voor opzij en tekort (salVerdeelSaldo) */
+    expect(r.m2Opzij).toBe(r.Z); expect(num(r.sheetOpzij)).toBe(Math.abs(r.Z));
     expect(r.zienOpzij).toBe(r.Z);   // v501: altijd, ook onder SALV_AFWIJK (de €14 van 26 nov bleef hierdoor onzichtbaar)
     expect(r.m2Tekst).toContain('hetzelfde als "Je salarisverdeling" op Zien');
     /* het voorstel wijkt af van de afspraak (1.200 / 850), anders is "hetzelfde voorstel" niet van "allebei de afspraak" te onderscheiden */

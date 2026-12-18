@@ -219,10 +219,10 @@ test.describe('v435 · 4/5/6. de momenten', () => {
     await boot(page, { dag: '2026-11-23', set: { salVerdeling: SV(), manualBal: { [MAIN]: 900, [LEEF]: 40 }, syncGelukt: SYNC23() } });
     await add(page, [sal('2026-10-26'), [SPAAR, '2026-11-12', -150, 'Eigen overboeking', 'OVERBOEKING NAAR LEEFGELD', 'intern'], [LEEF, '2026-11-12', 150, 'Eigen overboeking', 'OVERBOEKING VAN SPAREN', 'intern'],
       [MAIN, '2026-10-27', -3000, 'Eigen overboeking', 'OVERBOEKING NAAR SPAREN', 'intern'], [SPAAR, '2026-10-27', 3000, 'Eigen overboeking', 'OVERBOEKING VAN SALARISREKENING', 'intern']]);
-    const M = await page.evaluate(() => { const M = salMoment2(); return { PV: [M.PV.start, M.PV.eind, M.PV.dagen], volg: M.volg.dagen, schaal: M.schaal, R: M.R.map(x => [x.acc, x.oordeel, x.ont, x.bron, x.voorstel, x.eind]), som: M.som, opzijVolg: M.opzijVolg, salaris: M.salaris, opzijW: M.opzijW, N: Object.fromEntries(salVoorstelNu().rek.map(x => [x.acc, x.voorstel])) }; });
+    const M = await page.evaluate(() => { const M = salMoment2(); return { PV: [M.PV.start, M.PV.eind, M.PV.dagen], volg: M.volg.dagen, schaal: M.schaal, R: M.R.map(x => [x.acc, x.oordeel, x.ont, x.bron, x.voorstel, x.eind]), som: M.som, opzijVolg: M.opzijVolg, salaris: M.salaris, opzijW: M.opzijW, N: salAdviesB(rekVoorstel()) }; });   // onderhoud 12b: de Terugblik leest de bron van de kaart (wat je overmaakt), niet laten staan (salVoorstelNu)
     expect(M.PV).toEqual(['2026-10-26', '2026-11-23', 29]); expect(M.volg).toBe(30);   // 24 nov t/m 23 dec
     const l = M.R.find(x => x[0] === LEEF), m = M.R.find(x => x[0] === MAIN);
-    /* v500 (punt 1): het voorstel voor de volgende periode is het ene voorstel (salVoorstelNu), niet meer de eigen schaalmethode (afspraak ± overschot × 30/29) */
+    /* v500 (punt 1): het voorstel voor de volgende periode is het ene voorstel, niet meer de eigen schaalmethode; sinds onderhoud 12b dat van de kaart (salAfspraakBedragen: wat je overmaakt) */
     expect(l[1]).toBe('te krap'); expect(l[2]).toBe(150); expect(l[3]).toBe('voorstel'); expect(l[4]).toBe(M.N[LEEF]);
     expect(m[1]).toBe('te ruim'); expect(m[3]).toBe('voorstel'); expect(m[4]).toBe(M.N[MAIN]);
     expect(M.som + M.opzijVolg).toBe(M.salaris);
@@ -245,7 +245,7 @@ test.describe('v435 · 4/5/6. de momenten', () => {
   test('6. te krap door onttrekkingen alleen: het laagste saldo bleef boven nul en het eindsaldo onder buffer + EUR 50', async ({ page }) => {
     await boot(page, { dag: '2026-11-23', set: { salVerdeling: SV(), manualBal: { [MAIN]: 150, [LEEF]: 180 }, syncGelukt: SYNC23() } });
     await add(page, [sal('2026-10-26'), [SPAAR, '2026-11-12', -150, 'Eigen overboeking', 'OVERBOEKING NAAR LEEFGELD', 'intern'], [LEEF, '2026-11-12', 150, 'Eigen overboeking', 'OVERBOEKING VAN SPAREN', 'intern']]);
-    const x = await page.evaluate(acc => { const x = salMoment2().R.find(x => x.acc === acc); x.N = salVoorstelNu().rek.find(y => y.acc === acc).voorstel; return x; }, LEEF);
+    const x = await page.evaluate(acc => { const x = salMoment2().R.find(x => x.acc === acc); x.N = salAdviesB(rekVoorstel())[acc]; return x; }, LEEF);   // onderhoud 12b: wat je overmaakt, de bron van de kaart
     expect(x.laagst).toBeGreaterThanOrEqual(0); expect(x.eind).toBeLessThanOrEqual(136 + 50);   // de invoer: alleen de onttrekking maakt het krap
     expect(x.ont).toBe(150); expect(x.oordeel).toBe('te krap'); expect(x.gedekt).toBe(true); expect(x.voorstel).toBe(x.N);   // v500: het ene voorstel
   });

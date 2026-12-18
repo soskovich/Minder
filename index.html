@@ -15851,8 +15851,7 @@ function salVoorstelKaartHtml(){ let P=null; try{ P=rekVoorstel(); }catch(_){} i
     ${D.rijen.map(rijHtml).join('')}
     ${D.T && D.T.posten.length?`<div class="small" data-salvteverdelen="${D.T.totaal}" style="padding:8px 0 2px;border-top:1px solid var(--line);line-height:1.45">${salTeVerdelenTekst(D.T)}</div>`:''}
     ${D.groei?`<div class="row" data-salvgroei="${D.groei.bedrag}" style="gap:6px;padding:8px 0;border-top:1px solid var(--line);font-size:var(--fs-sm)"><span style="flex:1;min-width:0;font-weight:700">Groeien (inleg)</span>${kol(e(D.groei.bedrag))}${kol('–','','color:var(--mut2)')}${kol('')}</div><div class="small" data-salvgroeisub style="color:var(--mut2);margin-top:-6px;padding-bottom:6px">${esc(D.groei.sub)}</div>`:''}
-    <div class="row" data-salvopzij="${D.opzijAfspraak!=null?D.opzijAfspraak:''}" style="justify-content:space-between;gap:8px;align-items:baseline;padding:10px 0 2px;border-top:1px solid var(--line)"><span class="small" data-salvopzijlabel style="font-weight:700">${D.opzijAfspraak==null && D.opzijMinder<0?'Uit je spaargeld nodig':'Opzij naar je spaarrekening'}</span><b data-salvopzijbedrag style="font-size:var(--fs-lg)">${e(D.opzijAfspraak!=null?D.opzijAfspraak:Math.abs(D.opzijMinder))}</b></div>
-    ${D.opzijAfspraak!=null && D.opzijAfspraak!==D.opzijMinder?`<div class="small" data-salvminderopzij="${D.opzijMinder}" style="color:var(--mut2)">${D.opzijMinder<0?`Volgens Minder is er ${e(-D.opzijMinder)} uit je spaargeld nodig`:`Volgens Minder kan er ${e(D.opzijMinder)} opzij`}${D.resRij?` als je reserveringen hun ${e(D.resRij.erbij)} krijgen`:''}.</div>`:''}
+    ${salKaartOpzijHtml(D)}
     ${D.dekRijen.map(x=>`<div class="small" data-salvdekking="${esc(x.acc)}" data-gedekttot="${esc(x.tot||'')}" data-voorstel="${x.voorstel}" style="color:var(--mut2);line-height:1.45;margin-top:2px"><b>${esc(x.naam)}</b>: nog niet te beoordelen · gegevens t/m ${x.tot?esc(dagKort(x.tot)):'onbekend'} · je afspraak ${e(x.afspraak)} blijft</div>`).join('')}
     ${rekBelegNietHtml()}
     ${D.imp?`<div class="small" data-salvoorstelimport style="color:var(--mut2);margin-top:2px">${esc(D.imp)}</div>`:''}
@@ -15865,6 +15864,12 @@ const SALK_MARGE=10, SALK_VOLGEND_WERKDAGEN=5;
    de salarisrekening wat er blijft staan) en het verschil. Reserveringen tegen P.reserveringen, Groeien (de inleg die al in een rekening zit) als
    eigen regel zonder oordeel, opzij onderaan. Het oordeel leest ALLEEN de afgesproken bedragen; zonder afspraak is er niets om aan te toetsen.
    Geen enkel bedrag wordt hier opnieuw gerekend. */
+/* onderhoud 12b (punt 3): de opzij-regel van de kaart. Groot staat het bedrag van Minder (salVerdeelSaldo via salKaartData().opzijMinder), het label
+   volgt de richting ("Uit je spaargeld" bij een tekort, "Opzij naar je spaarrekening" anders); je afspraak staat eronder met een tik naar de
+   verdeling. Tot hier stond bij een tekort "Opzij naar je spaarrekening €0" (de afspraak) groot boven "Volgens Minder is er €X uit je spaargeld nodig". */
+function salKaartOpzijHtml(D){ const e=euro0; return `<div class="row" data-salvopzij="${D.opzijAfspraak!=null?D.opzijAfspraak:''}" style="justify-content:space-between;gap:8px;align-items:baseline;padding:10px 0 2px;border-top:1px solid var(--line)"><span class="small" data-salvopzijlabel style="font-weight:700">${D.opzijMinder<0?'Uit je spaargeld':'Opzij naar je spaarrekening'}</span><b data-salvopzijbedrag data-salvminderopzij="${D.opzijMinder}" style="font-size:var(--fs-lg)">${e(Math.abs(D.opzijMinder))}</b></div>
+    ${D.opzijAfspraak!=null?`<div class="small" data-salvopzijafspraak="${D.opzijAfspraak}" role="button" style="color:var(--mut2);cursor:pointer" onclick="event.stopPropagation();openSalVerdeling('salverdeling')">je afspraak: ${e(D.opzijAfspraak)} · tik om aan te passen</div>`:''}
+    ${D.resRij?`<div class="small" data-salvopzijres="${D.resRij.erbij}" style="color:var(--mut2)">Dit bedrag rekent je reserveringen mee (${e(D.resRij.erbij)}).</div>`:''}`; }
 function salKaartData(P, eigen){ if(!P || !P.ok) return null; const SV0=SET.salVerdeling||{}, SV=eigen?{rek:Object.fromEntries(Object.entries(eigen.B||{}).map(([a,v])=>[a, Math.round(+v||0)])), reserveringen:Math.round(+eigen.res||0), opzij:Math.round(+eigen.opzij||0)}:SV0, heeftA=!!SV.rek;   /* v525b (punt 3): eigen = de bedragen van de sheet (salAfspraakBedragen), anders je afspraak */ let N=null; try{ N=salVoorstelNu(); }catch(_){}
   const e=euro0, st=v=>v==null?'onbekend':(v>=SALK_MARGE?'ok':v>-SALK_MARGE?'gelijk':'tekort');
   const rijen=[], dekRijen=[];
@@ -15923,6 +15928,10 @@ function salMoment2(){ const SV=SET.salVerdeling, PV=salAfspraakPeriode(); if(!P
      het ene voorstel (salVoorstelNu, dezelfde bedragen als Zien en de sheet). Zonder dekking van de hele periode (rekGedekt) is er geen
      oordeel en blijft het voorstel je afspraak. De eigen methode (afspraak ± het overschot van het eindsaldo, × dagen) is vervallen. */
   let N=null; try{ N=salVoorstelNu(); }catch(_){}
+  /* onderhoud 12b (punt 2): het voorstel voor de volgende periode is DEZELFDE bron als de kaart op Zien en de sheet (salAfspraakBedragen
+     zonder eigen bedragen): per rekening wat je overmaakt (erbij nodig, salAdviesB) en opzij = te verdelen min dat min de reserveringen
+     (salVerdeelSaldo, met onregelmatig inkomen en "uit het salaris van die maand"). Tot hier las de Terugblik laten staan (salVoorstelNu). */
+  const P0=N?N.P:rekVoorstel(); let A0=null; try{ if(P0 && P0.ok) A0=salAfspraakBedragen(P0, {}); }catch(_){}
   const R=BR.map(acc=>{ const advies=+SV.rek[acc]||0, buf=(SV.buffer&&SV.buffer[acc]!=null)?+SV.buffer[acc]:REKV.bufferMin;
     const gedektTot=rekGedektTot(acc), gedekt=rekGedekt(acc, PV.eind);
     let laagst=null; for(let d=PV.start; d<=tot; d=rekDag(d,1)){ const b=rekSaldoOp(acc, d); if(b!=null && (laagst==null || b<laagst)) laagst=b; }
@@ -15930,14 +15939,14 @@ function salMoment2(){ const SV=SET.salVerdeling, PV=salAfspraakPeriode(); if(!P
     const krap=ont>0.5 || (laagst!=null && laagst<0), ruim=!krap && eindS!=null && eindS>buf+SAL_M2_MARGE;
     const oordeel=!gedekt?'nog niet te beoordelen':krap?'te krap':ruim?'te ruim':'paste';
     const grootste=Math.max(ont, laagst!=null && laagst<0?-laagst:0);
-    const nx=N?N.rek.find(x=>x.acc===acc):null, voorstel=nx?nx.voorstel:Math.round(advies), bron=nx?nx.bron:'afspraak';
+    const nx=N?N.rek.find(x=>x.acc===acc):null, bron=nx?nx.bron:'afspraak', voorstel=(nx && bron==='voorstel' && A0 && A0.B[acc]!=null)?Math.round(+A0.B[acc]):nx?nx.voorstel:Math.round(advies);
     return {acc, naam:rekNaam(acc), advies, buffer:buf, laagst:laagst==null?null:Math.round(laagst), laagstVerwacht:lv, eind:eindS==null?null:Math.round(eindS), ont, oordeel, gedekt, gedektTot, grootste:Math.round(grootste), voorstel, bron, nx}; });
   /* v441 sectie 2c: opzij (naar je spaarrekening) en reserveringen apart meten, elk netto in de periode; v500 (punt 3): opzij via opzijEenheid */
   let resW=0; let res=''; try{ res=resAccId(); }catch(_){}
   for(const t of TX){ if(t.pending || vorautWegM(t)) continue; const d=t.date.slice(0,10); if(d<PV.start || d>PV.eind) continue; if(res && t.acc===res) resW+=t.amount; }   // v543: zonder voorautorisatie
   let OE=null; try{ OE=opzijEenheid({soort:'periode', ym:PV.ym, start:PV.start, eind:PV.eind}); }catch(_){}
-  const P=N?N.P:rekVoorstel(), salaris=P && P.ok?P.salaris:SV.salaris, som=R.reduce((a,x)=>a+x.voorstel,0);
-  return {PV, volg, schaal, R, N, OE, opzijW:OE?OE.netto:0, opzijAdvies:SV.opzij, resW:Math.round(resW), resAdvies:Math.round(SV.reserveringen||0), salaris, som, opzijVolg:N?N.opzij:salaris-som}; }
+  const P=P0, salaris=P && P.ok?P.salaris:SV.salaris, som=R.reduce((a,x)=>a+x.voorstel,0);
+  return {PV, volg, schaal, R, N, A0, OE, opzijW:OE?OE.netto:0, opzijAdvies:SV.opzij, resW:Math.round(resW), resAdvies:Math.round(SV.reserveringen||0), salaris, som, opzijVolg:A0?Math.round(A0.opzij):(N?N.opzij:salaris-som)}; }
 /* v447 punt 4: "HOEVEEL CONTANT HEB JE NOG?" op moment 2, de laatste dag van je salarisperiode (SP.cur.eind; eerste keer zondag 25
    oktober). Een veld met decimaal toetsenbord, "Weet ik niet" en "Later"; niets ingevuld en geen schatting. Het antwoord is een telling
    (contantOpslaan, dezelfde boeking en dezelfde standen): de stand eind van deze periode en de stand begin van de volgende, en blok 23
@@ -15977,7 +15986,7 @@ function salMoment2Html(){ const M=salMoment2(); if(!M) return ''; const kl={pas
       ${x.nx && x.bron==='voorstel'?rekUitlegHtml(M.N.P, x.nx):''}</div>`).join('')}
     ${M.resAdvies>0.5||Math.abs(M.resW)>0.5?`<div class="small" data-m2res style="padding:6px 0;border-top:1px solid var(--line)">Naar reserveringen ging ${euro0(M.resW)}, advies was ${euro0(M.resAdvies)}</div>`:''}
     <div class="small" data-m2opzij="${M.opzijW}" data-m2opzijvenster="${esc(M.PV.start)}|${esc(M.PV.eind)}" style="padding:6px 0;border-top:1px solid var(--line)">Opzij ${esc(dagKort(M.PV.start))} – ${esc(dagKort(M.PV.eind))}: ${esc(opzijEenheidTekst(M.OE))} · volgens je verdeling ${euro0(M.opzijAdvies)}</div>   <!-- v501 (punt 2): geen getal zonder venster -->
-    <div class="small" data-m2volgopzij="${M.opzijVolg}" style="color:var(--mut2)">Voorstel voor de volgende periode (hetzelfde als "Je salarisverdeling" op Zien): ${M.R.map(x=>`${esc(x.naam)} ${euro0(x.voorstel)}`).join(', ')}, opzij ${euro0(M.opzijVolg)}</div>
+    <div class="small" data-m2volgopzij="${M.opzijVolg}" style="color:var(--mut2)">Voorstel voor de volgende periode (hetzelfde als "Je salarisverdeling" op Zien): ${M.R.map(x=>`${esc(x.naam)} ${euro0(x.voorstel)}`).join(', ')}. <span data-m2volgopzijtekst>${esc(salOpzijRegelTekst(M.opzijVolg))}</span></div>
     <button class="btn sec" data-m2open style="margin-top:8px" onclick="openSalVerdeling('salverdeling', null, 'moment2')">Zo verdeel je je salaris · volgende periode ›</button>
     ${GZ?`<div class="small" data-m2inklap role="button" style="margin-top:8px;color:var(--teal);font-weight:700;cursor:pointer" onclick="window._m2open=false;render()">gezien ${esc(dagKort(GZ.op))} · inklappen</div>`:`<button class="btn sec" data-m2gezienknop style="margin-top:8px" onclick="salM2GezienZet()">Gezien</button>`}</div>`; }
 const SALM2_HERZIEN=100;   // v501 punt 8: afwijking per rekening (voorstel tegen afspraak) waarboven twee periodes op rij een keuze in Kiezen zetten

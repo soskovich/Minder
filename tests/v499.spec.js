@@ -213,10 +213,10 @@ test('v499 i: een opzij-bedrag, het voorstel over 24 nov met zijn afwijking', as
   expect(r.opzij).toBe(r.Z);   // v550 (punt 2): de bron van de sheet (salVerdeelSaldo), niet meer salVoorstelNu
   expect(r.verdeling).toBe(3000);
   expect(r.doel).toBe(3000);                                          // dezelfde bron als Zien en de Doelen-meter
-  /* v525: het grote opzij-getal is je overboeking (de afspraak, 3.000); het voorstel staat eronder als "Volgens Minder kan er €X opzij", geen
-     correctie "volgens je verdeling · −€X" meer */
-  expect(r.opzijGroot).toBe(3000);
-  if (r.Z !== 3000) { expect(r.afw).toMatch(new RegExp('Volgens Minder kan er €' + r.Z.toLocaleString('nl-NL').replace('.', '\\.') + ' opzij')); expect(r.opzijTelling).toBe(2); }
+  /* onderhoud 12b (punt 3): het grote opzij-getal is het bedrag van Minder (salVerdeelSaldo), met het label naar de richting; je afspraak
+     (3.000) staat eronder als "je afspraak: €3.000 · tik om aan te passen" (tot hier groot de afspraak en "Volgens Minder kan er €X opzij") */
+  expect(r.opzijGroot).toBe(Math.abs(r.Z)); expect(r.Z, 'invoer: Minder wijkt af van de afspraak').not.toBe(3000);
+  expect(r.t).toMatch(/je afspraak: €3\.000 · tik om aan te passen/); expect(r.t).not.toMatch(/Volgens Minder/);
   expect(r.t).not.toMatch(/volgens je verdeling/);
   expect(r.rijen.length).toBeGreaterThan(0); for (const u of r.rijen) if (u.nodig !== '') expect(+u.nodig - +u.saldo).toBe(+u.erbij);   // v500 (punt 1): de rekensom per rekening sluit
 });
