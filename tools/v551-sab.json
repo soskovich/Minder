@@ -1,0 +1,7 @@
+{"specs":["tests/v551.spec.js"],"timeout":240,"sabotages":[
+ {"naam":"voorstel in Kiezen terug op de oude som","zoek":"${oorzaakBronTxt(b)} · ${salVoorstelKort(P)}`","vervang":"${oorzaakBronTxt(b)} · ${P.rek.map(r=>`${r.naam} ${euro0(r.laten)}`).join(', ')}, opzij ${euro0(P.opzij)}`"},
+ {"naam":"korte vorm met minteken","zoek":"return v<0?`uit spaargeld ${euro0(-v)}`:`opzij ${euro0(v)}`; }","vervang":"return `opzij ${euro0(v)}`; }"},
+ {"naam":"Al gekozen live terug op P.opzij","zoek":"live=Math.round(salAfspraakBedragen(Pv, {}).opzij);","vervang":"live=Math.round(Pv.opzij);"},
+ {"naam":"reserveringen niet in de korte vorm","zoek":"if(Math.round(+res||0)>0) d.push(`Reserveringen","vervang":"if(false) d.push(`Reserveringen"},
+ {"naam":"migratie afspraaktekst uit","zoek":"const w=a.wat.replace(/opzij -€([\\d.,]+)/g, 'uit spaargeld €$1');","vervang":"const w=a.wat;"}
+]}

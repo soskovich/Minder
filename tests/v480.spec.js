@@ -54,7 +54,7 @@ test('b. "Al gekozen" toont de bevroren opzij (1766), met een afwijk-regel op de
       gekozenO: [{ id: 'oorz:spaargeld:salverdeling', sym: 'pat:spaargeld', soort: 'salverdeling', bron: 'oorzaak', naam: 'Zo verdeel je je salaris', act: "openSalVerdeling('oorz:spaargeld')", reden: 'LIVE opzij 9999' }] };
     document.body.insertAdjacentHTML('beforeend', '<div id="tst">' + gripKiezenNieuw(C) + '</div>');
     const row = document.querySelector('#tst [data-salvgekozen]'), afw = document.querySelector('#tst [data-salvafwijk]');
-    let live = null; try { const Pv = rekVoorstel(); if (Pv.ok) live = Math.round(Pv.opzij); } catch (e) {}
+    let live = null; try { const Pv = rekVoorstel(); if (Pv.ok) live = Math.round(salAfspraakBedragen(Pv, {}).opzij); } catch (e) {}   // v551 (deel 1): live is de bron van de kaart, niet meer P.opzij
     return { rowTxt: row ? row.innerText : null, afwTxt: afw ? afw.innerText : null, link: !!document.querySelector('#tst [data-salvafwijklink]'), live };
   }, { MAIN: V432.MAIN, LEEF: V432.LEEF });
   expect(r.rowTxt).toContain('1.766');              // de bevroren opzij
