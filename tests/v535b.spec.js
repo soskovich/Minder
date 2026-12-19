@@ -12,6 +12,7 @@
    v535c s: geen stilstaand geld zolang een opname geen bron heeft of een dubbel-vraag openstaat.
    v535c t: de verhuismarkering is terug te draaien in het bron-sheet; r4: de markering verandert niets aan een venster waar hij niet in valt. */
 const { test, expect } = require('./klok');
+require('./grip-open').alles(test);   // v551 (deel 2): Grip staat in dichte rijen; eerst openen, bewering gelijk
 const S = require('./v535-stand');
 
 const kiezen = (page) => page.evaluate(() => { go('maand'); closeSheet(); gripKiesTab('kiezen'); const I = document.getElementById('gripInhoud');
@@ -30,8 +31,9 @@ for (const dag of ['2026-11-29', '2026-12-02']) test(`l (${dag}): blok 1 is alle
   /* de items van punt 1 (de ids zoals gripCyclus ze maakt): nergens op Kiezen */
   const punt1 = /^(herz:|lo:zonderpot:|lo:lekcat:|lo:uit:|lo:str:|pat:spaargeld$|pat:beleggen$|fundament:|beleg:|vastpost:|vast:gestegen$|inkomen:|salm2:herzien$)/;
   expect(K.kies.filter((id) => punt1.test(id))).toEqual([]);
+  /* v551 (deel 2): de kaarten staan in een kaart voor de hele tab (gripKiezenKaart), elk in een dichte rij */
   /* en de kaarten op Kiezen: blok 1 (alleen met een correctie), blok 2, blok 3, Al gekozen; geen Te kiezen, geen Wacht op oorzaak */
-  for (const id of K.ids) expect(['gripBudgetKloppen', 'gripGedrag', 'gripAfsprakenPeriode', 'gripAlGekozen', 'gripSalVerdeelKies', 'gripOpnDubbel', 'gripOpnDubbelDoel', 'gripStortingBestemming', 'gripSalarisSoort']).toContain(id);
+  for (const id of K.ids) expect(['gripKiezenKaart', 'gripBudgetKloppen', 'gripGedrag', 'gripAfsprakenPeriode', 'gripAlGekozen', 'gripSalVerdeelKies', 'gripOpnDubbel', 'gripOpnDubbelDoel', 'gripStortingBestemming', 'gripSalarisSoort']).toContain(id);
 });
 
 test('m: elk item uit punt 1 op zijn eigen plek', async ({ page }) => {

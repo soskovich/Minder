@@ -11,6 +11,7 @@
  * g: deel 3a: de kop van een afspraakkaart toont de laatste afgeronde week.
  * h: deel 3b: weken van voor v536 staan op "–", niet op "niet beantwoord". */
 const { test, expect } = require('./klok');
+require('./grip-open').alles(test);   // v551 (deel 2): Grip staat in dichte rijen; eerst openen, bewering gelijk
 const S = require('./v537-stand');
 const S6 = require('./v536-stand');
 
@@ -170,7 +171,8 @@ test('f · de rentegrens in Instellingen: met 11% is de lease niet duur', async 
 });
 
 const kop = (page) => page.evaluate(() => { go('maand'); window._gripTab = 'kiezen'; renderMaand(); const r = document.querySelector('[data-afspperiode="af10m"]'); if (!r) return null;
-  const k = r.querySelector('[data-afspkoers]'); return { week: +k.getAttribute('data-afspkopweek'), koers: k.getAttribute('data-afspkoers'), t: k.innerText,
+  const k = r.querySelector('[data-afspkoers]'), A = gripAfsprakenPeriode(), S = afspStatus(A, A.afspraken.find((x) => x.a.id === 'af10m'));   // v551 (deel 2): de status
+  return { week: +k.getAttribute('data-afspkopweek'), koers: k.getAttribute('data-afspkoers'), t: k.innerText, st: S.st, stTekst: S.tekst,
     antw: [...r.querySelectorAll('[data-weekantwoord]')].map((e) => [+e.getAttribute('data-weekantwoord'), e.getAttribute('data-weekstand'), e.innerText]),
     vr: [...r.querySelectorAll('[data-weekvraag]')].map((e) => +e.getAttribute('data-weekvraag')) }; });
 
@@ -179,18 +181,18 @@ test('g · deel 3a: de kop toont de laatste afgeronde week, niet de lopende', as
   await S6.boot(page, { dag: '2026-11-27', kas: false });
   let k = await kop(page);
   expect(k.week, 'nog geen afgeronde week').toBe(0);
-  expect(k.t).toMatch(/^wk 1 loopt$/);
+  /* v551 (deel 2, punt 90 B2): de kop zegt de STATUS (de verwachte uitkomst op de einddatum tegen de meetlat), niet meer "wk N binnen je meetlat"
+     (dat stond naast "Als je zo doorgaat haal je het niet"); de laatste afgeronde week staat nog in data-afspkopweek. */
+  expect(k.t).toBe(k.stTekst); expect(k.koers).toBe(k.st); expect(k.t).not.toMatch(/meetlat|loopt/);
   // weken: wk 1 24–29 nov, wk 2 30 nov – 6 dec, wk 3 7–13 dec; mis1 zet EUR 30 Uit eten op 26 nov (wk 1, meetlat van die week EUR 11)
   await S6.boot(page, { dag: '2026-12-02', kas: false, mis1: true });
   k = await kop(page);
   expect(k.week, '2 dec: week 1 is af, week 2 loopt').toBe(1);
-  expect(k.t).toMatch(/^wk 1 boven je meetlat$/);
-  expect(k.koers).toBe('mis');
+  expect(k.t).toBe(k.stTekst); expect(k.koers).toBe(k.st);
   await S6.boot(page, { dag: '2026-12-09', kas: false, mis1: true });
   k = await kop(page);
   expect(k.week, '9 dec: week 2 is de laatste afgeronde, week 3 loopt').toBe(2);
-  expect(k.t).toMatch(/^wk 2 binnen je meetlat$/);
-  expect(k.koers).toBe('koers');
+  expect(k.t).toBe(k.stTekst); expect(k.koers).toBe(k.st);
 });
 
 test('h · deel 3b: een week van voor v536 staat op "–", niet op "niet beantwoord"', async ({ page }) => {

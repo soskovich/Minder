@@ -4,6 +4,7 @@
    v387: de kaart Deze maand is weg; de link staat op Zien, rechts onder de bridge, en is nog steeds de enige.
    v428: de link verhuist naar Kiezen (Al gekozen deze maand), want alleen Kiezen verandert iets. Nog steeds de enige. */
 const { test, expect } = require('./klok');
+require('./grip-open').alles(test);   // v551 (deel 2): Grip staat in dichte rijen; eerst openen, bewering gelijk
 const { boot } = require('./deze-maand-stand');
 
 const naarGrip = async (page) => { await page.evaluate(() => { go('maand'); gripKiesTab('kiezen'); }); await page.waitForSelector('#gripAlGekozen [data-budgetlink]'); };

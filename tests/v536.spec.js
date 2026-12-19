@@ -12,6 +12,7 @@
  * g: contant: op maandag een vraag zonder selectie; het antwoord is een kastelling.
  * h: Zien draagt "Weekmeting: 1 vraag ›" alleen zolang er een vraag open staat. */
 const { test, expect } = require('./klok');
+require('./grip-open').alles(test);   // v551 (deel 2): Grip staat in dichte rijen; eerst openen, bewering gelijk
 const S = require('./v536-stand');
 
 const kiezen = (page) => page.evaluate(() => { go('maand'); window._gripTab = 'kiezen'; renderMaand(); });
@@ -114,10 +115,10 @@ test('d · het bijstelmoment: wk 1 en wk 2 mis op 7 dec; een week mis niet; na e
   });
   await S.boot(page, { dag: '2026-12-07', kas: false, mis: true });
   let r = await meet();
-  const bij = r.op.filter((x) => x[0] === 'bijstel');
-  expect(bij.length, 'een regel op Zien').toBe(1);
-  expect(bij[0][1]).toMatch(/eerst 10 minuten twee weken mis/);
-  expect(r.op.filter((x) => /10 minuten/.test(x[1])).length, 'geen tweede regel voor dezelfde afspraak').toBe(1);
+  /* v551 (deel 2, punt 90 A): Wat nu opvalt gaat over geld; het bijstelmoment staat niet meer op Zien maar alleen als aanbod in blok 2 (Kiezen),
+     en een signaal op die categorie draagt de chip "afspraak" (v551b.spec.js A2) */
+  expect(r.op.filter((x) => x[0] === 'bijstel').length, 'geen regel op Zien').toBe(0);
+  expect(r.op.filter((x) => /10 minuten/.test(x[1])).length, 'geen afspraakregel op Zien').toBe(0);
   expect(r.b2.length, 'een aanbod in blok 2').toBe(1);
   expect(r.b2[0].vorm, 'een andere vorm, eerst de soort die bij jou werkt (vanzelf)').toBe('vanzelf');
   expect(new Set(r.b2[0].knoppen).size, 'niets voorgekozen').toBe(1);

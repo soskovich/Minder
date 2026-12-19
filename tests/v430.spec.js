@@ -3,6 +3,7 @@
    (v421-stand, 10 oktober 2026, GECONSTRUEERD: de boekingen van het toestel staan alleen daar) en, voor de betaalrekening (R8),
    grip-kring-stand met twee opnames uit je spaargeld. */
 const { test, expect } = require('./klok');
+require('./grip-open').alles(test);   // v551 (deel 2): Grip staat in dichte rijen; eerst openen, bewering gelijk
 const V = require('./v428-boot');
 const K = require('./grip-kring-stand');
 const { MAIN } = require('./v421-stand');

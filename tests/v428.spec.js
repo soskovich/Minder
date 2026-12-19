@@ -4,6 +4,7 @@
    GECONSTRUEERD: de boekingen van het toestel staan alleen daar) met een lening aan Pam (EUR 300, nog open) en een benoemde
    eenmalige uitgave in september. */
 const { test, expect } = require('./klok');
+require('./grip-open').alles(test);   // v551 (deel 2): Grip staat in dichte rijen; eerst openen, bewering gelijk
 const S = require('./v421-stand');
 async function boot(page) {
   await page.setViewportSize({ width: 390, height: 844 });

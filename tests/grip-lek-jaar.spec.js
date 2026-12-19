@@ -2,6 +2,7 @@
    staan nu op Grip. (1) Het jaarbedrag onder een overschrijding staat in de sheet van dat potje (v313: s.over maal
    twaalf, geen tempo). (2) De lek-regel staat onder Let op; die tests staan in valt-op-signalen.spec.js. */
 const { test, expect } = require('./klok');
+require('./grip-open').alles(test);   // v551 (deel 2): Grip staat in dichte rijen; eerst openen, bewering gelijk
 const { sigKaart } = require('./beslis-sheet');
 const S = require('./inzichten-stand');
 

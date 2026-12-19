@@ -8,6 +8,7 @@
    (EUR 37 in de pot, een boete van EUR 299 in oktober, 3 oktober 2026). */
 const { execSync } = require('child_process');
 const { test, expect } = require('./klok');
+require('./grip-open').alles(test);   // v551 (deel 2): Grip staat in dichte rijen; eerst openen, bewering gelijk
 const { pinDatum } = require('./vaste-dag');
 const I = require('./inzichten-stand');
 const S421 = require('./v421-stand');

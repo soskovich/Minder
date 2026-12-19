@@ -10,6 +10,7 @@
 // en is één zin voor het hele plan - dus alleen de vorm is overgenomen.
 // De service worker staat globaal uit via playwright.config.js.
 const { test, expect } = require('./klok');
+require('./grip-open').alles(test);   // v551 (deel 2): Grip staat in dichte rijen; eerst openen, bewering gelijk
 const { withOpzij } = require('./opzij-inject');
 const { beslisIngangen } = require('./beslis-sheet');   // v320: de ingang staat in de sheet
 

@@ -10,6 +10,7 @@
 /* v428: Let op bestaat niet meer; de handelingen staan in Kiezen onder Te kiezen (#gripTeKiezen, met data-letop), dus Grip
    opent hier op Kiezen. Alleen de plek is veranderd. */
 const { test, expect } = require('./klok');
+require('./grip-open').alles(test);   // v551 (deel 2): Grip staat in dichte rijen; eerst openen, bewering gelijk
 const { boot, seed, RES, MAIN } = require('./bezit-koppeling.fixture');
 const { pinDatum } = require('./vaste-dag');
 const { LOG } = require('./grip-stand');

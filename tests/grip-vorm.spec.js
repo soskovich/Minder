@@ -24,6 +24,7 @@
  * assertie niets.
  */
 const { test, expect } = require('./klok');
+require('./grip-open').alles(test);   // v551 (deel 2): Grip staat in dichte rijen; eerst openen, bewering gelijk
 const { sigKaart } = require('./beslis-sheet');
 const { regelTegels } = require('./beslis-sheet');
 const { pinDag, vasteDatum, DAGEN_OVER } = require('./vaste-dag');

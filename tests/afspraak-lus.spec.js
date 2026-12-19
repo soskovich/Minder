@@ -3,6 +3,7 @@
 // toetsen; al het andere vraagt de app je zelf, en dat is het hoofdpad, geen uitzondering.
 // De service worker staat globaal uit via playwright.config.js.
 const { test, expect } = require('./klok');
+require('./grip-open').alles(test);   // v551 (deel 2): Grip staat in dichte rijen; eerst openen, bewering gelijk
 const { seed, open, CUR, M1, M2, MAIN } = require('./budget-fixture');
 const { kaalBron, kaalUit } = require('./bron-kaal');
 

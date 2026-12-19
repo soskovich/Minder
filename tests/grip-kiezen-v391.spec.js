@@ -3,6 +3,7 @@
 // (9) Zonder klopt of niet in Begrijpen: "eerst bevestigen ›" naar dat patroon, en de keuze opent nog niet.
 // (10) Te ruim begroot komt vanaf de tweede maand bovenaan Kiezen terug als "<potje> herzien".
 const { test, expect } = require('./klok');
+require('./grip-open').alles(test);   // v551 (deel 2): Grip staat in dichte rijen; eerst openen, bewering gelijk
 const K = require('./grip-kring-stand');
 
 const OPNAMES = [['2026-10-06', 300], ['2026-10-09', 400]];

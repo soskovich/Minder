@@ -8,6 +8,7 @@
 // waarde, en verliest suggestie en gespreksingang. Niet via r.opTempo: dat is een meting.
 // De service worker staat globaal uit via playwright.config.js.
 const { test, expect } = require('./klok');
+require('./grip-open').alles(test);   // v551 (deel 2): Grip staat in dichte rijen; eerst openen, bewering gelijk
 const { regelTegels, openRegelUI } = require('./beslis-sheet');
 const { seed, open, CUR } = require('./budget-fixture');
 
