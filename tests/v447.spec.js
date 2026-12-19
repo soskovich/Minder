@@ -9,6 +9,7 @@
    5. Boven het tempo een signaal in Zien met het label nieuw of herhaalt zich.
    6. Blok 20 OPBOUW: budget + Contant = budget vanaf 1 november, los van de keuze over het potje Huur. */
 const { test, expect } = require('./klok');
+require('./grip-open').alles(test);   // v551 (ronde 3): de contant-vraag staat in een dichte rij onder Open; eerst openen, bewering gelijk
 const S432 = require('./v432-stand');
 
 const opname = (LEEF, id, d, a) => ({ id, date: d, amount: a, acc: LEEF, name: 'Geldmaat Centrum', desc: 'GEA, BETAALPAS GELDMAAT CENTRUM', typ: '', ref: '', src: 'csv', accName: '', refNums: [] });
@@ -132,11 +133,12 @@ test.describe('3 · blok 23: te pinnen uit het budget', () => {
 });
 
 test.describe('4 · de vraag bij moment 2', () => {
-  test('f. niet voor de laatste dag; op 25-10 in Terugblik, leeg, en het antwoord wordt de stand die blok 23 aftrekt', async ({ page }) => {
+  /* v551 (deel 2, ronde 3): de vraag staat onder Open in Kiezen (en als stap na "Afsluiten"), niet als kaart in de Terugblik; de bewering gelijk */
+  test('f. niet voor de laatste dag; op 25-10 onder Open in Kiezen, leeg, en het antwoord wordt de stand die blok 23 aftrekt', async ({ page }) => {
     await boot(page, '2026-10-24', true);
     expect(await page.evaluate(() => kasVraag())).toBeNull();
     await boot(page, '2026-10-25', true);
-    await page.evaluate(() => { go('maand'); gripKiesTab('terugblik'); });
+    await page.evaluate(() => { go('maand'); gripKiesTab('kiezen'); });
     const kaart = page.locator('#kasVraag');
     await expect(kaart).toContainText('Hoeveel contant heb je nog?');
     await expect(page.locator('[data-kasvraagin]')).toHaveValue('');

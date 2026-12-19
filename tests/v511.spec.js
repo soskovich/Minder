@@ -177,7 +177,7 @@ test('v511 i: geen interne sleutel als titel, de kasvraag noemt november (1–23
   for (const w of [360, 390]) {
     await page.setViewportSize({ width: w, height: 800 });
     await bekijk(page, '2026-11-23');
-    const k = await page.evaluate(() => { go('maand'); gripKiesTab('terugblik'); const c = document.getElementById('kasVraag'); if (!c) return null; const b = c.querySelector('[data-kasvraagzet]').getBoundingClientRect(), cr = c.getBoundingClientRect();
+    const k = await page.evaluate(() => { go('maand'); gripKiesTab('kiezen'); /* v551 (ronde 3): onder Open in Kiezen */ const c = document.getElementById('kasVraag'); if (!c) return null; const b = c.querySelector('[data-kasvraagzet]').getBoundingClientRect(), cr = c.getBoundingClientRect();
       return { label: c.querySelector('[data-kasvraaglabel]').innerText, binnen: b.right <= cr.right + 0.5 }; });
     expect(k, w + ': de kasvraag staat er').not.toBeNull();
     expect(k.label).toBe('einde van november (1–23)'); expect(k.binnen, w).toBe(true);

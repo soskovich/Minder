@@ -19,6 +19,7 @@ const BACKUPS = [
   { naam: '11 dec', dag: '2026-12-11', vars: ['MINDER_EXPORT_11DEC'] },
   { naam: '11 dec_1', dag: '2026-12-11', vars: ['MINDER_EXPORT_11DEC1'] },
   { naam: '15 dec', dag: '2026-12-15', vars: ['MINDER_EXPORT_15DEC'] },
+  { naam: '17 dec', dag: '2026-12-17', vars: ['MINDER_EXPORT_17DEC'] },
 ];
 const amsDag = (ms) => new Date(ms).toLocaleDateString('sv-SE', { timeZone: 'Europe/Amsterdam' });
 /* MINDER_EXPORT: de dag uit zijn tijdstempel vult een back-up zonder eigen variabele */
@@ -26,7 +27,9 @@ const amsDag = (ms) => new Date(ms).toLocaleDateString('sv-SE', { timeZone: 'Eur
   const dag = d && d.ts ? amsDag(d.ts) : null; if (!dag) return;
   const b = BACKUPS.find((x) => x.dag === dag && !x.vars.some((v) => process.env[v]));
   if (b) b.vars.push('MINDER_EXPORT'); else if (!BACKUPS.some((x) => x.dag === dag)) BACKUPS.push({ naam: dag, dag, vars: ['MINDER_EXPORT'] }); })();
-const pad = (b) => { for (const v of b.vars) if (process.env[v]) return process.env[v]; return null; };
+/* de dag van MINDER_EXPORT (uit zijn tijdstempel), zodat een gepinde dag van een back-up ook via MINDER_EXPORT draait als die back-up die dag is */
+const EXPORT_DAG = (() => { const p = process.env.MINDER_EXPORT; if (!p) return null; try { const d = JSON.parse(fs.readFileSync(p, 'utf8')); return d && d.ts ? amsDag(d.ts) : null; } catch (_) { return null; } })();
+const pad = (b) => { for (const v of b.vars) if (process.env[v]) return process.env[v]; if (b.bronDag && EXPORT_DAG === b.bronDag && process.env.MINDER_EXPORT) return process.env.MINDER_EXPORT; return null; };
 const PAG = { dash: 'Home', ins: 'Inzichten', vooruit: 'Plan', maand: 'Grip' };
 
 test('welke back-ups ontbreken (een melding, geen toets)', async ({}, ti) => {
@@ -50,11 +53,18 @@ const GEPIND = [
    de inhoud van een dichte sectie telt daar wel mee, en mag dus geen hoogte hebben. */
 const OUDESYNC = [['15 dec', 'MINDER_EXPORT_15DEC'], ['11 dec_1', 'MINDER_EXPORT_11DEC1']].flatMap(([b, v]) => ['2026-12-19', '2026-12-23']
   .map((dag) => ({ naam: `${b} op ${dag.slice(8)} dec (oude sync)`, dag, vars: [v], gepind: true, alle: true })));
+/* v551 (deel 2, ronde 3): DE DAGEN WAAROP DE GEBRUIKER GRIP ECHT GEBRUIKT, rond salaris en afsluiting (gemeten door de gebruiker op c9a21ee: Kiezen tot
+   735 tegen de koopbalk op 699, Terugblik op 23 dec tot 935 met de kaart "Hoeveel contant heb je nog?" onder de viewport). Grip op 19, 22 en 23 dec
+   voor de back-ups van 15 dec, 17 dec en 11 dec_1: 15 dec op 19, 22 en 23 dec staan al in GEPIND en OUDESYNC, 11 dec_1 op 19 en 23 in OUDESYNC; hier komen 17 dec op
+   19, 22 en 23 en 11 dec_1 op 22 erbij. */
+const RONDE3 = [['17 dec', ['MINDER_EXPORT_17DEC'], '2026-12-17', ['2026-12-19', '2026-12-22', '2026-12-23']],
+  ['11 dec_1', ['MINDER_EXPORT_11DEC1'], null, ['2026-12-22']]].flatMap(([b, vars, bronDag, dagen]) => dagen
+  .map((dag) => ({ naam: `${b} op ${dag.slice(8)} dec`, dag, vars, bronDag, gepind: true })));
 /* de eerste melding van Wat nu opvalt staat volledig boven de koopbalk */
 const eersteMelding = (page) => page.evaluate(() => { const o = document.querySelector('#gripOpvalt [data-opvalt]'); const kb = document.getElementById('gripKoopbalk');
   if (!o || !kb) return null; return { bodem: Math.round(o.getBoundingClientRect().bottom), grens: Math.round(kb.getBoundingClientRect().top) }; });
 
-for (const b of [...BACKUPS, ...GEPIND, ...OUDESYNC]) {
+for (const b of [...BACKUPS, ...GEPIND, ...OUDESYNC, ...RONDE3]) {
   test(`fit · ${b.naam}: ${b.gepind && !b.alle ? 'Grip past' : 'Home, Inzichten, Plan en Grip passen'} op 390 x 844`, async ({ page }, ti) => {
     const p = pad(b); if (!p) { ti.skip(true, `back-up ${b.naam} ontbreekt: zet ${b.vars.join(' of ')}`); return; }
     test.setTimeout(120000);
@@ -86,6 +96,12 @@ for (const b of [...BACKUPS, ...GEPIND, ...OUDESYNC]) {
             terugN: document.querySelectorAll('[data-terugperiode] details[data-terugrij]').length, terugZicht: document.querySelectorAll('[data-terugperiode] > details[data-terugrij]').length,
             vakjes: document.querySelectorAll('[data-terugvakje]').length, periode: !!document.querySelector('[data-terugperiode]') }; });
         console.log('V551B zicht', b.naam, t, JSON.stringify(z));
+        /* v551 (ronde 3): de afsluitvraag is een compacte rij, de contant-vraag staat niet in de Terugblik, en "staat sinds … open" staat in de rij van zijn keuze */
+        const q = await page.evaluate(() => { const a = document.querySelector('[data-terugafsluitvraag]'); return { afsH: a ? Math.round(a.getBoundingClientRect().height) : 0,
+          kasTerug: !!document.querySelector('#s-maand [data-terugblik]') && !!document.querySelector('#s-maand #kasVraag'),
+          ligtLos: [...document.querySelectorAll('[data-stapligt]')].filter((e) => !e.closest('[data-kiesopen] [data-kies]')).length + (/staat sinds .* open/.test(document.getElementById('s-maand').textContent) ? 1 : 0) }; });
+        if (t === 'terugblik') { if (q.afsH > 44) fout.push(`Terugblik: de afsluitvraag is ${q.afsH} px hoog, geen compacte rij`); if (q.kasTerug) fout.push('Terugblik: de contant-vraag staat als kaart in de Terugblik'); }
+        if (t === 'kiezen' && q.ligtLos) fout.push('Kiezen: "staat sinds … open" als losse regel');
         if (t === 'kiezen') { if (z.openZicht < Math.min(2, z.openN)) fout.push(`Kiezen: ${z.openZicht} open keuzes zichtbaar van ${z.openN}`);
           if (z.afspZicht < Math.min(2, z.afspN)) fout.push(`Kiezen: ${z.afspZicht} afspraakrijen met chip zichtbaar van ${z.afspN}`);
           if (z.zien != null && z.zien !== z.openN) fout.push(`Kiezen: Open · ${z.openN} tegen ${z.zien} op Zien`); }

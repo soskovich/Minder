@@ -15980,8 +15980,10 @@ function kasVraagHtml(){ const Q=kasVraag(); if(!Q) return '';
     <div class="row" style="gap:8px;margin-top:8px"><button class="btn sec" data-kasvraagweetniet style="flex:1" onclick="kasVraagZet('weetniet')">Weet ik niet</button><button class="btn sec" data-kasvraaglater style="flex:1" onclick="kasVraagZet('later')">Later</button></div></div>`; }
 function kasVraagZet(keuze){ const Q=kasVraag(); if(!Q) return; const v=vandaagYMD(); SET.kasMoment=SET.kasMoment||{};
   if(keuze==='stand'){ const el=$('#kasVraagIn'), ruw=el?String(el.value||'').trim():''; if(ruw===''){ toast('Vul in hoeveel contant je nog hebt'); return; }
+    if(window._afsluitKas){ window._afsluitKas=false; try{ closeSheet(); }catch(_){} }   // v551 (ronde 3): de stap in de afsluit-bevestiging
     const stand=Math.round(Math.max(numIn(ruw),0)*100)/100; SET.kasMoment[Q.key]={keuze:'stand', stand, op:v};
     contantOpslaan(ruw, 'moment2'); return; }
+  if(window._afsluitKas){ window._afsluitKas=false; try{ closeSheet(); }catch(_){} }
   SET.kasMoment[Q.key]=keuze==='later'?{keuze:'later', dag:v}:{keuze:'weetniet', op:v};
   save(); render(); toast(keuze==='later'?'Morgen vraagt Minder het opnieuw':'Zonder stand: je volgende periode rekent met het hele budget'); }
 function salMoment2Html(){ const M=salMoment2(); if(!M) return ''; const kl={paste:'var(--green)', 'te krap':'var(--red)', 'te ruim':'var(--amber)', 'nog niet te beoordelen':'var(--mut2)'};
@@ -17668,6 +17670,7 @@ function gripOpenItems(C, o){ o=o||{};
   pushK('kiesopndub', od1); pushK('kiesopndub2', od2); pushK('kiesstort', st);
   let kasH=o.kas; if(kasH==null){ try{ kasH=weekmKasHtml(KV.contant[0]); }catch(_){ kasH=''; } if(!kasH) kasH=KV.contant.map(x=>`<div class="small" data-kies="${esc(x.id)}" data-letop="${esc(x.soort)}" data-kiescontant>${esc(x.naam)}</div>`).join(''); }
   pushK('kieskas', kasH);
+  let kvm=''; try{ kvm=kasVraagHtml(); }catch(_){} pushK('kieskasmoment', kvm, {naam:'Hoeveel contant heb je nog?', regel:'einde van deze periode · wordt de stand eind en begin'});   // v551 (ronde 3): de contant-vraag van de laatste dag staat onder Open, niet als kaart in de Terugblik
   let ss=''; try{ ss=gripSalarisSoortHtml(); }catch(_){} pushK('kiessalsoort', ss); pushK('kieswacht', o.wacht||'');   // een stap die open blijft liggen is geen eigen keuze: hij staat onder Open als regel
   return items; }
 /* het aantal (Zien en de kop van Open): een keer per cyclus */
@@ -17690,7 +17693,16 @@ function gripKiezenNieuw(C){
   const eraP=eraEenheidNu();   // v499 (punt 6): in de era heten de koppen "vorige periode" en "deze periode", en de gemeten eenheid draagt haar eigen label (november (1–23))
   const mee=gripMeeHtml(C, `<div class="card" id="gripMee"><div class="hlabel" style="margin:0 0 4px">${eraP?'Mee uit vorige periode':'Mee uit vorige maand'}</div>${meeTC}${Tp?`<div class="small" data-meegemeten data-meeeenheid="${esc(Tp.label)}" data-eenheidscore="${terugScore(Tp).ok}/${terugScore(Tp).n}">${esc(Tp.label)} ${esc(terugScoreTekst(Tp))} · <span style="color:var(--teal);cursor:pointer;font-weight:700" onclick="gripKiesTab('terugblik')">Terugblik ›</span></div>`:`<div class="small muted" data-meegemeten>Nog geen afgesloten ${eraP?'periode':'maand'} gemeten.</div>`}${meeR}</div>`, meeR, meeTC);
   /* b. Te kiezen: elke rij is de keuze en de reden eronder; de tik opent de sheet die er al was */
+  /* een stap die open blijft liggen (v388, GRIP_STAP_LIGT). v551 (ronde 3): geen eigen regel onder Open, maar "open sinds <dag>" in de rij van die keuze */
+  let ligtK=null; try{ const P0=C.kies.find(x=>x.bron==='patroon'), sinds=gripMaandLees('gripStapSinds', m);
+    if(P0 && sinds[P0.p.id]){ const d=Math.round((new Date(vandaagYMD()+'T00:00:00')-new Date(sinds[P0.p.id]+'T00:00:00'))/864e5), M=gripMomentDatum();
+      if(d>=GRIP_STAP_LIGT || (M.d && M.d<=vandaagYMD())) ligtK={id:P0.id, d, txt:`open sinds ${gripKortDatum(sinds[P0.p.id])}`}; } }catch(_){}
+  const ligtChip=x=>ligtK && x.id===ligtK.id?`<span class="small" data-stapligt="${ligtK.d}" style="display:block;color:var(--mut2);font-size:var(--fs-xs)">${esc(ligtK.txt)} · ${ligtK.d} ${ligtK.d===1?'dag':'dagen'}</span>`:'';
   const rij=(x,i)=>{ let rd=x.reden?gripSub(esc(x.reden.startsWith('signaal')?x.reden:(x.bron==='letop'?'signaal: ':'')+x.reden)):'';
+    /* v551 (ronde 3): onder Open is de toelichting van "Zo verdeel je je salaris" EEN regel; de bedragen per rekening staan na een tik (de sheet) */
+    if(x.bron==='oorzaak' && x.soort==='salverdeling'){ let kort=''; try{ kort=salOpzijKort(salAfspraakBedragen(rekVoorstel(), {}).opzij); }catch(_){}
+      rd=`<span class="small kz-een" data-kiessalkort title="${esc(x.reden||'')}" style="display:block;color:var(--mut2)">${esc(kort?kort+' · ':'')}tik voor de bedragen</span>`; }
+    rd+=ligtChip(x);
     if(x.bron==='patroon'){ const bev=x.bevestigd; if(x.oorzaak) rd+=gripSub(`<span data-kiesoorzaak>${esc(x.oorzaak)}</span>`);
       return `<div data-kiesrij="${esc(x.p.id)}" data-kies="${esc(x.id)}" data-kiesstand="open"${bev?'':' data-kiesbevestig'}><div class="row" style="gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line);${bev?'cursor:pointer':''}"${bev?` onclick="${x.act}"`:''}>${nr(i+1)}<span style="flex:1;min-width:0"><span style="display:block;font-weight:700">${esc(x.naam)}</span>${rd}</span><span class="small" data-kiesbedrag style="font-weight:700;white-space:nowrap">${x.bedrag}</span>${bev?gripPijl:''}</div>${bev?'':gripOordeelInline(x.p)}</div>`; }
     const tik=x.act?` onclick="${x.act}"`:'', fo=window._gripKiesFocus===x.id?';outline:2px solid var(--teal);border-radius:8px':'';
@@ -17706,10 +17718,7 @@ function gripKiezenNieuw(C){
   const wachtG=(C.kiesWacht||[]).map(gripKiesWachtRij).join('');   // v535b: een gedragskeuze die wacht op een nagerekend getal staat uitgeschakeld in blok 2
   const te2=(gedragK.length||wachtG)?`<div data-gedragkiezen="${gedragK.length}">${gedragK.map(rij).join('')}${wachtG}</div>`:'';
   const kas=KV.contant.map(x=>`<div class="small" data-kies="${esc(x.id)}" data-letop="${esc(x.soort)}" data-kiescontant role="button" style="margin:-4px 2px 12px;color:var(--teal);font-weight:700;cursor:pointer" onclick="${x.act||''}">${esc(x.naam)}: tel wat je in je zak hebt ›</div>`).join('');
-  /* een stap die open blijft liggen (v388, GRIP_STAP_LIGT) */
-  let ligt=''; try{ const P0=C.kies.find(x=>x.bron==='patroon'), sinds=gripMaandLees('gripStapSinds', m);
-    if(P0 && sinds[P0.p.id]){ const d=Math.round((new Date(vandaagYMD()+'T00:00:00')-new Date(sinds[P0.p.id]+'T00:00:00'))/864e5), M=gripMomentDatum();
-      if(d>=GRIP_STAP_LIGT || (M.d && M.d<=vandaagYMD())) ligt=`<div class="small" data-stapligt style="margin:-4px 2px 10px;color:var(--mut2);line-height:1.45">${esc(P0.p.naam)} staat sinds ${esc(gripKortDatum(sinds[P0.p.id]))} open · ${d} ${d===1?'dag':'dagen'}.</div>`; } }catch(_){}
+  const ligt='';   // v551 (ronde 3): "staat sinds ... open" is geen eigen regel meer, maar korte tekst in de rij van die keuze (ligtK, boven rij())
   /* c. Wacht op oorzaak (v429) is sinds v535 (deel 5d) geen kaart meer: de oorzaakvraag staat alleen in blok 2, bij het potje. */
   const WS=[];
   const wacht=!WS.length?'':`<div class="card" id="gripWachtOorzaak"><div class="hlabel" style="margin:0 0 4px">Wacht op oorzaak</div>${WS.length?WS.map(w=>{ const X=w.X, st=X?(X.stand==='testweek'?`testweek · nog ${X.tw.nog} ${X.tw.nog===1?'dag':'dagen'}`:X.stand==='later'?`vraag in ${MNAMES[+nextYM(m).slice(5,7)-1]}`:X.stand==='vervallen'?`vraag in ${MNAMES[+nextYM(m).slice(5,7)-1]}`:X.stand==='voorstel'?'voorstel bevestigen':'1 vraag in Begrijpen'):'';
@@ -18500,7 +18509,11 @@ function terugAfsluitJa(key){ const E=terugEenheden(), U=E.find(u=>u.key===key);
   if(afsluitPeriodeKey(key)) periodeAfsluiten(key); else maandAfsluiten(key, true);
   if(!terugAfgesloten(U)){ SET.maandAfsluiting=SET.maandAfsluiting||{}; SET.maandAfsluiting[key]={op:vandaagYMD(), punten:[], afspraken:[], open:[]}; }
   if(ritme && SET.maandAfsluiting[key]) SET.maandAfsluiting[key].ritme=ritme;
-  save(); try{ renderMaand(); }catch(_){} }
+  save(); try{ renderMaand(); }catch(_){}
+  /* v551 (ronde 3): de bevestiging. Staat de contant-vraag van deze periode open, dan is hij hier de volgende stap (een sheet), niet een kaart op de pagina */
+  let kv=''; try{ kv=kasVraagHtml(); }catch(_){}
+  if(kv){ window._afsluitKas=true; $('#sheet').innerHTML=`<div class="grab"></div><div id="afsluitBevestig" data-afsluitbevestig="${esc(key)}"><div class="hlabel" style="margin:0 0 4px">${esc(U.label)} afgesloten</div><div class="small muted" style="line-height:1.45;margin-bottom:10px">Hij staat in de Terugblik met per keuze wat er gebeurde. Nog een stap:</div>${kv}<div class="small" data-afsluitklaar role="button" style="margin-top:10px;color:var(--teal);font-weight:700;cursor:pointer" onclick="window._afsluitKas=false;closeSheet()">Klaar</div></div>`; showSheetBg(); }
+  else toast(`${esc(U.label)} afgesloten. In de Terugblik staat per keuze wat er gebeurde.`); }
 function terugAfsluitLater(key){ window._terugLater=Object.assign({}, window._terugLater||{}, {[key]:true}); try{ SET.afsluitLog=SET.afsluitLog||[]; SET.afsluitLog.push({key, op:vandaagYMD(), via:'terugblik', keuze:'later'}); save(); }catch(_){} try{ renderMaand(); }catch(_){} }
 /* "Wat speelde er?": een keer per keuze die niet werkte; het antwoord (of overslaan) staat in het logboek. */
 function terugSpeeldeZet(id, label, overslaan){ const el=document.querySelector(`[data-terugspeelveld="${id}"]`), tekst=overslaan?'':String(el?el.value:'').trim();
@@ -18535,9 +18548,10 @@ function terugOnbepaaldHtml(){ return (()=>{ const m=thisYM(); let T={onbepaald:
 function gripTerugblikHtml(){
   const E=terugEenheden(), vraagU=terugAfsluitVraag(E);
   const Mn=s=>s.charAt(0).toUpperCase()+s.slice(1);
-  const vraag=vraagU?`<div data-terugafsluitvraag="${esc(vraagU.key)}" style="margin-top:10px;padding:9px 12px;border-radius:12px;background:var(--card2)"><div style="font-weight:700">${esc(Mn(vraagU.label))} afsluiten?</div>
-      <div class="small muted" style="margin-top:2px;line-height:1.45">Afgesloten staat hij hieronder met per keuze wat er gebeurde. Minder sluit niets vanzelf af.</div>
-      <div class="row" style="gap:8px;margin-top:8px"><button class="btn sec" data-terugafsluit="ja" style="flex:1" onclick="terugAfsluitJa('${esc(vraagU.key)}')">Ja, afsluiten</button><button class="btn sec" data-terugafsluit="later" style="flex:1" onclick="terugAfsluitLater('${esc(vraagU.key)}')">Later</button></div></div>`:'';
+  /* v551 (deel 2, ronde 3): de afsluitvraag is EEN compacte rij bovenaan het blok, met rechts twee kleine knoppen. De uitleg staat achter
+     een tik op de vraag (title) en in de bevestiging na "Afsluiten"; de contant-vraag is een stap in die bevestiging, niet een kaart op de pagina. */
+  const knop=(k, t, act)=>`<button class="btn sec" data-terugafsluit="${k}" style="width:auto;flex:0 0 auto;padding:6px 10px;font-size:var(--fs-sm)" onclick="${act}">${t}</button>`;
+  const vraag=vraagU?`<div class="row" data-terugafsluitvraag="${esc(vraagU.key)}" title="Afgesloten staat hij hieronder met per keuze wat er gebeurde. Minder sluit niets vanzelf af." style="gap:5px;align-items:center;margin-top:8px;padding:5px 5px 5px 9px;border-radius:12px;background:var(--card2)"><span style="flex:1;min-width:0;font-weight:700;font-size:var(--fs-sm);line-height:1.25">${esc(Mn(vraagU.label))} afsluiten?</span>${knop('ja', 'Afsluiten', `terugAfsluitJa('${esc(vraagU.key)}')`)}${knop('later', 'Later', `terugAfsluitLater('${esc(vraagU.key)}')`)}</div>`:'';
   /* de nieuwste afgesloten SALARISPERIODE (een kalendermaand van voor de era blijft een regel in het logboek, v535: geen score bovenaan) */
   const afg=E.filter(u=>u.periode && terugAfgesloten(u)), U=afg[afg.length-1]||null;
   let hoofd='', nietH='';
@@ -18582,10 +18596,9 @@ function gripTerugblikHtml(){
   const logH=kzRij('teruglog', {voor:'', naam:'Logboek ›', regel:'eerdere periodes en maanden, wat bij jou werkt', attr:' data-teruglogrij'},
     `${blokken}${maanden?`<div style="margin-top:8px"><div class="small" style="font-weight:700">Eerdere maanden</div>${maanden}</div>`:''}${U?bijJouNamenHtml():bijJouWerktHtml()}${mee}<div class="small" id="gripNaarLogboek" style="margin-top:10px;color:var(--teal);cursor:pointer;font-weight:600" onclick="go('logboek')">Logboek openen ›</div>`);
   const geen=!vraag && !hoofd ? `<div class="small muted" data-teruggeen style="margin-top:8px">Nog geen afgesloten periode.</div>`:'';
-  let kv=''; try{ kv=kasVraagHtml(); }catch(_){}
   return `<div class="card gm-stage" data-terugblik>
     <div class="row" style="justify-content:space-between;gap:8px"><span class="hlabel" style="margin:0">Terugblik</span><span class="small muted">afgesloten periodes</span></div>
-    ${vraag}${hoofd?hoofd.replace('@@NIET@@', nietH):nietH}${geen}<div id="gripTerugVoet">${koH}${salH}${obH}${logH}</div></div>${kv}`;
+    ${vraag}${hoofd?hoofd.replace('@@NIET@@', nietH):nietH}${geen}<div id="gripTerugVoet">${koH}${salH}${obH}${logH}</div></div>`;
 }
 /* v535b (punt 1): "Na je salaris" (het symptoom, met zijn vraag in de drill) en "Zo verdeel je je salaris" na de salarisdag staan op
    Terugblik: het zijn terugblikken op je salaris en geen keuze van deze periode. */
@@ -41453,7 +41466,7 @@ const GRIP_OUD=[
   ['Kiezen: de rijen van de patronen', 'Kiezen: Te kiezen (open) en Al gekozen deze maand (gekozen)', 'gripKiezenNieuw'],
   ['Kiezen: herzien, de actieregel bij je bank, reservering voor wat terugkomt', 'Kiezen: Te kiezen', 'gripCyclus'],
   ['Kiezen: "X van N" en de balk', 'Kiezen: "N open" bij Te kiezen (geen teller van wat af is)', 'gripKiezenNieuw'],
-  ['Kiezen: "staat sinds ... open"', 'Kiezen: onder Te kiezen', 'gripKiezenNieuw'],
+  ['Kiezen: "staat sinds ... open"', 'Kiezen: "open sinds <dag>" in de rij van die keuze onder Open (v551 ronde 3)', 'gripKiezenNieuw'],
   ['Kiezen: Melding uit Zien (te ruim uitgevoerd)', 'Kiezen: Al gekozen deze maand', 'gripTeRuimUitgevoerd'],
   ['Kiezen: volgorde en moment', 'Kiezen: onder Te kiezen', 'openGripVolgorde'],
   ['Kiezen: je afspraak uit het gesprek', 'Kiezen: Al gekozen deze maand', 'gripAfsprakenHtml'],

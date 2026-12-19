@@ -88,3 +88,23 @@ test.describe('v551 deel 1 · Kiezen leest de bron van de kaart', () => {
     expect(w).toBe('Salarisrekening €100, Betaalrekening €3.900, Leefgeld €1.700, uit spaargeld €2.743.');
   });
 });
+
+/* v551 (deel 2, ronde 3): onder Open is de toelichting van "Zo verdeel je je salaris" EEN regel ("uit spaargeld €X · tik voor de bedragen");
+   de bedragen per rekening staan na een tik in de sheet. De reden zelf (de korte vorm van de kaart) blijft in de cyclus en in de title. */
+test('d. Open: de salaris-toelichting is een regel, de bedragen per rekening na een tik', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await S432.boot(page);
+  const r = await page.evaluate(() => { go('maand'); oorzaakKies('pat:spaargeld', 'opgedeeld'); oorzaakBevestig('pat:spaargeld'); window._gripTab = 'kiezen'; renderMaand();
+    const e = document.querySelector('#gripKiesOpen [data-kiessalkort]'); const Z = Math.round(salAfspraakBedragen(rekVoorstel(), {}).opzij);
+    const k = gripCyclusLees().kies.find((x) => x.id === 'oorz:pat:spaargeld:salverdeling');
+    return { tekst: e ? e.textContent : null, h: e ? Math.round(e.getBoundingClientRect().height) : null, title: e ? e.getAttribute('title') : '', Z, reden: k ? k.reden : '',
+      rek: rekVoorstel().rek.map((x) => x.naam) }; });
+  expect(r.tekst).toBe(`${r.Z < 0 ? 'uit spaargeld ' + e0(-r.Z) : 'opzij ' + e0(r.Z)} · tik voor de bedragen`);
+  expect(r.h, 'EEN regel').toBeLessThanOrEqual(20);
+  for (const n of r.rek) expect(r.tekst).not.toContain(n);
+  expect(r.title).toBe(r.reden);
+  await page.click('#gripKiesOpen [data-kiessalkort]');
+  const s = await page.evaluate(() => ({ open: document.getElementById('sheetBg').classList.contains('show'), t: (document.getElementById('salVerdeling') || {}).textContent || '' }));
+  expect(s.open).toBe(true);
+  for (const n of r.rek) expect(s.t).toContain(n);
+});

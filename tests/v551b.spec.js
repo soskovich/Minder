@@ -229,4 +229,74 @@ test.describe('v551 deel 2 · Grip compact', () => {
     expect(r.kop).toBe('wk 4 van 5');
     for (const n of r.stips) expect(n).toBe(5);
   });
+
+  /* v551 (ronde 3): de gepinde dagen waarop de gebruiker Grip echt gebruikt (gemeten op zijn back-ups: Kiezen tot 735, Terugblik op 23 dec tot 935
+     met de kaart "Hoeveel contant heb je nog?" onder de viewport). De afsluitdag van deze periode is 23 dec. */
+  test('E1. 19, 22 en 23 dec (ook met contant): Kiezen en Terugblik passen; geen kaart en geen losse regel onder de viewport', async ({ page }) => {
+    test.setTimeout(180000);
+    for (const dag of ['2026-12-19', '2026-12-22', '2026-12-23']) for (const kas of [true, false]) {
+      await S.boot(page, { dag, kas, mis: true });
+      for (const t of ['kiezen', 'terugblik']) {
+        await tab(page, t); await page.waitForTimeout(150);
+        const f = await fit(page);
+        expect(f.bodem, `${dag} ${kas} ${t}`).toBeLessThanOrEqual(f.grens); expect(f.scrollH, `${dag} ${kas} ${t}`).toBeLessThanOrEqual(f.clientH);
+        expect(await H.onderViewport(page, 'maand'), `${dag} ${kas} ${t}`).toEqual([]);
+        if (t === 'kiezen') { const z = await page.evaluate(() => ({ open: document.querySelectorAll('#gripKiesOpen > [data-kiesopen]').length, n: +((document.getElementById('gripKiesOpen') || {}).dataset || {}).kiesopenn || 0 }));
+          expect(z.open, `${dag} ${kas}: minstens twee open keuzes zichtbaar`).toBeGreaterThanOrEqual(Math.min(2, z.n)); }
+      }
+    }
+  });
+
+  test('E2. de afsluitdag (23 dec): de afsluitvraag is EEN compacte rij; de contant-vraag staat niet in de Terugblik maar onder Open en in de bevestiging', async ({ page }) => {
+    test.setTimeout(90000);
+    await S.boot(page, { dag: '2026-12-23', kas: true, mis: true });
+    await tab(page, 'terugblik');
+    const r = await page.evaluate(() => { const q = document.querySelector('[data-terugafsluitvraag]'); const b = q ? q.getBoundingClientRect() : null;
+      return { vraag: q && q.dataset.terugafsluitvraag, h: b ? Math.round(b.height) : null, eerste: q ? !q.previousElementSibling || q.previousElementSibling.classList.contains('row') : null,
+        knoppen: q ? [...q.querySelectorAll('[data-terugafsluit]')].map((x) => x.textContent.trim()) : [], uitleg: q ? q.getAttribute('title') : '', tekst: q ? q.innerText : '',
+        kasT: !!document.querySelector('#s-maand #kasVraag'), kasStaat: !!kasVraag() }; });
+    expect(r.vraag).toBe('P:2026-11-24');
+    expect(r.kasStaat, 'invoer: de contant-vraag van deze periode staat open').toBe(true);
+    expect(r.h, 'een rij, niet een kaart met uitleg en grote knoppen').toBeLessThanOrEqual(44);
+    expect(r.knoppen).toEqual(['Afsluiten', 'Later']);
+    expect(r.tekst).not.toMatch(/Afgesloten staat hij hieronder/); expect(r.uitleg).toMatch(/Afgesloten staat hij hieronder/);
+    expect(r.kasT, 'geen contant-kaart in de Terugblik').toBe(false);
+    /* onder Open in Kiezen */
+    await tab(page, 'kiezen');
+    const k = await page.evaluate(() => ({ rij: !!document.querySelector('#gripKiesOpen [data-kiesopen="kieskasmoment"]'), kaart: !!document.querySelector('#gripKiesOpen #kasVraag') }));
+    expect(k.rij).toBe(true); expect(k.kaart, 'de kaart zelf staat in de dichte rij (in de DOM)').toBe(true);
+    /* Afsluiten: de bevestiging draagt de contant-vraag als stap */
+    await tab(page, 'terugblik');
+    await page.click('[data-terugafsluit="ja"]');
+    const b = await page.evaluate(() => ({ sheet: document.getElementById('sheetBg').classList.contains('show'), stap: !!document.querySelector('#sheet [data-afsluitbevestig] #kasVraag'),
+      afgesloten: !!((SET.maandAfsluiting || {})['P:2026-11-24']), pagina: !!document.querySelector('#s-maand #kasVraag') }));
+    expect(b.afgesloten).toBe(true); expect(b.sheet).toBe(true); expect(b.stap).toBe(true); expect(b.pagina).toBe(false);
+    await page.fill('#sheet [data-kasvraagin]', '25');
+    await page.click('#sheet [data-kasvraagzet]');
+    const z = await page.evaluate(() => ({ sheet: document.getElementById('sheetBg').classList.contains('show'), M: (SET.kasMoment || {})['2026-11-24'] }));
+    expect(z.M && z.M.keuze).toBe('stand'); expect(z.M.stand).toBe(25); expect(z.sheet).toBe(false);
+  });
+
+  test('E3. "open sinds <dag>" staat in de rij van die keuze, niet als losse regel onder Open', async ({ page }) => {
+    await S.boot(page, { dag: '2026-12-22', kas: true, mis: true });
+    await tab(page, 'kiezen');
+    const r = await page.evaluate(() => { const l = [...document.querySelectorAll('[data-stapligt]')];
+      return { n: l.length, inRij: l.filter((e) => e.closest('#gripKiesOpen [data-kiesopen] [data-kies]')).length, tekst: l.map((e) => e.textContent),
+        los: [...document.querySelectorAll('#gripKiesOpen > div.small')].map((e) => e.textContent).filter((t) => /staat sinds/.test(t)).length, oud: /staat sinds .* open/.test(document.getElementById('s-maand').textContent) }; });
+    expect(r.n, 'invoer: er ligt een stap open').toBe(1);
+    expect(r.inRij).toBe(1); expect(r.los).toBe(0); expect(r.oud).toBe(false);
+    expect(r.tekst[0]).toMatch(/^open sinds \d+ \w+ · \d+ dagen?$/);
+  });
+
+  /* v551 (ronde 3): op deze stand past alles op 844 px al zonder te schuiven; de meting (gripTabPas) moet het werk doen op een lager scherm. Op
+     390 x 800 op de afsluitdag (met de contant-vraag) past Kiezen alleen doordat de meting rijen naar "nog N" schuift (niet onder het minimum). */
+  test('F1. de meting schuift rijen tot Kiezen past (390 x 800, 23 dec met contant)', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 800 });
+    await S.boot(page, { dag: '2026-12-23', kas: true, mis: true });
+    await tab(page, 'kiezen'); await page.waitForTimeout(150);
+    const f = await fit(page);
+    const n = await page.evaluate(() => [...document.querySelectorAll('[data-kznog]')].filter((e) => +e.dataset.kznog > 0).length);
+    expect(n, 'invoer: er staan rijen achter "nog N"').toBeGreaterThan(0);
+    expect(f.bodem).toBeLessThanOrEqual(f.grens); expect(f.scrollH).toBeLessThanOrEqual(f.clientH);
+  });
 });

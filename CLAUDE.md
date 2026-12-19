@@ -146,6 +146,11 @@ genoemde versietag.)*
   `weekmHalverwege()` leest dezelfde), voetregel (Weekmeting in een sheet, Al gekozen), Je gedrag daarna. Terugblik: de nieuwste afgesloten periode met X van N,
   vakjes Vanzelf/Regel, gemeten keuzes niet gelukt eerst, "Niet gemeten · N", voetregels (Klopte de oorzaak?, Na je salaris, Nog niet bepaald, Logboek). Een spec
   die tekst uit Kiezen of Terugblik leest: `require('./grip-open').alles(test)`. Spec `v551b.spec.js`, sabotages `tools/v551b-sab.json`.
+- **v551 DEEL 2, RONDE 3: DE AFSLUITVRAAG IS EEN RIJ, DE CONTANT-VRAAG STAAT ONDER OPEN EN IN DE BEVESTIGING, "OPEN SINDS" STAAT IN DE RIJ** (`v551`,
+  gemeten door de gebruiker op de gepinde dagen 19, 22 en 23 dec; cache blijft `minder-v551a`). De afsluitvraag: tekst links, "Afsluiten" en "Later" rechts
+  (`btn sec`, hooguit 44 px), de uitleg in de `title`. `kasVraagHtml()` staat niet in de Terugblik: onder Open (`kieskasmoment`) en als stap in de bevestiging
+  na Afsluiten (`#afsluitBevestig`, `window._afsluitKas`). "staat sinds" is `ligtK` in de rij van de keuze. Onder Open is de toelichting van de salarisverdeling
+  EEN regel (`data-kiessalkort`). Spec `v551b.spec.js` E1–E3 en F1, `v551.spec.js` d; `v549b-fit` draagt 17 dec en de gepinde dagen.
 - **v551 DEEL 2, RONDE 2: OPEN IS EEN LIJST, NOOIT ONDER TWEE RIJEN, DE TEGELS ZIJN OP KIEZEN EN TERUGBLIK EEN REGEL** (`v551`, gemeten door de
   gebruiker op zijn back-ups; cache blijft `minder-v551a`). `gripOpenItems()` is de ENE lijst van Open (C.kies plus de open vraag-kaarten) met als lezers de
   kop en rijen van Open, "N keuzes open" op Zien (`gripOpenAantal()`), de stip en blok 21. `GRIP_KZ_MIN` (2 voor Open, afspraken, Terugblik): `gripTabPas()`
