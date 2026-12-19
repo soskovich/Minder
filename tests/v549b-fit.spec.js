@@ -76,7 +76,20 @@ for (const b of [...BACKUPS, ...GEPIND, ...OUDESYNC]) {
         await page.evaluate(() => { try { closeSheet(); } catch (_) {} }); const r2 = await H.pas(page, 'maand'); console.log('V549B fit', b.naam, 'Grip ' + t, JSON.stringify(r2));
         if (r2.bodem > r2.grens) fout.push(`Grip ${t}: onderkant ${r2.bodem} onder de koopbalk (${r2.grens})`);
         if (r2.scrollH > r2.clientH) fout.push(`Grip ${t}: scrollHeight ${r2.scrollH} > ${r2.clientH}`);
-        const o2 = await H.onderViewport(page, 'maand'); if (o2.length) fout.push(`Grip ${t}: onder de viewport: ${o2.join(', ')}`); } }
+        const o2 = await H.onderViewport(page, 'maand'); if (o2.length) fout.push(`Grip ${t}: onder de viewport: ${o2.join(', ')}`);
+        /* v551b (punt 1): niet alles wegduwen. Kiezen: minstens twee open keuzes en twee afspraakrijen met chip zichtbaar (als ze er zijn);
+           Terugblik: de vakjes en minstens twee gemeten keuzes zichtbaar (als er twee zijn). Zichtbaar = een rij buiten "nog N". */
+        const z = await page.evaluate(() => { const zien = (() => { try { return gripOpenAantal(gripCyc()); } catch (_) { return null; } })();
+          const ao = document.getElementById('gripKiesOpen'), ap = document.getElementById('gripAfsprakenPeriode');
+          return { openN: ao ? +ao.dataset.kiesopenn : 0, openZicht: document.querySelectorAll('#gripKiesOpen > [data-kiesopen]').length, zien,
+            afspN: ap ? +ap.dataset.afsprakenperiode : 0, afspZicht: [...document.querySelectorAll('#gripAfsprakenPeriode > details[data-afsprij]')].filter((d) => d.querySelector('[data-afsprijstatus]') && d.querySelector('[data-afsprijstips]')).length,
+            terugN: document.querySelectorAll('[data-terugperiode] details[data-terugrij]').length, terugZicht: document.querySelectorAll('[data-terugperiode] > details[data-terugrij]').length,
+            vakjes: document.querySelectorAll('[data-terugvakje]').length, periode: !!document.querySelector('[data-terugperiode]') }; });
+        console.log('V551B zicht', b.naam, t, JSON.stringify(z));
+        if (t === 'kiezen') { if (z.openZicht < Math.min(2, z.openN)) fout.push(`Kiezen: ${z.openZicht} open keuzes zichtbaar van ${z.openN}`);
+          if (z.afspZicht < Math.min(2, z.afspN)) fout.push(`Kiezen: ${z.afspZicht} afspraakrijen met chip zichtbaar van ${z.afspN}`);
+          if (z.zien != null && z.zien !== z.openN) fout.push(`Kiezen: Open · ${z.openN} tegen ${z.zien} op Zien`); }
+        else if (z.periode) { if (z.vakjes !== 2) fout.push('Terugblik: geen vakjes Vanzelf en Regel'); if (z.terugZicht < Math.min(2, z.terugN)) fout.push(`Terugblik: ${z.terugZicht} gemeten keuzes zichtbaar van ${z.terugN}`); } } }
     if (b.alle) { await H.naar(page, 'dash');
       const w = await page.evaluate(() => { const e = document.querySelector('#s-dash [data-homeversheid]'); if (!e) return null; const r = e.getBoundingClientRect();
         return { tekst: e.innerText.replace(/\s+/g, ' ').trim(), eerste: document.getElementById('s-dash').firstElementChild === e, top: Math.round(r.top), bodem: Math.round(r.bottom), h: Math.round(r.height), warn: e.classList.contains('warn') }; });

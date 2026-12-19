@@ -43,7 +43,8 @@ test.describe('v428 · Grip als cyclus', () => {
     await page.click('[data-keuzesopen]');
     /* v535 (deel 5): er is geen kaart "Te kiezen" meer; de open keuzes staan in blok 1, blok 2 en onder blok 3. Een signaal zonder staaf
        (data-kiessym) en een wachtende keuze (data-kieswacht) staan ook in blok 1 maar tellen niet als open keuze. */
-    const k = await page.evaluate(() => ({ t: document.querySelector('#gripInhoud').dataset.griptabinhoud, n: document.querySelectorAll('#gripInhoud [data-kies]:not([data-kiessym]):not([data-kieswacht])').length, te: !!document.getElementById('gripTeKiezen') }));
+    /* v551b (ronde 2): "N keuzes open" is de lijst Open (gripOpenItems: de keuzes uit de cyclus plus de open vraag-kaarten); de kop van Open telt hem */
+    const k = await page.evaluate(() => ({ t: document.querySelector('#gripInhoud').dataset.griptabinhoud, n: +document.getElementById('gripKiesOpen').dataset.kiesopenn, te: !!document.getElementById('gripTeKiezen') }));
     expect(k).toEqual({ t: 'kiezen', n: z.n, te: false });
   });
 

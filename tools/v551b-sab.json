@@ -1,8 +1,63 @@
-{"specs":["tests/v551b.spec.js"],"timeout":300,"sabotages":[
- {"naam":"afspraakregel terug in Wat nu opvalt","zoek":"  try{ const A=gripAfsprakenPeriode(); if(A){ const per={};","vervang":"  try{ const A=gripAfsprakenPeriode(); if(A) for(const x of A.afspraken) if(x.mis) items.push({soort:'afspraakmis', k:x.cat, naam:`${esc(x.naam)} dreigt mis`, sub:'', act:`gripKiesTab('kiezen')`, chev:'›'}); }catch(_){}\n  try{ const A=gripAfsprakenPeriode(); if(A){ const per={};"},
- {"naam":"Kiezen weer alles open","zoek":"data-vak=\"${esc(k)}\"${o.attr||''}${vakOpen(k, false)?' open':''}","vervang":"data-vak=\"${esc(k)}\"${o.attr||''} open"},
- {"naam":"status alleen op de lopende week","zoek":"function afspStatus(A, x){ return afspStatusVan(afspVerwacht(A, x), x.lat); }","vervang":"function afspStatus(A, x){ const L=[...x.stips].reverse().find(s=>s.af); return afspStatusVan(L&&L.s==='over'?x.lat*2:0, x.lat); }"},
- {"naam":"niet gemeten weer los in de Terugblik","zoek":"  if(nN) nietH=kzRij('terugniet',","vervang":"  if(nN) nietH=(U?niet.map(k=>terugKeuzeRij(k, U)).join(''):'')+kzRij('terugniet',"},
- {"naam":"geen chip bij een signaal met afspraak","zoek":"for(const it of items){ const c=it.k && per[it.k]; if(c) it.afsp=c; }","vervang":"for(const it of items){ }"},
- {"naam":"meting schuift geen rijen (Terugblik past niet)","zoek":"  if(tab==='zien') gripZienPas(C); else gripTabPas(C, tab);","vervang":"  if(tab==='zien') gripZienPas(C);"}
-]}
+{
+"specs": [
+"tests/v551b.spec.js"
+],
+"timeout": 300,
+"sabotages": [
+{
+"naam": "afspraakregel terug in Wat nu opvalt",
+"zoek": "  try{ const A=gripAfsprakenPeriode(); if(A){ const per={};",
+"vervang": "  try{ const A=gripAfsprakenPeriode(); if(A) for(const x of A.afspraken) if(x.mis) items.push({soort:'afspraakmis', k:x.cat, naam:`${esc(x.naam)} dreigt mis`, sub:'', act:`gripKiesTab('kiezen')`, chev:'›'}); }catch(_){}\n  try{ const A=gripAfsprakenPeriode(); if(A){ const per={};"
+},
+{
+"naam": "Kiezen weer alles open",
+"zoek": "data-vak=\"${esc(k)}\"${o.attr||''}${vakOpen(k, false)?' open':''}",
+"vervang": "data-vak=\"${esc(k)}\"${o.attr||''} open"
+},
+{
+"naam": "status alleen op de lopende week",
+"zoek": "function afspStatus(A, x){ return afspStatusVan(afspVerwacht(A, x), x.lat); }",
+"vervang": "function afspStatus(A, x){ const L=[...x.stips].reverse().find(s=>s.af); return afspStatusVan(L&&L.s==='over'?x.lat*2:0, x.lat); }"
+},
+{
+"naam": "niet gemeten weer los in de Terugblik",
+"zoek": "  if(nN) nietH=kzRij('terugniet',",
+"vervang": "  if(nN) nietH=(U?niet.map(k=>terugKeuzeRij(k, U)).join(''):'')+kzRij('terugniet',"
+},
+{
+"naam": "geen chip bij een signaal met afspraak",
+"zoek": "for(const it of items){ const c=it.k && per[it.k]; if(c) it.afsp=c; }",
+"vervang": "for(const it of items){ }"
+},
+{
+"naam": "meting schuift geen rijen (Terugblik past niet)",
+"zoek": "  if(tab==='zien') gripZienPas(C); else gripTabPas(C, tab);",
+"vervang": "  if(tab==='zien') gripZienPas(C);"
+},
+{
+"naam": "een voorstel buiten Open (gedragskeuzes niet in de lijst)",
+"zoek": "  for(const x of KV.gedrag) items.push({k:'kiesk', naam:x.naam, kies:x});",
+"vervang": ""
+},
+{
+"naam": "de meting schuift onder twee rijen (minimum weg)",
+"zoek": "function kzMin(k){ return GRIP_KZ_MIN[k]!=null?GRIP_KZ_MIN[k]:1; }",
+"vervang": "function kzMin(k){ return 0; }"
+},
+{
+"naam": "vakjes alleen over de periode (de telling van 4542b91)",
+"zoek": "    const BJ=bijJouWerkt(), V=BJ.vanzelf, R=BJ.regel;",
+"vervang": "    const kl0=c=>{ const L=gem.filter(k=>k.klasse===c); return {ok:L.filter(k=>k.s==='ok').length, n:L.length, ja:[], nee:[]}; }; const BJ=Object.assign(bijJouWerkt(), {vanzelf:kl0('vanzelf'), regel:kl0('regel')}), V=BJ.vanzelf, R=BJ.regel;"
+},
+{
+"naam": "tegels en budget blijven groot op Kiezen",
+"zoek": "${(tab==='kiezen'||tab==='terugblik')?gripKopRegel():gripMeters()+gripBudgetBalk()}",
+"vervang": "${gripMeters()+gripBudgetBalk()}"
+},
+{
+"naam": "weekteller met een eigen telling (vier weken)",
+"zoek": "wk ${wk>=0?wk+1:A.weken.length} van ${A.weken.length}",
+"vervang": "wk ${Math.min(wk>=0?wk:3,3)} van 4"
+}
+]
+}

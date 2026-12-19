@@ -90,7 +90,9 @@ test('v508 c2: in de voorbeeldweergave verandert de schakelaar de verdeling niet
     expect(r.vast + r.pot + r.ct).toBe(r.tot);
   }
   /* terug naar vandaag: de voorbeeldvastlegging blijft niet staan */
-  const na = await page.evaluate(() => { voorbeeldStop(); return Object.keys(SET.periodeBudgetVast || {}); });
+  /* v551b (ronde 2): Zien leest nu de lijst Open (met de budgetcorrecties, die periodeBudget lezen), dus de render op de echte dag na voorbeeldStop
+     legt het periodebudget van de echte dag vast (zoals Kiezen dat altijd deed). De bewering blijft: geen vastlegging uit de voorbeeldweergave. */
+  const na = await page.evaluate(() => { voorbeeldStop(); const V = SET.periodeBudgetVast || {}; return Object.keys(V).filter((k) => V[k].op !== vandaagYMD() || !(vandaagYMD() >= k)); });
   expect(na).toEqual([]);
 });
 
@@ -121,7 +123,7 @@ test('v508 e: een goedkopere vervanger vastleggen sluit het punt af, ook in de v
   await S501.boot(page, { vast: true });
   await page.evaluate(() => { for (const t of TX) if (/SportCity/.test(t.name)) { t.amount = -38; categorize(t); } save(); try { runMemoVergeten(); } catch (_) {} render(); });
   const voor = await page.evaluate(() => { const G = vastGestegenData(); const sp = G.posten.find(p => /sportcity/i.test(p.naam)); const hc = vastGestoptePosten(sp.key).find(p => /sportschool oost/i.test(p.naam));
-    return { key: sp.key, hcKey: hc.key, status: sp.status, n: gripCyclus().kies.length }; });
+    return { key: sp.key, hcKey: hc.key, status: sp.status, n: gripCyclus().kies.length, open: (() => { go('maand'); return +document.querySelector('[data-keuzesopen]').dataset.keuzesopen; })() }; });
   expect(voor.status).toBe('nieuw');
   await page.evaluate((k) => openVastPostKeuze(k), voor.key);
   await page.locator('#vastPostKeuze [data-vpkoptie="vervangt"]').click();
@@ -131,7 +133,8 @@ test('v508 e: een goedkopere vervanger vastleggen sluit het punt af, ook in de v
   const na = await page.evaluate((k) => { const G = vastGestegenData(); const sp = G.posten.find(p => p.key === k); const C = gripCyclus();
     go('maand'); return { status: sp.status, verschil: sp.verschil, af: !!sp.geaccepteerd, inKies: C.kiesAlle.some(x => x.id === 'vastpost:' + k), n: C.kies.length, open: +document.querySelector('[data-keuzesopen]').dataset.keuzesopen }; }, voor.key);
   /* v535b (punt 1): een vaste post staat bij de staaf op Begrijpen en niet op Kiezen, dus het aantal open keuzes op Kiezen blijft gelijk */
-  expect(na).toEqual({ status: 'vervangt', verschil: -2, af: true, inKies: false, n: voor.n, open: voor.n });
+  /* v551b (ronde 2): "N keuzes open" op Zien is de lijst Open (de keuzes plus de open vraag-kaarten); de bewering is gelijk: het aantal verandert niet */
+  expect(na).toEqual({ status: 'vervangt', verschil: -2, af: true, inKies: false, n: voor.n, open: voor.open });
   /* de voorbeeldweergave respecteert je keuze */
   const vb = await page.evaluate((k) => { voorbeeldStart('2026-11-26'); const sp = vastGestegenData().posten.find(p => p.key === k); return sp && { status: sp.status, verschil: sp.verschil, inKies: gripCyclus().kiesAlle.some(x => x.id === 'vastpost:' + k) }; }, voor.key);
   expect(vb).toEqual({ status: 'vervangt', verschil: -2, inKies: false });

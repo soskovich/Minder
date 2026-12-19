@@ -8,6 +8,7 @@
 /* v428: Let op bestaat niet meer; de handelingen staan in Kiezen onder Te kiezen (#gripTeKiezen, met data-letop), dus Grip
    opent hier op Kiezen. Alleen de plek is veranderd. */
 const { test, expect } = require('./klok');
+require('./grip-open').alles(test);   // v551 (deel 2): Grip staat in dichte rijen en de tegels op Kiezen/Terugblik in de kopregel; eerst openen, bewering gelijk
 const { regelTegels, openRegelUI } = require('./beslis-sheet');
 const { seed, open } = require('./budget-fixture');
 const { kaalUit } = require('./bron-kaal');

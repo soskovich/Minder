@@ -9,6 +9,8 @@
 const { test, expect } = require('./klok');
 const S = require('./v536-stand');
 const H = require('./v549-helpers');
+const { execSync } = require('child_process');
+const MAIN_HTML = (() => { try { return execSync('git show 98cb16c:index.html', { cwd: __dirname + '/..', maxBuffer: 64 << 20 }).toString(); } catch (_) { return null; } })();
 
 const tab = (page, t) => page.evaluate((t) => { try { closeSheet(); } catch (_) {} go('maand'); window._gripTab = t; renderMaand(); }, t);
 const fit = (page) => H.pas(page, 'maand');
@@ -157,5 +159,74 @@ test.describe('v551 deel 2 · Grip compact', () => {
     const z = await page.evaluate(() => { const d = document.querySelector('[data-terugspeeldelink]').closest('details'); const v = d.querySelector('[data-terugspeelveld]'); const b = [...d.querySelectorAll('button')].find((x) => /Bewaar in je logboek/.test(x.textContent));
       return { open: d.open, veld: !!v && v.getBoundingClientRect().height > 0, knop: !!b && b.getBoundingClientRect().height > 0 }; });
     expect(z).toEqual({ open: true, veld: true, knop: true });
+  });
+  /* ===== v551b (ronde 2, gemeten door de gebruiker op zijn back-ups) ===== */
+  test('D1. Open is de ene lijst: het aantal op Zien = de kop van Open = de rijen in Open (zichtbaar + nog N), en elke keuze uit de cyclus staat erin', async ({ page }) => {
+    for (const dag of ['2026-12-17', '2026-12-23']) {
+      await S.boot(page, { dag, kas: false, mis: true });
+      await tab(page, 'zien');
+      const zien = await page.evaluate(() => +((document.querySelector('[data-keuzesopen]') || { dataset: {} }).dataset.keuzesopen || 0));
+      await tab(page, 'kiezen');
+      const r = await page.evaluate(() => { const o = document.getElementById('gripKiesOpen'), C = gripCyc();
+        const zicht = o ? o.querySelectorAll(':scope > [data-kiesopen]').length : 0, nog = (() => { const e = o && o.querySelector(':scope > [data-kznog]'); return e ? +e.dataset.kznog : 0; })();
+        const buiten = (C.kies || []).filter((x) => !(C.kiesWacht || []).includes(x) && !(o && o.querySelector(`[data-kies="${CSS.escape(x.id)}"]`))).map((x) => x.id);
+        return { kop: o ? +o.dataset.kiesopenn : 0, kopTekst: o ? o.querySelector('.hlabel').textContent : '', zicht, nog, buiten, kies: (C.kies || []).length }; });
+      expect(r.kies, 'invoer: er zijn keuzes in de cyclus').toBeGreaterThan(0);
+      expect(zien, dag).toBe(r.kop); expect(r.kopTekst).toBe(`Open · ${r.kop}`);
+      expect(r.zicht + r.nog, dag).toBe(r.kop);
+      expect(r.buiten, 'elke keuze staat onder Open').toEqual([]);
+    }
+  });
+
+  test('D2. op Kiezen en Terugblik zijn de tegels en het budgetblok een regel (dicht, in de DOM); op Zien niet', async ({ page }) => {
+    await S.boot(page, { dag: '2026-12-17', kas: false, mis: true });
+    for (const t of ['kiezen', 'terugblik']) { await tab(page, t);
+      const r = await page.evaluate(() => { const k = document.getElementById('gripKopRegel'); return k ? { open: k.open, tekst: k.querySelector('[data-gripkoptekst]').textContent, meters: !!k.querySelector('#gripMeters'), balk: !!k.querySelector('#gripBudgetBalk'), buiten: !!document.querySelector('#s-maand > #gripMeters') } : null; });
+      expect(r, t).not.toBeNull(); expect(r.open).toBe(false); expect(r.meters).toBe(true); expect(r.balk).toBe(true); expect(r.buiten).toBe(false);
+      expect(r.tekst).toMatch(/^Marge [+−]€[\d.]+ · Lagen \d\/\d · Budget (€[\d.]+ (onder|boven)|op budget)$/); }
+    await tab(page, 'zien');
+    expect(await page.evaluate(() => [!!document.getElementById('gripKopRegel'), !!document.querySelector('#s-maand > #gripMeters')])).toEqual([false, true]);
+  });
+
+  test('D3. de meting schuift nooit onder twee rijen in Open, Je afspraken en de Terugblik; nooit "N: tekst" als enige regel', async ({ page }) => {
+    await S.boot(page, { dag: '2026-12-23', kas: false, mis: true });
+    const r = await page.evaluate(() => { window._kzMax = { kiesopennog: 0, afspnog: 0, terugnog: 0, ander: 0 }; return ['kiesopennog', 'afspnog', 'terugnog', 'ander'].map(kzZicht); });
+    expect(r).toEqual([2, 2, 2, 1]);
+    /* een scherm van 390 x 600: de meting moet schuiven, maar niet onder het minimum */
+    await page.setViewportSize({ width: 390, height: 600 });
+    await tab(page, 'kiezen');
+    const k = await page.evaluate(() => ({ open: document.querySelectorAll('#gripKiesOpen > [data-kiesopen]').length, n: +document.getElementById('gripKiesOpen').dataset.kiesopenn,
+      afsp: [...document.querySelectorAll('#gripAfsprakenPeriode > details[data-afsprij]')].filter((d) => d.querySelector('[data-afsprijstatus]') && d.querySelector('[data-afsprijstips]') && d.querySelector('[data-afsprijverwacht]')).length,
+      afspN: +document.getElementById('gripAfsprakenPeriode').dataset.afsprakenperiode,
+      nogEnig: [...document.querySelectorAll('[data-kznog]')].filter((e) => +e.dataset.kzzicht === 0).length }));
+    expect(k.n, 'invoer').toBeGreaterThanOrEqual(2); expect(k.afspN, 'invoer').toBeGreaterThanOrEqual(2);
+    expect(k.open).toBeGreaterThanOrEqual(2); expect(k.afsp).toBeGreaterThanOrEqual(2); expect(k.nogEnig).toBe(0);
+  });
+
+  test('D4. de vakjes van de Terugblik zijn "Wat bij jou werkt" van main (98cb16c) voor dezelfde stand, en de kop de score van de periode', async ({ browser }) => {
+    test.skip(!MAIN_HTML, '98cb16c niet beschikbaar');
+    test.setTimeout(120000);
+    const lees = async (html) => { const page = await browser.newPage(); await page.setViewportSize({ width: 390, height: 844 });
+      if (html) await page.route('**/index.html', (r) => r.fulfill({ status: 200, contentType: 'text/html', body: html }));
+      await S.boot(page, { dag: '2026-12-23', kas: false, mis: true });
+      await page.evaluate(() => { SET.inkomenVerdeeld = Object.assign({}, SET.inkomenVerdeeld, { '2026-11': { bedrag: 100, van: 2200, op: '2026-12-01' } }); save(); terugAfsluitJa('P:2026-11-24'); go('maand'); window._gripTab = 'terugblik'; renderMaand(); });
+      const r = await page.evaluate(() => { const v = {}; for (const e of document.querySelectorAll('[data-bijjou]')) v[e.dataset.bijjou] = e.dataset.bijjouok + '/' + e.dataset.bijjoun;
+        const E = terugEenheden(), U = E.find((u) => u.key === 'P:2026-11-24'); const S2 = terugScore(U, E);
+        const kop = document.querySelector('[data-terugscore]'); return { v, score: S2.ok + '/' + S2.n, kop: kop ? kop.dataset.terugscore : null }; });
+      await page.close(); return r; };
+    const oud = await lees(MAIN_HTML), nu = await lees(null);
+    expect(Object.keys(oud.v).sort(), 'invoer: main toont Vanzelf en Regel').toEqual(['regel', 'vanzelf']);
+    expect(nu.v).toEqual(oud.v);
+    expect(nu.score).toBe(oud.score); expect(nu.kop).toBe(nu.score);
+  });
+
+  test('D5. de weekteller en de stipjes lezen dezelfde weken: 24 nov – 23 dec heeft vijf meetweken (ma–zo, de eerste en laatste kort)', async ({ page }) => {
+    await S.boot(page, { dag: '2026-12-17', kas: false });
+    const r = await page.evaluate(() => { const A = gripAfsprakenPeriode(); go('maand'); window._gripTab = 'kiezen'; renderMaand();
+      return { weken: A.weken.map((w) => w.start + '/' + w.eind), kop: document.querySelector('[data-afspweek]').textContent,
+        stips: [...document.querySelectorAll('[data-afsprij] [data-afsprijstips]')].map((e) => e.children.length) }; });
+    expect(r.weken).toEqual(['2026-11-24/2026-11-29', '2026-11-30/2026-12-06', '2026-12-07/2026-12-13', '2026-12-14/2026-12-20', '2026-12-21/2026-12-23']);
+    expect(r.kop).toBe('wk 4 van 5');
+    for (const n of r.stips) expect(n).toBe(5);
   });
 });

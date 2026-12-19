@@ -231,7 +231,7 @@ test('h: een potje Abonnementen van EUR 14 haalt het signaal meteen weg, op elke
 test('i: geen kaart "Te kiezen"; elk item op een plek, contant onder blok 3, volgorde en moment in Instellingen', async ({ page }) => {
   await S.boot(page, { dag: '2026-12-03' });
   const r = await page.evaluate(() => { go('maand'); closeSheet(); gripKiesTab('kiezen'); const C = gripCyc(), I = document.getElementById('gripInhoud');
-    const plek = (id) => { const e = I.querySelector(`[data-kies="${CSS.escape(id)}"]`); if (!e) return null; const k = e.closest('.card'); if (e.hasAttribute('data-kiescontant')) return e.closest('#gripKiesOpen') ? 'open' : 'onder-blok3'; return k ? k.id : '?'; };   // v551 (deel 2): contant tellen is een rij onder Open
+    const plek = (id) => { const e = I.querySelector(`[data-kies="${CSS.escape(id)}"]`); if (!e) return null; const k = e.closest('.card'); if (e.closest('#gripKiesOpen')) return 'open'; if (e.hasAttribute('data-kiescontant')) return 'onder-blok3'; return k ? k.id : '?'; };   // v551b (ronde 2): elke keuze uit de cyclus staat onder Open   // v551 (deel 2): contant tellen is een rij onder Open
     const opK = (id) => I.querySelectorAll(`[data-kies="${CSS.escape(id)}"]`).length;
     const kies = C.kies.map((x) => [x.id, x.bron, x.soort, plek(x.id), opK(x.id)]), geg = C.gegevens.map((x) => [x.id, opK(x.id)]),
       weg = C.kiesAlle.filter((x) => C.plek[x.id] !== 'kiezen' && C.plek[x.id] !== 'gegevens').map((x) => [x.id, C.plek[x.id], opK(x.id)]);
@@ -245,8 +245,7 @@ test('i: geen kaart "Te kiezen"; elk item op een plek, contant onder blok 3, vol
   expect(r.kies.length).toBeGreaterThan(1); expect(r.geg.length).toBeGreaterThan(3);   // invoer: er staat werk open, op beide plekken
   for (const [id, bron, soort, plek, n] of r.kies) {
     expect(n, id).toBe(1);
-    if (id === 'lo:contant:') expect(plek, id).toBe('open');   // v551 (deel 2): een open vraag staat onder Open · N
-    else expect([bron, plek], id).toEqual([bron, 'gripGedrag']);   // v535 (deel 5d): in blok 2 zelf; v535b: verder niets op Kiezen
+    expect([bron, plek], id).toEqual([bron, 'open']);   // v551b (ronde 2): elke keuze (ook een gedragskeuze, tot v551b in blok 2) staat onder Open · N
   }
   /* v535b (punt 1): een vraag over je gegevens staat op Zien en niet op Kiezen; wat elders hoort of vervalt staat op geen van beide */
   for (const [id, n] of r.geg) expect(n, id).toBe(0);

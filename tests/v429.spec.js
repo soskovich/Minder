@@ -249,7 +249,10 @@ test.describe('v429 · 4. Kiezen: alleen keuzes met een oorzaak', () => {
     expect(C.wsym.length, 'invoer: er wacht een patroon op een oorzaak').toBeGreaterThan(0);
     expect(n.w).toBe(0);   // v535 (deel 5d): Wacht op oorzaak is geen kaart meer
     await page.evaluate(() => gripKiesTab('zien'));
-    expect(+(await page.getAttribute('[data-keuzesopen]', 'data-keuzesopen'))).toBe(C.te.length);
+    /* v551b (ronde 2): "N keuzes open" is de lijst Open (de keuzes uit de cyclus plus de open vraag-kaarten), dezelfde als de kop van Open */
+    const kopOpen = await page.evaluate(() => { gripKiesTab('kiezen'); const n = +document.getElementById('gripKiesOpen').dataset.kiesopenn; gripKiesTab('zien'); return n; });
+    expect(kopOpen).toBeGreaterThanOrEqual(C.te.length);
+    expect(+(await page.getAttribute('[data-keuzesopen]', 'data-keuzesopen'))).toBe(kopOpen);
     await tab(page, 'kiezen');
     /* v535 (deel 5d): de oorzaakvraag staat alleen in blok 2, bij het potje; een potje buiten blok 2 krijgt er op Kiezen geen */
     const b2 = await page.evaluate(() => ({ inB2: !!document.querySelector('#gripGedrag [data-gedrag="vices"]'), vraag: !!document.querySelector('#gripInhoud [data-gedrag="vices"] [data-gedragvraag]'), elders: [...document.querySelectorAll('#gripInhoud [data-gedragvraag], #gripInhoud [data-bepaaloorzaak]')].filter(e => !e.closest('#gripGedrag')).length }));

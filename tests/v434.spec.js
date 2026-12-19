@@ -104,7 +104,8 @@ test.describe('v434 · 1. Signalen in Zien volgen de cyclus', () => {
     await boot(page);
     for (const stap of [0, 1]) {
       if (stap) await handelAf(page);
-      const z = await page.evaluate(() => ({ n: +document.querySelector('[data-keuzesopen]').dataset.keuzesopen, k: gripCyclusLees().kies.length, stip: !!document.querySelector('[data-griptab="kiezen"] [data-stapopen]') }));
+      /* v551b (ronde 2): het aantal is de lijst Open (gripOpenAantal: de keuzes uit de cyclus plus de open vraag-kaarten), dezelfde als de kop van Open */
+      const z = await page.evaluate(() => ({ n: +document.querySelector('[data-keuzesopen]').dataset.keuzesopen, k: gripOpenAantal(gripCyclusLees()), stip: !!document.querySelector('[data-griptab="kiezen"] [data-stapopen]') }));
       expect(z.n).toBe(z.k); expect(z.stip).toBe(z.k > 0);
     }
   });

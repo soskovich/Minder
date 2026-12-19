@@ -146,6 +146,11 @@ genoemde versietag.)*
   `weekmHalverwege()` leest dezelfde), voetregel (Weekmeting in een sheet, Al gekozen), Je gedrag daarna. Terugblik: de nieuwste afgesloten periode met X van N,
   vakjes Vanzelf/Regel, gemeten keuzes niet gelukt eerst, "Niet gemeten · N", voetregels (Klopte de oorzaak?, Na je salaris, Nog niet bepaald, Logboek). Een spec
   die tekst uit Kiezen of Terugblik leest: `require('./grip-open').alles(test)`. Spec `v551b.spec.js`, sabotages `tools/v551b-sab.json`.
+- **v551 DEEL 2, RONDE 2: OPEN IS EEN LIJST, NOOIT ONDER TWEE RIJEN, DE TEGELS ZIJN OP KIEZEN EN TERUGBLIK EEN REGEL** (`v551`, gemeten door de
+  gebruiker op zijn back-ups; cache blijft `minder-v551a`). `gripOpenItems()` is de ENE lijst van Open (C.kies plus de open vraag-kaarten) met als lezers de
+  kop en rijen van Open, "N keuzes open" op Zien (`gripOpenAantal()`), de stip en blok 21. `GRIP_KZ_MIN` (2 voor Open, afspraken, Terugblik): `gripTabPas()`
+  schuift nooit lager. `gripKopRegel()`: tegels en budgetblok dicht in een regel op Kiezen en Terugblik. De vakjes van de Terugblik zijn `bijJouWerkt()` (de telling
+  van main), de kop is `terugScore()` van de periode. De weekteller en de stipjes lezen `gripPeriodeWeken()` (24 nov – 23 dec: vijf weken). Spec `v551b.spec.js` D1–D5.
 - **v551 DEEL 1: KIEZEN, AL GEKOZEN EN DE AFSPRAAKTEKST LEZEN DE BRON VAN DE KAART** (`v551`, gevraagd door de gebruiker; cache `minder-v551`).
   `salVoorstelKort(P)` = `salVerdelingKort(rek, B, res, opzij)` over `salAfspraakBedragen(P, {})`: per rekening wat je overmaakt (EUR 0 valt weg),
   "Reserveringen EUR X", dan `salOpzijKort()` ("uit spaargeld EUR X" of "opzij EUR X", nooit een minteken voor een woord). Het voorstel in Kiezen wordt
