@@ -3,6 +3,7 @@
 // (4) Een tab-✓ alleen na afronding. (5) Kiezen zonder afvinkregels, afspraken-regel en losse "Kies voor"-link. (6) De
 // Beleggen-meter noemt de voorwaarde die ontbreekt, en inleg die loopt geeft het patroon. (7) De patroonkaart als boom.
 const { test, expect } = require('./klok');
+require('./grip-open').alles(test);   // v551 (deel 2): Grip staat in dichte rijen; eerst openen, bewering gelijk
 const K = require('./grip-kring-stand');
 
 const OPNAMES = [['2026-10-06', 300], ['2026-10-09', 400]];

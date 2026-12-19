@@ -4,6 +4,7 @@
    de 12e, Leefgeld LEEF, de woning via Tikkie "na mijn salaris", een potje Contant). GECONSTRUEERD, niet gemeten: de bedragen van het
    toestel staan alleen daar. */
 const { test, expect } = require('./klok');
+require('./grip-open').alles(test);   // v551 (deel 2): Grip staat in dichte rijen; eerst openen, bewering gelijk
 const S = require('./periode-stand');
 const { MAIN, SPAAR, LEEF, BET } = S;
 const DAGEN = ['2026-11-23', '2026-11-24', '2026-11-26', '2026-12-01'];

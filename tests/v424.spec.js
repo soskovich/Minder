@@ -7,6 +7,7 @@
 /* v428: Let op bestaat niet meer; de handelingen staan in Kiezen onder Te kiezen (#gripTeKiezen, met data-letop), dus Grip
    opent hier op Kiezen. Alleen de plek is veranderd. */
 const { test, expect } = require('./klok');
+require('./grip-open').alles(test);   // v551 (deel 2): Grip staat in dichte rijen; eerst openen, bewering gelijk
 const S = require('./v421-stand');
 const lees = page => page.evaluate(() => diagSalarisVerdeling());
 const sectie = (L, kop) => { const i = L.findIndex(r => r.startsWith(kop)); const j = L.findIndex((r, n) => n > i && r === ''); return L.slice(i, j < 0 ? undefined : j); };
@@ -60,7 +61,7 @@ test.describe('v424', () => {
     expect(await stand(page, G484)).toEqual({ laag: 'antw', label: 'Boete of wegslepen', bron: 'jij', aard: 'eenmalig', voorstel: null });
     /* 3. Terugblik: eenmalig, telt niet als gedrag, met de bron (5) */
     /* v535b (punt 2): de kaart van september staat er pas als september is afgesloten */
-    const T = await page.evaluate(() => { SET.maandAfsluiting = Object.assign({}, SET.maandAfsluiting, { '2026-09': { op: '2026-10-02', punten: [], afspraken: [], open: [] } }); save(); const d = document.createElement('div'); d.innerHTML = gripTerugblikHtml(); document.body.appendChild(d); const e = d.querySelector('[data-terugeenmalig]'); return e && e.innerText.replace(/\s+/g, ' ').trim(); });
+    const T = await page.evaluate(() => { SET.maandAfsluiting = Object.assign({}, SET.maandAfsluiting, { '2026-09': { op: '2026-10-02', punten: [], afspraken: [], open: [] } }); save(); const d = document.createElement('div'); d.innerHTML = gripTerugblikHtml(); for (const x of d.querySelectorAll('details')) x.open = true;   /* v551: eerst openen */ document.body.appendChild(d); const e = d.querySelector('[data-terugeenmalig]'); return e && e.innerText.replace(/\s+/g, ' ').trim(); });
     expect(T).toContain('Eenmalig, telt niet als gedrag');
     expect(T).toContain('Boete of wegslepen Gemeente Utrecht · 18 sep · door jou €484');
     /* blok 20 */

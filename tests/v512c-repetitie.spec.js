@@ -5,6 +5,7 @@
    contant en het totaal blijven gelijk. FIXTURE: periode-stand op 4 nov (de fixture van v512), GECONSTRUEERD, niet jouw gegevens: die
    staan alleen op je toestel. Op je eigen export draait dezelfde meting met tests/wip/v512c-repetitie-export.spec.js. */
 const { test, expect } = require('./klok');
+require('./grip-open').alles(test);   // v551 (deel 2): Grip staat in dichte rijen; eerst openen, bewering gelijk
 const S = require('./periode-stand');
 const R = require('./repetitie-meten');
 const V511 = require('./v512c-repetitie-v511.json');

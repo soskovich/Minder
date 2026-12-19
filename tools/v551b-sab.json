@@ -1,0 +1,8 @@
+{"specs":["tests/v551b.spec.js"],"timeout":300,"sabotages":[
+ {"naam":"afspraakregel terug in Wat nu opvalt","zoek":"  try{ const A=gripAfsprakenPeriode(); if(A){ const per={};","vervang":"  try{ const A=gripAfsprakenPeriode(); if(A) for(const x of A.afspraken) if(x.mis) items.push({soort:'afspraakmis', k:x.cat, naam:`${esc(x.naam)} dreigt mis`, sub:'', act:`gripKiesTab('kiezen')`, chev:'›'}); }catch(_){}\n  try{ const A=gripAfsprakenPeriode(); if(A){ const per={};"},
+ {"naam":"Kiezen weer alles open","zoek":"data-vak=\"${esc(k)}\"${o.attr||''}${vakOpen(k, false)?' open':''}","vervang":"data-vak=\"${esc(k)}\"${o.attr||''} open"},
+ {"naam":"status alleen op de lopende week","zoek":"function afspStatus(A, x){ return afspStatusVan(afspVerwacht(A, x), x.lat); }","vervang":"function afspStatus(A, x){ const L=[...x.stips].reverse().find(s=>s.af); return afspStatusVan(L&&L.s==='over'?x.lat*2:0, x.lat); }"},
+ {"naam":"niet gemeten weer los in de Terugblik","zoek":"  if(nN) nietH=kzRij('terugniet',","vervang":"  if(nN) nietH=(U?niet.map(k=>terugKeuzeRij(k, U)).join(''):'')+kzRij('terugniet',"},
+ {"naam":"geen chip bij een signaal met afspraak","zoek":"for(const it of items){ const c=it.k && per[it.k]; if(c) it.afsp=c; }","vervang":"for(const it of items){ }"},
+ {"naam":"meting schuift geen rijen (Terugblik past niet)","zoek":"  if(tab==='zien') gripZienPas(C); else gripTabPas(C, tab);","vervang":"  if(tab==='zien') gripZienPas(C);"}
+]}

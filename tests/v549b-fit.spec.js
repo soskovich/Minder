@@ -70,7 +70,13 @@ for (const b of [...BACKUPS, ...GEPIND, ...OUDESYNC]) {
       if (r.scrollH > r.clientH) fout.push(`${PAG[s]}: scrollHeight ${r.scrollH} > ${r.clientH}`);
       if (b.alle) { const o = await H.onderViewport(page, s); if (o.length) fout.push(`${PAG[s]}: onder de viewport: ${o.join(', ')}`); }
       if (s === 'maand') { const m = await eersteMelding(page); console.log('V549B eerste melding', b.naam, JSON.stringify(m));
-        if (m && m.bodem > m.grens) fout.push(`Grip: eerste melding van Wat nu opvalt eindigt op ${m.bodem}, onder de koopbalk (${m.grens})`); } }
+        if (m && m.bodem > m.grens) fout.push(`Grip: eerste melding van Wat nu opvalt eindigt op ${m.bodem}, onder de koopbalk (${m.grens})`); }
+      /* v551 (deel 2, punt 90): ook Kiezen en Terugblik passen boven de koopbalk (de meting schuift rijen naar "nog N"); na laden niets onder de viewport */
+      if (s === 'maand') for (const t of ['kiezen', 'terugblik']) { await page.evaluate((t) => { try { closeSheet(); } catch (_) {} gripKiesTab(t); }, t); await page.waitForTimeout(250);
+        await page.evaluate(() => { try { closeSheet(); } catch (_) {} }); const r2 = await H.pas(page, 'maand'); console.log('V549B fit', b.naam, 'Grip ' + t, JSON.stringify(r2));
+        if (r2.bodem > r2.grens) fout.push(`Grip ${t}: onderkant ${r2.bodem} onder de koopbalk (${r2.grens})`);
+        if (r2.scrollH > r2.clientH) fout.push(`Grip ${t}: scrollHeight ${r2.scrollH} > ${r2.clientH}`);
+        const o2 = await H.onderViewport(page, 'maand'); if (o2.length) fout.push(`Grip ${t}: onder de viewport: ${o2.join(', ')}`); } }
     if (b.alle) { await H.naar(page, 'dash');
       const w = await page.evaluate(() => { const e = document.querySelector('#s-dash [data-homeversheid]'); if (!e) return null; const r = e.getBoundingClientRect();
         return { tekst: e.innerText.replace(/\s+/g, ' ').trim(), eerste: document.getElementById('s-dash').firstElementChild === e, top: Math.round(r.top), bodem: Math.round(r.bottom), h: Math.round(r.height), warn: e.classList.contains('warn') }; });

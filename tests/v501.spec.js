@@ -15,6 +15,7 @@
       (sabotage: de knop doet niets).
    Fixture v501-stand.js (geconstrueerd, niet gemeten; de toestelgetallen staan alleen op het toestel). */
 const { test, expect } = require('./klok');
+require('./grip-open').alles(test);   // v551 (deel 2): Grip staat in dichte rijen; eerst openen, bewering gelijk
 const S = require('./v501-stand');
 const { kaalUit } = require('./bron-kaal');
 const K = require('./grip-kring-stand');

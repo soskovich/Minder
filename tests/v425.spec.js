@@ -7,6 +7,7 @@
    - 09-10 een opname van EUR 150 (g);
    - Gemeente Utrecht EUR 484 in Onvoorzien en een lening aan Pam (de antwoorden van de gebruiker, 5). */
 const { test, expect } = require('./klok');
+require('./grip-open').alles(test);   // v551 (deel 2): Grip staat in dichte rijen; eerst openen, bewering gelijk
 const S = require('./v421-stand');
 const lees = page => page.evaluate(() => diagSalarisVerdeling());
 const sectie = (L, kop) => { const i = L.findIndex(r => r.startsWith(kop)); const j = L.findIndex((r, n) => n > i && r === ''); return i < 0 ? [] : L.slice(i, j < 0 ? undefined : j); };
@@ -237,7 +238,7 @@ test.describe('v425', () => {
     /* via een bron-regel (v424 in de Terugblik) */
     const G = await id(page, '2026-09-18', -484);
     await page.evaluate(G => { benoemKies(G, 'Boete of wegslepen'); benoemAard(G, 'eenmalig'); }, G);
-    await page.evaluate(() => { SET.maandAfsluiting = Object.assign({}, SET.maandAfsluiting, { '2026-09': { op: '2026-10-02', punten: [], afspraken: [], open: [] } }); save(); const d = document.createElement('div'); d.id = 'tbx'; d.innerHTML = gripTerugblikHtml(); document.body.appendChild(d); });
+    await page.evaluate(() => { SET.maandAfsluiting = Object.assign({}, SET.maandAfsluiting, { '2026-09': { op: '2026-10-02', punten: [], afspraken: [], open: [] } }); save(); const d = document.createElement('div'); d.id = 'tbx'; d.innerHTML = gripTerugblikHtml(); for (const x of d.querySelectorAll('details')) x.open = true;   /* v551: eerst openen */ document.body.appendChild(d); });
     await page.locator(`#tbx [data-terugbenoem="${G}"] [data-benoembron]`).click();
     expect(await page.locator('#kennisSheet').isVisible()).toBe(true);
     expect(await page.evaluate(() => kennisLijst().find(x => x.id.startsWith('k:benoem|gemeente utrecht')).wat)).toBe('Boete of wegslepen · eenmalig');

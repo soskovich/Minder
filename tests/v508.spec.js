@@ -9,6 +9,7 @@
  *  f. een verwachte vaste last vanaf een datum telt pas vanaf die datum, en een maandelijkse reservering verplaatst naar vaste lasten.
  */
 const { test, expect } = require('./klok');
+require('./grip-open').alles(test);   // v551 (deel 2): Grip staat in dichte rijen; eerst openen, bewering gelijk
 const S = require('./periode-stand');
 const S501 = require('./v501-stand');
 const { pinDatum } = require('./vaste-dag');

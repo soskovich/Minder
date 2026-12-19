@@ -2,6 +2,7 @@
    "Deze week" zegt nog EUR 292 van EUR 361. De regels van de service worker worden getoetst op sw.js zelf, geladen in een Node-vm
    met een vaste tijd (de klok van een service worker staat buiten page.clock); de testmelding en de cache via de echte worker. */
 const { test, expect } = require('./klok');
+require('./grip-open').alles(test);   // v551 (deel 2): Grip staat in dichte rijen; eerst openen, bewering gelijk
 const fs = require('fs'); const path = require('path'); const vm = require('vm');
 const K = require('./v516-stand');
 const { bedragen } = require('./v516-bedragen');
@@ -124,7 +125,7 @@ test('v516 l: alle bedragen op Inzichten, Grip en Plan zijn gelijk aan c9f8a00 (
   expect(zonderPlan(await bedragen(page))).toEqual(goldenZonderPlan(VOOR.v516));
   expect(await planLagenInvariant(page)).toMatchObject({ ok: true });
   const p2 = await page.context().newPage();
-  await p2.addInitScript(() => {}); await K515.boot(p2);
+  await p2.addInitScript(require('./grip-open').WRAP); await K515.boot(p2);   // v551 (deel 2): ook deze pagina opent Grip eerst
   await p2.evaluate(() => { SET.meldAan = true; SET.meldPotjes = { boodschappen: true }; save(); render(); });
   expect(zonderPlan(await bedragen(p2))).toEqual(goldenZonderPlan(VOOR.v515));
   expect(await planLagenInvariant(p2)).toMatchObject({ ok: true });

@@ -3,6 +3,7 @@
    Betaalrekening, en daar EUR 739,65 en EUR 1.000 aan bestedingen uit Inrichting). De tests op de echte back-up staan in
    tests/wip/v534-export.spec.js (MINDER_EXPORT). */
 const { test, expect } = require('./klok');
+require('./grip-open').alles(test);   // v551 (deel 2): Grip staat in dichte rijen; eerst openen, bewering gelijk
 const S = require('./v534-stand');
 const slot = (page) => page.evaluate(() => { const L = lagenData(); return Object.assign(spaarSlot(L), { nf: +SET.nfToegewezen, ng: L.nietGedekt }); });
 const planKaart = (page) => page.evaluate(() => { go('vooruit'); render(); const k = document.getElementById('planLagenKaart'); return { t: k.innerText, h: k.innerHTML }; });

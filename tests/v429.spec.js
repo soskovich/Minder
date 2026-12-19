@@ -3,6 +3,7 @@
    een oorzaakvraag beantwoorden. Op de stand van v428 (v421-stand, 10 oktober 2026, GECONSTRUEERD: de boekingen van het toestel
    staan alleen daar). */
 const { test, expect } = require('./klok');
+require('./grip-open').alles(test);   // v551 (deel 2): Grip staat in dichte rijen; eerst openen, bewering gelijk
 const V = require('./v428-boot');
 const { MAIN } = require('./v421-stand');
 const tab = (page, t) => page.evaluate(t => { gripKiesTab(t); return document.querySelector('#gripInhoud').dataset.griptabinhoud; }, t);

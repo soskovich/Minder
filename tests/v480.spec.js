@@ -6,6 +6,7 @@
    c. De woning via Tikkie/iDEAL (geen SEPA-schema) plus een potje Huur op vast telt EEN keer in vast verwacht (de woning folt via
       woningForecast.betaald/nog in het potje). GECONSTRUEERD, niet gemeten. */
 const { test, expect } = require('./klok');
+require('./grip-open').alles(test);   // v551 (deel 2): Grip staat in dichte rijen; eerst openen, bewering gelijk
 const { pinDatum } = require('./vaste-dag');
 const W = require('./v480-woning-stand');
 
@@ -52,7 +53,7 @@ test('b. "Al gekozen" toont de bevroren opzij (1766), met een afwijk-regel op de
     SET.salVerdeling = { op: '2026-09-24', ym: '2026-09', salYM: '2026-09', rek: { [MAIN]: 1200, [LEEF]: 850 }, opzij: 1766, plan: 280, salaris: 5216, salAcc: MAIN, start: '2026-09-24', eind: '2026-10-25', dagen: 32 }; save();
     const C = { kies: [], mee: [], TC: [], gekozen: [], uitg: [], kiesWacht: [], wachtSym: [],
       gekozenO: [{ id: 'oorz:spaargeld:salverdeling', sym: 'pat:spaargeld', soort: 'salverdeling', bron: 'oorzaak', naam: 'Zo verdeel je je salaris', act: "openSalVerdeling('oorz:spaargeld')", reden: 'LIVE opzij 9999' }] };
-    document.body.insertAdjacentHTML('beforeend', '<div id="tst">' + gripKiezenNieuw(C) + '</div>');
+    document.body.insertAdjacentHTML('beforeend', '<div id="tst">' + gripKiezenNieuw(C) + '</div>'); for (const x of document.querySelectorAll('#tst details')) x.open = true;   // v551: eerst openen
     const row = document.querySelector('#tst [data-salvgekozen]'), afw = document.querySelector('#tst [data-salvafwijk]');
     let live = null; try { const Pv = rekVoorstel(); if (Pv.ok) live = Math.round(salAfspraakBedragen(Pv, {}).opzij); } catch (e) {}   // v551 (deel 1): live is de bron van de kaart, niet meer P.opzij
     return { rowTxt: row ? row.innerText : null, afwTxt: afw ? afw.innerText : null, link: !!document.querySelector('#tst [data-salvafwijklink]'), live };

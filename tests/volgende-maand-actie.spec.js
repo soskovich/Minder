@@ -10,6 +10,7 @@
    verschil is "volgend_voor is het potje van DEZE maand" niet te onderscheiden van "volgend_voor is
    de stand die er voor volgende maand al klaar stond" (meetles a). */
 const { test, expect } = require('./klok');
+require('./grip-open').alles(test);   // v551 (deel 2): Grip staat in dichte rijen; eerst openen, bewering gelijk
 const { sigKaart } = require('./beslis-sheet');
 const { pinDag, vasteDatum, DAGEN_OVER } = require('./vaste-dag');
 const { kaalUit } = require('./bron-kaal');

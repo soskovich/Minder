@@ -2,6 +2,7 @@
    ondergrens). Op tests/v527-stand.js (GECONSTRUEERD naar de vorm van de melding van 27 nov: salaris op 25 nov, periode vanaf 24 nov).
    Elke test zegt in zijn comment wat hij toetst en toetst die bewering; de getallen van het toestel staan in tests/wip/v527-export.spec.js. */
 const { test, expect } = require('./klok');
+require('./grip-open').alles(test);   // v551 (deel 2): Grip staat in dichte rijen; eerst openen, bewering gelijk
 const S = require('./v527-stand');
 
 const lees = (page) => page.evaluate(() => { window._rekV = null; try { runMemoVergeten(); } catch (_) {}

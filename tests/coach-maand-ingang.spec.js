@@ -4,6 +4,7 @@
 // Kritiek: de oude afspraak verdwijnt pas op het moment dat de nieuwe er staat.
 // De service worker staat globaal uit via playwright.config.js.
 const { test, expect } = require('./klok');
+require('./grip-open').alles(test);   // v551 (deel 2): Grip staat in dichte rijen; eerst openen, bewering gelijk
 const { seed, open, CUR } = require('./budget-fixture');
 const { beslisIngangen, beslisKeys , openRegelUI, gripOp } = require('./beslis-sheet');   // v320: de ingang staat in de sheet
 

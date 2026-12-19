@@ -4,6 +4,7 @@
    rekening" zetten; het aandeel herverdeelt. Een herkend abonnement (Sport City) telt als vaste last (gepland), niet als potje.
    Fixture v432-stand (MAIN = Salarisrekening, LEEF = Leefgeld sinds 2026-04), vandaag 2026-10-16. */
 const { test, expect } = require('./klok');
+require('./grip-open').alles(test);   // v551 (deel 2): Grip staat in dichte rijen; eerst openen, bewering gelijk
 const S = require('./v432-stand');
 const { MAIN, LEEF } = S;
 
