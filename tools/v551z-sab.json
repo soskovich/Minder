@@ -1,0 +1,11 @@
+{"specs": ["tests/v551z.spec.js"], "timeout": 240, "sabotages": [
+ {"naam": "naam niet normaliseren", "zoek": "return {gm:false, k:s.replace(/[^A-Z0-9]/g,'')}; }", "vervang": "return {gm:false, k:s}; }"},
+ {"naam": "Geldmaat zonder voorvoegsel-regel (letterlijk de eerste twee woorden)", "zoek": "return kort.length>=4 && lang.startsWith(kort); }", "vervang": "return kort===lang; }"},
+ {"naam": "identieke namen ook samenvoegen", "zoek": "if(!a || !b || a===b) return false;", "vervang": "if(!a || !b) return false; if(a===b) return true;"},
+ {"naam": "stil samenvoegen zonder tik", "zoek": "const n=L.length, tekst=`${n} ${n===1?'boeking staat':'boekingen staan'} dubbel", "vervang": "for(const p of L.slice()) if(!p.keuze) dubSamenvoeg(p.sleutel,null,true); const n=L.length, tekst=`${n} ${n===1?'boeking staat':'boekingen staan'} dubbel"},
+ {"naam": "handmatige indeling kwijt bij samenvoegen", "zoek": "  if(p.keuze) OVR[B.id]=cat;\n", "vervang": "  delete OVR[B.id]; if(p.keuze) OVR[B.id]=cat;\n"},
+ {"naam": "een vlag van de weggevallen kant gaat verloren", "zoek": "const mee=!has(M, B.id); rec.vlag.push({map:naam, v:M[W.id], mee}); if(mee) M[B.id]=M[W.id];", "vervang": "const mee=false; rec.vlag.push({map:naam, v:M[W.id], mee});"},
+ {"naam": "handmatige keuze niet toegepast", "zoek": "  if(p.keuze) OVR[B.id]=cat;\n", "vervang": "\n"},
+ {"naam": "sync voegt een gedrift tweede exemplaar toe", "zoek": "if((dubIdx.get(dubAAD(t))||[]).some(e=>dubTwin(e, t))){ dubSkip++; continue; }", "vervang": "if(false){ dubSkip++; continue; }"},
+ {"naam": "eigen overboeking ook herkend", "zoek": "  return !dubEigen(a) && !dubEigen(b); }", "vervang": "  return true; }"}
+]}

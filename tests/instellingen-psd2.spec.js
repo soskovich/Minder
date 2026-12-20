@@ -3,6 +3,11 @@
 // saldo en binnen je historie, een saldo op Home dat gelijk is aan de rekeningenlijst, de bestedingslimiet met budget
 // en ruimte, een import die de dagen overslaat die de bank al dekt, geen CommandCenter meer, en de vervalregel op Home.
 const { test, expect } = require('./klok');
+/* v551z (migratie): de paren in deze fixture waren een drift die sinds v551z een tweeling is (de naam verschilt alleen in codering,
+   of het tweede Geldmaat-woord is het begin van het andere); zo'n paar staat sinds v551z in de lijst van dubbele boekingen en niet meer in
+   die van v288. Deze spec toetst het mechanisme van v288 (bevestigen, de tegenstrijdige override, terugdraaien), dus het tweede exemplaar
+   heet hier anders op een manier die v551z NIET herkent: GM Kstraat, GM Zwbloem, Warrie_ Knarren (de eerste acht letters blijven gelijk).
+   De beweringen zijn gelijk gebleven. */
 const { seed, CUR, M1, MAIN, SAV } = require('./budget-fixture');
 const { pinDatum } = require('./vaste-dag');
 const { kaalBron } = require('./bron-kaal');
@@ -29,10 +34,10 @@ function fixture({ expDagen = 3, dubbel = false } = {}) {
     tx.push({ id: 'abn-' + i, date: d, amount: -12, acc: ABN, name: 'Bakker', desc: 'BEA, BETAALPAS BAKKER', typ: '', ref: '', src: 'psd2', refNums: [] });
   if (dubbel) {
     tx.push({ id: 'd1', date: '2026-10-06', amount: -9.99, acc: MAIN, name: 'Geldmaat Zwanebloem 9', desc: 'Geldmaat Zwanebloem 9', typ: '', ref: '', src: 'psd2', refNums: [] });
-    tx.push({ id: 'd2', date: '2026-10-06', amount: -9.99, acc: MAIN, name: 'Geldmaat GM Zwanebloe', desc: 'Geldmaat GM Zwanebloe', typ: '', ref: '', src: 'psd2', refNums: [] });
+    tx.push({ id: 'd2', date: '2026-10-06', amount: -9.99, acc: MAIN, name: 'Geldmaat GM Zwbloem', desc: 'Geldmaat GM Zwbloem', typ: '', ref: '', src: 'psd2', refNums: [] });
     // een tweede paar, dat in de test als "twee verschillende betalingen" wordt beslist: dat telt niet als open
     tx.push({ id: 'd3', date: '2026-10-07', amount: -50, acc: MAIN, name: 'Geldmaat Koestraat 13', desc: 'Geldmaat Koestraat 13', typ: '', ref: '', src: 'psd2', refNums: [] });
-    tx.push({ id: 'd4', date: '2026-10-07', amount: -50, acc: MAIN, name: 'Geldmaat GM Koestraat', desc: 'Geldmaat GM Koestraat', typ: '', ref: '', src: 'psd2', refNums: [] });
+    tx.push({ id: 'd4', date: '2026-10-07', amount: -50, acc: MAIN, name: 'Geldmaat GM Kstraat', desc: 'Geldmaat GM Kstraat', typ: '', ref: '', src: 'psd2', refNums: [] });
   }
   set.psd2Accounts = {
     [MAIN]: { uid: 'u1', iban: MAIN, label: 'Betaalrekening', bank: 'ABN AMRO', exp: plus(DAG, expDagen) + 'T00:00:00Z' },

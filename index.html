@@ -5567,7 +5567,7 @@ function renderDash(){
   }catch(_){ }
   // v195: hier stonden freshStartReflection() en freshStartCard(). De kaart is opgeheven en de
   // terugblik staat nu op Maand, bij de afspraaklus die dezelfde vraag stelt.
-  $('#s-dash').innerHTML = homeVersheidRegel() + modeTop + hero + vermogenCard() + recentBlock + modeBot;   // v365: de koopcheck staat op Grip; v378: Nog te ontvangen staat in de hero, tussen het saldo en vrij te besteden
+  $('#s-dash').innerHTML = homeVersheidRegel() + (()=>{ try{ return dubbelNormRegel(); }catch(_){ return ''; } })() + modeTop + hero + vermogenCard() + recentBlock + modeBot;   // v365: de koopcheck staat op Grip; v378: Nog te ontvangen staat in de hero, tussen het saldo en vrij te besteden
   /* v528: na het tekenen de lijst Recent passend maken (zoveel volledige rijen als tussen de lijst en de menubalk passen, minimaal 3). */
   try{ homeRecentFit(); }catch(_){}
   try{ requestAnimationFrame(()=>{ try{ homeRecentFit(); }catch(_){} }); }catch(_){}
@@ -31336,6 +31336,7 @@ function opnDubbelKandidaten(){ const g=new Map();
     const k=String(t.acc||'')+'|'+String(t.date).slice(0,10)+'|'+Math.round(t.amount*100); let a=g.get(k); if(!a) g.set(k, a=[]); a.push(t); }
   const P=SET.dubbelPaar||{}, uit=[];
   for(const [k, a] of g){ if(a.length!==2 || a[0].id===a[1].id) continue; const s1=dubbelSleutel(a[0]), sleutel=s1===dubbelSleutel(a[1])?s1:'opn|'+k;
+    if(!P[sleutel] && dubIsTwinPaar(a[0], a[1])) continue;   // v551z: in de lijst van dubbele boekingen
     const x=[a[0],a[1]].sort((p,q)=>String(p.id)<String(q.id)?-1:1); uit.push({sleutel, a:x[0], b:x[1], keuze:P[sleutel]||null}); }
   return uit.sort((x,y)=>String(y.a.date).localeCompare(String(x.a.date))); }
 function opnDubbelZet(sleutel, ja){ const K=opnDubbelKandidaten().find(x=>x.sleutel===sleutel); if(!K || K.keuze) return;
@@ -42648,6 +42649,7 @@ function setTransacties(){
       ${R.length?R.map(r=>`<div class="small muted" style="margin-top:3px">${esc(r.kw)} → ${CATS[r.cat]?esc(CATS[r.cat].name):esc(r.cat)}</div>`).join(''):'<div class="small muted">Nog geen eigen regels.</div>'}
       <div class="small muted" style="margin-top:6px">Een regel maak je in een boeking zelf: tik hem aan, kies een categorie en vink "voortaan" aan.</div></div>
     ${dubbelParenRegel()}
+    ${dubbelNormSamenRegel()}
     ${vorautRegel()}
     ${eigenNaamRegel()}`;
 }
@@ -43792,6 +43794,7 @@ function dubbelParen(){
     if(g.length>2){ veel++; continue; }
     if(g.length!==2) continue;
     if(geldmaatMist(g[0], g[1], 0).length) continue;
+    if(!P[k] && dubIsTwinPaar(g[0], g[1])) continue;   // v551z: zo'n paar staat in de lijst van dubbele boekingen
     uit.push({sleutel:k, a:g[0], b:g[1], keuze:P[k]||null});
   }
   uit.sort((x,y)=> String(y.a.date).localeCompare(String(x.a.date)) || (x.sleutel<y.sleutel?-1:1));
@@ -43807,6 +43810,126 @@ function dubbelWeg(t){
   for(const k in P){ const e=P[k]; if(e && e.weg===t.id) return true; }
   return false;
 }
+/* ===== v551z: DEZELFDE PSD2-BOEKING TWEE KEER, MET EEN NAAM DIE ALLEEN IN CODERING VERSCHILT (gevraagd door de gebruiker) =====
+   GEMETEN door de gebruiker in de back-up van 17 dec en bevestigd in zijn bank-app (H&M EUR 142,21 op 12 dec en Geldmaat EUR 250 op
+   25 nov zijn elk een betaling): 20 paren, allemaal src psd2, dezelfde rekening, dag en bedrag, geen referentie, en een naam die
+   alleen in codering verschilt ("H&M" / "H_M", "McDonald's" / "McDonald_s", "MCDONALD`S" / "MCDONALD S", "Geldmaat Zwanebloem 9" /
+   "Geldmaat GM Zwanebloe").
+   DE OORZAAK, UIT DE CODE (niet op de ruwe respons gemeten: die bewaart de app niet). `txId()` hasht rekening, datum, bedrag en `desc`,
+   en `desc` begint met de naam zoals `mapPsd2Tx()` hem kiest: de naam van de tegenpartij, of, als die leeg is, het begin van de
+   omschrijving. Levert de bank dezelfde boeking bij een latere sync met een andere codering (een `&` als `_`), of met de naam uit het
+   omschrijvingsveld in plaats van de tegenpartij (dat is de afgekapte terminalnaam "Geldmaat GM Zwanebloe"), dan krijgt hij een
+   andere id. Elke sync haalt twee maanden opnieuw op en een koppeling 24, dus elke boeking komt tientallen keren langs en een
+   verschuiving tussen twee leveringen is genoeg. De zachte ontdubbeling in `commitTx()` ZAG hem (`_softKey`: dag, bedrag en de eerste
+   acht letters, die hier gelijk zijn), maar laat met opzet door wat op dezelfde rekening en uit dezelfde bron komt
+   (`ex.acc!==t.acc && ex.src!==t.src`), en dat is precies dit geval. De lijst van v288 in Instellingen zag ze ook, gedempt, als
+   kandidaat.
+   DE NORMALISATIE (`dubNaamNorm()`): hoofdletters gelijk, alles behalve letters en cijfers weg; bij Geldmaat "GM " weg en de eerste
+   twee woorden, waarbij het tweede woord van de een het begin van het andere mag zijn (minstens 4 tekens): de terminalnaam is afgekapt
+   ("Zwanebloe" naast "Zwanebloem 9"), en met een letterlijke vergelijking zou dat paar niet herkend worden.
+   IDENTIEKE NAMEN TELLEN NIET (4 x AAB INZ TIKKIE, 3 x CJIB Verkeersboetes): die kunnen echt twee betalingen zijn. Een eigen
+   overboeking tussen je rekeningen telt ook niet. Een paar dat je in de lijst van v288 al beoordeelde blijft daar. */
+function dubNaamNorm(nm){ const s=String(nm||'').toUpperCase();
+  if(/^\s*GELDMAAT\b/.test(s)) return {gm:true, w:s.replace(/\bGM\s+/g,' ').split(/[^A-Z0-9]+/).filter(Boolean).slice(0,2)};
+  return {gm:false, k:s.replace(/[^A-Z0-9]/g,'')}; }
+function dubNaamGelijk(a, b){ a=String(a||''); b=String(b||''); if(!a || !b || a===b) return false;
+  const A=dubNaamNorm(a), B=dubNaamNorm(b); if(A.gm!==B.gm) return false;
+  if(!A.gm) return !!A.k && A.k===B.k;
+  if(A.w.length<2 || B.w.length<2 || A.w[0]!==B.w[0]) return false;
+  const kort=A.w[1].length<=B.w[1].length?A.w[1]:B.w[1], lang=kort===A.w[1]?B.w[1]:A.w[1];
+  return kort.length>=4 && lang.startsWith(kort); }
+function dubAAD(t){ return String(t.acc||'')+'|'+String(t.date||'').slice(0,10)+'|'+(+t.amount).toFixed(2); }
+function dubEigen(t){ let c=''; try{ c=catOf(t); }catch(_){ c=t.autoCat||''; } if(c!=='intern') return false; let o=false; try{ o=isOpnameTx(t); }catch(_){} return !o; }
+/* een paar kwalificeert: allebei geboekte psd2-regels, dezelfde rekening, dag en bedrag, de naam alleen in codering anders, geen
+   eigen overboeking. Gelezen door de lijst hieronder, door commitTx() (voorkomen) en door de lijsten van v288 en v527 (die laten zo'n
+   paar weg, zodat elk paar op een plek staat). */
+function dubTwin(a, b){ if(!a || !b || a===b || a.id===b.id) return false;
+  if(a.src!=='psd2' || b.src!=='psd2' || a.pending || b.pending) return false;
+  if(dubAAD(a)!==dubAAD(b) || !dubNaamGelijk(a.name, b.name)) return false;
+  return !dubEigen(a) && !dubEigen(b); }
+let _dubMemo=null, _dubMemoGen=-1;
+function dubbelNormParen(){
+  if(_dubMemo && _dubMemoGen===_dataGen) return _dubMemo;
+  const g=new Map();
+  for(const t of TX){ if(t.src!=='psd2' || t.pending) continue;
+    if(csvDubbel(t) || mt940Dubbel(t) || dubbelWeg(t) || vorautWeg(t)) continue;
+    const k=dubAAD(t); let a=g.get(k); if(!a) g.set(k, a=[]); a.push(t); }
+  const P=SET.dubbelPaar||{}, uit=[]; let veel=0;
+  for(const [k, a] of g){ if(a.length<2) continue;
+    if(a.length>2){ let tw=false; for(let i=0;i<a.length&&!tw;i++) for(let j=i+1;j<a.length;j++) if(dubTwin(a[i],a[j])){ tw=true; break; } if(tw) veel++; continue; }
+    const [x, y]=a; if(!dubTwin(x, y)) continue;
+    if(P[dubbelSleutel(x)] || P[dubbelSleutel(y)] || P['opn|'+String(x.acc||'')+'|'+String(x.date).slice(0,10)+'|'+Math.round(x.amount*100)]) continue;   // al beoordeeld in de lijst van v288 of de opname-vraag van v527
+    const ox=Object.prototype.hasOwnProperty.call(OVR,x.id)?OVR[x.id]:null, oy=Object.prototype.hasOwnProperty.call(OVR,y.id)?OVR[y.id]:null;
+    const keuze=!!(ox && oy && ox!==oy);
+    const blijft=keuze?x:(oy && !ox?y:x), weg=blijft===x?y:x;
+    uit.push({sleutel:'z|'+k, a:x, b:y, blijft, weg, keuze, ox, oy, extra:Math.abs(+x.amount)}); }
+  uit.sort((p,q)=>String(q.a.date).localeCompare(String(p.a.date)) || (p.sleutel<q.sleutel?-1:1));
+  uit.veelVoudig=veel; uit.som=Math.round(uit.reduce((s,p)=>s+p.extra,0)*100)/100;
+  _dubMemo=uit; _dubMemoGen=_dataGen; return uit; }
+function dubIsTwinPaar(a, b){ try{ return dubbelNormParen().some(p=>(p.a===a&&p.b===b)||(p.a===b&&p.b===a)); }catch(_){ return false; } }
+/* SAMENVOEGEN: een boeking blijft, de andere gaat uit TX naar SET.samengevoegd (niet weg: in een tik terug). De boeking die jij
+   handmatig indeelde blijft; zijn twee handmatige indelingen verschillend, dan kies je eerst welke (`cat`). Wat aan de weggevallen
+   id hing (OVR en elke vlag per boeking in SET) gaat naar de blijvende id als die er zelf geen heeft; de oude waarde gaat mee in het
+   record, zodat ongedaan maken precies terugzet. Niets gebeurt zonder tik: alleen deze functie schrijft, en alleen met een sleutel. */
+function dubVlagMaps(){ const L=[{naam:'OVR', M:OVR}];
+  for(const k of Object.keys(SET)){ const v=SET[k]; if(k==='samengevoegd' || !v || typeof v!=='object' || Array.isArray(v)) continue; L.push({naam:k, M:v}); }
+  return L; }
+function dubSamenvoeg(sleutel, cat, stil){
+  const p=dubbelNormParen().find(x=>x.sleutel===sleutel); if(!p) return false;
+  if(p.keuze && cat!==p.ox && cat!==p.oy) return false;
+  const B=p.blijft, W=p.weg, has=(M,id)=>!!M && Object.prototype.hasOwnProperty.call(M,id);
+  const rec={sleutel, op:vandaagYMD(), blijft:B.id, weg:JSON.parse(JSON.stringify(W)), vlag:[], cat:p.keuze?cat:null,
+    ovrBlijft:has(OVR,B.id)?{v:OVR[B.id]}:null};
+  for(const {naam, M} of dubVlagMaps()){ if(!has(M, W.id)) continue;
+    const mee=!has(M, B.id); rec.vlag.push({map:naam, v:M[W.id], mee}); if(mee) M[B.id]=M[W.id]; delete M[W.id]; }
+  if(p.keuze) OVR[B.id]=cat;
+  const i=TX.indexOf(W); if(i>=0) TX.splice(i,1);
+  (SET.samengevoegd=SET.samengevoegd||[]).push(rec);
+  if(!stil){ save(); buildAccMeta(); render(); }
+  return true; }
+function dubOngedaan(sleutel){
+  const L=SET.samengevoegd||[], i=L.findIndex(r=>r.sleutel===sleutel); if(i<0) return false;
+  const r=L[i], has=(M,id)=>!!M && Object.prototype.hasOwnProperty.call(M,id);
+  if(!TX.some(t=>t.id===r.weg.id)){ TX.push(r.weg); TX.sort((a,b)=>a.date.localeCompare(b.date)); }
+  for(const f of r.vlag){ const M=f.map==='OVR'?OVR:(SET[f.map]=SET[f.map]||{}); M[r.weg.id]=f.v; if(f.mee) delete M[r.blijft]; }
+  if(r.cat!=null || r.ovrBlijft){ if(r.ovrBlijft) OVR[r.blijft]=r.ovrBlijft.v; else delete OVR[r.blijft]; }
+  L.splice(i,1); save(); buildAccMeta(); render(); return true; }
+/* DE KAART OP HOME: alleen met een open paar. Het bedrag is de som van de extra exemplaren (wat er nu te veel telt). */
+function dubbelNormRegel(){ let L=[]; try{ L=dubbelNormParen(); }catch(_){ return ''; } if(!L.length) return '';
+  const n=L.length, tekst=`${n} ${n===1?'boeking staat':'boekingen staan'} dubbel \u00b7 ${euro0(L.som)} te veel geteld`;
+  return `<div class="signal warn" data-dubbelnorm data-n="${n}" data-som="${L.som}" role="button" onclick="openDubbelNorm()" style="margin-bottom:2px;min-height:44px;align-items:center;cursor:pointer"><div class="si">${ICON('swap')}</div><div class="st" style="flex:1;min-width:0;display:flex;gap:6px;align-items:center"><b style="flex:1;min-width:0">${esc(tekst)}</b><span style="color:var(--teal);font-weight:700;white-space:nowrap">Bekijk \u203a</span></div></div>`; }
+/* zonder open paar blijft het samengevoegde bereikbaar (ongedaan maken), gedempt in Instellingen bij de lijst van v288 */
+function dubbelNormSamenRegel(){ const s=(SET.samengevoegd||[]).length; let o=0; try{ o=dubbelNormParen().length; }catch(_){}
+  if(!s || o) return ''; return `<div class="small" data-dubbelnormsamen="${s}" style="margin-top:9px;color:var(--mut2);cursor:pointer" onclick="openDubbelNorm()">${s===1?'1 dubbele boeking samengevoegd':s+' dubbele boekingen samengevoegd'} \u203a</div>`; }
+function dubNaamCat(t){ const c=CATS[catOf(t)]; return c?c.name:'?'; }
+function openDubbelNorm(){
+  const L=(()=>{ try{ return dubbelNormParen(); }catch(_){ return []; } })(), S=SET.samengevoegd||[];
+  const sel=window._dubSel=window._dubSel||{}, kc=window._dubCat=window._dubCat||{};
+  const q=s=>esc(String(s).replace(/'/g,"\\'"));
+  const kaart=p=>{ const k=q(p.sleutel), aan=!!sel[p.sleutel];
+    return `<div class="card" data-dubpaar="${esc(p.sleutel)}" data-dubkeuze="${p.keuze?1:0}" style="margin-bottom:10px">
+      <div class="small muted">${esc(dagKort(p.a.date))} \u00b7 ${euro(p.a.amount)} \u00b7 ${esc(acctNiceName(p.a.acc))}</div>
+      ${[p.a,p.b].map(t=>`<div data-dubkant="${esc(t.id)}" style="padding:6px 0;border-top:1px solid var(--line)"><div style="font-weight:600;overflow-wrap:anywhere">${esc(t.name||'?')}</div><div class="small muted">${esc(dubNaamCat(t))}${Object.prototype.hasOwnProperty.call(OVR,t.id)?' \u00b7 door jou ingedeeld':''}</div></div>`).join('')}
+      ${p.keuze?`<div class="small" style="margin-top:6px">Je deelde ze allebei zelf in, verschillend. Welke indeling moet het zijn?</div><div class="row" style="gap:8px;margin-top:6px;flex-wrap:wrap">${[p.ox,p.oy].map(c=>`<button class="btn sec" data-dubcat="${esc(c)}" style="flex:1;${kc[p.sleutel]===c?'outline:2px solid var(--teal)':''}" onclick="window._dubCat['${k}']='${q(c)}';openDubbelNorm()">${esc(CATS[c]?CATS[c].name:c)}</button>`).join('')}</div>`:''}
+      <label class="row" style="gap:8px;margin-top:8px;align-items:center;min-height:44px;cursor:pointer"><input type="checkbox" data-dubsel ${aan?'checked':''} ${p.keuze&&!kc[p.sleutel]?'disabled':''} onchange="window._dubSel['${k}']=this.checked;openDubbelNorm()"> <span>Samenvoegen</span></label></div>`; };
+  const nSel=L.filter(p=>sel[p.sleutel] && (!p.keuze || kc[p.sleutel])).length, nAlle=L.filter(p=>!p.keuze || kc[p.sleutel]).length;
+  const samen=r=>`<div class="card" data-dubsamen="${esc(r.sleutel)}" style="margin-bottom:10px"><div class="small muted">${esc(dagKort(r.weg.date))} \u00b7 ${euro(r.weg.amount)}</div>
+    <div class="small" style="margin-top:4px"><b>${esc(r.weg.name||'?')}</b> is samengevoegd met de andere boeking${r.op?' op '+esc(dagKort(r.op)):''}.</div>
+    <button class="btn sec" data-dubongedaan style="margin-top:8px" onclick="dubOngedaan('${q(r.sleutel)}');openDubbelNorm()">Ongedaan maken</button></div>`;
+  $('#sheet').innerHTML=`<div class="grab"></div>
+    <div class="row" style="margin-bottom:6px"><span class="hlabel" style="margin:0;flex:1">Dubbele boekingen</span><span class="small" style="color:var(--teal);cursor:pointer;font-weight:600;min-height:44px;display:inline-flex;align-items:center" onclick="closeSheet()">Klaar</span></div>
+    <div class="small muted" style="margin:0 2px 10px;line-height:1.5">Dezelfde betaling kwam twee keer binnen, met een naam die alleen in schrijfwijze verschilt. Samenvoegen laat er een over; de andere bewaart Minder hieronder, en je kunt het ongedaan maken.</div>
+    ${L.length?`<button class="btn" data-duballes ${nAlle?'':'disabled'} style="margin-bottom:12px" onclick="dubAllesSamen()">Alles samenvoegen (${nAlle})</button>${L.map(kaart).join('')}
+      <button class="btn" data-dubselzet ${nSel?'':'disabled'} onclick="dubSelSamen()">Samenvoegen (${nSel})</button>`:'<div class="small muted" style="margin:0 2px 12px">Er staat geen dubbele boeking meer open.</div>'}
+    ${L.veelVoudig?`<div class="small muted" style="margin:10px 2px;line-height:1.5">${L.veelVoudig===1?'1 groep':L.veelVoudig+' groepen'} van drie of meer boekingen op dezelfde dag en voor hetzelfde bedrag staat hier niet: welke van welke dubbel is, valt niet te zeggen.</div>`:''}
+    ${S.length?`<div class="small muted" style="margin:14px 2px 8px;font-weight:600">Samengevoegd (${S.length})</div>${S.slice().reverse().map(samen).join('')}`:''}`;
+  showSheetBg(); }
+function dubSelSamen(){ const sel=window._dubSel||{}, kc=window._dubCat||{}; let n=0;
+  for(const p of dubbelNormParen().slice()) if(sel[p.sleutel] && dubSamenvoeg(p.sleutel, kc[p.sleutel], true)) n++;
+  window._dubSel={}; if(n){ save(); buildAccMeta(); render(); toast(`${ICON('check')} ${n} samengevoegd`); } openDubbelNorm(); }
+function dubAllesSamen(){ const kc=window._dubCat||{}; let n=0;
+  for(const p of dubbelNormParen().slice()) if((!p.keuze || kc[p.sleutel]) && dubSamenvoeg(p.sleutel, kc[p.sleutel], true)) n++;
+  window._dubSel={}; if(n){ save(); buildAccMeta(); render(); toast(`${ICON('check')} ${n} samengevoegd`); } openDubbelNorm(); }
 /* ===== EEN OVERRIDE DIE DE REGEL TEGENSPREEKT (v288) =====
    De regel zegt `intern` en jij zette er een UITGAVE-categorie op. Dat is de vorm die v272 op twee
    Geldmaat-opnames mat (`ruleCat=intern autoCat=intern OVR=overig`), en waardoor de ene kant van een paar
@@ -43863,6 +43986,11 @@ function commitTx(newTxns, balances){
   const vdTel=(t,k)=>{ const a=String(t.acc||'-'); (vdRek[a]=vdRek[a]||{gezien:0,veld:0,anders:0,nieuw:0,verrijkt:0})[k]++; };
   const existing=new Map(); for(const t of TX){ existing.set(t.id, t); }
   const soft=new Map(); for(const t of TX){ soft.set(_softKey(t), {acc:t.acc, src:t.src}); }
+  /* v551z: VOORKOMEN. Een nieuwe geboekte psd2-regel met dezelfde rekening, dag en bedrag als een bestaande, en een naam die alleen in
+     codering verschilt (dubTwin), is dezelfde boeking en komt er niet bij; een regel die je al samenvoegde ook, want hij is een tweeling van de boeking die bleef. Identieke namen
+     tellen niet: die krijgen bij een andere omschrijving een eigen id en kunnen echt twee betalingen zijn. */
+  const dubIdx=new Map(); for(const t of TX){ if(t.src!=='psd2' || t.pending) continue; const k=dubAAD(t); let a=dubIdx.get(k); if(!a) dubIdx.set(k, a=[]); a.push(t); }
+  let dubSkip=0;   // een samengevoegd exemplaar dat opnieuw binnenkomt is een tweeling van de boeking die bleef staan
   for(const t of newTxns){ if(!t) continue;
     if(t.src==='psd2'){ vdTel(t,'gezien');
       if(t.valutaDatum){ vdTel(t,'veld'); if(String(t.valutaDatum)!==String(t.date).slice(0,10)) vdTel(t,'anders'); } }
@@ -43875,14 +44003,17 @@ function commitTx(newTxns, balances){
       if(oud.pending){ pendBotsZet(t.acc,'bots',t.amount); PENDBOTS_OPEN.push({acc:String(t.acc||'-'), id:String(t.id), bedrag:t.amount}); }
       if(t.valutaDatum && !oud.valutaDatum){ oud.valutaDatum=t.valutaDatum; vdTel(t,'verrijkt'); }
       continue; }
+    if(t.src==='psd2' && !t.pending){ if((dubIdx.get(dubAAD(t))||[]).some(e=>dubTwin(e, t))){ dubSkip++; continue; } }
     const sk=_softKey(t), ex=soft.get(sk);
     if(ex && ex.acc!==t.acc && ex.src!==t.src) continue;   // dedup alleen over verschillende bronnen (bv. CSV↔PSD2); twee PSD2-rekeningen (Main/Zakgeld) worden niet meer tegen elkaar weggegooid
     TX.push(t); existing.set(t.id, t); soft.set(sk,{acc:t.acc,src:t.src}); added++;
+    if(t.src==='psd2' && !t.pending){ const k=dubAAD(t); let a=dubIdx.get(k); if(!a) dubIdx.set(k, a=[]); a.push(t); }
     if(t.valutaDatum) vdTel(t,'nieuw'); }
   if(Object.keys(vdRek).length){ const T=SET.valutaTally=SET.valutaTally||{};
     for(const a in vdRek){ const r=T[a]=(T[a]&&typeof T[a]==='object')?T[a]:{};
       for(const k of ['gezien','veld','anders','nieuw','verrijkt']) r[k]=(+r[k]||0)+vdRek[a][k];
       r.op=vandaagYMD(); } }
+  if(dubSkip){ const D=SET.dubbelVoorkomen=SET.dubbelVoorkomen||{n:0}; D.n=(+D.n||0)+dubSkip; D.op=vandaagYMD(); }
   if(balances) for(const a in balances){ ACCMETA[a]=Object.assign(ACCMETA[a]||{}, balances[a]); }
   TX.sort((a,b)=>a.date.localeCompare(b.date));
   applyOwnAccounts(); buildAccMeta(); save();

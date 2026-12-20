@@ -34,6 +34,11 @@
  * De service worker staat globaal uit via playwright.config.js.
  */
 const { test, expect } = require('./klok');
+/* v551z (migratie): de paren in deze fixture waren een drift die sinds v551z een tweeling is (de naam verschilt alleen in codering,
+   of het tweede Geldmaat-woord is het begin van het andere); zo'n paar staat sinds v551z in de lijst van dubbele boekingen en niet meer in
+   die van v288. Deze spec toetst het mechanisme van v288 (bevestigen, de tegenstrijdige override, terugdraaien), dus het tweede exemplaar
+   heet hier anders op een manier die v551z NIET herkent: GM Kstraat, GM Zwbloem, Warrie_ Knarren (de eerste acht letters blijven gelijk).
+   De beweringen zijn gelijk gebleven. */
 const { pinDatum } = require('./vaste-dag');
 /* v324: DE KLOK STAAT OP EEN GENOEMDE DAG, en dat is gemeten en niet voorzichtig. De fixture draagt
    een HARDGECODEERDE maand (2026-08) en blok 10 leest alleen de laatste DIAG_RECENT_DAGEN (60) dagen.
@@ -55,11 +60,11 @@ function seed() {
     src: 'psd2', name, desc: desc || name + ' PMNT', bankRef: '', typ: '', ref: '', accName: '', refNums: [] });
 
   /* overig, tak (b): de override staat op de kant die BLIJFT */
-  P('04', -GELD, 'Geldmaat Koestraat 13'); P('04', -GELD, 'Geldmaat GM Koestraat');
+  P('04', -GELD, 'Geldmaat Koestraat 13'); P('04', -GELD, 'Geldmaat GM Kstraat');
   /* overig, de derde vorm: de override staat op de kant die WEGVALT */
-  P('03', -GELD2, 'Geldmaat Zwanebloem 9'); P('03', -GELD2, 'Geldmaat GM Zwanebloe');
+  P('03', -GELD2, 'Geldmaat Zwanebloem 9'); P('03', -GELD2, 'Geldmaat GM Zwbloem');
   /* overig, tak (a): de bevestigde kant telt zelf in overig mee */
-  P('19', -WARRIE, 'Rest.Warrie& Knarr'); P('19', -WARRIE, 'Rest.Warrie_ Knarr');
+  P('19', -WARRIE, 'Rest.Warrie& Knarr'); P('19', -WARRIE, 'Rest.Warrie_ Knarren');
   P('02', -403, 'Rommelmarkt');
 
   /* uiteten: over het potje, een correctie, en nog steeds over */
@@ -101,16 +106,16 @@ async function boot(page) {
   await page.evaluate(() => {
     for (const t of TX) {
       if (t.name === 'Geldmaat Koestraat 13') OVR[t.id] = 'overig';     // op de kant die BLIJFT
-      if (t.name === 'Geldmaat GM Zwanebloe') OVR[t.id] = 'overig';     // op de kant die WEGVALT
+      if (t.name === 'Geldmaat GM Zwbloem') OVR[t.id] = 'overig';     // op de kant die WEGVALT
     }
     save();
     const kies = (naam, wegNaam) => {
       const p = dubbelParen().find((x) => !x.keuze && (x.a.name === naam || x.b.name === naam));
       dubbelParenZet(p.sleutel, [p.a, p.b].find((t) => t.name === wegNaam).id);
     };
-    kies('Geldmaat Koestraat 13', 'Geldmaat GM Koestraat');
-    kies('Geldmaat Zwanebloem 9', 'Geldmaat GM Zwanebloe');
-    kies('Rest.Warrie& Knarr', 'Rest.Warrie_ Knarr');
+    kies('Geldmaat Koestraat 13', 'Geldmaat GM Kstraat');
+    kies('Geldmaat Zwanebloem 9', 'Geldmaat GM Zwbloem');
+    kies('Rest.Warrie& Knarr', 'Rest.Warrie_ Knarren');
     kies('McDonalds Purmerend A', 'McDonalds Purmerend GM');
     kies('Vomar Purmerend 3', 'Vomar Purmerend GM');
   });
@@ -154,11 +159,11 @@ test.describe('v289 correctie en uitlezing', () => {
         zwanebloem: vorm('Geldmaat Zwanebloem 9') };
     });
     /* tak (a): de bevestigde kant staat ZELF in overig, en er verviel geen override */
-    expect(f.warrie).toEqual({ wegNaam: 'Rest.Warrie_ Knarr', wegCat: 'overig', ovrOp: [] });
+    expect(f.warrie).toEqual({ wegNaam: 'Rest.Warrie_ Knarren', wegCat: 'overig', ovrOp: [] });
     /* tak (b): de bevestigde kant is intern, en de override stond op de kant die BLIJFT */
-    expect(f.koestraat).toEqual({ wegNaam: 'Geldmaat GM Koestraat', wegCat: 'intern', ovrOp: ['Geldmaat Koestraat 13'] });
+    expect(f.koestraat).toEqual({ wegNaam: 'Geldmaat GM Kstraat', wegCat: 'intern', ovrOp: ['Geldmaat Koestraat 13'] });
     /* de derde vorm: de override stond op de kant die WEGVIEL */
-    expect(f.zwanebloem).toEqual({ wegNaam: 'Geldmaat GM Zwanebloe', wegCat: 'intern', ovrOp: ['Geldmaat GM Zwanebloe'] });
+    expect(f.zwanebloem).toEqual({ wegNaam: 'Geldmaat GM Zwbloem', wegCat: 'intern', ovrOp: ['Geldmaat GM Zwbloem'] });
   });
 
   test('de correctie-meting telt beide takken, en elke boeking een keer', async ({ page }) => {
@@ -231,7 +236,7 @@ test.describe('v289 correctie en uitlezing', () => {
     /* datum, bedrag, welke kant bleef, welke viel weg, en de keuze */
     expect(sec).toContain(M + '-04');
     expect(sec).toContain('-200.00');
-    expect(sec).toContain('valt weg:     Geldmaat GM Koestraat');
+    expect(sec).toContain('valt weg:     Geldmaat GM Kstraat');
     expect(sec).toContain('blijft staan: Geldmaat Koestraat 13');
     expect(sec).toContain('jouw keuze:   deze kant valt weg');
     expect(sec).toContain('eigen categorie vervallen: Geldmaat Koestraat 13 -> Overig');
@@ -260,7 +265,7 @@ test.describe('v289 correctie en uitlezing', () => {
   test('blok 10 markeert elke groep en elke bevestigde boeking', async ({ page }) => {
     await boot(page);
     const sec = (await blok10(page)).split('OP DEZELFDE DAG')[1].split('BOEKDATUM TEGEN')[0];
-    expect(sec).toContain('AFGEHANDELD: "Geldmaat GM Koestraat" valt weg');
+    expect(sec).toContain('AFGEHANDELD: "Geldmaat GM Kstraat" valt weg');
     expect(sec).toContain('STAAT OPEN in de kandidatenlijst');
     expect(sec).toContain('geen kandidaat: twee verschillende desc-tijden');
     expect(sec).toContain('geen kandidaat: drie of meer boekingen');

@@ -41,6 +41,11 @@
  * De service worker staat globaal uit via playwright.config.js.
  */
 const { test, expect } = require('./klok');
+/* v551z (migratie): de paren in deze fixture waren een drift die sinds v551z een tweeling is (de naam verschilt alleen in codering,
+   of het tweede Geldmaat-woord is het begin van het andere); zo'n paar staat sinds v551z in de lijst van dubbele boekingen en niet meer in
+   die van v288. Deze spec toetst het mechanisme van v288 (bevestigen, de tegenstrijdige override, terugdraaien), dus het tweede exemplaar
+   heet hier anders op een manier die v551z NIET herkent: GM Kstraat, GM Zwbloem, Warrie_ Knarren (de eerste acht letters blijven gelijk).
+   De beweringen zijn gelijk gebleven. */
 const { pinDatum } = require('./vaste-dag');
 
 const PSD = '100110012848184840';          // N26 Zakgeld, psd2
@@ -62,9 +67,9 @@ function seed() {
 
   /* 1 + 2. de twee Geldmaat-paren van het toestel, allebei NA de telling dus allebei een opname */
   P(YM + '-04', -GELD_A, 'Geldmaat Koestraat 13');
-  P(YM + '-04', -GELD_A, 'Geldmaat GM Koestraat');
+  P(YM + '-04', -GELD_A, 'Geldmaat GM Kstraat');
   P(YM + '-19', -GELD_B, 'Geldmaat Koestraat 13');
-  P(YM + '-19', -GELD_B, 'Geldmaat GM Koestraat');
+  P(YM + '-19', -GELD_B, 'Geldmaat GM Kstraat');
 
   /* 3 + 4. het uitgave-paar: VOMAR valt in boodschappen, dus de regel zegt hier NIET intern */
   P(YM + '-10', -VOMAR, 'Vomar Purmerend 3');
@@ -203,7 +208,7 @@ test.describe('v288 de kandidaat-paren', () => {
   test('de fixture draagt de gevallen die de regels onderscheiden', async ({ page }) => {
     await boot(page);
     const f = await page.evaluate(() => ({
-      geldmaatOpname: TX.filter((t) => t.name === 'Geldmaat GM Koestraat').every(isOpnameTx),
+      geldmaatOpname: TX.filter((t) => t.name === 'Geldmaat GM Kstraat').every(isOpnameTx),
       vomarUitgave: TX.filter((t) => t.name === 'Vomar Purmerend 3').every((t) => CATS[catOf(t)].type === 'expense'),
       drieCjib: TX.filter((t) => String(t.name).startsWith('CJIB')).length,
       csvUitgesloten: TX.filter((t) => t.name === 'Geldmaat Marktplein 4').every(csvDubbel),
@@ -237,7 +242,7 @@ test.describe('v288 de kandidaat-paren', () => {
   test('de lijst draagt de gedrifte paren en laat de vier vallen vallen', async ({ page }) => {
     await boot(page);
     const n = await namen(page);
-    expect(n).toContain('Geldmaat Koestraat 13 / Geldmaat GM Koestraat');
+    expect(n).toContain('Geldmaat Koestraat 13 / Geldmaat GM Kstraat');
     expect(n).toContain('Vomar Purmerend 3 / Vomar Purmerend GM');
     /* 7: de FROMMAIN-vorm hoort er JUIST in: de app kan het verschil niet zien, de gebruiker wel */
     expect(n).toContain('From Main to Voorziening / From Main to Handgeld');
@@ -338,7 +343,7 @@ test.describe('v288 de kandidaat-paren', () => {
     await boot(page);
     /* de kant die BLIJFT draagt hem hier, want anders zou het weghalen van de wegvallende kant al genoeg zijn */
     const eerst = await page.evaluate(() => dubbelParen().find((p) => p.a.name === 'Geldmaat Koestraat 13').a.date);
-    await zet(page, 'Geldmaat Koestraat 13', 'Geldmaat GM Koestraat');
+    await zet(page, 'Geldmaat Koestraat 13', 'Geldmaat GM Kstraat');
     const na = await page.evaluate(() => TX.filter((t) => ovrTegenDeRegel(t)).map((t) => t.date));
     expect(na).toHaveLength(1);                          // alleen het andere paar staat er nog
     expect(na[0]).not.toBe(eerst);
