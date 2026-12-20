@@ -4,7 +4,8 @@
  *   MINDER_EXPORT=C:/Users/Vincent/Downloads/minder-backup-2026-11-29.json TZ=Europe/Amsterdam npx playwright test tests/v533.spec.js
  * c: blok 2 "Je gedrag daarna" — Uit eten (oorzaak gevoel, opties vanzelf/regel/budget met "budget naar €113") en Vices ("Wat zit hierachter?");
  *    Uit eten staat precies één keer als gedrag-kaart op Kiezen (de Te kiezen-regels zijn geabsorbeerd).
- * e: blok 3 "Je afspraken deze periode" — de regel-afspraken met hun meetlat, de stips per week en "op koers"; op 29 nov geen "dreigt mis".
+ * e: blok 3 "Je afspraken deze periode" — de regel-afspraken met hun meetlat en de stips per week; sinds v551 deel 2 de status uit de
+ *    verwachte uitkomst op de einddatum (Uit eten mis, Zorg krap op 29 nov); op Zien geen "dreigt mis".
  * foutenlijst: het effect onder blok 1 is gelijk aan de echte periodeBudget na het toepassen van alle vier (€2.988), tot op de euro.
  * contant: "Contant: budget naar €650" is in de era niet meer te kiezen.
  * i: Zien en Begrijpen zijn byte-gelijk met cc19137, behalve de "N keuzes open"-telling (Uit eten → blok 2, Contant vervalt) en "Wat nu
@@ -12,6 +13,9 @@
 const fs = require('fs');
 const path = require('path');
 const { test, expect } = require('./klok');
+/* v551 deel 2 ronde 5: Kiezen staat in dichte rijen (vak(), <details>); innerText leest een dichte rij niet. Eerst alles openklappen
+   (tests/grip-open.js, zoals de 39 andere), de beweringen zijn gelijk gebleven. */
+require('./grip-open').alles(test);
 const { pinDatum } = require('./vaste-dag');
 const data = () => { const p = process.env.MINDER_EXPORT; if (!p) return null; return JSON.parse(fs.readFileSync(p, 'utf8')); };
 async function laad(page, d, htmlPath) {
@@ -58,7 +62,7 @@ test('c · blok 2 "Je gedrag daarna": Uit eten (oorzaak, opties, budget naar €
   expect(r.uitEtenGedrag + r.uitEtenTeKiezen, 'Uit eten precies één keer op Kiezen').toBe(1);
 });
 
-test('e · blok 3 "Je afspraken deze periode": de regel-afspraken met meetlat en stips; op 29 nov op koers (geen dreigt mis)', async ({ page }) => {
+test('e · blok 3 "Je afspraken deze periode": de regel-afspraken met meetlat en stips; op 29 nov Uit eten mis en Zorg krap (verwachte uitkomst), geen dreigt mis op Zien', async ({ page }) => {
   const d = data(); if (!d) { test.skip(); return; }
   test.setTimeout(120000);
   await laad(page, d);
@@ -69,7 +73,7 @@ test('e · blok 3 "Je afspraken deze periode": de regel-afspraken met meetlat en
     go('maand'); window._gripTab = 'kiezen'; renderMaand();
     const b3 = document.getElementById('gripAfsprakenPeriode');
     out.b3aanwezig = !!b3;
-    out.koers = b3 ? [...b3.querySelectorAll('[data-afspkoers]')].map(e => e.getAttribute('data-afspkoers')) : [];
+    out.koers = b3 ? Object.fromEntries([...b3.querySelectorAll('[data-afspperiode]')].map(e => { const c = e.querySelector('[data-afspkoers]'); return [e.getAttribute('data-afspcat'), c ? c.getAttribute('data-afspkoers') : null]; })) : {};
     // Zien: geen "dreigt mis"-item in Wat nu opvalt (niets dreigt mis op 29 nov)
     window._gripTab = 'zien'; renderMaand();
     const opvalt = document.getElementById('gripOpvalt');
@@ -86,7 +90,13 @@ test('e · blok 3 "Je afspraken deze periode": de regel-afspraken met meetlat en
   expect(ue.spNu, 'tot nu €0 uitgegeven in de nieuwe periode').toBe(0);
   expect(ue.mis, 'op koers, niet dreigt mis').toBe(false);
   expect(ue.stips, 'de stips').toEqual(['wk 1', 'wk 2', 'wk 3', 'wk 4', '23 dec']);
-  expect(r.koers.every(k => k === 'koers'), 'elke afspraak op koers op 29 nov').toBe(true);
+  /* v551 deel 2 ronde 5 (gevraagd door de gebruiker): de status volgt sinds punt 90 B2 de VERWACHTE UITKOMST OP DE EINDDATUM tegen de
+     meetlat (afspStatus), niet meer de lopende week. Uit eten eindigde november (1-23) op EUR 208 tegen EUR 54, en het verwachte eind
+     van de periode ligt op 29 nov rond EUR 205: dus "mis" klopt. Zorg & apotheek (de afspraak voor Infomedics) verwacht EUR 50 tegen
+     EUR 46: binnen 10% erboven, dus "krap". Tot hier eiste deze regel "elke afspraak op koers". De meetlat en de stipjes hierboven zijn
+     gelijk gebleven. */
+  expect(r.koers.uiteten, 'Uit eten op 29 nov: mis (verwacht ~EUR 205 tegen EUR 54)').toBe('mis');
+  expect(r.koers.zorg, 'Zorg & apotheek op 29 nov: krap (verwacht ~EUR 50 tegen EUR 46)').toBe('krap');
   expect(r.misItems, 'geen dreigt-mis-item op Zien').toBe(0);
 });
 

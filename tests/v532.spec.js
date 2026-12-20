@@ -10,6 +10,9 @@
  * e (alleen de meetlat): "Eerst 10 minuten" meet Uit eten & café €208 tegen €54 over november (1–23), dus boven (✗). */
 const fs = require('fs');
 const { test, expect } = require('./klok');
+/* v551 deel 2 ronde 5: Kiezen staat in dichte rijen (vak(), <details>); innerText leest een dichte rij niet. Eerst alles openklappen
+   (tests/grip-open.js, zoals de 39 andere), de beweringen zijn gelijk gebleven. */
+require('./grip-open').alles(test);
 const { pinDatum } = require('./vaste-dag');
 
 const data = () => { const p = process.env.MINDER_EXPORT; if (!p) return null; return JSON.parse(fs.readFileSync(p, 'utf8')); };
