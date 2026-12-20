@@ -89,7 +89,9 @@ test.describe('7 en 9 · de regels in Kiezen', () => {
   });
   test('een potje-patroon zegt "erboven", geen effectbedrag', async ({ page }) => {
     await grip(page); await tab(page, 'kiezen');
-    expect(await tekst(page, '[data-kiesrij="pot:uiteten"] [data-kiesbedrag]')).toBe('€67 erboven');
+    /* v551 (ronde 4): het bedrag staat EEN keer in de rij; staat het al in de subregel, dan niet nog eens rechts */
+    const r = await page.evaluate(() => { const e = document.querySelector('[data-kiesrij="pot:uiteten"]'); return { sub: e.querySelector('[data-kiessub]').textContent, rechts: e.querySelectorAll('[data-kiesbedrag]').length, n: (e.textContent.match(/€67 erboven/g) || []).length }; });
+    expect(r.sub).toContain('€67 erboven'); expect(r.rechts).toBe(0); expect(r.n).toBe(1);
     expect(await tekst(page, '#gripInhoud')).not.toContain('≈');
   });
   test('het moment zegt bij salaris met de datum', async ({ page }) => {

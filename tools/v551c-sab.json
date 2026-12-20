@@ -1,0 +1,34 @@
+{
+ "specs": [
+  "tests/v551c.spec.js",
+  "tests/v551b.spec.js"
+ ],
+ "timeout": 300,
+ "sabotages": [
+  {
+   "naam": "vier regels terug (oorzaak en open sinds als eigen regel, bedrag ook rechts)",
+   "zoek": "${titel}${rd}</span>${bedr?`<span class=\"small\" data-kiesbedrag",
+   "vervang": "${titel}${rd}${x.oorzaak?gripSub(esc(kaal(x.oorzaak))):''}${ligtK&&x.id===ligtK.id?gripSub(esc(ligtK.txt)):''}</span>${x.bedrag?`<span class=\"small\" data-kiesbedrag"
+  },
+  {
+   "naam": "oorzaak weer als eigen regel in de rij",
+   "zoek": "${titel}${rd}</span>${bedr?`<span class=\"small\" data-kiesbedrag",
+   "vervang": "${titel}${rd}${x.oorzaak?gripSub(esc(kaal(x.oorzaak))):''}</span>${bedr?`<span class=\"small\" data-kiesbedrag"
+  },
+  {
+   "naam": "bedrag weer twee keer (ook rechts)",
+   "zoek": "const bedr=x.bedrag && !subT.includes(kaal(x.bedrag))?x.bedrag:'';",
+   "vervang": "const bedr=x.bedrag||'';"
+  },
+  {
+   "naam": "Je gedrag daarna zegt weer 'een keuze over je gedrag'",
+   "zoek": ":'geen open gedragskeuze';",
+   "vervang": ":(wachtG||bijst?'een keuze over je gedrag':'');"
+  },
+  {
+   "naam": "Je gedrag daarna staat er ook zonder inhoud",
+   "zoek": "const gedragH=gd?",
+   "vervang": "const gedragH=true?"
+  }
+ ]
+}

@@ -285,7 +285,7 @@ test.describe('v551 deel 2 · Grip compact', () => {
         los: [...document.querySelectorAll('#gripKiesOpen > div.small')].map((e) => e.textContent).filter((t) => /staat sinds/.test(t)).length, oud: /staat sinds .* open/.test(document.getElementById('s-maand').textContent) }; });
     expect(r.n, 'invoer: er ligt een stap open').toBe(1);
     expect(r.inRij).toBe(1); expect(r.los).toBe(0); expect(r.oud).toBe(false);
-    expect(r.tekst[0]).toMatch(/^open sinds \d+ \w+ · \d+ dagen?$/);
+    expect(r.tekst[0]).toMatch(/^open sinds \d+ \w+$/);   // v551 (ronde 4): korte tekst in de subregel; het aantal dagen staat in data-stapligt
   });
 
   /* v551 (ronde 3): op deze stand past alles op 844 px al zonder te schuiven; de meting (gripTabPas) moet het werk doen op een lager scherm. Op

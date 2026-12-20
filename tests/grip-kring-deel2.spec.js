@@ -164,7 +164,9 @@ test.describe('v388 kiezen en de keuze-sheet', () => {
     expect(pid).not.toBe('spaargeld');
     await page.evaluate((pid) => { SET.gripStapSinds['2026-10'] = Object.assign({}, SET.gripStapSinds['2026-10'], { [pid]: '2026-10-02' }); save(); renderMaand(); }, pid);
     /* v551 (deel 2, ronde 3): geen losse regel meer, maar "open sinds <dag>" in de rij van die keuze; de dag en het aantal dagen gelijk */
-    expect(await tekst(page, '[data-stapligt]')).toMatch(/^open sinds 2 okt · 8 dagen$/);
+    /* v551 (ronde 4): de rij heeft twee regels; de dag staat in de subregel, het aantal dagen in data-stapligt */
+    expect(await tekst(page, '[data-stapligt]')).toBe('open sinds 2 okt');
+    expect(await page.getAttribute('[data-stapligt]', 'data-stapligt')).toBe('8');
     expect(await page.evaluate((pid) => { const e = document.querySelector('[data-stapligt]'); const r = e && e.closest('[data-kies]'); return r ? r.getAttribute('data-kiesrij') || r.getAttribute('data-kies') : null; }, pid)).toBeTruthy();
   });
   test('een signaal opent wat er al was: het potje de signaalkaart met de handelingen, de onttrekkingen de Doelen-meter', async ({ page }) => {

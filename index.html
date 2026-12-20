@@ -17697,17 +17697,21 @@ function gripKiezenNieuw(C){
   let ligtK=null; try{ const P0=C.kies.find(x=>x.bron==='patroon'), sinds=gripMaandLees('gripStapSinds', m);
     if(P0 && sinds[P0.p.id]){ const d=Math.round((new Date(vandaagYMD()+'T00:00:00')-new Date(sinds[P0.p.id]+'T00:00:00'))/864e5), M=gripMomentDatum();
       if(d>=GRIP_STAP_LIGT || (M.d && M.d<=vandaagYMD())) ligtK={id:P0.id, d, txt:`open sinds ${gripKortDatum(sinds[P0.p.id])}`}; } }catch(_){}
-  const ligtChip=x=>ligtK && x.id===ligtK.id?`<span class="small" data-stapligt="${ligtK.d}" style="display:block;color:var(--mut2);font-size:var(--fs-xs)">${esc(ligtK.txt)} · ${ligtK.d} ${ligtK.d===1?'dag':'dagen'}</span>`:'';
-  const rij=(x,i)=>{ let rd=x.reden?gripSub(esc(x.reden.startsWith('signaal')?x.reden:(x.bron==='letop'?'signaal: ':'')+x.reden)):'';
-    /* v551 (ronde 3): onder Open is de toelichting van "Zo verdeel je je salaris" EEN regel; de bedragen per rekening staan na een tik (de sheet) */
-    if(x.bron==='oorzaak' && x.soort==='salverdeling'){ let kort=''; try{ kort=salOpzijKort(salAfspraakBedragen(rekVoorstel(), {}).opzij); }catch(_){}
-      rd=`<span class="small kz-een" data-kiessalkort title="${esc(x.reden||'')}" style="display:block;color:var(--mut2)">${esc(kort?kort+' · ':'')}tik voor de bedragen</span>`; }
-    rd+=ligtChip(x);
-    if(x.bron==='patroon'){ const bev=x.bevestigd; if(x.oorzaak) rd+=gripSub(`<span data-kiesoorzaak>${esc(x.oorzaak)}</span>`);
-      return `<div data-kiesrij="${esc(x.p.id)}" data-kies="${esc(x.id)}" data-kiesstand="open"${bev?'':' data-kiesbevestig'}><div class="row" style="gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line);${bev?'cursor:pointer':''}"${bev?` onclick="${x.act}"`:''}>${nr(i+1)}<span style="flex:1;min-width:0"><span style="display:block;font-weight:700">${esc(x.naam)}</span>${rd}</span><span class="small" data-kiesbedrag style="font-weight:700;white-space:nowrap">${x.bedrag}</span>${bev?gripPijl:''}</div>${bev?'':gripOordeelInline(x.p)}</div>`; }
+  /* v551 (ronde 4): een rij onder Open heeft TWEE regels: de titel en EEN subregel (de reden, bij een patroon met "open sinds <dag>" erachter).
+     De oorzaak staat na een tik (de sheet) en in de title van de subregel; een bedrag dat al in de subregel staat komt niet nog eens rechts. */
+  const kaal=t=>String(t||'').replace(/<[^>]*>/g,'');
+  const rij=(x,i)=>{ const reden=x.reden?(x.reden.startsWith('signaal')?x.reden:(x.bron==='letop'?'signaal: ':'')+x.reden):'';
+    const sal=x.bron==='oorzaak' && x.soort==='salverdeling'; let kort='';
+    if(sal){ try{ kort=salOpzijKort(salAfspraakBedragen(rekVoorstel(), {}).opzij); }catch(_){} }
+    const subT=sal?(kort?kort+' · ':'')+'tik voor de bedragen':reden, lg=ligtK && x.id===ligtK.id?ligtK:null;
+    const tit=[reden, x.oorzaak?'oorzaak: '+kaal(x.oorzaak):''].filter(Boolean).join(' · ');
+    const rd=(subT||lg)?`<span class="small kz-een" data-kiessub${sal?' data-kiessalkort':''} title="${esc(tit)}" style="color:var(--mut2);font-size:var(--fs-xs);line-height:1.35">${esc(subT)}${lg?`${subT?' · ':''}<span data-stapligt="${lg.d}">${esc(lg.txt)}</span>`:''}</span>`:'';
+    const bedr=x.bedrag && !subT.includes(kaal(x.bedrag))?x.bedrag:'';
+    const titel=`<span class="kz-een" title="${esc(x.naam)}" style="font-weight:700">${esc(x.naam)}</span>`;
+    if(x.bron==='patroon'){ const bev=x.bevestigd;
+      return `<div data-kiesrij="${esc(x.p.id)}" data-kies="${esc(x.id)}" data-kiesstand="open"${bev?'':' data-kiesbevestig'}><div class="row" style="gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line);${bev?'cursor:pointer':''}"${bev?` onclick="${x.act}"`:''}>${nr(i+1)}<span style="flex:1;min-width:0">${titel}${rd}</span>${bedr?`<span class="small" data-kiesbedrag style="font-weight:700;white-space:nowrap">${bedr}</span>`:''}${bev?gripPijl:''}</div>${bev?'':gripOordeelInline(x.p)}</div>`; }
     const tik=x.act?` onclick="${x.act}"`:'', fo=window._gripKiesFocus===x.id?';outline:2px solid var(--teal);border-radius:8px':'';
-    if(x.oorzaak) rd+=gripSub(`<span data-kiesoorzaak>${esc(x.oorzaak)}</span>`);
-    return `<div class="row" data-kies="${esc(x.id)}"${x.bron==='oorzaak'?` data-kiesoorzaak="${esc(x.soort)}"`:''}${window._gripKiesFocus===x.id?' data-kiesfocus':''}${x.bron==='letop'?` data-letop="${esc(x.soort)}"`:''}${x.bron==='herzien'?` data-kiesherzien="${esc(x.x.k)}"`:''}${x.bron==='actie'?` data-kiesactie="${esc(x.a.soort)}"`:''}${x.bron==='benoem'?` data-kiesbenoem="${esc(x.x.key)}"`:''} style="gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)${x.act?';cursor:pointer':''}${fo}"${tik}>${nr(i+1, x.bron==='herzien'?'↺':x.bron==='actie'?'↑':x.bron==='benoem'?'↻':'')}<span style="flex:1;min-width:0"><span style="display:block;font-weight:700">${esc(x.naam)}</span>${rd}${x.bron==='benoem'?`<span class="small" data-kiesbenoemgeen style="display:block;color:var(--mut2);font-size:var(--fs-xs);text-decoration:underline;cursor:pointer" onclick="event.stopPropagation();benoemGeenRes('${esc(x.x.key).replace(/'/g,"\\'")}')">geen reservering</span>`:''}</span>${x.bedrag?`<span class="small" style="font-weight:700;white-space:nowrap">${esc(x.bedrag)}</span>`:''}${x.act&&!(x.x&&x.x.geenPijl)?gripPijl:''}</div>`; };
+    return `<div class="row" data-kies="${esc(x.id)}"${x.bron==='oorzaak'?` data-kiesoorzaak="${esc(x.soort)}"`:''}${window._gripKiesFocus===x.id?' data-kiesfocus':''}${x.bron==='letop'?` data-letop="${esc(x.soort)}"`:''}${x.bron==='herzien'?` data-kiesherzien="${esc(x.x.k)}"`:''}${x.bron==='actie'?` data-kiesactie="${esc(x.a.soort)}"`:''}${x.bron==='benoem'?` data-kiesbenoem="${esc(x.x.key)}"`:''} style="gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)${x.act?';cursor:pointer':''}${fo}"${tik}>${nr(i+1, x.bron==='herzien'?'↺':x.bron==='actie'?'↑':x.bron==='benoem'?'↻':'')}<span style="flex:1;min-width:0">${titel}${rd}</span>${x.bron==='benoem'?`<span class="kz-chip afsp" data-kiesbenoemgeen role="button" onclick="event.stopPropagation();benoemGeenRes('${esc(x.x.key).replace(/'/g,"\\'")}')">geen reservering</span>`:''}${bedr?`<span class="small" style="font-weight:700;white-space:nowrap">${esc(bedr)}</span>`:''}${x.act&&!(x.x&&x.x.geenPijl)?gripPijl:''}</div>`; };
   /* v535 (deel 5a): "Te kiezen" is geen kaart meer. Elk item staat op EEN plek: wat aan je budget raakt (potje maken, uitgesloten incasso,
      gestopte posten, herzien) in blok 1 in de vorm van een correctie, een keuze over je gedrag (patroon, oorzaak) in blok 2, en contant tellen
      als EEN regel onder blok 3. Volgorde en moment staan in Instellingen › Coach & weergave. gripKiesVerdeel() is de ENE indeling. */
@@ -17757,7 +17761,7 @@ function gripKiezenNieuw(C){
   let afspH=''; try{ afspH=gripAfsprakenPeriodeHtml(); }catch(_){}
   let gd=''; try{ gd=gripGedragHtml(C, wachtG+bijst); }catch(_){}   // v551b: de gedragskeuzes zelf staan onder Open (een bron met het aantal op Zien)
   const GD=(C&&C.gedrag)||[], g0=GD[0];
-  const gSam=g0?`${(CATS[g0.k]||{}).name||g0.naam} +${euro0(g0.d)} · ${g0.cause?'oorzaak: '+(OORZAAK_NAAM[g0.cause]||g0.cause).toLowerCase():'oorzaak nog niet bepaald'}${GD.length>1?` · nog ${GD.length-1}`:''}`:(wachtG||bijst?'een keuze over je gedrag':'');
+  const gSam=g0?`${(CATS[g0.k]||{}).name||g0.naam} +${euro0(g0.d)} · ${g0.cause?'oorzaak: '+(OORZAAK_NAAM[g0.cause]||g0.cause).toLowerCase():'oorzaak nog niet bepaald'}${GD.length>1?` · nog ${GD.length-1}`:''}`:'geen open gedragskeuze';   /* v551 (ronde 4): zonder categorie en bedrag zegt de regel dat er geen gedragskeuze open staat; zonder inhoud staat hij er niet (gd leeg) */
   const gedragH=gd?`<div id="gripKiesGedrag">${kzRij('kiesgedrag', {naam:'Je gedrag daarna', regel:esc(gSam), kleur:'red', attr:' data-kiesgedrag'}, gd)}</div>`:'';
   let wn=0, wdag=''; try{ const Aw=gripAfsprakenPeriode(); wn=weekmOpen(Aw).length; if(Aw){ const i=Aw.weken.findIndex(w=>w.start<=vandaagYMD() && vandaagYMD()<=w.eind); wdag=Aw.weken[Math.max(i,0)].start; } }catch(_){}
   const gkN=((gk||'')+(af||'')).split('data-kiesstand="gekozen"').length-1;

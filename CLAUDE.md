@@ -146,6 +146,10 @@ genoemde versietag.)*
   `weekmHalverwege()` leest dezelfde), voetregel (Weekmeting in een sheet, Al gekozen), Je gedrag daarna. Terugblik: de nieuwste afgesloten periode met X van N,
   vakjes Vanzelf/Regel, gemeten keuzes niet gelukt eerst, "Niet gemeten · N", voetregels (Klopte de oorzaak?, Na je salaris, Nog niet bepaald, Logboek). Een spec
   die tekst uit Kiezen of Terugblik leest: `require('./grip-open').alles(test)`. Spec `v551b.spec.js`, sabotages `tools/v551b-sab.json`.
+- **v551 DEEL 2, RONDE 4: EEN RIJ ONDER OPEN HEEFT TWEE REGELS, EEN BEDRAG STAAT EEN KEER** (`v551`, gemeten door de gebruiker op 11 dec_1, klok 22 dec;
+  cache blijft `minder-v551a`). Titel plus EEN subregel (`data-kiessub`, ellipsis, reden en oorzaak in de `title`); "open sinds <dag>" achter de reden
+  (`data-stapligt` draagt de dagen); de oorzaak na een tik; `data-kiesbedrag` alleen als het bedrag niet al in de subregel staat. "Je gedrag daarna" zonder
+  categorie: "geen open gedragskeuze"; zonder inhoud geen regel. Spec `v551c.spec.js`, sabotages `tools/v551c-sab.json`.
 - **v551 DEEL 2, RONDE 3: DE AFSLUITVRAAG IS EEN RIJ, DE CONTANT-VRAAG STAAT ONDER OPEN EN IN DE BEVESTIGING, "OPEN SINDS" STAAT IN DE RIJ** (`v551`,
   gemeten door de gebruiker op de gepinde dagen 19, 22 en 23 dec; cache blijft `minder-v551a`). De afsluitvraag: tekst links, "Afsluiten" en "Later" rechts
   (`btn sec`, hooguit 44 px), de uitleg in de `title`. `kasVraagHtml()` staat niet in de Terugblik: onder Open (`kieskasmoment`) en als stap in de bevestiging
