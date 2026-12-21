@@ -136,7 +136,9 @@ genoemde versietag.)*
   `dubTwin()` (geboekte psd2-regels, rekening, dag en bedrag gelijk, `dubNaamNorm()` gelijk maar de naam letterlijk anders, geen eigen overboeking)
   is de ENE herkenning met drie lezers: `commitTx()` (voorkomen), `dubbelNormParen()` (de kaart op Home en het blad) en de lijsten van v288 en v527
   (die laten zo'n paar weg). Identieke namen zijn nooit dubbel. Samenvoegen (`dubSamenvoeg()`) verplaatst de andere kant naar `SET.samengevoegd`
-  met zijn vlaggen, houdt jouw indeling (twee verschillende handmatige: eerst kiezen), en is per paar ongedaan te maken. Spec `v551z.spec.js`,
+  met zijn vlaggen, houdt jouw indeling (twee verschillende handmatige: eerst kiezen), en is per paar ongedaan te maken. In een groep van drie of meer
+  op dezelfde rekening, dag en bedrag is een tweelingcomponent van precies twee een paar en blijft de rest staan; een component van drie of meer
+  telt in `veelVoudig` (punt 93, v551 deel 2, sabotages `tools/v551-93-sab.json`). Spec `v551z.spec.js`,
   sabotages `tools/v551z-sab.json`.
 - **v551 DEEL 2: GRIP COMPACT. ZIEN, KIEZEN EN TERUGBLIK PASSEN BOVEN DE KOOPBALK, ELKE KAART STAAT IN DE DOM IN EEN DICHTE RIJ** (`v551`, punt 90,
   gevraagd door de gebruiker; cache `minder-v551a`). `kzRij()` (een `<details>` met de kern uit `kaartKern()`), hooguit `GRIP_KZ_MAX` (3) per blok en de rest achter "nog N" (`kzMax()`);

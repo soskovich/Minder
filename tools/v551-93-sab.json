@@ -1,0 +1,18 @@
+{
+ "specs": [
+  "tests/v551z.spec.js"
+ ],
+ "timeout": 400,
+ "sabotages": [
+  {
+   "naam": "groep van 3 weer overslaan",
+   "zoek": "    if(a.length===2){ if(dubTwin(a[0], a[1])) paren.push([k, a[0], a[1]]); continue; }\n",
+   "vervang": "    if(a.length===2){ if(dubTwin(a[0], a[1])) paren.push([k, a[0], a[1]]); continue; }\n    { let tw=false; for(let i=0;i<a.length&&!tw;i++) for(let j=i+1;j<a.length;j++) if(dubTwin(a[i],a[j])){ tw=true; break; } if(tw) veel++; continue; }\n"
+  },
+  {
+   "naam": "een component van drie ook als paar tonen",
+   "zoek": "      if(comp.length===2){",
+   "vervang": "      if(comp.length>=2){"
+  }
+ ]
+}

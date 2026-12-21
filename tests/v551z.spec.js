@@ -119,3 +119,30 @@ test('f · een nieuwe sync met het tweede exemplaar voegt niets toe; een nieuwe 
   expect(r.n).toBe(2);
   expect(r.vk).toBe(2);
 });
+
+/* v551 deel 2 punt 93 (gevraagd door de gebruiker): een groep van drie of meer op dezelfde rekening, dag en bedrag werd overgeslagen,
+   ook als er een tweeling in zat. Voorbeeld uit de back-up van 17 dec: 12 dec "CCV*Pieters Food & Eve", "CCV*Pieters Food _ Eve" en
+   "Snackbar De Spetter", elk EUR 6. Het tweelingpaar staat nu in de lijst, de derde blijft staan. Een groep met drie varianten van een
+   naam (alle drie onderling tweeling) is niet te verdelen en telt in veelVoudig. Eigen stand, geconstrueerd. */
+test('h · een groep van drie: het tweelingpaar staat in de lijst en de derde blijft; drie varianten tellen in veelVoudig', async ({ page }) => {
+  await Z.boot(page);
+  const r = await page.evaluate((BET) => {
+    const mk = (d, a, n) => { const t = { date: d, amount: -a, acc: BET, name: n, desc: n + ' PMNT', src: 'psd2', refNums: [] }; categorize(t); TX.push(t); return t; };
+    const p1 = mk('2026-11-24', 6, 'CCV*Pieters Food & Eve'), p2 = mk('2026-11-24', 6, 'CCV*Pieters Food _ Eve'), sn = mk('2026-11-24', 6, 'Snackbar De Spetter');
+    const v = [mk('2026-11-23', 4.5, "Bram's Bakker"), mk('2026-11-23', 4.5, 'Bram_s Bakker'), mk('2026-11-23', 4.5, 'Bram s Bakker')];
+    save();
+    const L = dubbelNormParen(), pr = L.find(p => [p.a.id, p.b.id].sort().join('|') === [p1.id, p2.id].sort().join('|'));
+    const metSnack = L.some(p => p.a.id === sn.id || p.b.id === sn.id), metBram = L.some(p => v.some(t => t.id === p.a.id || t.id === p.b.id));
+    const n = L.length, veel = L.veelVoudig;
+    const ok = pr ? dubSamenvoeg(pr.sleutel, null, true) : false;
+    const na = { snack: TX.some(t => t.id === sn.id), pieters: [p1, p2].filter(t => TX.some(x => x.id === t.id)).length, bram: v.filter(t => TX.some(x => x.id === t.id)).length };
+    return { pr: !!pr, metSnack, metBram, n, veel, ok, na };
+  }, Z.BET);
+  expect(r.pr, 'het Pieters-paar staat in de lijst').toBe(true);
+  expect(r.metSnack, 'Snackbar De Spetter is geen paar').toBe(false);
+  expect(r.n, 'acht plus het Pieters-paar').toBe(9);
+  expect(r.metBram, 'drie varianten van een naam: niet te verdelen').toBe(false);
+  expect(r.veel).toBe(1);
+  expect(r.ok).toBe(true);
+  expect(r.na).toEqual({ snack: true, pieters: 1, bram: 3 });
+});

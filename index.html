@@ -44048,9 +44048,22 @@ function dubbelNormParen(){
     if(csvDubbel(t) || mt940Dubbel(t) || dubbelWeg(t) || vorautWeg(t)) continue;
     const k=dubAAD(t); let a=g.get(k); if(!a) g.set(k, a=[]); a.push(t); }
   const P=SET.dubbelPaar||{}, uit=[]; let veel=0;
+  /* v551 deel 2 punt 93: in een groep van drie of meer (dezelfde rekening, dag en bedrag) telt per tweelingpaar. De boekingen worden
+     verbonden waar ze een tweeling zijn; een component van precies twee is een paar (12 dec: "CCV*Pieters Food & Eve" en "... _ Eve"
+     samen, "Snackbar De Spetter" blijft staan). Een component van drie of meer (drie varianten van een naam) is niet te verdelen en
+     telt in veelVoudig. */
+  const paren=[];
   for(const [k, a] of g){ if(a.length<2) continue;
-    if(a.length>2){ let tw=false; for(let i=0;i<a.length&&!tw;i++) for(let j=i+1;j<a.length;j++) if(dubTwin(a[i],a[j])){ tw=true; break; } if(tw) veel++; continue; }
-    const [x, y]=a; if(!dubTwin(x, y)) continue;
+    if(a.length===2){ if(dubTwin(a[0], a[1])) paren.push([k, a[0], a[1]]); continue; }
+    const kn=a.map(()=>[]);
+    for(let i=0;i<a.length;i++) for(let j=i+1;j<a.length;j++) if(dubTwin(a[i],a[j])){ kn[i].push(j); kn[j].push(i); }
+    const gezien=new Set();
+    for(let i=0;i<a.length;i++){ if(gezien.has(i) || !kn[i].length) continue;
+      const comp=[], st=[i]; gezien.add(i);
+      while(st.length){ const c=st.pop(); comp.push(c); for(const n of kn[c]) if(!gezien.has(n)){ gezien.add(n); st.push(n); } }
+      if(comp.length===2){ const [x, y]=comp.map(c=>a[c]); paren.push([k+'|'+[x.id, y.id].sort().join('|'), x, y]); }
+      else veel++; } }
+  for(const [k, x, y] of paren){
     if(P[dubbelSleutel(x)] || P[dubbelSleutel(y)] || P['opn|'+String(x.acc||'')+'|'+String(x.date).slice(0,10)+'|'+Math.round(x.amount*100)]) continue;   // al beoordeeld in de lijst van v288 of de opname-vraag van v527
     const ox=Object.prototype.hasOwnProperty.call(OVR,x.id)?OVR[x.id]:null, oy=Object.prototype.hasOwnProperty.call(OVR,y.id)?OVR[y.id]:null;
     const keuze=!!(ox && oy && ox!==oy);
@@ -44114,7 +44127,7 @@ function openDubbelNorm(){
     <div class="small muted" style="margin:0 2px 10px;line-height:1.5">Dezelfde betaling kwam twee keer binnen, met een naam die alleen in schrijfwijze verschilt. Samenvoegen laat er een over; de andere bewaart Minder hieronder, en je kunt het ongedaan maken.</div>
     ${L.length?`<button class="btn" data-duballes ${nAlle?'':'disabled'} style="margin-bottom:12px" onclick="dubAllesSamen()">Alles samenvoegen (${nAlle})</button>${L.map(kaart).join('')}
       <button class="btn" data-dubselzet ${nSel?'':'disabled'} onclick="dubSelSamen()">Samenvoegen (${nSel})</button>`:'<div class="small muted" style="margin:0 2px 12px">Er staat geen dubbele boeking meer open.</div>'}
-    ${L.veelVoudig?`<div class="small muted" style="margin:10px 2px;line-height:1.5">${L.veelVoudig===1?'1 groep':L.veelVoudig+' groepen'} van drie of meer boekingen op dezelfde dag en voor hetzelfde bedrag staat hier niet: welke van welke dubbel is, valt niet te zeggen.</div>`:''}
+    ${L.veelVoudig?`<div class="small muted" style="margin:10px 2px;line-height:1.5">${L.veelVoudig===1?'1 groep':L.veelVoudig+' groepen'} van drie of meer boekingen op dezelfde dag, voor hetzelfde bedrag en met een naam die alleen in codering verschilt, staat hier niet: welke van welke dubbel is, valt niet te zeggen.</div>`:''}
     ${S.length?`<div class="small muted" style="margin:14px 2px 8px;font-weight:600">Samengevoegd (${S.length})</div>${S.slice().reverse().map(samen).join('')}`:''}`;
   showSheetBg(); }
 function dubSelSamen(){ const sel=window._dubSel||{}, kc=window._dubCat||{}; let n=0;
