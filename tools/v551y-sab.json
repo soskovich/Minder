@@ -1,0 +1,33 @@
+{
+ "specs": [
+  "tests/v551y.spec.js"
+ ],
+ "timeout": 300,
+ "sabotages": [
+  {
+   "naam": "salaris van de volgende periode weer in de lopende periode",
+   "zoek": " if(volgIds.has(t.id)) continue;",
+   "vervang": ""
+  },
+  {
+   "naam": "periodeBudget weer op het laatste salaris (periodeMoment vroeg)",
+   "zoek": "if(M && M.ym && M.soort==='vroeg' && !opts.komend){",
+   "vervang": "if(false){"
+  },
+  {
+   "naam": "melding met monthlySavingTarget",
+   "zoek": "const sm=salMeldingOpzij();",
+   "vervang": "const sm={v:Math.round(monthlySavingTarget())};"
+  },
+  {
+   "naam": "lagen weer op het venster van het laatste salaris",
+   "zoek": "if(M && M.soort==='vroeg' && L && L.soort==='periode'){ const OV=opzijVenster(L);",
+   "vervang": "if(false){ const OV=opzijVenster(L);"
+  },
+  {
+   "naam": "vroeg salaris telt niet in de nieuwe periode",
+   "zoek": "if(!(vroegD && vroegD<P.start)) vroegD=null;",
+   "vervang": "vroegD=null;"
+  }
+ ]
+}

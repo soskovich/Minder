@@ -6340,7 +6340,10 @@ function scoreNotifs(opts){
           l1:`${cleanMerch(t.name)||t.name} is op ${dagKort(t.date)} toch afgeschreven.`,
           l2:`Je zette deze post op uit reservering. Bekijk de boeking`, act:`openSheet('${t.id}')`}); } } }catch(_){}
   if(isNow){ try{ const inc=txOfMonth(m).find(x=>x.amount>0 && CATS[catOf(x)].type==='income' && x.date===today);
-    if(inc){ const tgt=Math.round(monthlySavingTarget()); push({key:'salary-'+today, h:'direct',score:76,t:'good',ic:ICON('wallet'),l1:'Je salaris staat erop.',l2:tgt>0?`Zet nu ${euro0(tgt)} opzij`:'Zet eerst je sparen apart',act:"go('vooruit')"}); } }catch(_){} }
+    /* v551y (punt 3): EEN BRON MET DE KAART "Zo verdeel je je salaris": salKaartData(rekVoorstel()).opzijMinder (salAfspraakBedragen, het tekort of
+       het overschot van v550, ook met een reservering "uit het salaris van die maand"). Tot v551y zei de melding monthlySavingTarget() ("Zet nu
+       EUR 2.493 opzij") terwijl de kaart "uit spaargeld nodig EUR 1.044" zei. Geen eigen som. */
+    if(inc){ const sm=salMeldingOpzij(); push({key:'salary-'+today, h:'direct',score:76,t:'good',ic:ICON('wallet'),l1:'Je salaris staat erop.',l2:sm?(sm.v<0?`Uit spaargeld nodig ${euro0(-sm.v)} · bekijk de verdeling`:`Opzij ${euro0(sm.v)} · bekijk de verdeling`):'Bekijk de verdeling',act:"openSalVerdeling('salverdeling')"}); } }catch(_){} }
   try{ const tom=new Date(now); tom.setDate(tom.getDate()+1); tom.setHours(0,0,0,0);
     const L=liquidityDaily(45); for(const e of (L.events||[])){ const d=new Date(e.date); d.setHours(0,0,0,0);
       if(d.getTime()===tom.getTime() && e.amt<0 && Math.abs(e.amt)>=25){ push({key:'bill-'+today, h:'direct',score:52,t:'info',ic:ICON('cal'),l1:`Morgen: ${String(e.name||'').slice(0,22)} ${euro(e.amt)}.`,l2:'Zorg dat er saldo is',act:"go('vooruit')"}); break; } } }catch(_){}
@@ -14381,7 +14384,7 @@ function vastEindCat(P, start, eind){
     add(laatste<start?uit.gestopt:uit.gestoptLoopt, it.cat, m); } }catch(_){}
   for(const c in uit.eind) uit.eind[c]=Math.round(uit.eind[c]);
   return uit; }
-function periodeBudget(P){ let pb=periodeBudgetKern(P); if(!pb) return pb;
+function periodeBudget(P, opts){ let pb=periodeBudgetKern(P, opts); if(!pb) return pb;
   const vandaag=vandaagYMD(); if(!(pb.start && pb.eind && vandaag>=pb.start && vandaag<=pb.eind)) return pb;
   const fp=periodeBudgetFp(pb.ym, pb.start), V=(SET.periodeBudgetVast=SET.periodeBudgetVast||{}), r=V[pb.start];
   if(r && r.fp===fp && r.pb){ const c=JSON.parse(JSON.stringify(r.pb)); c.P=pb.P; c.vastgelegd=r.op; return c; }
@@ -14415,12 +14418,18 @@ function periodeVastLijst(P, start, eind){
     const ds=new Set((y.data||[]).map(d=>String(d).slice(0,10)));
     for(const d of betaald){ if(ds.has(d)) continue; ds.add(d); y.data=(y.data||[]).concat([d]).sort(); y.n=(+y.n||0)+1; y.bedrag=(+y.bedrag||0)+(+x.termijn||0); y.betaald=(y.betaald||0)+1; } }
   return uit; }
-function periodeBudgetKern(P){ P=P||rekVoorstel(); if(!P||!P.ok||!P.per0) return null;
+function periodeBudgetKern(P, opts){ opts=opts||{}; P=P||rekVoorstel(); if(!P||!P.ok||!P.per0) return null;
   /* De periode die je bevestigt is die van periodeMoment (de lopende/komende era-periode), niet per se rekVoorstel().per0: op de
      salarisdag vallen die samen, een paar dagen later wijst rekVoorstel al naar het VOLGENDE salaris. Het budget leest dus de
      periode van het moment; de vaste lasten (P.vast) komen uit rekVoorstel en zijn op de salarisdag exact. */
   let ym=P.per0.ym, dagen=P.dagen, start=P.start, eind=P.eind;
-  try{ const M=periodeMoment(); if(M && M.ym){ ym=M.ym; start=M.start; eind=M.eind; const pp=periodeVan(start); if(pp && pp.soort==='periode') dagen=pp.dagen; } }catch(_){}
+  /* v551y (punt 2): HET PERIODEBUDGET HOORT BIJ DE PERIODE, NIET BIJ HET LAATSTE SALARIS. Na een vroeg salaris (periodeMoment 'vroeg': het
+     salaris van de volgende periode staat er al, de lopende loopt nog) gaf dit tot v551y het budget van de VOLGENDE periode terug (gemeten op de
+     back-up van 21 dec: EUR 4.963 met huur EUR 1.666 en vervoer EUR 752 als vast deel, tegen EUR 3.193 op 20 dec). Nu is het de periode waarin
+     vandaag valt (periodeVan); alleen wie de komende periode bevestigt (de sheet van punt 1, periodeBudgetHtml) vraagt {komend:true}. */
+  try{ const M=periodeMoment();
+    if(M && M.ym && M.soort==='vroeg' && !opts.komend){ const L=periodeVan(vandaagYMD()); if(L && L.soort==='periode'){ ym=L.ym; start=L.start; eind=L.eind; dagen=L.dagen; } }
+    else if(M && M.ym){ ym=M.ym; start=M.start; eind=M.eind; const pp=periodeVan(start); if(pp && pp.soort==='periode') dagen=pp.dagen; } }catch(_){}
   const BP=budgetVoorPeriode({ym, dagen}), base=budgetVoorMaand(ym);
   /* v497 (punt 2): HERINDELING, niet het totaal. Het totaal blijft budgetVoorPeriode + de vaste lasten zonder potje (v496). De
      INDELING wordt: vast = alle vaste lasten in de periode (op hun datum), inclusief het vaste deel van een gesplitst potje (huur,
@@ -15476,7 +15485,7 @@ function openPeriodeStart(){ const M=periodeMoment()||{}; window._salv={key:'per
 /* het budget-blok van de nieuwe periode in de indeling van v497: VAST (de vaste lasten in de periode op hun datum, inclusief het vaste
    deel van een gesplitst potje), POTJES (alleen het variabele deel, per dag / per keer), en Contant apart; het totaal is ongewijzigd.
    EEN bron (periodeBudget); data-periodebudget draagt het totaal in centen, data-pbvasttotaal / data-pbpotjestotaal de buckets. */
-function periodeBudgetHtml(P){ const PB=periodeBudget(P); if(!PB) return ''; const e=euro0, cnaam=k=>(CATS[k]||{}).name||k;
+function periodeBudgetHtml(P){ const PB=periodeBudget(P, {komend:true}); if(!PB) return '';   /* v551y: de sheet bevestigt de komende periode */ const e=euro0, cnaam=k=>(CATS[k]||{}).name||k;
   const rij=(l,v,attr)=>`<div class="row" ${attr||''} style="gap:8px;padding:2px 0"><span style="flex:1;min-width:0">${l}</span><span style="white-space:nowrap">${v}</span></div>`;
   /* VAST: de vaste lasten uit P.vast op hun datum; een last met een potje toont zijn vaste deel (geklemd op het budget), een last
      zonder potje het hele bedrag. Zo staat huur en de lease hier, niet bij de potjes. */
@@ -15880,6 +15889,8 @@ const SALK_MARGE=10, SALK_VOLGEND_WERKDAGEN=5;
 /* onderhoud 12b (punt 3): de opzij-regel van de kaart. Groot staat het bedrag van Minder (salVerdeelSaldo via salKaartData().opzijMinder), het label
    volgt de richting ("Uit je spaargeld" bij een tekort, "Opzij naar je spaarrekening" anders); je afspraak staat eronder met een tik naar de
    verdeling. Tot hier stond bij een tekort "Opzij naar je spaarrekening €0" (de afspraak) groot boven "Volgens Minder is er €X uit je spaargeld nodig". */
+/* v551y: het bedrag van de salarismelding, uit dezelfde bron als de kaart (opzijMinder: negatief = uit spaargeld nodig) */
+function salMeldingOpzij(){ let P=null; try{ P=rekVoorstel(); }catch(_){} if(!P || !P.ok) return null; let D=null; try{ D=salKaartData(P); }catch(_){} return D?{v:Math.round(+D.opzijMinder||0)}:null; }
 function salKaartOpzijHtml(D){ const e=euro0; return `<div class="row" data-salvopzij="${D.opzijAfspraak!=null?D.opzijAfspraak:''}" style="justify-content:space-between;gap:8px;align-items:baseline;padding:10px 0 2px;border-top:1px solid var(--line)"><span class="small" data-salvopzijlabel style="font-weight:700">${D.opzijMinder<0?'Uit je spaargeld':'Opzij naar je spaarrekening'}</span><b data-salvopzijbedrag data-salvminderopzij="${D.opzijMinder}" style="font-size:var(--fs-lg)">${e(Math.abs(D.opzijMinder))}</b></div>
     ${D.opzijAfspraak!=null?`<div class="small" data-salvopzijafspraak="${D.opzijAfspraak}" role="button" style="color:var(--mut2);cursor:pointer" onclick="event.stopPropagation();openSalVerdeling('salverdeling')">je afspraak: ${e(D.opzijAfspraak)} · tik om aan te passen</div>`:''}
     ${D.resRij?`<div class="small" data-salvopzijres="${D.resRij.erbij}" style="color:var(--mut2)">Dit bedrag rekent je reserveringen mee (${e(D.resRij.erbij)}).</div>`:''}`; }
@@ -21634,6 +21645,9 @@ const LAAG_NAAM={beschermen:'Beschermen', reserveren:'Reserveren', doelen:'Doele
 function lagenPeriode(){
   let s=null, e=null, ym=null, perS=null, perE=null;
   try{ const SP=salPeriode(); if(SP && SP.cur){ const OV=opzijVenster({soort:'periode', ym:SP.cur.ym, start:SP.cur.start, eind:SP.cur.eind}); s=OV.start; e=OV.eind; ym=SP.cur.ym; } }catch(_){}
+  /* v551y (punt 2): na een vroeg salaris (periodeMoment 'vroeg', de lopende periode loopt nog) volgen de lagen de LOPENDE periode tot en met
+     de dag voor dat salaris (opzijVenster knipt daar af); wat er na het salaris opzij gaat telt vanaf de start in de nieuwe periode (v523c). */
+  try{ const M=periodeMoment(), L=periodeVan(vandaagYMD()); if(M && M.soort==='vroeg' && L && L.soort==='periode'){ const OV=opzijVenster(L); s=OV.start; e=OV.eind; ym=L.ym; } }catch(_){}
   try{ const PV=periodeVan(vandaagYMD()); if(PV && PV.soort==='periode'){ perS=String(PV.start); perE=String(PV.eind); if(!ym) ym=PV.ym; } }catch(_){}   // de salarisperiode voor de kop (de regel), zoals elders
   const SV=SET.salVerdeling;
   if(!s && SV && SV.start){ s=String(SV.start); e=String(SV.eind||rekDag(SV.start,29)); ym=s.slice(0,7); }
@@ -30821,12 +30835,27 @@ function periodeTegelData(){
   const vastLijst=V?(V.vastNogLijst||[]):[], vastAchter=vastLijst.filter(x=>x.achter);
   /* inkomen binnen de periode, gesplitst zoals je het invulde (salSplitsing: salaris, vergoedingen, eenmalig) */
   const ink={salaris:0, verg:0, eenmalig:0, overig:0, totaal:0}; let salKey=null; try{ const B=salBron(); salKey=B?B.key:null; }catch(_){}
-  for(const t of telbareTx()){ const d=String(t.date).slice(0,10); if(d<P.start || d>tot || !(t.amount>0)) continue; const c=CATS[catOf(t)]; if(!c || c.type!=='income') continue;
+  /* v551y (punt 1): HET SALARIS VAN DE VOLGENDE PERIODE DAT AL BINNEN IS hoort bij de volgende periode. Gemeten op de back-up van 21 dec (salaris
+     op 21 dec, de periode loopt tot 23 dec): "Binnen deze periode" telde twee salarissen en "Uit inkomen" rekende zijn percentage daarmee.
+     salVolgendBinnen(P) is de ene bron (de storting die salStortingen aan de maand van de volgende periode toewijst, binnen deze periode en voor de
+     start van de volgende); hij telt hier niet mee en staat apart (ink.volgend). */
+  const VB=salVolgendBinnen(P, tot), volgIds=new Set(VB?VB.tx.map(t=>t.id):[]); ink.volgend=VB?{bedrag:VB.bedrag, datum:VB.datum, id:VB.tx[0]?VB.tx[0].id:null}:null;
+  /* en vanaf de eerste dag van de nieuwe periode telt dat vroege salaris daar (salVroegVoor: de storting van deze periode voor de start) */
+  let vroegD=null; try{ vroegD=salVroegVoor(P.ym); }catch(_){} if(!(vroegD && vroegD<P.start)) vroegD=null;
+  for(const t of telbareTx()){ const d=String(t.date).slice(0,10); if(!(t.amount>0) || d>tot) continue; if(d<P.start && !(vroegD && d===vroegD && salKey && recurKey(t)===salKey)) continue; if(volgIds.has(t.id)) continue; const c=CATS[catOf(t)]; if(!c || c.type!=='income') continue;
     let S=null; try{ S=salSplitsing(t); }catch(_){}
     if(S){ ink.salaris+=S.salaris; ink.verg+=S.verg; ink.eenmalig+=S.eenmalig; } else { const e=inkomenEenmalig(t); ink.eenmalig+=e; if(salKey && recurKey(t)===salKey) ink.salaris+=t.amount-e; else ink.overig+=t.amount-e; }
     ink.totaal+=t.amount; }
-  for(const k in ink) ink[k]=Math.round(ink[k]);
+  for(const k in ink) if(typeof ink[k]==='number') ink[k]=Math.round(ink[k]);
   return {P, el, dagen, tot, PB, U, V, dagRij, keerRij, potBud, potUit, tempoBud, tempoUit, tempo, tempoD:tempoUit-tempo, contantB, vastBet, vastNog, vastLijst, vastAchter, ink}; }
+/* v551y: de storting van het salaris van de VOLGENDE periode die al binnen is: salStortingen() wijst hem aan de maand van die periode toe (de
+   verwachte dag die het dichtst bij ligt), hij valt binnen de lopende periode P (t/m tot) en voor de start van de volgende. Zonder salarisregel null. */
+function salVolgendBinnen(P, tot){ if(!P || P.soort!=='periode') return null; tot=tot||vandaagYMD();
+  let B=null, R=null; try{ B=salBron(); R=B?salRegel(B):null; }catch(_){} if(!B || !R) return null;
+  const Pn=periodeVan(rekDag(P.eind,1)); if(!Pn || Pn.soort!=='periode') return null;
+  const d=salStortingen(B, R)[Pn.ym]; if(!d || d<P.start || d>P.eind || d>tot || d>=Pn.start) return null;
+  const tx=telbareTx().filter(t=>t.amount>0 && !t.pending && String(t.date).slice(0,10)===d && recurKey(t)===B.key); if(!tx.length) return null;
+  return {datum:d, bedrag:Math.round(tx.reduce((a,t)=>a+t.amount,0)*100)/100, tx, periode:Pn}; }
 /* "per 30 dagen" zolang er geen twee volle salarisperiodes achter je liggen (Verschuivingen vergelijkt dan kalendermaanden van ongelijke lengte) */
 function volleperiodes(){ let n=0; try{ let Q=periodeVan(vandaagYMD()); for(let i=0;i<2 && Q && Q.soort==='periode';i++){ Q=periodeVan(rekDag(Q.start,-1)); if(Q && Q.soort==='periode') n++; } }catch(_){} return n; }
 function insTempoTxt(d){ return d>0?`${euro0(d)} boven tempo`:d<0?`${euro0(-d)} onder tempo`:'op tempo'; }
@@ -30861,7 +30890,9 @@ function insPeriodeTegels(){ const T=periodeTegelData(); if(!T) return '';
   const ink=I.totaal?vak('insinkomen', `<span class="vkop-l">Binnen deze periode</span><span class="vkop-r" data-inskoptotaal>${euro0(I.totaal)}</span>`,
     `<div class="small muted" data-inkdelen>${delen.map(x=>nwB(`${x[0]} ${euro0(x[1])}`)).join(' · ')}</div>`,
     {id:'insInkomen', attr:` data-insinkomen="${I.totaal}" data-inksalaris="${I.salaris}" data-inkverg="${I.verg}" data-inkeenmalig="${I.eenmalig}"`}):'';
-  return {kop, pot, vast, ink};
+  /* v551y: het salaris van de volgende periode staat apart, telt niet in Binnen deze periode en niet in de percentages */
+  const volg=I.volgend?`<div class="small" id="insVolgendSalaris" data-insvolgendsalaris="${I.volgend.bedrag}" data-insvolgenddatum="${esc(I.volgend.datum)}" role="button" style="margin:-4px 2px 10px;color:var(--mut);cursor:pointer"${I.volgend.id?` onclick="openSheet('${esc(I.volgend.id)}')"`:''}>Volgend salaris al binnen · ${euro0(I.volgend.bedrag)} (${esc(dagKort(I.volgend.datum))}) <span style="color:var(--teal);font-weight:700">›</span></div>`:'';
+  return {kop, pot, vast, ink:ink+volg};
 }
 function insGripLink(){ const P=periodeVan(vandaagYMD()); if(!P || P.soort!=='periode') return '';
   return `<div class="small" id="insNaarGrip" data-insnaargrip role="button" onclick="gripNaarStand()" style="margin:6px 2px 14px;color:var(--teal);font-weight:700;cursor:pointer">Waar je op ${esc(dagKort(P.eind))} uitkomt: Grip ›</div>`; }
