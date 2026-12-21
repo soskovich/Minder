@@ -1,0 +1,58 @@
+{
+ "specs": [
+  "tests/v552.spec.js"
+ ],
+ "timeout": 300,
+ "sabotages": [
+  {
+   "naam": "eigen som: vorige periode over de hele periode in plaats van de bron van Inzichten (dag 1-N)",
+   "zoek": "const nu=potBed(X.nu,k), vo=potBed(X.vo,k), d=nu-vo,",
+   "vervang": "const nu=potBed(X.nu,k), vo=potBed(potjesIndeling(eruitVenster(X.C.Q.start, X.C.Q.eind), X.DS),k), d=nu-vo,"
+  },
+  {
+   "naam": "volume en prijs tellen niet op tot het verschil",
+   "zoek": "prijs=r2(o.diff-volume);",
+   "vervang": "prijs=r2((aN-aV)*o.nV);"
+  },
+  {
+   "naam": "afspraak genegeerd",
+   "zoek": "const a=opvaltAfspraak(k, P, drijver);",
+   "vervang": "const a=null;"
+  },
+  {
+   "naam": "antwoord niet in het logboek",
+   "zoek": "SET.opvaltOorzaakLog.push(Object.assign({ts:Date.now()}, E));",
+   "vervang": ""
+  },
+  {
+   "naam": "drijver met tegengesteld teken",
+   "zoek": "return L.filter(o=>Math.sign(o.diff)===z)",
+   "vervang": "return L.filter(o=>o.diff)"
+  },
+  {
+   "naam": "vierde regel in de rij",
+   "zoek": "r3.slice(opvaltVergTekst(c).length)}</span>`:''}</span></span>",
+   "vervang": "r3.slice(opvaltVergTekst(c).length)}</span>`:''}</span><span style=\"display:block\">extra</span></span>"
+  },
+  {
+   "naam": "oorzaak-volgorde: antwoord voor afspraak",
+   "zoek": "  const a=opvaltAfspraak(k, P, drijver);\n  if(a){",
+   "vervang": "  const a=opvaltEigenAntwoord(k, P)?null:opvaltAfspraak(k, P, drijver);\n  if(a){"
+  },
+  {
+   "naam": "volgorde: geen herordening (minder eerst laten staan)",
+   "zoek": "const g=x=>!x.ctx?1:x.ctx.d>0?0:x.ctx.d<0?2:1;",
+   "vervang": "const g=x=>!x.ctx?1:x.ctx.d>0?2:x.ctx.d<0?0:1;"
+  },
+  {
+   "naam": "Contant: opnames weer dubbel (ook onder hun eigen naam)",
+   "zoek": "for(const t of (U.tx[g]||[])){ if(opn.has(t)) continue; const v=uitgaveNorm(t);",
+   "vervang": "for(const t of (U.tx[g]||[])){ const v=uitgaveNorm(t);"
+  },
+  {
+   "naam": "Klopt dit voorgeselecteerd (ja als primaire knop)",
+   "zoek": "<button class=\"btn sec\" data-opvaltja",
+   "vervang": "<button class=\"btn\" data-opvaltja"
+  }
+ ]
+}

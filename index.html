@@ -9318,7 +9318,7 @@ function renderLogboek(){
   /* v340: de open vraag staat bovenaan het logboek. Grip draagt geen logboekkaart meer; zolang de maand
      open is staat de vraag ook in de pop-up van de afsluiting, en daarna alleen hier. */
   let vraag=''; try{ const v=valtOpOpenVraag(); if(v) vraag=`<div class="card" id="logVraag">${valtOpVraagKaart(v)}</div>`; }catch(_){}
-  el.innerHTML = head + vraag + logTijdlijn() + (()=>{ try{ return verhoudingSalarisHtml(); }catch(_){ return ''; } })() + (()=>{ try{ return gripAfgehandeldTerugHtml(); }catch(_){ return ''; } })() + logGripKeuzesBlok() + (()=>{ try{ return logTerugBlok(); }catch(_){ return ''; } })() + logAfsprakenBlok() + valtOpUitzKaart() + (blok || '<div class="card"><div class="small muted">Er staat nog niets in je logboek. Gaat een potje deze maand over zijn grens, dan staat hier wat je ermee deed.</div></div>');
+  el.innerHTML = head + vraag + logTijdlijn() + (()=>{ try{ return verhoudingSalarisHtml(); }catch(_){ return ''; } })() + (()=>{ try{ return gripAfgehandeldTerugHtml(); }catch(_){ return ''; } })() + logGripKeuzesBlok() + (()=>{ try{ return logOpvaltOorzaakBlok(); }catch(_){ return ''; } })() + (()=>{ try{ return logTerugBlok(); }catch(_){ return ''; } })() + logAfsprakenBlok() + valtOpUitzKaart() + (blok || '<div class="card"><div class="small muted">Er staat nog niets in je logboek. Gaat een potje deze maand over zijn grens, dan staat hier wat je ermee deed.</div></div>');
 }
 function valtOpLogBlok(){
   const T=valtOpTelling(); if(!T.totaal) return '';
@@ -16715,7 +16715,10 @@ function gripZienOpvaltItems(C){ const items=[];
     /* a. een potje van elke dag dat nu boven tempo zit */
     for(const x of T.dagRij.filter(x=>x.d>0).sort((a,b)=>b.d-a.d)){
       const s=(()=>{ try{ return gripCyc().sym.find(y=>y.k===x.k); }catch(_){ return null; } })();
-      items.push({soort:'tempo', k:x.k, naam:`${esc(x.contant?'Contant':x.naam)} boven tempo`, sub:`${euro0(x.uit)} van ${euro0(x.bud)} · tempo ${euro0(x.tempo)}`, act:s?`gripNaarSymptoom('${esc(s.id).replace(/'/g,"\\'")}')`:`gripKiesTab('begrijpen')`, chev:'waarom ›'}); }
+      /* v552 (punt 92): de vergelijking met dezelfde dagen van de vorige periode (de bron van Inzichten), de drijver en de oorzaak;
+         "waarom ›" opent het sheet met de opbouw (openOpvaltWaarom). Zonder vorige periode blijft de rij zoals hij was. */
+      let ctx=null; try{ ctx=opvaltContext(x.k); }catch(_){ ctx=null; }
+      items.push({soort:'tempo', k:x.k, naam:`${esc(x.contant?'Contant':x.naam)} boven tempo`, sub:`${euro0(x.uit)} van ${euro0(x.bud)} · tempo ${euro0(x.tempo)}`, act:ctx?`openOpvaltWaarom('${esc(x.k).replace(/'/g,"\\'")}')`:(s?`gripNaarSymptoom('${esc(s.id).replace(/'/g,"\\'")}')`:`gripKiesTab('begrijpen')`), chev:'waarom ›', ctx}); }
     /* b. een vaste last of verwachte post die nog niet gezien is */
     for(const x of (T.vastAchter||[])) items.push({soort:'nietgezien', key:x.key, naam:`${esc(x.naam||(CATS[x.cat]||{}).name||'')} nog niet gezien`, sub:`${euro0(x.bedrag)} verwacht op ${esc(dagKortJ(x.datum))}`, act:x.key?`openNietGezien('${esc(String(x.key)).replace(/'/g,"\\'")}','${esc(String(x.datum)).replace(/'/g,"\\'")}')`:`openInsVast()`, chev:'›'});   // v533 (aanvulling 1): één vraag (komt later / al betaald / gestopt), niet de toevoeg-vorm
   }
@@ -16735,7 +16738,134 @@ function gripZienOpvaltItems(C){ const items=[];
      categorie met een lopende afspraak krijgt rechts een chip "afspraak" of "N afspraken"; een tik opent Kiezen met die afspraak open. */
   try{ const A=gripAfsprakenPeriode(); if(A){ const per={}; for(const x of A.afspraken) (per[x.cat]=per[x.cat]||[]).push(x.a.id);
     for(const it of items){ const c=it.k && per[it.k]; if(c) it.afsp=c; } } }catch(_){}
+  /* v552 (punt 92): VOLGORDE. Eerst de signalen die meer zijn dan vorige keer, daarna die beter zijn; binnen een groep de bestaande rangorde
+     (boven tempo, grootste eerst). Alleen de tempo-signalen hebben een vergelijking; ze schuiven op hun eigen plekken, de rest staat stil. */
+  const pos=items.map((x,i)=>x.soort==='tempo'?i:-1).filter(i=>i>=0);
+  if(pos.length>1){ const g=x=>!x.ctx?1:x.ctx.d>0?0:x.ctx.d<0?2:1;
+    const T=pos.map(i=>items[i]).map((x,j)=>({x,j})).sort((a,b)=>g(a.x)-g(b.x) || a.j-b.j).map(o=>o.x);
+    pos.forEach((i,j)=>{ items[i]=T[j]; }); }
   return items; }
+/* ===== v552 (punt 92): WAT NU OPVALT MET CONTEXT =====
+   Een signaal zei alleen budget en tempo. Nu ook: hoe het zich verhoudt tot dezelfde dagen van de vorige periode, waardoor het verschil
+   ontstaat en waarom (waarschijnlijk).
+   1. DE VERGELIJKING komt uit DEZELFDE bron als Inzichten › Potjes › tegen vorige periode (potjesGedragHtml): potjesIndeling() over het venster
+      van nu en dag 1–N van de vorige periode (eruitVergelijk), per categorie potBed(). Geen eigen som.
+   2. DE DRIJVER is de tegenpartij met het grootste verschil binnen die categorie, in de richting van het verschil (potPartijen(), dezelfde lijst als
+      de eerste drijver op Inzichten). Wijst geen enkele tegenpartij dezelfde kant op, dan is er geen drijver (punt 6). Het verschil van die
+      tegenpartij splitst in hoe vaak en hoeveel per keer (prijsVolume): volume = (aantal nu − aantal vorige) × gemiddeld vorige, prijs = de rest
+      (algebraisch (gemiddeld nu − gemiddeld vorige) × aantal nu), samen precies het verschil, in centen.
+   3. DE OORZAAK, waarschijnlijk, de eerste die er is: (a) een afspraak op die categorie of winkel, met hoe vaak ervoor en erna; (b) een eigen
+      antwoord over die categorie in deze periode (oorzaakvraag, weekmeting, "Wat speelde er?"); (c) geen verklaring bekend.
+   4. "KLOPT DIT?" in het sheet: ja of iets anders (vrije tekst); het antwoord staat in SET.opvaltOorzaak[periode|categorie], in het logboek
+      (SET.opvaltOorzaakLog) en in "Wat bij jou werkt". Niets voorgekozen. */
+const OPVALT_ZELFDE_DEEL=0.10, OPVALT_PARTIJ_TOON=4;
+let _opvCtx={k:'', v:null};
+function opvaltBasis(){ let vs=''; try{ vs=voorbeeldSleutel(); }catch(_){} const mk=_dataGen+'|'+vandaagYMD()+'|'+vs+'|'+TX.length;
+  if(_opvCtx.k===mk) return _opvCtx.v; let v=null;
+  try{ const E=allesEruitGing(), C=E?eruitVergelijk(E):null;
+    if(E && C){ const DS=potDagSet(E.T); v={E, C, P:E.P, DS, nu:potjesIndeling(E, DS), vo:potjesIndeling(C.W, DS), In:potItems(E), Iv:potItems(C.W)}; } }catch(_){ v=null; }
+  _opvCtx={k:mk, v}; return v; }
+/* het bedrag van een categorie in een indeling (potjesIndeling), afgerond zoals de pivot op Inzichten */
+function potBed(I, k){ return Math.round((+I.dag[k]||0)+(+I.keer[k]||0)); }
+/* per tegenpartij (de naam van potItems) binnen een categorie: aantal en som in beide vensters, en het verschil in centen */
+function potPartijen(In, Iv, k){ const m=new Map(), r2=x=>Math.round(x*100)/100;
+  const voeg=(I, kant)=>{ for(const x of I){ if(x.k!==k) continue; if(!m.has(x.naam)) m.set(x.naam, {naam:x.naam, nN:0, nV:0, sN:0, sV:0, los:!!x.los});
+    const o=m.get(x.naam); if(kant==='n'){ o.nN++; o.sN+=x.v; } else { o.nV++; o.sV+=x.v; } if(x.los) o.los=true; } };
+  voeg(In,'n'); voeg(Iv,'v');
+  return [...m.values()].map(o=>Object.assign(o, {sN:r2(o.sN), sV:r2(o.sV), diff:r2(o.sN-o.sV)})); }
+/* de drijver: het grootste verschil in de richting van d (zelfde teken), anders geen */
+function potDrijver(L, d){ if(!d) return null; const z=Math.sign(d);
+  return L.filter(o=>Math.sign(o.diff)===z).sort((a,b)=>Math.abs(b.diff)-Math.abs(a.diff) || (a.naam<b.naam?-1:1))[0]||null; }
+/* prijs-volume: volume = (aantal nu − aantal vorige) × gemiddeld vorige; prijs = verschil − volume (= (gemiddeld nu − gemiddeld vorige) × aantal nu) */
+function prijsVolume(o){ const r2=x=>Math.round(x*100)/100, aV=o.nV?o.sV/o.nV:0, aN=o.nN?o.sN/o.nN:0;
+  const volume=r2(o.nV?(o.nN-o.nV)*aV:o.sN), prijs=r2(o.diff-volume);
+  return {volume, prijs, aN, aV}; }
+function opvaltDrijverTekst(o){ if(!o) return ''; const n=esc(o.naam);
+  if(o.los) return `${n} ${euro0(o.sN)} tegen ${euro0(o.sV)}`;
+  const V=prijsVolume(o);
+  if(o.nN===o.nV) return `${n} even vaak · ${euro0(V.aN)} tegen ${euro0(V.aV)} per keer`;
+  const zelfde=V.aV>0 && V.aN>0 && Math.abs(V.aN-V.aV)<OPVALT_ZELFDE_DEEL*V.aV;
+  return `${n} ${o.nN}× tegen ${o.nV}×${zelfde?` · zelfde ±${euro0((V.aN+V.aV)/2)} per keer`:(o.nN&&o.nV?` · ${euro0(V.aN)} tegen ${euro0(V.aV)} per keer`:'')}`; }
+function opvaltVergTekst(c){ return `vorige periode ${euro0(c.vo)} · ${c.d>0?'+'+euro0(c.d):c.d<0?euro0(-c.d)+' minder':'gelijk'}`; }
+/* de afspraak op die categorie of winkel (de nieuwste die nog loopt) */
+function opvaltAfspraak(k, P, drijver){ const sm=String(P.start).slice(0,7), vd=vandaagYMD(), w=drijver&&!drijver.los?String(drijver.naam||'').toLowerCase():'';
+  const L=afsprakenLijst().filter(a=>a && !afspraakHerzienVan(a) && String(a.op||'')<=vd && String(a.tot||'9999-99')>=sm
+    && (a.cat===k || (w && `${a.titel||''} ${a.wat||''}`.toLowerCase().includes(w))));
+  return L.sort((a,b)=>String(b.op||'').localeCompare(String(a.op||'')))[0]||null; }
+function opvaltDagen(a, b){ return a>b?0:Math.round((new Date(b+'T00:00:00')-new Date(a+'T00:00:00'))/864e5)+1; }
+/* (b) een eigen antwoord over die categorie in deze periode, het nieuwste */
+function opvaltEigenAntwoord(k, P){ const c=[], nm=(CATS[k]||{}).name||'', vd=vandaagYMD(), inP=d=>d && String(d)>=P.start && String(d)<=vd;
+  try{ const E=kennisGet('oorzaak|cat:'+k); if(E && inP(E.op) && E.wat) c.push({op:E.op, tekst:`je antwoord: ${E.wat}`, bron:'oorzaak'}); }catch(_){}
+  try{ const ids=new Set(afsprakenLijst().filter(a=>a && a.cat===k).map(a=>a.id)); const woord={ja:'ja', nee:'nee', nietnodig:'niet nodig'};
+    for(const x of (SET.weekMetingLog||[])) if(x && x.periode===P.start && ids.has(x.afspraak) && inP(x.op)) c.push({op:x.op, tekst:`weekmeting: ${x.vraag||''} ${woord[x.antwoord]||x.antwoord||''}`.trim(), bron:'weekmeting'}); }catch(_){}
+  try{ for(const [,x] of Object.entries(SET.terugSpeelde||{})) if(x && x.tekst && inP(x.op) && nm && String(x.label||'').includes(nm)) c.push({op:x.op, tekst:`Wat speelde er: ${x.tekst}`, bron:'speelde'}); }catch(_){}
+  return c.sort((a,b)=>String(b.op).localeCompare(String(a.op)))[0]||null; }
+/* de waarschijnlijke oorzaak: (a) afspraak, (b) eigen antwoord, (c) geen */
+function opvaltOorzaak(k, X, drijver){ X=X||opvaltBasis(); if(!X) return null; const P=X.P, vd=vandaagYMD();
+  const a=opvaltAfspraak(k, P, drijver);
+  if(a){ const op=String(a.op).slice(0,10), w=drijver&&!drijver.los?drijver.naam:null;
+    const telt=t=>t.amount<0 && !t.pending && catOf(t)===k && (!w || txNaam(t)===w);
+    const tel=(v,b)=>{ let n=0; for(const t of telbareTx()){ const d=String(t.date).slice(0,10); if(d>=v && d<=b && telt(t)) n++; } return n; };
+    /* daarvoor: van het begin van deze periode (of, bij een afspraak van voor deze periode, van het begin van de vorige) tot en met de dag van
+       de afspraak; daarna: de dag erna tot vandaag */
+    const Q=X.C.Q, bV=op>=P.start?P.start:(Q && op>=Q.start?Q.start:rekDag(op, -Math.max((P.dagen||30)-1,0))), bT=op, aV=rekDag(op,1), nNa=tel(aV, vd), nVoor=tel(bV, bT);
+    return {soort:'afspraak', afspraak:a.id, op, tekst:`sinds je afspraak (${dagKort(op)}) ${nNa}× in ${opvaltDagen(aV, vd)} dagen, daarvoor ${nVoor}× in ${opvaltDagen(bV, bT)} dagen`, nNa, nVoor, wat:a.titel||a.wat||''}; }
+  const b=opvaltEigenAntwoord(k, P);
+  if(b) return {soort:'antwoord', bron:b.bron, op:b.op, tekst:`${b.tekst} (${dagKort(b.op)})`};
+  return {soort:'geen', tekst:'geen verklaring bekend'}; }
+function opvaltAntwoord(k, P){ return ((SET.opvaltOorzaak||{})[P.start+'|'+k])||null; }
+/* alles voor een categorie: vergelijking, drijver, oorzaak en je antwoord */
+function opvaltContext(k){ const X=opvaltBasis(); if(!X) return null;
+  const nu=potBed(X.nu,k), vo=potBed(X.vo,k), d=nu-vo, L=potPartijen(X.In, X.Iv, k), drijver=potDrijver(L, d);
+  return {k, nu, vo, d, partijen:L, drijver, oorzaak:opvaltOorzaak(k, X, drijver), antwoord:opvaltAntwoord(k, X.P), P:X.P, el:X.C.el}; }
+/* de derde regel van de rij: de vergelijking, dan je antwoord (als je er een gaf) of de drijver */
+function opvaltRegel3(c){ const A=c.antwoord, delen=[opvaltVergTekst(c)];
+  if(A) delen.push(A.keuze==='ja'?`oorzaak: ${esc(A.tekst)} (bevestigd)`:`oorzaak: ${esc(A.tekst)}`);
+  else if(c.drijver) delen.push(opvaltDrijverTekst(c.drijver));
+  return delen.join(' · '); }
+function openOpvaltWaarom(k){ const c=opvaltContext(k); if(!c){ closeSheet(); return; }
+  let T=null; try{ T=periodeTegelData(); }catch(_){} const x=T?(T.dagRij||[]).find(y=>y.k===k):null, nm=k===CONTANT_CAT?'Contant':((CATS[k]||{}).name||k);
+  const kl=c.d>0?'var(--amber)':c.d<0?'var(--green)':'var(--mut)';
+  const vak=(l,v,s,a,kleur)=>`<div ${a}><div class="l">${l}</div><div class="v"${kleur?` style="color:${kleur}"`:''}>${v}</div><div class="s">${s}</div></div>`;
+  const vakken=[x?vak('Budget', `${euro0(x.uit)} van ${euro0(x.bud)}`, `tempo ${euro0(x.tempo)}`, 'data-opvaltvak="budget"'):'',
+    vak('Vorige periode', c.d>0?`+${euro0(c.d)} meer`:c.d<0?`${euro0(-c.d)} minder`:'gelijk', `${euro0(c.vo)} → ${euro0(c.nu)}`, `data-opvaltvak="vorige" data-delta="${c.d}"`, kl)].join('');
+  /* hoe het verschil ontstaat: per tegenpartij, de grootste verschillen; de rest als overig, zodat de regels optellen tot het verschil */
+  const L=c.partijen.filter(o=>o.diff).sort((a,b)=>Math.abs(b.diff)-Math.abs(a.diff) || (a.naam<b.naam?-1:1)), top=L.slice(0, OPVALT_PARTIJ_TOON);
+  const afr=top.map(o=>Math.round(o.diff)), ov=c.d-afr.reduce((a,v)=>a+v,0);
+  const rij=(o,v)=>{ const V=!o.los?prijsVolume(o):null, dr=c.drijver && c.drijver.naam===o.naam;
+    return `<div data-opvaltpartij="${esc(o.naam)}" data-diff="${o.diff}"${V?` data-volume="${V.volume}" data-prijs="${V.prijs}"`:''} style="padding:6px 0;border-top:1px solid var(--line)"><div class="row small" style="justify-content:space-between;gap:8px"><span style="min-width:0;overflow-wrap:anywhere">${esc(o.naam)}${o.los?'':` <span class="muted">${o.nV}× → ${o.nN}×</span>`}</span><b style="white-space:nowrap;color:${deltaKleur(v)}">${deltaTxt(v)}</b></div>${dr&&V?`<div class="small muted" data-opvaltsplit style="line-height:1.4">${V.volume<0?'minder vaak':V.volume>0?'vaker':'even vaak'} ${deltaTxt(Math.round(V.volume))} · per keer ${deltaTxt(Math.round(V.prijs))} (${euro0(V.aV)} → ${euro0(V.aN)})</div>`:''}</div>`; };
+  const opbouw=top.map((o,i)=>rij(o, afr[i])).join('')+(ov?`<div class="row small" data-opvaltpartij="overig" data-diff="${ov}" style="justify-content:space-between;gap:8px;padding:6px 0;border-top:1px solid var(--line)"><span>overig</span><b style="white-space:nowrap;color:${deltaKleur(ov)}">${deltaTxt(ov)}</b></div>`:'');
+  const O=c.oorzaak, A=c.antwoord, kq=esc(k).replace(/'/g,"\\'");
+  const oorz=O.soort==='geen'?`<div class="small" data-opvaltoorzaak="geen">${esc(O.tekst)} · <span role="button" style="color:var(--teal);font-weight:700;cursor:pointer" onclick="openOpvaltAnders('${kq}')">Wat speelde er? ›</span></div>`
+    :`<div class="small" data-opvaltoorzaak="${O.soort}" style="line-height:1.45">Waarschijnlijk: ${esc(O.tekst)}</div>`;
+  const klopt=A?`<div class="small" data-opvaltantwoord="${esc(A.keuze)}" style="margin-top:6px;line-height:1.45">Je zei: ${A.keuze==='ja'?'klopt':'iets anders'} · ${esc(A.tekst)} <span class="muted">· ${esc(dagKort(A.op))}</span></div>`
+    :(O.soort==='geen'?'':`<div data-opvaltklopt style="margin-top:8px"><div class="small" style="font-weight:700;margin-bottom:4px">Klopt dit?</div><div class="row" style="gap:8px"><button class="btn sec" data-opvaltja onclick="opvaltOorzaakZet('${kq}','ja')">ja</button><button class="btn sec" data-opvaltanders onclick="openOpvaltAnders('${kq}')">iets anders…</button></div></div>`);
+  let afsp=''; try{ const G=gripAfsprakenPeriode(); const lijst=G?G.afspraken.filter(y=>y.cat===k):[];
+    afsp=lijst.length?`<div class="hlabel" style="margin:14px 0 2px">Afspraken op ${esc(nm)}</div>`+lijst.map(y=>`<div class="row small" data-opvaltafsp="${esc(y.a.id)}" role="button" style="justify-content:space-between;gap:8px;padding:6px 0;border-top:1px solid var(--line);cursor:pointer" onclick="closeSheet();gripNaarAfspraak('${esc(y.a.id).replace(/'/g,"\\'")}')"><span style="min-width:0">${esc(y.naam)}</span><span style="color:var(--teal);font-weight:700;white-space:nowrap">Kiezen ›</span></div>`).join(''):''; }catch(_){}
+  $('#sheet').innerHTML=`<div class="grab"></div><div id="opvaltWaarom" data-opvaltwaarom="${esc(k)}" data-delta="${c.d}">
+    <div style="font-weight:800;font-size:var(--fs-lg)">${esc(nm)} · waarom</div>
+    <div class="small muted" style="margin-top:2px">dag 1–${c.el} tegen dezelfde dagen van de vorige periode</div>
+    <div class="pot-kpi">${vakken}</div>
+    <div class="hlabel" style="margin:12px 0 2px">Hoe het verschil ontstaat</div>${opbouw||'<div class="small muted">Geen verschil per winkel.</div>'}
+    <div class="hlabel" style="margin:14px 0 2px">Waarschijnlijke oorzaak</div>${oorz}${klopt}
+    ${afsp}
+    ${sheetVoet('<button class="btn sec" onclick="closeSheet()">Sluiten</button>','')}</div>`; showSheetBg(); }
+function openOpvaltAnders(k){ const c=opvaltContext(k); if(!c){ closeSheet(); return; } const kq=esc(k).replace(/'/g,"\\'"), nm=k===CONTANT_CAT?'Contant':((CATS[k]||{}).name||k);
+  $('#sheet').innerHTML=`<div class="grab"></div><div id="opvaltAnders" data-opvaltanderssheet="${esc(k)}"><div style="font-weight:800;font-size:var(--fs-lg)">${esc(nm)} · wat speelde er?</div>
+    <div class="small muted" style="margin:3px 0 8px;line-height:1.45">Minder noemde: ${esc(c.oorzaak.tekst)}. Wat was het volgens jou?</div>
+    <input type="text" data-opvaltandersveld style="width:100%" placeholder="">
+    ${sheetVoet(`<button class="btn sec" onclick="openOpvaltWaarom('${kq}')">Terug</button><button class="btn" data-opvaltandersbewaar onclick="opvaltOorzaakZet('${kq}','anders')">Bewaar</button>`,'')}</div>`; showSheetBg(); }
+function opvaltOorzaakZet(k, keuze){ if(!['ja','anders'].includes(keuze)) return; const c=opvaltContext(k); if(!c) return;
+  let tekst=c.oorzaak?c.oorzaak.tekst:'';
+  if(keuze==='anders'){ const el=document.querySelector('[data-opvaltandersveld]'); tekst=String(el?el.value:'').trim(); if(!tekst) return; }
+  else if(!c.oorzaak || c.oorzaak.soort==='geen') return;
+  const E={keuze, tekst, genoemd:c.oorzaak?c.oorzaak.tekst:'', soort:c.oorzaak?c.oorzaak.soort:'', cat:k, periode:c.P.start, op:vandaagYMD()};
+  SET.opvaltOorzaak=SET.opvaltOorzaak||{}; SET.opvaltOorzaak[c.P.start+'|'+k]=E;
+  SET.opvaltOorzaakLog=SET.opvaltOorzaakLog||[]; SET.opvaltOorzaakLog.push(Object.assign({ts:Date.now()}, E));
+  save(); try{ renderMaand(); }catch(_){} openOpvaltWaarom(k); }
+/* in het logboek: je antwoorden op "Klopt dit?" */
+function logOpvaltOorzaakBlok(){ const L=(SET.opvaltOorzaakLog||[]).slice().reverse(); if(!L.length) return '';
+  return `<div class="card" data-logopvaltoorzaak><div class="hlabel" style="margin:0 0 6px">Oorzaken bij Wat nu opvalt</div>${L.slice(0,12).map(x=>`<div class="small" data-logopvalt="${esc(x.periode+'|'+x.cat)}" style="padding:6px 0;border-top:1px solid var(--line);line-height:1.45"><b>${esc(x.cat===CONTANT_CAT?'Contant':((CATS[x.cat]||{}).name||x.cat))}</b> · ${x.keuze==='ja'?'klopt':'iets anders'}: ${esc(x.tekst)} <span style="color:var(--mut2)">· periode ${esc(dagKort(x.periode))} · ${esc(dagKort(x.op))}</span>${x.keuze!=='ja'&&x.genoemd?`<div style="color:var(--mut2);font-size:var(--fs-xs)">Minder noemde: ${esc(x.genoemd)}</div>`:''}</div>`).join('')}</div>`; }
 /* v543b (c): PER DOEL EEN MELDING, vanaf OVER_TE_MAKEN_MELD, uit spaarPlanAansl().overTeMakenPer en nergens anders. Hij verdwijnt zodra
    de koppeling rond is (de overboeking van je spaarrekening gekoppeld aan de aankopen). Niets voorgekozen, geen overboeking door Minder. */
 const OVER_TE_MAKEN_MELD=5;
@@ -16763,11 +16893,21 @@ function openOverTeMaken(doel){ let A=null; try{ A=spaarPlanAansl(); }catch(_){}
 const GRIP_OPVALT_MAX=3;
 function gripZienWatNuOpvalt(C, max){ const items=gripZienOpvaltItems(C); const M=max==null?GRIP_OPVALT_MAX:Math.max(0, Math.min(max, GRIP_OPVALT_MAX));
   const een='white-space:nowrap;overflow:hidden;text-overflow:ellipsis';
-  const rij=x=>`<div class="row" data-opvalt="${esc(x.k||x.key||x.soort)}" data-opvaltsoort="${esc(x.soort)}" role="button" style="gap:8px;align-items:center;padding:7px 0;border-top:1px solid var(--line);cursor:pointer" onclick="${x.act}"><span class="small" style="flex:1;min-width:0"><span style="display:block;font-weight:700;${een}">${x.naam}</span>${x.sub?`<span style="display:block;color:var(--mut2);font-size:var(--fs-xs);line-height:1.35;${een}">${x.sub}</span>`:''}</span>${x.afsp?`<span class="kz-chip afsp" data-opvaltafspraak="${x.afsp.length}" role="button" onclick="event.stopPropagation();gripNaarAfspraak('${esc(x.afsp[0]).replace(/'/g,"\\'")}')">${x.afsp.length===1?'afspraak':x.afsp.length+' afspraken'}</span>`:''}<span class="small" style="color:var(--teal);font-weight:700;white-space:nowrap">${esc(x.chev)}</span></div>`;
+  /* v552 (punt 92): een rij met context heeft HOOGUIT DRIE REGELS: titel met rechts het label (meer of minder dan vorige keer), budget en tempo
+     met de chip afspraak, en de vergelijking met de drijver (of je antwoord); elke regel kapt af met een ellipsis, de volle tekst staat in title
+     en in het sheet achter de tik. */
+  const lab=c=>!c||!c.d?'':`<span class="small" data-opvaltlabel="${c.d>0?'meer':'minder'}" style="font-weight:700;white-space:nowrap;color:var(--${c.d>0?'amber':'green'})">${c.d>0?'meer':'minder'} dan vorige keer</span>`;
+  const chip=(x,plat)=>x.afsp?`<span class="kz-chip afsp" data-opvaltafspraak="${x.afsp.length}"${plat?' style="padding:0 8px;line-height:1.35"':''} role="button" onclick="event.stopPropagation();gripNaarAfspraak('${esc(x.afsp[0]).replace(/'/g,"\\'")}')">${x.afsp.length===1?'afspraak':x.afsp.length+' afspraken'}</span>`:'';
+  const rijC=x=>{ const c=x.ctx, r3=opvaltRegel3(c), t3=String(r3).replace(/<[^>]*>/g,'');
+    return `<div class="row" data-opvalt="${esc(x.k||x.key||x.soort)}" data-opvaltsoort="${esc(x.soort)}" data-opvaltnu="${c.nu}" data-opvaltvorig="${c.vo}" data-opvaltdelta="${c.d}"${c.drijver?` data-opvaltdrijver="${esc(c.drijver.naam)}"`:''} role="button" style="gap:8px;align-items:center;padding:7px 0;border-top:1px solid var(--line);cursor:pointer" onclick="${x.act}"><span class="small" style="flex:1;min-width:0"><span class="row" data-opvaltr1 style="gap:6px;align-items:baseline"><span style="flex:1;min-width:0;font-weight:700;${een}">${x.naam}</span>${lab(c)}</span><span class="row" data-opvaltr2 style="gap:6px;align-items:center"><span style="flex:1;min-width:0;color:var(--mut2);font-size:var(--fs-xs);line-height:1.35;${een}">${x.sub}</span>${chip(x,1)}</span><span data-opvaltr3 title="${esc(t3)}" style="display:block;font-size:var(--fs-xs);line-height:1.35;${een}"><span style="color:${c.d>0?'var(--amber)':c.d<0?'var(--green)':'var(--mut2)'}">${esc(opvaltVergTekst(c))}</span>${r3.length>opvaltVergTekst(c).length?`<span style="color:var(--mut2)">${r3.slice(opvaltVergTekst(c).length)}</span>`:''}</span></span><span class="small" style="color:var(--teal);font-weight:700;white-space:nowrap">${esc(x.chev)}</span></div>`; };
+  const rij=x=>x.ctx?rijC(x):`<div class="row" data-opvalt="${esc(x.k||x.key||x.soort)}" data-opvaltsoort="${esc(x.soort)}" role="button" style="gap:8px;align-items:center;padding:7px 0;border-top:1px solid var(--line);cursor:pointer" onclick="${x.act}"><span class="small" style="flex:1;min-width:0"><span style="display:block;font-weight:700;${een}">${x.naam}</span>${x.sub?`<span style="display:block;color:var(--mut2);font-size:var(--fs-xs);line-height:1.35;${een}">${x.sub}</span>`:''}</span>${chip(x)}<span class="small" style="color:var(--teal);font-weight:700;white-space:nowrap">${esc(x.chev)}</span></div>`;
   const zicht=items.slice(0, M), rest=items.slice(M);
   const tekst=h=>String(h).replace(/<[^>]*>/g,'');   // de naam is al ge-escaped in gripZienOpvaltItems(); alleen de tags gaan eruit
   const nog=rest.length?`<details class="vak" data-vak="opvaltnog" data-opvaltnog="${rest.length}"${vakOpen('opvaltnog', false)?' open':''} ontoggle="vakZet('opvaltnog', this.open)" style="background:none;border:0;border-top:1px solid var(--line);border-radius:0;padding:7px 0 0;margin:0"><summary class="vak-kop"><span class="small" style="font-weight:700;color:var(--teal);white-space:nowrap">nog ${rest.length}</span><span class="small" data-opvaltnamen style="flex:1;min-width:0;color:var(--mut);${een}">${rest.map(x=>tekst(x.naam)).join(' · ')}</span><span class="vak-pijl">▾</span></summary><div class="vak-in" style="margin-top:0">${rest.map(rij).join('')}</div></details>`:'';
-  return `<div class="card" id="gripOpvalt" data-opvaltn="${items.length}" data-opvaltzicht="${zicht.length}"><div class="hlabel" style="margin:0 0 2px">Wat nu opvalt</div>${items.length?zicht.map(rij).join('')+nog:'<div class="small muted" data-opvaltgeen style="padding:4px 0">Niets dat deze periode opvalt.</div>'}</div>`; }
+  /* v552: de kop telt de signalen en hoeveel daarvan beter zijn dan vorige keer (alleen als er een vergelijking is) */
+  const metC=items.filter(x=>x.ctx), beter=metC.filter(x=>x.ctx.d<0).length;
+  const kop=`Wat nu opvalt${items.length?` · ${items.length}`:''}${metC.length?` · ${beter} beter dan vorige keer`:''}`;
+  return `<div class="card" id="gripOpvalt" data-opvaltn="${items.length}" data-opvaltzicht="${zicht.length}" data-opvaltbeter="${beter}"><div class="hlabel" data-opvaltkop style="margin:0 0 2px">${kop}</div>${items.length?zicht.map(rij).join('')+nog:'<div class="small muted" data-opvaltgeen style="padding:4px 0">Niets dat deze periode opvalt.</div>'}</div>`; }
 /* ===== v542 (punt 2): DE BUDGETBALK ONDER DE DRIE TEGELS (mockup "Budgetbalk B1 v2", deel 3 links) =====
    Vervangt de kaart "Als je zo doorgaat" op Zien; hij staat onder Marge · Lagen · Fundament en boven de tabs, dus op elke tab.
    GEEN NIEUWE REKENBRON: budget, verwacht en de drie oorzaken komen uit begBrug(maandVooruit()) (dezelfde bron als de brug in Begrijpen en
@@ -18580,15 +18720,19 @@ function bijJouWerkt(){ const E=terugEenheden(), T={vanzelf:{ok:0, n:0, ja:[], n
   /* de volgorde voor blok 2 in Kiezen: de soort met het hoogste aandeel gelukt eerst; gelijk of zonder data: vanzelf eerst */
   const a=x=>x.n?x.ok/x.n:null, av=a(T.vanzelf), ar=a(T.regel);
   T.eerst=(av!=null && ar!=null && ar>av)?'regel':'vanzelf';
+  /* v552 (punt 92): je antwoorden op "Klopt dit?" bij Wat nu opvalt (het laatste antwoord per periode en categorie). Los van de vakjes en van
+     de volgorde: een oorzaak is geen keuze die gelukt of niet gelukt is. */
+  const OO=Object.values(SET.opvaltOorzaak||{}).filter(x=>x && x.keuze);
+  T.oorzaak={n:OO.length, ja:OO.filter(x=>x.keuze==='ja').length, anders:OO.filter(x=>x.keuze==='anders').length};
   return T; }
 function bijJouWerktHtml(){ const T=bijJouWerkt();
   const rij=(k,l)=>{ const X=T[k]; return `<div class="row" data-bijjou="${k}" data-bijjouok="${X.ok}" data-bijjoun="${X.n}" style="gap:8px;align-items:baseline;padding:5px 0;border-top:1px solid var(--line)"><span style="flex:1;min-width:0"><b>${l}</b> ${X.n?`${X.ok} van ${X.n} gelukt`:'nog geen keuze gemeten'}${X.n?`<span class="small" style="display:block;color:var(--mut2);font-size:var(--fs-xs)">${[X.ja.length?'gelukt: '+X.ja.map(esc).join(', '):'', X.nee.length?'niet gelukt: '+X.nee.map(esc).join(', '):''].filter(Boolean).join(' · ')}</span>`:''}</span></div>`; };
   return `<div data-bijjouwerkt="${T.totaal}" data-bijjoueerst="${T.eerst}" style="margin-top:6px"><div class="small" style="font-weight:700">Wat bij jou werkt</div>
-    ${rij('vanzelf','Vanzelf')}${rij('regel','Regel')}
+    ${rij('vanzelf','Vanzelf')}${rij('regel','Regel')}${T.oorzaak&&T.oorzaak.n?`<div class="small" data-bijjouoorzaak="${T.oorzaak.n}" style="padding:5px 0;border-top:1px solid var(--line);line-height:1.4"><b>Oorzaken</b> ${T.oorzaak.ja} bevestigd${T.oorzaak.anders?`, ${T.oorzaak.anders} iets anders`:''}</div>`:''}
     <div class="small" data-bijjoukiezen style="color:var(--mut2);margin-top:4px;line-height:1.45">Kiezen zet ${T.eerst==='regel'?'regel':'vanzelf'}-opties eerst.${T.totaal<TERUG_WEINIG?' <span data-bijjouweinig>Nog weinig keuzes: dit wordt scherper met elke periode.</span>':''}</div></div>`; }
 /* v551b: in het logboek-vak van de Terugblik de namen achter de vakjes (de getallen staan een keer, in de vakjes) en wat Kiezen ermee doet */
 function bijJouNamenHtml(){ const T=bijJouWerkt(); const r=(l,X)=>X.n?`<div class="small" data-bijjounamen="${l.toLowerCase()}" style="padding:5px 0;border-top:1px solid var(--line);line-height:1.4"><b>${l}</b> ${[X.ja.length?'gelukt: '+X.ja.map(esc).join(', '):'', X.nee.length?'niet gelukt: '+X.nee.map(esc).join(', '):''].filter(Boolean).join(' · ')}</div>`:'';
-  return `<div data-bijjounamenblok style="margin-top:6px"><div class="small" style="font-weight:700">Wat bij jou werkt</div>${r('Vanzelf',T.vanzelf)}${r('Regel',T.regel)}<div class="small" data-bijjoukiezen style="color:var(--mut2);margin-top:4px;line-height:1.45">Kiezen zet ${T.eerst==='regel'?'regel':'vanzelf'}-opties eerst.${T.totaal<TERUG_WEINIG?' <span data-bijjouweinig>Nog weinig keuzes: dit wordt scherper met elke periode.</span>':''}</div></div>`; }
+  return `<div data-bijjounamenblok style="margin-top:6px"><div class="small" style="font-weight:700">Wat bij jou werkt</div>${r('Vanzelf',T.vanzelf)}${r('Regel',T.regel)}${T.oorzaak&&T.oorzaak.n?`<div class="small" data-bijjouoorzaak="${T.oorzaak.n}" style="padding:5px 0;border-top:1px solid var(--line);line-height:1.4"><b>Oorzaken</b> ${T.oorzaak.ja} bevestigd${T.oorzaak.anders?`, ${T.oorzaak.anders} iets anders`:''}</div>`:''}<div class="small" data-bijjoukiezen style="color:var(--mut2);margin-top:4px;line-height:1.45">Kiezen zet ${T.eerst==='regel'?'regel':'vanzelf'}-opties eerst.${T.totaal<TERUG_WEINIG?' <span data-bijjouweinig>Nog weinig keuzes: dit wordt scherper met elke periode.</span>':''}</div></div>`; }
 /* EEN afsluitvraag: de nieuwste afgelopen periode die nog niet is afgesloten. "Later" laat hem staan tot de volgende start. */
 function terugAfsluitVraag(E){ E=E||terugEenheden(); const P=E.filter(u=>u.periode); const U=P[P.length-1]; if(!U || terugAfgesloten(U)) return null;
   if((window._terugLater||{})[U.key]) return null; return U; }
@@ -32752,9 +32896,22 @@ function eruitSoortTx(E, k){ const U=E.U;
    punt 76): Dagelijks (dag-potjes en gemeten contant) en Per keer. Een conclusiezin, een pivot vorige | nu | Δ, de drijvers en een
    regel als dezelfde tegenpartij in de twee vensters in een ander potje staat. Minder deelt niets vanzelf anders in. */
 const POT_GELIJK_DEEL=0.05, POT_DRIJVERS=4, POT_ZIN_TOTAAL_EUR=50;
-function potItems(W){ const U=W.U, uit=[];
-  for(const t of (U.tx.potjes||[])){ const v=uitgaveNorm(t); if(Math.abs(v)>0.004) uit.push({t, k:catOf(t), v, naam:txNaam(t)}); }
-  if(U.kas) for(const t of (U.kas.opnTx||[])) uit.push({t, k:CONTANT_CAT, v:-t.amount, naam:'Contant opgenomen'});
+/* v552 (punt 6): DE ITEMS TELLEN OP TOT DE INDELING (potjesIndeling), ook voor Contant. GEMETEN tot hier: een opname stond twee keer in de lijst,
+   een keer onder zijn eigen naam (de opname staat ook in U.tx.potjes, uitgegevenStand) en een keer als "Contant opgenomen", en Contant zelf is
+   niet de som van je opnames maar opnames + ontvangen − gestort − (stand eind − stand begin) (contantUitgegeven). Bij een stijging van Contant
+   noemde Inzichten zo de grootste opname als drijver terwijl je juist minder pinde. Nu: elke boeking een keer, en Contant in zijn delen
+   (contantDelen): de opnames per keer, en als losse posten contant ontvangen, gestort en wat er uit je portemonnee ging volgens je telling. */
+function contantDelen(kas){ const uit=[], r2=x=>Math.round(x*100)/100; if(!kas) return uit;
+  for(const t of (kas.opnTx||[])) uit.push({t, k:CONTANT_CAT, v:-t.amount, naam:'Opnames'});
+  if(+kas.ontv>0) uit.push({k:CONTANT_CAT, v:+kas.ontv, naam:'Contant ontvangen', los:true});
+  if(+kas.stort>0) uit.push({k:CONTANT_CAT, v:-kas.stort, naam:'Contant gestort', los:true});
+  if(kas.bron==='telling') uit.push({k:CONTANT_CAT, v:r2((+kas.begin||0)-(+kas.eind||0)), naam:'Uit je portemonnee (telling)', los:true});
+  const som=uit.reduce((a,x)=>a+x.v,0), rest=r2((+kas.uitgegeven||0)-som);
+  if(Math.abs(rest)>0.004) uit.push({k:CONTANT_CAT, v:rest, naam:'Correctie telling', los:true});
+  return uit; }
+function potItems(W){ const U=W.U, uit=[], opn=new Set(U.kas?(U.kas.opnTx||[]):[]);
+  for(const g of ['potjes','kasNieuw']) for(const t of (U.tx[g]||[])){ if(opn.has(t)) continue; const v=uitgaveNorm(t); if(Math.abs(v)>0.004) uit.push({t, k:catOf(t), v, naam:txNaam(t)}); }
+  if(U.kas && (U.kas.groep==='potjes' || U.kas.groep==='kasNieuw')) uit.push(...contantDelen(U.kas));
   return uit; }
 function potjesGedragHtml(E){
   const C=eruitVergelijk(E);
@@ -32769,7 +32926,7 @@ function potjesGedragHtml(E){
   vakken.push(vak('Totaal', deltaTxt(dT), `${euro0(C.W.soort.potjes)} → ${euro0(E.soort.potjes)}`, `data-potkpi="totaal" data-delta="${dT}"`));
   /* per potje, beide vensters */
   const ks=[...new Set([...Object.keys(nu.dag),...Object.keys(nu.keer),...Object.keys(vo.dag),...Object.keys(vo.keer)])];
-  const bed=(I,k)=>Math.round((+I.dag[k]||0)+(+I.keer[k]||0));
+  const bed=potBed;   // v552: dezelfde functie als Wat nu opvalt op Grip
   const pot=ks.map(k=>{ const so=DS.has(k)?'dag':'keer'; return {k, so, nu:bed(nu,k), vo:bed(vo,k)}; }).filter(x=>x.nu || x.vo);
   const drijf=pot.map(x=>Object.assign({}, x, {d:x.nu-x.vo})).filter(x=>x.d).sort((a,b)=>Math.abs(b.d)-Math.abs(a.d) || (a.k<b.k?-1:1));
   const lijst=a=>a.length<2?(a[0]||''):a.slice(0,-1).join(', ')+' en '+a[a.length-1];
@@ -32796,10 +32953,13 @@ function potjesGedragHtml(E){
     +(eVak?prij('Eenmalig', vo.G.eenmalig, nu.G.eenmalig, 'data-potgroep="eenmalig"', 1):'')+prij('Totaal', C.W.soort.potjes, E.soort.potjes, 'data-potgroep="totaal"', 1);
   /* de drijvers: per potje de grootste boekingen aan de kant die het verschil maakt, per tegenpartij gegroepeerd */
   const In=potItems(E), Iv=potItems(C.W);
+  /* v552 (punt 6): de drijvers van een potje staan op hun VERSCHIL in de richting van het potje (potPartijen, dezelfde lijst als Wat nu
+     opvalt); een tegenpartij die de andere kant op wijst verklaart het verschil niet en staat er niet als drijver */
   const groepen=(I,k)=>{ const m=new Map(); for(const x of I){ if(x.k!==k) continue; const key=x.naam; if(!m.has(key)) m.set(key, []); m.get(key).push(x.v); }
     return [...m].map(([naam,vs])=>({naam, n:vs.length, som:vs.reduce((a,v)=>a+v,0)})).sort((a,b)=>b.som-a.som || (a.naam<b.naam?-1:1)); };
   const gTxt=(g, kaal)=>g.n>1?`${g.n}× ${kaal?'':esc(g.naam)+' '}à ${euro0(Math.round(g.som/g.n))}`:`${kaal?'':esc(g.naam)+' '}${euro0(Math.round(g.som))}`;
-  const drijvers=drijf.slice(0,POT_DRIJVERS).map(x=>{ const G=groepen(x.d>0?In:Iv, x.k), O=groepen(x.d>0?Iv:In, x.k);
+  const drijvers=drijf.slice(0,POT_DRIJVERS).map(x=>{ const PL=potPartijen(In, Iv, x.k), z=Math.sign(x.d), rang=new Map(PL.filter(o=>Math.sign(o.diff)===z).sort((a,b)=>Math.abs(b.diff)-Math.abs(a.diff) || (a.naam<b.naam?-1:1)).map((o,i)=>[o.naam,i]));
+    const G=groepen(x.d>0?In:Iv, x.k).filter(g=>rang.has(g.naam)).sort((a,b)=>rang.get(a.naam)-rang.get(b.naam)), O=groepen(x.d>0?Iv:In, x.k);
     /* de kant die het verschil maakt eerst: bij meer deze periode "nu tegen vorige", bij minder "vorige periode ... (nu ...)" */
     const delen=G.slice(0,3).map(g=>{ const o=O.find(y=>y.naam===g.naam); return gTxt(g)+(o?(x.d>0?` tegen ${gTxt(o,1)}`:` (nu ${gTxt(o,1)})`):''); });
     return `<div class="small" data-potdrijver="${esc(x.k)}" data-delta="${x.d}" style="padding:4px 0;border-top:1px solid var(--line);line-height:1.45"><b style="color:${deltaKleur(x.d)}">${deltaTxt(x.d)}</b> ${esc(naamK(x.k))}${delen.length?' · '+(x.d<0?'vorige periode ':'')+delen.join(' · '):''}</div>`; }).join('');
