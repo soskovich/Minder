@@ -33,9 +33,12 @@ test.describe('v523', () => {
     expect(+bet[3]).toBe(1700 - +bet[1]);
     expect(r.on.find((x) => x[0] === '__res')[2]).toBe('36');
     expect(r.voet).not.toContain('→');
-    expect(r.rest).toContain('€285');   // 5216 − 1700 − 1695 − 36 − 1500
+    /* v551y-2: op de stortingsdag komt wat er blijft staan uit het saldo van de salarisrekening (salNaBinnen): 6000 (EUR 784 stond er al, plus het
+       salaris) − 1700 − 1695 − 36 − 1500; tot v551y-2 5216 − ... = 285, en de EUR 784 die er al stond telde nergens mee */
+    expect(await page.evaluate(() => { const N = salNaBinnen(rekVoorstel()); return N && N.saldoSal; })).toBe(6000);
+    expect(r.rest).toContain('€1.069');
     expect(r.gevolg).toContain('Opzij naar je spaarrekening: €1.500');   // v550: salOpzijRegelTekst   // het gevolg rekent met je eigen reserveringen, niet met het voorstel
-    expect(r.SV.rek).toEqual({ [S.MAIN]: 285, [S.BET]: 1700, [S.LEEF]: 1695 });
+    expect(r.SV.rek).toEqual({ [S.MAIN]: 1069, [S.BET]: 1700, [S.LEEF]: 1695 });
     expect([r.SV.opzij, r.SV.reserveringen]).toEqual([1500, 36]);
     expect(r.SV.vorige.rek[S.BET]).toBe(1600);   // de oude afspraak verdwijnt niet stil
     const o = await page.evaluate(({ BET }) => {

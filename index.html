@@ -15186,7 +15186,9 @@ function salNaBinnenKern(P){
   for(const t of T.filter(x=>x.acc===sa && x.amount<0 && dt(x)>=d0 && dt(x)<=vd).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0)){
     const tot=rekDag(dt(t),3), x=T.find(y=>eig.has(y.acc) && y.amount>0 && !gebruikt.has(y) && c(y.amount)===c(-t.amount) && dt(y)>=dt(t) && dt(y)<=tot);
     if(!x) continue; gebruikt.add(x); alWeg[x.acc]=Math.round(((alWeg[x.acc]||0)-t.amount)*100)/100; alWegTx.push({van:t, naar:x}); }
-  let saldoSal=null; try{ saldoSal=accBalance(sa); }catch(_){} if(saldoSal==null) return null;
+  /* het saldo telt alleen als het op of na de storting gemeten is: een saldo van voor de storting (of zonder datum) bevat het salaris niet, en
+     dan rekent de verdeling zoals voor v551y-2 */
+  let saldoSal=null, bd=null; try{ saldoSal=accBalance(sa); bd=accBalanceDatum(sa); }catch(_){} if(saldoSal==null || !bd || String(bd)<d0) return null;
   const overschot=[]; for(const r of P.rek){ if(r.acc===sa || !(alWeg[r.acc]>0.5)) continue; let U=null; try{ U=rekUitlegRij(P, r, null); }catch(_){}
     if(!U || U.saldo==null) continue; const o=Math.min(Math.max(U.saldo-U.nodig,0), Math.round(alWeg[r.acc])); if(o>=1) overschot.push({acc:r.acc, naam:r.naam, bedrag:Math.round(o)}); }
   const salR=P.rek.find(r=>r.acc===sa);
