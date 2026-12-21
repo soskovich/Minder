@@ -145,6 +145,21 @@ genoemde versietag.)*
   salaris): `rekVoorstel()`/`salPeriode().cur`, `salKaartStand`, `overboekVerwacht`, `opzijPeriode`/`opzijInhalen` (opzij vanaf de salarisdag,
   v523c), `salTekort*`, `totSalarisData`. Ook op `salPeriode()`: `buitenLopend` (het venster van een vraag), niet aangeraakt. Spec `v551y.spec.js`,
   sabotages `tools/v551y-sab.json` (5 van 5 rood).
+- **v551y-2: NA EEN VROEG SALARIS LEEST DE MARGE DE AFSPRAAK VAN DE LOPENDE PERIODE, EN OP DE STORTINGSDAG VERDEELT MINDER WAT ER ECHT IS**
+  (`v551y`, tweede ronde, gemeten door de gebruiker op de back-up van 21 dec; cache blijft `minder-v551y`, want v551y staat nog niet op main).
+  (1) Het plan per laag (Beschermen = opzij, Reserveren) kwam uit `SET.salVerdeling`, en dat is na een akkoord op de salarisdag de afspraak voor
+  het NIEUWE salaris (opzij EUR 82): de inleg zakte en de Marge sprong (data-marge 3314 op 21 dec tegen rond 450 ervoor). `lagenSV(PW)`: begint
+  de afspraak na het venster van de lagen, dan geldt `SET.salVerdeling.vorige` (v523), samengevoegd met de rest van de afspraak. (2)
+  `salNaBinnen(P)` is de ENE bron na binnenkomst, alleen op de stortingsdag (`P.nu`) en met de gevonden storting: het werkelijke salaris
+  (met vakantiegeld), wat er sinds de storting al van de salarisrekening naar een andere eigen rekening ging (`alWeg`, afschrijving met een even
+  grote bijschrijving binnen 3 dagen: een automatische regel telt als al verdeeld), het saldo van de salarisrekening, wat daar blijft staan
+  (`keep` = laten staan) en het overschot elders (`min(saldo − nodig, alWeg)`, apart getoond, niets beslist). Lezers: `salTeVerdelen()` (te
+  verdelen = het werkelijke salaris), `salAdviesB()` (salarisrekening = keep), `salVerdeelSaldo()` en `salAfspraakBedragen()` (opzij =
+  saldo salarisrekening − overboekingen − reserveringen − keep), `salStartSaldo()` (het Gevolg), `salNaBinnenRegels()` (de stroom: al
+  verdeeld + nog over te maken + reserveringen + opzij + blijft + "al uitgegeven"/"stond er al" = het werkelijke salaris), `salOverschotHtml()`,
+  en dus de kaart (`salKaartData().opzijMinder`) en de melding. De kaart "Salaris binnen" zet naast je afspraak ("wat je eerder vastlegde") het
+  advies van nu uit dezelfde bron (`data-salvbinnennu`). Buiten de stortingsdag: null, alles zoals voor deze ronde. Specs `v551y.spec.js` 4-6,
+  sabotages `tools/v551y-2-sab.json`.
 - **v551z: DEZELFDE PSD2-BOEKING MET EEN NAAM DIE ALLEEN IN CODERING VERSCHILT IS EEN BOEKING; VOORKOMEN BIJ DE SYNC, OPRUIMEN ALLEEN MET EEN TIK**
   (`v551z`, gevraagd door de gebruiker; cache `minder-v551z`). `txId()` hasht `desc`, en een andere codering van de naam (`&`/`_`, een apostrof) of
   de naam uit het omschrijvingsveld geeft een nieuwe id; de zachte ontdubbeling van `commitTx()` laat dezelfde rekening en bron met opzet door.

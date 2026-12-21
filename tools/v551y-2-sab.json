@@ -1,0 +1,12 @@
+{
+ "specs": ["tests/v551y.spec.js"],
+ "timeout": 300,
+ "sabotages": [
+  {"naam": "Marge: plan weer uit de nieuwe afspraak (vorige genegeerd)", "zoek": "SV.vorige && typeof SV.vorige==='object') return", "vervang": "SV.vorige && false) return"},
+  {"naam": "verdeling rekent met het verwachte salaris", "zoek": "sal=N?Math.round(N.werkelijk):Math.round(+(P&&P.salaris)||0)", "vervang": "sal=Math.round(+(P&&P.salaris)||0)"},
+  {"naam": "opzij weer uit te verdelen in plaats van het saldo van de salarisrekening", "zoek": "const basis=T.N?T.N.saldoSal+(T.totaal-T.salaris):T.totaal;", "vervang": "const basis=T.totaal;"},
+  {"naam": "automatische overboeking telt niet als al verdeeld", "zoek": "alWeg[x.acc]=Math.round(((alWeg[x.acc]||0)-t.amount)*100)/100;", "vervang": ""},
+  {"naam": "salarisrekening houdt niets vast na binnenkomst", "zoek": "if(sal) o[sal.acc]=NB.keep;", "vervang": ""},
+  {"naam": "Salaris binnen toont de afspraak als advies van nu", "zoek": "x.nu=x.k==='__res'?Math.round(A.res):x.k==='__opzij'?Math.round(A.opzij):Math.round(+A.B[x.k]||0);", "vervang": "x.nu=x.afspraak;"}
+ ]
+}

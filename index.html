@@ -15165,18 +15165,50 @@ function salOnregPosten(P){ if(!P || !P.ok) return []; const van=salKaartSalDatu
   const out=[]; for(const v of irrGeldig()){ if(irrBinnen(v)) continue; const d=irrDatum(v), b=Math.round(+v.amount||0);
     if(!d || !(b>0) || d<van || d>tot) continue; out.push({id:v.id||'', naam:String(v.naam||'Eenmalig inkomen'), bedrag:b, datum:d}); }
   return out.sort((a,b)=>a.datum.localeCompare(b.datum) || a.naam.localeCompare(b.naam)); }
-function salTeVerdelen(P){ const L=salOnregPosten(P), sal=Math.round(+(P&&P.salaris)||0); return {salaris:sal, posten:L, totaal:sal+L.reduce((a,x)=>a+x.bedrag,0)}; }
-function salTeVerdelenTekst(T){ return T.posten.length?`Salaris ${euro0(T.salaris)} + ${T.posten.map(x=>`${esc(x.naam)} ${euro0(x.bedrag)}`).join(' + ')} = ${euro0(T.totaal)} te verdelen`:`Salaris ${euro0(T.salaris)}`; }
+/* v551y-2 (punt 2): NA BINNENKOMST rekent de verdeling met wat er echt is. Op de dag van de storting (P.nu) is het salaris het werkelijke bedrag
+   (met vakantiegeld en vergoedingen), en wat er sinds de storting al van je salarisrekening naar een andere eigen rekening ging (een
+   automatische regel, Income Sorter) is AL VERDEELD (alWeg, per rekening: de afschrijving op de salarisrekening met een even grote bijschrijving
+   op een andere eigen rekening binnen 3 dagen). Wat je nog overmaakt en opzij zet komt uit het saldo van de salarisrekening (saldoSal): opzij =
+   saldoSal min de overboekingen min de reserveringen min wat er blijft staan (laten staan van de salarisrekening). Een rekening die met wat er
+   al binnenkwam meer heeft dan nodig is, krijgt EUR 0 en het overschot staat apart (tonen, niets beslissen). De regels tellen op tot het
+   werkelijke salaris: al verdeeld + nog over te maken + reserveringen + blijft + opzij + anders (wat er al stond of al uitgegeven is). Buiten
+   de stortingsdag of zonder gevonden storting: null, en alles rekent zoals voor v551y-2. */
+let _salNBMemo={k:'', v:null};
+function salNaBinnen(P){ if(!P || !P.ok || !P.nu || !P.salAcc || !P.start) return null;
+  const mk=_dataGen+'|'+vandaagYMD()+'|'+voorbeeldSleutel()+'|'+P.salAcc+'|'+P.start+'|'+Math.round(+P.salaris||0)+'|'+(P.rek||[]).map(r=>r.acc+':'+Math.round(+r.laten||0)).join(',');
+  if(_salNBMemo.k===mk) return _salNBMemo.v; const v=salNaBinnenKern(P); _salNBMemo={k:mk, v}; return v; }
+function salNaBinnenKern(P){
+  let B=null; try{ B=salBron(); }catch(_){} if(!B || !B.key) return null;
+  const sa=P.salAcc, d0=String(P.start).slice(0,10), vd=vandaagYMD(), T=telbareTx(), dt=x=>String(x.date).slice(0,10), c=x=>Math.round(x*100);
+  const st=T.filter(t=>t.acc===sa && t.amount>0 && dt(t)===d0 && recurKey(t)===B.key); if(!st.length) return null;
+  const werkelijk=st.reduce((a,t)=>a+t.amount,0);
+  const eig=new Set((OWN||[]).filter(a=>a!==sa && rekActief(a))), gebruikt=new Set(), alWeg={}, alWegTx=[];
+  for(const t of T.filter(x=>x.acc===sa && x.amount<0 && dt(x)>=d0 && dt(x)<=vd).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0)){
+    const tot=rekDag(dt(t),3), x=T.find(y=>eig.has(y.acc) && y.amount>0 && !gebruikt.has(y) && c(y.amount)===c(-t.amount) && dt(y)>=dt(t) && dt(y)<=tot);
+    if(!x) continue; gebruikt.add(x); alWeg[x.acc]=Math.round(((alWeg[x.acc]||0)-t.amount)*100)/100; alWegTx.push({van:t, naar:x}); }
+  let saldoSal=null; try{ saldoSal=accBalance(sa); }catch(_){} if(saldoSal==null) return null;
+  const overschot=[]; for(const r of P.rek){ if(r.acc===sa || !(alWeg[r.acc]>0.5)) continue; let U=null; try{ U=rekUitlegRij(P, r, null); }catch(_){}
+    if(!U || U.saldo==null) continue; const o=Math.min(Math.max(U.saldo-U.nodig,0), Math.round(alWeg[r.acc])); if(o>=1) overschot.push({acc:r.acc, naam:r.naam, bedrag:Math.round(o)}); }
+  const salR=P.rek.find(r=>r.acc===sa);
+  return {werkelijk:Math.round(werkelijk*100)/100, verwacht:Math.round(+P.salaris||0), storting:st, alWeg, alWegTx, alWegTot:Math.round(Object.values(alWeg).reduce((a,v)=>a+v,0)*100)/100,
+    saldoSal:Math.round(saldoSal), keep:salR?Math.round(+salR.laten||0):0, overschot, overschotTot:overschot.reduce((a,x)=>a+x.bedrag,0)}; }
+function salTeVerdelen(P){ const L=salOnregPosten(P), N=salNaBinnen(P), sal=N?Math.round(N.werkelijk):Math.round(+(P&&P.salaris)||0); return {salaris:sal, posten:L, totaal:sal+L.reduce((a,x)=>a+x.bedrag,0), werkelijk:!!N, N}; }
+function salTeVerdelenTekst(T){ if(T.werkelijk) return `Salaris binnen ${euro0(T.salaris)}${T.N && T.N.verwacht && Math.abs(T.salaris-T.N.verwacht)>=1?` (je vaste salaris ${euro0(T.N.verwacht)}, de rest is extra)`:''}${T.posten.length?` + ${T.posten.map(x=>`${esc(x.naam)} ${euro0(x.bedrag)}`).join(' + ')} = ${euro0(T.totaal)} te verdelen`:''}`;
+  return T.posten.length?`Salaris ${euro0(T.salaris)} + ${T.posten.map(x=>`${esc(x.naam)} ${euro0(x.bedrag)}`).join(' + ')} = ${euro0(T.totaal)} te verdelen`:`Salaris ${euro0(T.salaris)}`; }
 /* (punt 2) HET ADVIES PER REKENING IS WAT JE OVERMAAKT: erbij nodig (nodig tot het volgende salaris min het verwachte saldo op de dag voor de
    storting, rekUitlegRij; dezelfde kolom als de kaart), niet onder nul. Een rekening die nog niet te beoordelen is (de dekkingsregel van
    salVoorstelNu, bron afspraak) houdt je afspraak; zonder bekend saldo het hele bedrag dat nodig is. */
 function salAdviesB(P){ const o={}; let N=null; try{ N=salVoorstelNu(); }catch(_){}
   for(const r of P.rek){ const x=N?N.rek.find(y=>y.acc===r.acc):null; if(x && x.bron==='afspraak'){ o[r.acc]=x.voorstel; continue; }
     let U=null; try{ U=rekUitlegRij(P, r, null); }catch(_){} o[r.acc]=(U && U.erbij!=null)?Math.max(U.erbij,0):Math.round(+r.laten||0); }
+  /* v551y-2: na binnenkomst blijft op de salarisrekening staan wat die rekening tot het volgende salaris nodig heeft */
+  const NB=salNaBinnen(P); if(NB){ const sal=P.rek.find(r=>r.acc===P.salAcc); if(sal) o[sal.acc]=NB.keep; }
   return o; }
 /* (punt 2) DE ENE BRON VOOR HET TEKORT (of wat er opzij kan): te verdelen min wat je overmaakt min de reserveringen. Kop, opzij-regel, Gevolg en
    de kaart lezen dit getal. Positief = opzij naar je spaarrekening, negatief = uit je spaargeld nodig. */
-function salVerdeelSaldo(P, B, res){ const T=salTeVerdelen(P), som=P.rek.reduce((a,r)=>a+(+B[r.acc]||0),0); return T.totaal-som-(+res||0); }
+function salVerdeelSaldo(P, B, res){ const T=salTeVerdelen(P), som=P.rek.reduce((a,r)=>a+(+B[r.acc]||0),0);
+  /* v551y-2: na binnenkomst komt wat je verdeelt uit het saldo van de salarisrekening (wat er al naar andere rekeningen ging is al verdeeld) */
+  const basis=T.N?T.N.saldoSal+(T.totaal-T.salaris):T.totaal; return basis-som-(+res||0); }
 function salOpzijRegelTekst(saldo){ const v=Math.round(+saldo||0); return v<0?`Uit je spaargeld nodig: ${euro0(-v)}`:`Opzij naar je spaarrekening: ${euro0(v)}`; }
 /* v551 (deel 1): DE KORTE VORM VAN DE SALARISVERDELING, EEN BRON MET DE KAART: per rekening wat je overmaakt (salAfspraakBedragen, dus
    salAdviesB), de reserveringen (met "uit het salaris van die maand") en dan "uit spaargeld EUR X" of "opzij EUR X" (salVerdeelSaldo). Geen
@@ -15305,7 +15337,7 @@ function salAfspraakBedragen(P, S){ S=S||{};
      onregelmatig inkomen, punt 1) min wat je overmaakt min de reserveringen (salVerdeelSaldo, de ene bron) */
   const adv=salAdviesB(P), B=Object.assign({}, adv, S.eigen?Object.fromEntries(Object.entries(S.eigen).filter(([,v])=>v!=null).map(([a,v])=>[a,+v])):{}), res=(S.eigenRes!=null)?Math.max(+S.eigenRes||0,0):(P.reserveringen||0);
   const T=salTeVerdelen(P); let opzij; const sal=P.rek.find(r=>r.sal);
-  if(S.eigenOpzij!=null && sal){ opzij=Math.max(+S.eigenOpzij||0,0); const anders=P.rek.filter(r=>!r.sal).reduce((a,r)=>a+(+B[r.acc]||0),0); B[sal.acc]=T.totaal-anders-res-opzij; }
+  if(S.eigenOpzij!=null && sal){ opzij=Math.max(+S.eigenOpzij||0,0); const anders=P.rek.filter(r=>!r.sal).reduce((a,r)=>a+(+B[r.acc]||0),0); B[sal.acc]=(T.N?T.N.saldoSal+(T.totaal-T.salaris):T.totaal)-anders-res-opzij; }
   else opzij=salVerdeelSaldo(P, B, res);
   const rest=sal?(+B[sal.acc]||0):0;
   return {B, res, opzij, rest, T, reden:(opzij<0 || rest<-0.5)?`Je verdeelt ${euro0(Math.max(-opzij,-rest))} meer dan ${T.posten.length?'er te verdelen is':'je salaris'}`:''}; }
@@ -15327,7 +15359,8 @@ function salSheetTik(k){ const S=window._salv; if(!S) return; S.rekensom=S.reken
 function openSalVerdeling(key, eigen, bron){ window._salv={key, modus:eigen?'aanpassen':null, eigen:eigen?Object.assign({}, eigen):null, hoe:{}, bron:bron||''}; renderSalVerdeling(); showSheetBg(); }
 /* v550 (punt 2): het bedrag per rekening is wat je OVERMAAKT; de saldolijn begint bij wat er dan staat: het verwachte saldo op de dag voor de
    storting (op de stortingsdag het saldo van nu, rekUitlegRij) plus je overboeking. Zonder bekend saldo het bedrag zelf. */
-function salStartSaldo(P, r, b){ let U=null; try{ U=rekUitlegRij(P, r, null); }catch(_){} const basis=U?(U.basis==='verwacht'?U.verwacht:U.saldo):null; return (basis==null?0:basis)+(+b||0); }
+function salStartSaldo(P, r, b){ if(r && r.acc===P.salAcc && salNaBinnen(P)) return +b||0;   /* v551y-2: na binnenkomst blijft op de salarisrekening wat je laat staan */
+  let U=null; try{ U=rekUitlegRij(P, r, null); }catch(_){} const basis=U?(U.basis==='verwacht'?U.verwacht:U.saldo):null; return (basis==null?0:basis)+(+b||0); }
 function salVerdelingGevolg(P, B){ return P.rek.map(r=>{ const L=salStartSaldo(P, r, B[r.acc]), z=r.lijn(L); return {acc:r.acc, naam:r.naam, laten:L, laagst:z.laagst, dag:z.dag, ont:z.laagst>=0?0:null}; }); }
 /* v435 (1): HOE BEREKEND, per rekening uit dezelfde rekVoorstel() als blok 23: vaste lasten per post, potjes (aandeel x verwacht),
    contant (aandeel x mediaan), verwacht, buffer, afronding, laten staan; daaronder de aannames in gewone taal */
@@ -15376,7 +15409,23 @@ function salRouteDelen(P){ const salR=P.rek.find(r=>r.acc===P.salAcc), blijft=sa
   return {hub:rekNaam(P.salAcc), delen, som:delen.reduce((a,x)=>a+x.bedrag,0)}; }
 /* v550: de stroom in de sheet leest de bedragen van de sheet (A: wat je overmaakt, de reserveringen en opzij uit salVerdeelSaldo), met het
    onregelmatige inkomen apart; salRouteDelen blijft de route van blok 23 (laten staan) */
-function salRouteHtml(P, A){ const e=euro0, T=A.T||salTeVerdelen(P), hub=rekNaam(P.salAcc), delen=P.rek.filter(r=>r.acc!==P.salAcc).map(r=>`${esc(r.naam)} ${e(A.B[r.acc])}`);
+/* v551y-2: na binnenkomst de regels die optellen tot het werkelijke salaris (salNaBinnen): al verdeeld per rekening, nog over te maken, de
+   reserveringen, opzij, wat er blijft staan en wat er al stond of al uitgegeven is; het overschot elders staat er los onder (geen deel van de som) */
+function salNaBinnenRegels(P, A){ const N=A.T&&A.T.N; if(!N) return null; const r=v=>Math.round(+v||0), L=[];
+  for(const [acc,v] of Object.entries(N.alWeg)) L.push({k:'al:'+acc, naam:`al naar ${rekNaam(acc)}`, bedrag:r(v), al:true});
+  for(const x of P.rek.filter(x=>x.acc!==P.salAcc)) L.push({k:x.acc, naam:x.naam, bedrag:r(A.B[x.acc])});
+  if(P.resOk && (P.resRijen||[]).length) L.push({k:'__res', naam:'Reserveringen', bedrag:r(A.res)});
+  const sal=P.rek.find(x=>x.acc===P.salAcc), blijft=sal?r(A.B[sal.acc]):0;
+  const opz=N.saldoSal+(A.T.totaal-A.T.salaris)-L.filter(x=>!x.al).reduce((a,x)=>a+x.bedrag,0)-blijft;
+  L.push({k:'__opzij', naam:opz<0?'uit spaargeld':'Spaarrekening', bedrag:opz});
+  if(sal) L.push({k:'__blijft', naam:'blijft', bedrag:blijft});
+  const anders=A.T.totaal-L.reduce((a,x)=>a+x.bedrag,0); if(anders!==0) L.push({k:'__anders', naam:anders>0?'al uitgegeven van je salarisrekening':'stond er al', bedrag:anders});
+  return {regels:L, som:L.reduce((a,x)=>a+x.bedrag,0), totaal:A.T.totaal, overschot:N.overschot}; }
+function salOverschotHtml(N){ if(!N || !N.overschot.length) return '';
+  return `<div class="small" data-salvoverschot="${N.overschotTot}" style="color:var(--mut2);line-height:1.45;padding:0 0 6px">Overschot elders: ${N.overschot.map(x=>`${esc(x.naam)} ${euro0(x.bedrag)}`).join(' · ')} · kwam al binnen en is meer dan die rekening nodig heeft; kan ook opzij of als buffer blijven staan.</div>`; }
+function salRouteHtml(P, A){ const NR=salNaBinnenRegels(P, A); if(NR){ const e=euro0, sm=v=>(v<0?'−':'')+e(Math.abs(v));
+    return `<div class="small" data-salvroute data-salvroutesom="${NR.som}" data-teverdelen="${NR.totaal}" style="margin-top:6px;padding:7px 10px;border-radius:10px;background:var(--card2);line-height:1.45">Salaris ${e(A.T.salaris)}${A.T.posten.length?` + ${A.T.posten.map(x=>`${esc(x.naam)} ${e(x.bedrag)}`).join(' + ')}`:''} → ${esc(rekNaam(P.salAcc))} → ${NR.regels.map(x=>`<span data-salvroutedeel="${esc(x.k)}" data-bedrag="${x.bedrag}">${esc(x.naam)} ${x.k==='__opzij'?e(Math.abs(x.bedrag)):sm(x.bedrag)}</span>`).join(' · ')}</div>`; }
+  const e=euro0, T=A.T||salTeVerdelen(P), hub=rekNaam(P.salAcc), delen=P.rek.filter(r=>r.acc!==P.salAcc).map(r=>`${esc(r.naam)} ${e(A.B[r.acc])}`);
   if(P.resOk && (P.resRijen||[]).length) delen.push(`Reserveringen ${e(A.res)}`);
   delen.push(A.opzij<0?`uit spaargeld ${e(-A.opzij)}`:`Spaarrekening ${e(A.opzij)}`); const sal=P.rek.find(r=>r.acc===P.salAcc); if(sal) delen.push(`blijft ${e(A.B[sal.acc])}`);
   return `<div class="small" data-salvroute style="margin-top:6px;padding:7px 10px;border-radius:10px;background:var(--card2);line-height:1.45">${T.posten.length?`Salaris ${e(T.salaris)} + ${T.posten.map(x=>`${esc(x.naam)} ${e(x.bedrag)}`).join(' + ')}`:`Salaris ${e(T.salaris)}`} → ${esc(hub)} → ${delen.join(' · ')}</div>`; }
@@ -15423,6 +15472,7 @@ function renderSalVerdeling(){ const S=window._salv||{}, P=rekVoorstel(); if(!P 
     ${P.rek.map(rij).join('')}
     ${restSal?`<div class="row" data-salvres style="gap:8px;padding:7px 0;border-top:1px solid var(--line)"><span class="small" style="flex:1;font-weight:700">Reserveringen <span style="font-weight:400;color:var(--mut2)">· voorstel ${euro0(P.reserveringen||0)}</span></span><input type="text" inputmode="decimal" data-salvveld="__res" value="${numUit(Math.round(A.res))}" style="width:86px;text-align:right" oninput="salVerdelingVeld('__res',this.value)"></div>`:salResHtml(P)}
     <div class="row" data-salvopzij style="gap:8px;padding:7px 0;border-top:1px solid var(--line)"><span class="small" data-salvopzijtekst="${Math.round(opzij)}" style="flex:1;font-weight:700">${restSal?'Opzij':salOpzijRegelTekst(opzij)}</span>${restSal?`<input type="text" inputmode="decimal" data-salvveld="__opzij" value="${numUit(Math.round(opzij))}" style="width:86px;text-align:right" oninput="salVerdelingVeld('__opzij',this.value)">`:''}</div>
+    ${salOverschotHtml(A.T.N)}
     ${rekBelegNietHtml()}
     ${voet}</div>`; }
 function salVerdelingVeld(acc, v){ const S=window._salv; if(!S) return; S.eigen=S.eigen||salAdviesB(rekVoorstel()); const n=numIn(v), w=n==null?0:Math.max(n,0);
@@ -15461,15 +15511,20 @@ function salVerdelingMelding(){ const SV=SET.salVerdeling; if(!SV || !SV.rek) re
   const ro=L.find(x=>x.soort==='reserveringen'); if(ro) R.push(rij('__res', 'Reserveringen', ro.binnen, ro.bedrag));
   let gestort=null; try{ const resA=SV.resAcc||resAccId(); gestort=savedTxRange(sal, vandaag).filter(t=>t.amount>0 && t.acc!==resA).reduce((a,t)=>a+t.amount,0); }catch(_){}
   R.push(rij('__opzij', 'Opzij', gestort, SV.opzij!=null?+SV.opzij:null));
+  /* v551y-2 (punt 2): op de dag van de storting staat naast je afspraak (wat je eerder vastlegde) het advies van nu, uit dezelfde bron als de
+     sheet (salAfspraakBedragen over salNaBinnen): per rekening wat je nog overmaakt, bij de salarisrekening wat er blijft staan, en opzij */
+  let NB=null, A=null; try{ const P=rekVoorstel(); NB=salNaBinnen(P); if(NB && String(P.start)===String(sal)) A=salAfspraakBedragen(P, {}); else NB=null; }catch(_){ NB=null; A=null; }
+  if(A){ for(const x of R){ x.nu=x.k==='__res'?Math.round(A.res):x.k==='__opzij'?Math.round(A.opzij):Math.round(+A.B[x.k]||0); } }
   const nogL=L.filter(o=>(+o.nog||0)>=0.5);
-  return {sal, K, R, nog:nogL.map(o=>({naam:o.soort==='opzij'?'Opzij':o.soort==='reserveringen'?'Reserveringen':rekNaam(o.naar), nog:Math.round(o.nog)}))}; }
+  return {sal, K, R, NB, A, nog:nogL.map(o=>({naam:o.soort==='opzij'?'Opzij':o.soort==='reserveringen'?'Reserveringen':rekNaam(o.naar), nog:Math.round(o.nog)}))}; }
 function salVerdelingMeldingHtml(){ const M=salVerdelingMelding(); if(!M) return '';
   const e=euro0, oord=M.nog.length?`Nog verwacht: ${M.nog.map(x=>`${x.naam} ${e(x.nog)}`).join(' · ')}`:'Je overboekingen zijn binnen.';
   /* v549b (punt 1): op Zien EEN regel met de kern; een tik klapt de hele kaart open (vak(), de inhoud staat altijd in de DOM) */
   const nogSom=M.nog.reduce((a,x)=>a+x.nog,0), kern=M.nog.length?`nog verwacht ${nwB(e(nogSom))}`:'overboekingen binnen';
   return `<div class="card" data-salvmelding data-salkaart="dit" data-salym="${esc(M.K.ym)}" data-salwerkelijk="${esc(M.sal)}" style="padding:10px 14px">${vak('salbinnen', `<span data-salvbinnenkop style="flex:1;min-width:0;line-height:1.45"><span class="hlabel" style="margin:0">Salaris binnen · ${esc(dagKort(M.sal))}</span> <span class="small" style="font-weight:700">· ${kern}</span></span>`, `
     <div class="small" data-salvbinnenoordeel style="font-weight:700;line-height:1.45;margin-top:4px">${esc(oord)}</div>
-    ${M.R.map(x=>`<div class="row" data-salvbinnen="${esc(x.k)}" data-binnen="${x.binnen==null?'':x.binnen}" data-afspraak="${x.afspraak==null?'':x.afspraak}" style="gap:8px;padding:5px 0;border-top:1px solid var(--line);font-size:var(--fs-sm)"><span style="flex:1;min-width:0">${esc(x.naam)}${x.sal?' <span style="color:var(--mut2)">· staat nog</span>':''}</span><b style="white-space:nowrap">${x.binnen==null?'onbekend':e(x.binnen)}</b>${x.afwijk?`<span class="small" data-salvbinnenafspraak style="color:var(--mut2);white-space:nowrap">afspraak ${e(x.afspraak)}</span>`:''}</div>`).join('')}
+    ${M.R.map(x=>`<div class="row" data-salvbinnen="${esc(x.k)}" data-binnen="${x.binnen==null?'':x.binnen}" data-afspraak="${x.afspraak==null?'':x.afspraak}" style="gap:8px;padding:5px 0;border-top:1px solid var(--line);font-size:var(--fs-sm)"><span style="flex:1;min-width:0">${esc(x.naam)}${x.sal?' <span style="color:var(--mut2)">· staat nog</span>':''}</span><b style="white-space:nowrap">${x.binnen==null?'onbekend':e(x.binnen)}</b>${M.A?`<span class="small" data-salvbinnenafspraak data-salvbinnennu="${x.nu}" style="color:var(--mut2);white-space:nowrap;text-align:right;line-height:1.3">${x.afspraak!=null?`afspraak ${e(x.afspraak)}<br>`:''}${x.k==='__opzij'&&x.nu<0?`nu uit spaargeld ${e(-x.nu)}`:`nu ${x.sal?'blijft':x.k==='__opzij'?'opzij':'nog'} ${e(x.nu)}`}</span>`:x.afwijk?`<span class="small" data-salvbinnenafspraak style="color:var(--mut2);white-space:nowrap">afspraak ${e(x.afspraak)}</span>`:''}</div>`).join('')}
+    ${M.A?`<div class="small" data-salvbinnenuitleg style="color:var(--mut2);line-height:1.45;margin-top:4px">Afspraak is wat je eerder vastlegde. Nu is wat Minder voorstelt met wat er al binnenkwam, dezelfde bedragen als "Zo verdeel je je salaris".</div>${salOverschotHtml(M.NB)}`:''}
     ${gripSub('alleen een melding · Minder verplaatst niets')}`, {attr:' data-salvbinnenvak', plat:1})}</div>`; }
 /* ===== v496: DE MOMENT-1-SHEET EN DE KAART =====
    De sheet van punt 1 is renderSalVerdeling in de periode-modus (S.periode): dezelfde verdeling van v440 met een budget-blok ervoor
@@ -22058,9 +22113,15 @@ function openLagenLog(){
    ONDERDEEL 8: het surplus (salaris boven vast = vergoedingen + eenmalig, salSplitsing) telt NIET mee in "gestort naast plan
    van de vaste bedragen": het staat als eigen regel "Extra EUR X · naar <laag>" en gaat naar de eerste laag die niet vol is.
    Som per laag van de vaste bedragen = gestort - surplus, tot op de euro (fout b: de per-doel-afronding die EUR 5 te veel gaf). */
+/* v551y-2 (punt 1): het plan per laag hoort bij de afspraak van het venster. Na een vroeg salaris volgen de lagen tot en met de dag ervoor de
+   LOPENDE periode (lagenPeriode), maar SET.salVerdeling is dan al de afspraak voor het nieuwe salaris (op 21 dec "opzij EUR 82"); die liet
+   de inleg zakken en de Marge stijgen. Begint de afspraak na het venster, dan geldt de vorige afspraak (SET.salVerdeling.vorige, v523). */
+function lagenSV(PW){ const SV=SET.salVerdeling||{};
+  if(PW && PW.eind && SV.start && String(SV.start)>String(PW.eind) && SV.vorige && typeof SV.vorige==='object') return Object.assign({}, SV, {rek:SV.vorige.rek||SV.rek, opzij:SV.vorige.opzij, reserveringen:SV.vorige.reserveringen, op:SV.vorige.op, vorigeAfspraak:true});
+  return SV; }
 function lagenGestort(){
   const PW=lagenPeriode(); if(!PW) return null;
-  const SV=SET.salVerdeling||{};
+  const SV=lagenSV(PW);
   let stort=null; try{ const C=salSplitCfg(); if(C){ for(const t of telbareTx()){ if(!salSplitStorting(t,C)) continue; const d=String(t.date).slice(0,10); if(d>=PW.start && d<=PW.eind){ stort=salSplitsing(t); if(stort) break; } } } }catch(_){}
   const surplusRuw=stort?Math.round(((+stort.verg||0)+(+stort.eenmalig||0))*100)/100:0, vast=Math.round(stort?(+stort.vast||0):(+((SET.salSplit||{}).vast)||0));
   const marge=(function(){ try{ return salSplitMarge(salSplitCfg()); }catch(_){ return 0; } })();

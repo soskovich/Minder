@@ -81,3 +81,88 @@ test.describe('v551y · salaris voor de periodestart', () => {
     expect(t.l2).toBe(`Uit spaargeld nodig €${(-t.v).toLocaleString('nl-NL')} · bekijk de verdeling`);
   });
 });
+
+/* v551y-2: de stand van het toestel op 21 dec, nagebouwd (GECONSTRUEERD, geen echte bedragen): het salaris komt binnen met extra (vakantiegeld) en
+   een automatische regel zet dezelfde dag een deel door naar Leefgeld en naar Reserveringen; de saldi lopen mee met de boekingen. Op de dag van
+   het salaris leg je een nieuwe afspraak vast (SET.salVerdeling, met de vorige in .vorige, zoals salVerdelingZet dat doet). */
+async function bootBinnen(page, dag, o) {
+  o = o || {};
+  await S.boot(page, { dag });
+  return page.evaluate(({ dag, o, MAIN, LEEF, BET, RES }) => {
+    const add = (acc, d, a, n, ds, cat) => { const t = { id: 'v551y2' + acc.slice(-4) + d + n.replace(/\W/g, '') + Math.round(Math.abs(a) * 100), date: d, amount: a, acc, name: n, desc: ds, typ: '', ref: '', src: 'csv', accName: '', refNums: [] }; categorize(t); TX.push(t); if (cat) OVR[t.id] = cat; return t; };
+    SET.manualBal[MAIN] = 18;
+    if (dag >= '2026-12-21') {
+      add(MAIN, '2026-12-21', 6713.89, 'Werkgever', 'SALARIS LOON');
+      add(MAIN, '2026-12-21', -2000, 'Income Sorter', 'From Salaris to Leefgeld', 'intern'); add(LEEF, '2026-12-21', 2000, 'Income Sorter', 'From Salaris to Leefgeld', 'intern');
+      add(MAIN, '2026-12-21', -309, 'Income Sorter', 'From Salaris to Reserveringen', 'intern'); add(RES, '2026-12-21', 309, 'Income Sorter', 'From Salaris to Reserveringen', 'intern');
+      SET.manualBal[MAIN] += 6713.89 - 2309; SET.manualBal[LEEF] += 2000; SET.manualBal[RES] += 309;
+      if (o.afspraak) { const v = SET.salVerdeling; SET.salVerdeling = Object.assign({}, v, { op: '2026-12-21', ym: '2026-12', salYM: '2026-12', rek: { [MAIN]: 5, [BET]: 4071, [LEEF]: 1917 }, opzij: 82, reserveringen: 273, start: '2026-12-21', eind: '2027-01-24', vorige: { rek: v.rek, opzij: v.opzij, reserveringen: v.reserveringen, op: v.op } }); }
+    }
+    if (o.vast) SET.periodeBudgetVast = o.vast;
+    TX.sort((a, b) => a.date.localeCompare(b.date)); save(); buildAccMeta(); runMemoVergeten(); window._rekV = null; window._gripCyc = null;
+    return JSON.parse(JSON.stringify(SET.periodeBudgetVast || {}));
+  }, { dag, o, MAIN: S.MAIN, LEEF: S.LEEF, BET: S.BET, RES: S.RES });
+}
+const marge = (page) => page.evaluate(() => { const M = margeData(); return { marge: M.marge, uit: M.vastBet + M.potGemeten, besch: (M.lagen.find((l) => l.k === 'beschermen') || {}).plan, res: (M.lagen.find((l) => l.k === 'reserveren') || {}).plan,
+  tegel: (() => { go('maand'); render(); const e = document.querySelector('[data-meter="marge"]'); return e ? +e.dataset.marge : null; })() }; });
+
+test.describe('v551y-2 · na het salaris', () => {
+  test('4. de Marge volgt tot en met 23 dec de lopende periode, ook na een nieuwe afspraak op de dag van het salaris', async ({ page }) => {
+    const vast = await bootBinnen(page, '2026-12-20');
+    const voor = await marge(page);
+    expect(voor.besch).toBeGreaterThan(1000);
+    for (const dag of ['2026-12-21', '2026-12-23']) {
+      await bootBinnen(page, dag, { afspraak: true, vast });
+      const r = await marge(page);
+      /* invoer: de nieuwe afspraak staat er echt, met een ander plan */
+      expect(await page.evaluate(() => SET.salVerdeling.opzij)).toBe(82);
+      expect([dag, r.besch, r.res]).toEqual([dag, voor.besch, voor.res]);
+      /* gelijk aan de dag voor het salaris, op de uitgaven van die dagen na */
+      expect([dag, Math.abs(r.marge - voor.marge) <= Math.abs(r.uit - voor.uit) + 1]).toEqual([dag, true]);
+      expect([dag, r.tegel]).toEqual([dag, Math.round(r.marge)]);
+    }
+    /* vanaf de nieuwe periode geldt de nieuwe afspraak */
+    await bootBinnen(page, '2026-12-24', { afspraak: true, vast });
+    const nw = await marge(page);
+    expect(nw.besch).toBe(82); expect(nw.res).toBe(273);
+  });
+
+  test('5. de verdeling na binnenkomst: wat al doorging is verdeeld, opzij is de rest, en de regels tellen op tot het werkelijke salaris', async ({ page }) => {
+    await bootBinnen(page, '2026-12-21', { afspraak: true });
+    const r = await page.evaluate(({ LEEF, RES, MAIN }) => {
+      SET.salSplit = { vast: 5216, key: salBron().key, naam: 'Werkgever', vergAan: false, marge: 50 }; save(); runMemoVergeten(); window._rekV = null;
+      const P = rekVoorstel(), N = salNaBinnen(P), A = salAfspraakBedragen(P, {}), R = salNaBinnenRegels(P, A), D = salKaartData(P);
+      const anders = P.rek.filter((x) => !x.sal).reduce((a, x) => a + Math.round(A.B[x.acc]), 0);
+      window._salv = { key: 't', hoe: {} }; renderSalVerdeling();
+      const sh = document.getElementById('salVerdeling'), ov = sh.querySelector('[data-salvoverschot]');
+      const n = scoreNotifs().find((x) => String(x.key).startsWith('salary-'));
+      let kaart = null; try { const M = salVerdelingMelding(); kaart = M && M.A ? M.R.map((x) => [x.k, x.nu]) : null; } catch (_) {}
+      return { nu: P.nu, verwacht: Math.round(P.salaris), alWeg: N.alWeg, T: A.T.salaris, teverdelen: +sh.querySelector('[data-salvfeit]').dataset.teverdelen,
+        routeSom: +sh.querySelector('[data-salvroute]').dataset.salvroutesom, regels: R.regels, som: R.som,
+        leef: Math.round(A.B[LEEF]), ov: ov ? +ov.dataset.salvoverschot : null, opzij: Math.round(A.opzij), saldoSal: N.saldoSal, keep: N.keep, res: Math.round(A.res), anders,
+        kaartOpzij: D.opzijMinder, melding: n ? n.l2 : null, salKaart: kaart, B: Object.fromEntries(Object.entries(A.B).map(([a, v]) => [a, Math.round(v)])) };
+    }, { LEEF: S.LEEF, RES: S.RES, MAIN: S.MAIN });
+    expect(r.nu).toBe(true);
+    /* invoer: het verwachte salaris is het vaste salaris, niet het werkelijke */
+    expect(r.verwacht).toBe(5216);
+    expect(r.alWeg).toEqual({ [S.LEEF]: 2000, [S.RES]: 309 });
+    expect(r.T).toBe(6714); expect(r.teverdelen).toBe(6714);
+    expect(r.som).toBe(6714); expect(r.routeSom).toBe(6714);
+    expect(r.regels.find((x) => x.k === 'al:' + S.LEEF).bedrag).toBe(2000);
+    /* Leefgeld heeft genoeg: EUR 0 erbij, en het overschot apart */
+    expect(r.leef).toBe(0); expect(r.ov).toBeGreaterThan(0);
+    /* opzij = wat er op de salarisrekening overblijft na de overboekingen, de reserveringen en wat er blijft staan */
+    expect(r.opzij).toBe(r.saldoSal - r.anders - r.res - r.keep);
+    expect(r.regels.find((x) => x.k === '__opzij').bedrag).toBe(r.opzij);
+    /* kaart, melding en "Salaris binnen" noemen dezelfde bedragen als de sheet */
+    expect(r.kaartOpzij).toBe(r.opzij);
+    expect(r.melding).toBe(`Opzij €${r.opzij.toLocaleString('nl-NL')} · bekijk de verdeling`);
+    expect(r.salKaart).not.toBe(null);
+    for (const [k, v] of r.salKaart) expect([k, v]).toEqual([k, k === '__opzij' ? r.opzij : k === '__res' ? r.res : r.B[k]]);
+  });
+
+  test('6. zonder storting of voor de stortingsdag verandert de verdeling niet', async ({ page }) => {
+    await bootBinnen(page, '2026-12-20');
+    expect(await page.evaluate(() => { const P = rekVoorstel(); return salNaBinnen(P); })).toBe(null);
+  });
+});
