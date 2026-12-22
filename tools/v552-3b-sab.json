@@ -1,0 +1,18 @@
+{
+ "specs": [
+  "tests/v552.spec.js"
+ ],
+ "timeout": 400,
+ "sabotages": [
+  {
+   "naam": "de volledige tekst als kop (zoals ronde 2)",
+   "zoek": "<div data-opvaltkop title=\"${esc(kopL+kopR)}\" style=\"display:flex;align-items:baseline;gap:4px;margin:0 0 2px;white-space:nowrap;overflow:hidden\">${kop}</div>",
+   "vervang": "<div class=\"hlabel\" data-opvaltkop title=\"${esc(kopL+kopR)}\" style=\"margin:0 0 2px\">${kopL+kopR}</div>"
+  },
+  {
+   "naam": "de vergelijking breekt af in plaats van een ellipsis",
+   "zoek": "data-opvaltkopbeter style=\"flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis\"",
+   "vervang": "data-opvaltkopbeter style=\"flex:1;min-width:0;white-space:normal\""
+  }
+ ]
+}

@@ -154,6 +154,12 @@ genoemde versietag.)*
   je portemonnee (telling)", samen `kas.uitgegeven`; de items tellen per categorie op tot `potjesIndeling()`. De drijvers op Inzichten staan op hun
   verschil in de richting van het potje (dezelfde `potPartijen()`), dus een daling noemt nooit meer een stijging. Spec `v552.spec.js`, stand
   `v552-stand.js` (GECONSTRUEERD, verzonnen namen), sabotages `tools/v552-sab.json` (10 van 10 rood).
+- **v552 RONDE 3b: DE KOP VAN WAT NU OPVALT IS EEN REGEL** (`v552`, gemeten door de gebruiker op 11 dec_1, klok 19, 22 en 23 dec: daar stond al
+  maar een melding en de rest in "nog 2", en het blok was 396 px tegen 378 op main, want "Wat nu opvalt · 3 · 1 beter dan vorige keer" brak op
+  390 px over twee regels; cache blijft `minder-v552`). `[data-opvaltkop]` is een flexrij: links "Wat nu opvalt · N" in de titelstijl (`hlabel`,
+  nowrap), erachter klein " · M beter dan vorige keer" (`data-opvaltkopbeter`, nowrap met ellipsis). De volle tekst staat in de `title` en in de
+  `textContent` van de kop. Spec `v552.spec.js` 13 (360, 390 en 300 px, op 300 kapt de vergelijking af), test 12 gemigreerd (18 px meer ruimte:
+  844 alles voluit, 826 een rij kort, 796 een melding kort), sabotages `tools/v552-3b-sab.json`.
 - **v552 RONDE 3: ZIEN PAST OOK MET RIJEN VAN DRIE REGELS; EEN RIJ WORDT EERST KORT, PAS DAN SCHUIFT HIJ NAAR "NOG N"** (`v552`, gemeten door de
   gebruiker op 11 dec_1, klok 19, 22 en 23 dec; cache blijft `minder-v552`). `gripZienPas()` zoekt per aantal zichtbare meldingen (van alle naar een)
   eerst zonder korte rijen, dan per stap een rij meer kort (de onderste eerst); pas als geen stand met k meldingen past, schuift de onderste naar
