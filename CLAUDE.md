@@ -154,6 +154,13 @@ genoemde versietag.)*
   je portemonnee (telling)", samen `kas.uitgegeven`; de items tellen per categorie op tot `potjesIndeling()`. De drijvers op Inzichten staan op hun
   verschil in de richting van het potje (dezelfde `potPartijen()`), dus een daling noemt nooit meer een stijging. Spec `v552.spec.js`, stand
   `v552-stand.js` (GECONSTRUEERD, verzonnen namen), sabotages `tools/v552-sab.json` (10 van 10 rood).
+- **v552 RONDE 3: ZIEN PAST OOK MET RIJEN VAN DRIE REGELS; EEN RIJ WORDT EERST KORT, PAS DAN SCHUIFT HIJ NAAR "NOG N"** (`v552`, gemeten door de
+  gebruiker op 11 dec_1, klok 19, 22 en 23 dec; cache blijft `minder-v552`). `gripZienPas()` zoekt per aantal zichtbare meldingen (van alle naar een)
+  eerst zonder korte rijen, dan per stap een rij meer kort (de onderste eerst); pas als geen stand met k meldingen past, schuift de onderste naar
+  "nog N" en begint hij weer zonder korte rijen. Een korte rij (`data-opvaltkort`, `gripZienWatNuOpvalt(C, max, kort)`) heeft twee regels: de
+  vergelijkingsregel blijft in de DOM (`display:none`, `data-opvaltr3kort`), in de title van de rij en in het sheet. Kort kost een regel, "nog N"
+  verbergt een hele melding: kort gaat voor. Minstens een melding blijft zichtbaar, desnoods kort. Spec `v552.spec.js` 12, sabotages
+  `tools/v552-3-sab.json`.
 - **v552 RONDE 2: EEN AFSPRAAK VERKLAART ALLEEN EEN DRIJVER VAN ZIJN EIGEN WINKEL (OF DE HELE CATEGORIE), EN ALLEEN ALS ER PER DAG MINDER BETAALD IS
   DAN ERVOOR; DE TITEL KAPT NIET AF; VOOR DE PERIODESTART IS HET SALARIS EEN REGEL** (`v552`, gemeten door de gebruiker op de back-up van 22 dec; cache
   blijft `minder-v552`). (1) `opvaltAfspraakWinkel()`: een afspraak gaat over een winkel als titel of wat de naam (of de eerste twee woorden) van een

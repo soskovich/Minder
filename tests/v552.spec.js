@@ -227,6 +227,42 @@ test.describe('v552 · Wat nu opvalt met context', () => {
 
 /* v552 ronde 2 (punt 3 en 4): tussen de salarisdag (ma 21 dec) en de periodestart (do 24 dec). Stand tests/v523-stand.js met het decembersalaris op
    21 dec (GECONSTRUEERD, zoals v551y). */
+/* v552 ronde 3: rijen met context zijn drie regels. Gemeten door de gebruiker op zijn back-up van 11 dec_1 (19, 22, 23 dec, oude sync): Grip liep
+   13 px over de koopbalk (712 tegen 699, scrollHeight 857) want het schuiven naar "nog N" hield bij een melding op en die was drie regels hoog.
+   Nagebouwd op deze stand met een lagere pagina (360 x 820): ook met een zichtbare melding past hij alleen als die kort is (twee regels). */
+test.describe('v552 ronde 3 · Zien past met rijen van drie regels', () => {
+  test('12. de vergelijking gaat bij krappe ruimte achter de tik, eerst per rij, pas daarna naar "nog N"; minstens een melding zichtbaar', async ({ page }) => {
+    const lees = () => page.evaluate(() => { const o = document.getElementById('gripOpvalt'), de = document.documentElement;
+      const rij = [...o.querySelectorAll(':scope > .row[data-opvaltnu]')].map((e) => { const r3 = e.querySelector('[data-opvaltr3]');
+        return { k: e.dataset.opvalt, kort: e.hasAttribute('data-opvaltkort'), r3: r3 ? r3.textContent : '', r3h: r3 ? r3.getBoundingClientRect().height : -1, title: e.getAttribute('title') || '' }; });
+      return { zicht: +o.dataset.opvaltzicht, kortn: +o.dataset.opvaltkortn, n: +o.dataset.opvaltn, nog: +(o.querySelector('[data-opvaltnog]') || { dataset: { opvaltnog: 0 } }).dataset.opvaltnog, rij }; });
+    /* ruim: geen korte rij en niets in "nog N" */
+    await page.setViewportSize({ width: 390, height: 1000 });
+    await S.boot(page, { rustig: true, dag: '2026-12-14' }); await zien(page);
+    const ruim = await lees();
+    expect([ruim.zicht, ruim.kortn, ruim.nog], 'ruim: alle meldingen met hun drie regels').toEqual([2, 0, 0]);
+    /* krap: de onderste rij wordt eerst kort, de bovenste houdt zijn drie regels */
+    await page.setViewportSize({ width: 360, height: 844 }); await zien(page);
+    const m = await lees(), pm = await H.pas(page, 'maand');
+    expect(pm.scrollH, '360 x 844 past').toBeLessThanOrEqual(pm.clientH);
+    expect([m.zicht, m.kortn], 'eerst een rij kort, niets naar "nog N"').toEqual([2, 1]);
+    expect(m.rij.map((x) => x.kort)).toEqual([false, true]);
+    /* krapper: een melding zichtbaar, en die is kort; de andere staat in "nog N" met zijn drie regels */
+    await page.setViewportSize({ width: 360, height: 820 }); await zien(page);
+    const k = await lees(), pk = await H.pas(page, 'maand');
+    expect(pk.scrollH, '360 x 820 past').toBeLessThanOrEqual(pk.clientH);
+    expect(pk.bodem).toBeLessThanOrEqual(pk.grens);
+    expect([k.zicht, k.kortn, k.nog], 'een melding, kort; de rest in "nog N"').toEqual([1, 1, 1]);
+    /* een korte rij verliest niets: de vergelijking staat in de DOM (verborgen), in de title en in het sheet achter de tik */
+    const r = k.rij[0];
+    expect(r.r3h).toBe(0);
+    expect(r.r3).toMatch(/dan vorige keer · vorige periode €/);
+    expect(r.title).toMatch(/^(meer|minder) dan vorige keer · vorige periode €/);
+    const sheet = await page.evaluate((key) => { openOpvaltWaarom(key); const t = document.getElementById('sheet').textContent; closeSheet(); return t; }, r.k);
+    expect(sheet).toMatch(/vorige periode/i);
+  });
+});
+
 const S523 = require('./v523-stand');
 const zienKaarten = (page) => page.evaluate(() => { try { closeSheet(); } catch (_) {} go('maand'); window._gripTab = 'zien'; renderMaand();
   const m = document.querySelector('[data-salvmelding]'), kop = m ? m.querySelector('summary') : null, v = document.querySelector('[data-gripvoet] [data-dagenover]');
