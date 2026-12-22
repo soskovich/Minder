@@ -2395,8 +2395,8 @@ Deel 5d/5e: "Wacht op oorzaak" is geen kaart meer (de oorzaakvraag staat alleen 
   salarisverdeling; rekVoorstel() zelf verandert niet (de eerste vorm verlengde ook rekVoorstel() en zette 18 tests rood: Plan, krap en reserveringen
   verschoven mee).
 - Het saldo van de salarisrekening is het laatste, mits gemeten op of na de storting.
-- Spec v551y 7 (S, S+1, S+3, na de periodestart, het algemene voorstel ongewijzigd, en afgesloten); v551y 6 en v525 d gemigreerd; de stand van v550 sluit
-  november af (anders ging het sheet op 17 dec over november), met een invoertoets. Sabotages tools/v551y-3-sab.json 6 van 6 rood.
+- Spec v551y 7 (S, S+1, S+3, na de periodestart, het algemene voorstel ongewijzigd, en afgesloten); v551y 6 en v525 d gemigreerd; de standen van v550 en
+  v551 sluiten november af (anders ging het sheet op 17 dec over november), met een invoertoets. Kiezen ("Zo verdeel je je salaris") leest dezelfde bron. Sabotages tools/v551y-3-sab.json 6 van 6 rood.
 
 ## v551y, tweede ronde (op claude/funny-knuth-chzgco, nog niet op main)
 - Marge: het plan per laag leest na een vroeg salaris de afspraak van de lopende periode (`lagenSV`, `SET.salVerdeling.vorige`). Gemeten op een

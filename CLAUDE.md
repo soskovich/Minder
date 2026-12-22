@@ -163,13 +163,13 @@ genoemde versietag.)*
 - **v551y-3: DE VERDELING NA BINNENKOMST GELDT VAN DE STORTINGSDAG TOT HET VOLGENDE SALARIS BINNEN IS OF JE DE VERDELING AFSLUIT** (`v551y`,
   derde ronde, gemeten door de gebruiker op de back-up van 21 dec met de klok op 22 en 23 dec; cache blijft `minder-v551y`). `salVerdeelP()` is
   de ENE bron voor de salarisverdeling: de sheet (`renderSalVerdeling`, velden, Vastleggen, `openPeriodeStart`, `periodeVastleggen`), de kaart
-  "Salaris binnen" met "nu nog" (`salVerdelingMelding`), de melding (`salMeldingOpzij`) en de lijst achter de reserveringen. Na de stortingsdag
+  "Salaris binnen" met "nu nog" (`salVerdelingMelding`), de melding (`salMeldingOpzij`), de keuze in Kiezen (`oorzaakKeuzes`) en de lijst achter de reserveringen. Na de stortingsdag
   geeft hij zolang `salNaBinnenGeldt()` waar is (`salKaartStand()` 'dit' voor die storting: de periode niet bevestigd of de overboekingen nog
   open) `rekVoorstelBinnen()` = `rekVoorstelRuw({binnen:true})` met `P.nu` waar; `P.stortVandaag` is alleen de dag zelf (de teksten).
   `rekVoorstel()` ZELF BLIJFT na de stortingsdag over het volgende salaris gaan, dus Plan, krap, de reserveringen en de kaart "Je
   salarisverdeling" (v525: na de stortingsdag niet in 'dit') verschuiven niet. Het saldo is het LAATSTE, mits gemeten op of na de storting.
   GEVOLG, bewust: blijven de overboekingen van een salaris open, dan blijft de verdeling de hele periode op dat salaris (`v551y` 6 en `v525` d
-  gemigreerd, de stand van `v550` sluit november af). Spec `v551y.spec.js` 7, sabotages `tools/v551y-3-sab.json` (6 van 6 rood).
+  gemigreerd, de standen van `v550` en `v551` sluiten november af). Spec `v551y.spec.js` 7, sabotages `tools/v551y-3-sab.json` (6 van 6 rood).
 - **v551z: DEZELFDE PSD2-BOEKING MET EEN NAAM DIE ALLEEN IN CODERING VERSCHILT IS EEN BOEKING; VOORKOMEN BIJ DE SYNC, OPRUIMEN ALLEEN MET EEN TIK**
   (`v551z`, gevraagd door de gebruiker; cache `minder-v551z`). `txId()` hasht `desc`, en een andere codering van de naam (`&`/`_`, een apostrof) of
   de naam uit het omschrijvingsveld geeft een nieuwe id; de zachte ontdubbeling van `commitTx()` laat dezelfde rekening en bron met opzet door.

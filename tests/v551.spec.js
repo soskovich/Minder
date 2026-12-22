@@ -6,12 +6,17 @@
 const { test, expect } = require('./klok');
 const S = require('./v523-stand');
 const S432 = require('./v432-stand');
-const A = { MAIN: S.MAIN, BET: S.BET, LEEF: S.LEEF };
+const A = { MAIN: S.MAIN, BET: S.BET, LEEF: S.LEEF, SPAAR: S.SPAAR };
 const e0 = (v) => '€' + Math.round(v).toLocaleString('nl-NL');
 
 async function stand(page, o) {
   await S.boot(page, { dag: o.dag || '2026-12-17' });
-  await page.evaluate(({ MAIN, BET, LEEF, o }) => {
+  await page.evaluate(({ MAIN, BET, LEEF, SPAAR, o }) => {
+    /* v551y-3: november afgesloten (de afspraak overgemaakt op 26 nov en de periode bevestigd), anders gaat de salarisverdeling op 17 dec nog over
+       het novembersalaris, waarvan de overboekingen in de stand van v523 nooit gezien worden (zie v550) */
+    const add = (acc, d, a, n) => { const t = { id: 'v551' + acc.slice(-4) + d + Math.round(Math.abs(a) * 100) + (a < 0 ? 'u' : 'i'), date: d, amount: a, acc, name: n, desc: n, typ: '', ref: '', src: 'csv', accName: '', refNums: [] }; categorize(t); TX.push(t); OVR[t.id] = 'intern'; };
+    for (const [acc, b] of [[BET, 1600], [LEEF, 1700], [SPAAR, 1766]]) { add(MAIN, '2026-11-26', -b, 'Eigen overboeking'); add(acc, '2026-11-26', b, 'Eigen overboeking'); }
+    TX.sort((x, y) => x.date.localeCompare(y.date)); SET.periodeBevestigd = Object.assign({}, SET.periodeBevestigd, { '2026-11': true }); buildAccMeta();
     if (o.tekort) SET.manualBal = Object.assign({}, SET.manualBal, { [MAIN]: 0, [BET]: -3000, [LEEF]: -1000 });
     if (o.res) SET.reserveringen = (SET.reserveringen || []).concat(o.res);
     save(); window._rekV = null; try { runMemoVergeten(); } catch (_) {} window._gripCyc = null; render();
@@ -30,6 +35,7 @@ test.describe('v551 deel 1 · Kiezen leest de bron van de kaart', () => {
     test(`a. voorstel = kaart = sheet, bij een tekort, "uit het salaris van die maand" ${uitSal ? 'aan' : 'uit'}`, async ({ page }) => {
       await stand(page, { tekort: true, res: [Object.assign({}, post, uitSal ? { uitSalaris: true } : {})] });
       const r = await vier(page);
+      expect(await page.evaluate(() => salNaBinnenGeldt()), 'invoer: november is afgesloten').toBe(false);
       expect(r.Z, 'invoer: er is een tekort').toBeLessThan(0);
       expect(r.kaart).toBe(r.Z); expect(r.sheet).toBe(r.Z);
       expect(r.kort.endsWith(`uit spaargeld ${e0(-r.Z)}`)).toBe(true);

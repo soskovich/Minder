@@ -14042,7 +14042,7 @@ function oorzaakKeuzes(X){ if(!X.bevestigd.length || X.eenmaligEnkel || X.stand=
   /* v430 (R8): bij de betaalrekening gaat de keuze alleen over opzij en een buffer, niet over een potje */
   /* v432 (4): bij salaris opgedeeld is de keuze "Zo verdeel je je salaris" (laten staan per betaalrekening en opzij); zonder voorstel
      (geen betaalrekening of geen salaris) blijft opzij verlagen of een buffer */
-  if(X.rek && X.gedragBev.some(x=>x.soort==='opgedeeld')){ let P=null; try{ P=rekVoorstel(); }catch(_){}
+  if(X.rek && X.gedragBev.some(x=>x.soort==='opgedeeld')){ let P=null; try{ P=salVerdeelP(); }catch(_){}   // v551y-3: dezelfde bron als het sheet dat hij opent
     if(P && P.ok){ const b=X.gedragBev.find(x=>x.soort==='opgedeeld'); return [{id:`oorz:${X.key}:salverdeling`, sym:s.id, bron:'oorzaak', soort:'salverdeling', naam:'Zo verdeel je je salaris', reden:`oorzaak: ${X.gedragBev.map(x=>OORZAAK_NAAM[x.soort].toLowerCase()).join(' en ')} · ${oorzaakBronTxt(b)} · ${salVoorstelKort(P)}`, act:`openSalVerdeling('${kq}')`}]; } }
   if(X.rek){ const b=X.gedragBev[0]; if(!b) return []; return [{id:`oorz:${X.key}:opzij`, sym:s.id, bron:'oorzaak', soort:'opzij', naam:'Opzij verlagen of een buffer laten staan', reden:`oorzaak: ${X.gedragBev.map(x=>OORZAAK_NAAM[x.soort].toLowerCase()).join(' en ')} · ${oorzaakBronTxt(b)}`, act:`openOpzijKeuze('${kq}')`}]; }
   for(const b of X.bevestigd){ const reden=`oorzaak: ${OORZAAK_NAAM[b.soort].toLowerCase()}${b.detail?' · '+b.detail:''} · ${oorzaakBronTxt(b)}`, id=`oorz:${X.key}:${b.soort}`;
