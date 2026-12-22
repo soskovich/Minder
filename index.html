@@ -15536,11 +15536,16 @@ function salVerdelingMelding(){ const SV=SET.salVerdeling; if(!SV || !SV.rek) re
   if(A){ for(const x of R){ x.nu=x.k==='__res'?Math.round(A.res):x.k==='__opzij'?Math.round(A.opzij):Math.round(+A.B[x.k]||0); } }
   const nogL=L.filter(o=>(+o.nog||0)>=0.5);
   return {sal, K, R, NB, A, nog:nogL.map(o=>({naam:o.soort==='opzij'?'Opzij':o.soort==='reserveringen'?'Reserveringen':rekNaam(o.naar), nog:Math.round(o.nog)}))}; }
-function salVerdelingMeldingHtml(){ const M=salVerdelingMelding(); if(!M) return '';
+/* v552 ronde 2 (punt 3): tussen de salarisdag en de periodestart stonden twee kaarten onder elkaar ("Je salaris is er al ... Nu verdelen ›" en
+   "Salaris binnen ... nog verwacht"), en Zien paste niet (gemeten door de gebruiker op de back-up van 22 dec: scrollHeight 935). Met vroeg (het
+   moment uit periodeMoment(), soort 'vroeg') is het EEN regel: "Salaris binnen · 21 dec · nog verwacht €X · Nu verdelen ›"; de uitleg van het
+   vroege salaris staat in de kaart na een tik, en "Nu verdelen ›" opent dezelfde sheet (openPeriodeStart) zonder de kaart open te klappen. */
+function salVerdelingMeldingHtml(vroeg, M0){ const M=M0||salVerdelingMelding(); if(!M) return '';
   const e=euro0, oord=M.nog.length?`Nog verwacht: ${M.nog.map(x=>`${x.naam} ${e(x.nog)}`).join(' · ')}`:'Je overboekingen zijn binnen.';
   /* v549b (punt 1): op Zien EEN regel met de kern; een tik klapt de hele kaart open (vak(), de inhoud staat altijd in de DOM) */
   const nogSom=M.nog.reduce((a,x)=>a+x.nog,0), kern=M.nog.length?`nog verwacht ${nwB(e(nogSom))}`:'overboekingen binnen';
-  return `<div class="card" data-salvmelding data-salkaart="dit" data-salym="${esc(M.K.ym)}" data-salwerkelijk="${esc(M.sal)}" style="padding:10px 14px">${vak('salbinnen', `<span data-salvbinnenkop style="flex:1;min-width:0;line-height:1.45"><span class="hlabel" style="margin:0">Salaris binnen · ${esc(dagKort(M.sal))}</span> <span class="small" style="font-weight:700">· ${kern}</span></span>`, `
+  return `<div class="card" data-salvmelding data-salkaart="dit" data-salym="${esc(M.K.ym)}" data-salwerkelijk="${esc(M.sal)}" style="padding:10px 14px">${vak('salbinnen', `<span data-salvbinnenkop style="flex:1;min-width:0;line-height:1.45"><span class="hlabel" style="margin:0">Salaris binnen · ${esc(dagKort(M.sal))}</span> <span class="small" style="font-weight:700">· ${kern}</span>${vroeg?` <span class="small" data-periodeverdeel role="button" style="color:var(--teal);font-weight:700;white-space:nowrap;cursor:pointer" onclick="event.preventDefault();event.stopPropagation();openPeriodeStart()">· Nu verdelen ›</span>`:''}</span>`, `${vroeg?`
+    <div class="small" data-periodevroeg data-periodevroeguitleg style="line-height:1.45;margin-top:4px">Je salaris is er al. Je periode begint ${esc(dagKort(vroeg.start))}. Je kunt nu al verdelen: opzij, je reserveringen en de vaste lasten van de nieuwe periode.</div>`:''}
     <div class="small" data-salvbinnenoordeel style="font-weight:700;line-height:1.45;margin-top:4px">${esc(oord)}</div>
     ${M.R.map(x=>`<div class="row" data-salvbinnen="${esc(x.k)}" data-binnen="${x.binnen==null?'':x.binnen}" data-afspraak="${x.afspraak==null?'':x.afspraak}" style="gap:8px;padding:5px 0;border-top:1px solid var(--line);font-size:var(--fs-sm)"><span style="flex:1;min-width:0">${esc(x.naam)}${x.sal?' <span style="color:var(--mut2)">· staat nog</span>':''}</span><b style="white-space:nowrap">${x.binnen==null?'onbekend':e(x.binnen)}</b>${M.A?`<span class="small" data-salvbinnenafspraak data-salvbinnennu="${x.nu}" style="color:var(--mut2);white-space:nowrap;text-align:right;line-height:1.3">${x.afspraak!=null?`afspraak ${e(x.afspraak)}<br>`:''}${x.k==='__opzij'&&x.nu<0?`nu uit spaargeld ${e(-x.nu)}`:`nu ${x.sal?'blijft':x.k==='__opzij'?'opzij':'nog'} ${e(x.nu)}`}</span>`:x.afwijk?`<span class="small" data-salvbinnenafspraak style="color:var(--mut2);white-space:nowrap">afspraak ${e(x.afspraak)}</span>`:''}</div>`).join('')}
     ${M.A?`<div class="small" data-salvbinnenuitleg style="color:var(--mut2);line-height:1.45;margin-top:4px">Afspraak is wat je eerder vastlegde. Nu is wat Minder voorstelt met wat er al binnenkwam, dezelfde bedragen als "Zo verdeel je je salaris".</div>${salOverschotHtml(M.NB)}`:''}
@@ -16701,8 +16706,11 @@ function gripSlimRegel(C){ const m=thisYM(), n=gripOpenAantal(C);
    "Volgend salaris rond" als losse regel. Buiten de era de oude Zien. */
 function gripZienMetaRegel(C, weekm){ const n=gripOpenAantal(C); let HV=null; try{ HV=huidigVenster(); }catch(_){}
   const over = HV&&(HV.periode||HV.korteMaand) ? HV.over : maandDagenOver(thisYM());
-  let salDat=''; try{ const P=periodeVan(vandaagYMD()); salDat=salTonenDatum(nextYM(P.ym))||''; /* v541 (0.3): de getoonde datum, niet de periodegrens */ }catch(_){}
-  return `<div class="row small" id="gripSlim" data-gripvoet style="justify-content:space-between;flex-wrap:wrap;gap:4px 10px;margin:2px 2px 2px"><span data-dagenover="${over}"${salDat?` data-salrond="${esc(salDat)}"`:''} style="color:var(--mut)">nog ${over} ${over===1?'dag':'dagen'}${salDat?` · salaris rond ${esc(dagKort(salDat))}`:''}</span>${n?`<span data-keuzesopen="${n}" role="button" style="color:var(--teal);font-weight:700;cursor:pointer" onclick="gripKiesTab('kiezen')">${n} ${n===1?'keuze':'keuzes'} open ›</span>`:'<span data-keuzesopen="0" style="color:var(--mut2)">geen keuzes open</span>'}${weekm||''}</div>`; }
+  let salDat='', binnen=null; try{ const P=periodeVan(vandaagYMD()); salDat=salTonenDatum(nextYM(P.ym))||''; /* v541 (0.3): de getoonde datum, niet de periodegrens */
+    /* v552 ronde 2 (punt 4): is het salaris van de volgende periode al binnen (salVolgendBinnen, de bron van "Volgend salaris al binnen" op
+       Inzichten), dan zegt de voetregel "salaris binnen <dag>" met de dag van de storting, en niet meer "salaris rond" */
+    const VB=salVolgendBinnen(P); if(VB) binnen=VB.datum; }catch(_){}
+  return `<div class="row small" id="gripSlim" data-gripvoet style="justify-content:space-between;flex-wrap:wrap;gap:4px 10px;margin:2px 2px 2px"><span data-dagenover="${over}"${binnen?` data-salbinnen="${esc(binnen)}"`:salDat?` data-salrond="${esc(salDat)}"`:''} style="color:var(--mut)">nog ${over} ${over===1?'dag':'dagen'}${binnen?` · salaris binnen ${esc(dagKort(binnen))}`:salDat?` · salaris rond ${esc(dagKort(salDat))}`:''}</span>${n?`<span data-keuzesopen="${n}" role="button" style="color:var(--teal);font-weight:700;cursor:pointer" onclick="gripKiesTab('kiezen')">${n} ${n===1?'keuze':'keuzes'} open ›</span>`:'<span data-keuzesopen="0" style="color:var(--mut2)">geen keuzes open</span>'}${weekm||''}</div>`; }
 function gripZienOpvaltItems(C){ const items=[];
   try{ const tp=margeTempoItem(); if(tp) items.push(tp); }catch(_){}   // v543b: hieronder de over te maken bedragen
   try{ for(const o of overTeMakenMeldingen()) items.push(o); }catch(_){}
@@ -16787,11 +16795,19 @@ function opvaltDrijverTekst(o){ if(!o) return ''; const n=esc(o.naam);
   const zelfde=V.aV>0 && V.aN>0 && Math.abs(V.aN-V.aV)<OPVALT_ZELFDE_DEEL*V.aV;
   return `${n} ${o.nN}× tegen ${o.nV}×${zelfde?` · zelfde ±${euro0((V.aN+V.aV)/2)} per keer`:(o.nN&&o.nV?` · ${euro0(V.aN)} tegen ${euro0(V.aV)} per keer`:'')}`; }
 function opvaltVergTekst(c){ return `vorige periode ${euro0(c.vo)} · ${c.d>0?'+'+euro0(c.d):c.d<0?euro0(-c.d)+' minder':'gelijk'}`; }
-/* de afspraak op die categorie of winkel (de nieuwste die nog loopt) */
-function opvaltAfspraak(k, P, drijver){ const sm=String(P.start).slice(0,7), vd=vandaagYMD(), w=drijver&&!drijver.los?String(drijver.naam||'').toLowerCase():'';
-  const L=afsprakenLijst().filter(a=>a && !afspraakHerzienVan(a) && String(a.op||'')<=vd && String(a.tot||'9999-99')>=sm
-    && (a.cat===k || (w && `${a.titel||''} ${a.wat||''}`.toLowerCase().includes(w))));
-  return L.sort((a,b)=>String(b.op||'').localeCompare(String(a.op||'')))[0]||null; }
+/* v552 (ronde 2, punt 1): DE AFSPRAKEN DIE EEN DRIJVER KUNNEN VERKLAREN. Een afspraak gaat over een WINKEL als zijn tekst (titel en wat)
+   de naam van een tegenpartij in die categorie noemt (de hele naam, of de eerste twee woorden ervan); anders over de HELE CATEGORIE (a.cat).
+   Gemeten door de gebruiker op de back-up van 22 dec: tot deze ronde nam opvaltAfspraak() de nieuwste afspraak op de categorie en telde hij
+   die op de winkel van de grootste drijver, dus een afspraak over de ene winkel werd "geteld" op een andere (0x ervoor, 0x erna). */
+function opvaltAfspraakWinkel(a, L){ const t=`${a.titel||''} ${a.wat||''}`.toLowerCase(); let best=null;
+  for(const o of (L||[])){ if(o.los) continue; const n=String(o.naam||'').toLowerCase().trim(); if(n.length<3) continue;
+    const w=n.split(/\s+/), kort=w.length>=2?w.slice(0,2).join(' '):n;
+    if(t.includes(n) || (kort.length>=5 && t.includes(kort))){ if(!best || n.length>String(best.naam).length) best=o; } }
+  return best; }
+function opvaltAfspraken(k, P, L){ const sm=String(P.start).slice(0,7), vd=vandaagYMD();
+  return afsprakenLijst().filter(a=>a && !afspraakHerzienVan(a) && String(a.op||'')<=vd && String(a.tot||'9999-99')>=sm)
+    .map(a=>({a, winkel:opvaltAfspraakWinkel(a, L)})).filter(x=>x.winkel || x.a.cat===k)
+    .sort((x,y)=>String(y.a.op||'').localeCompare(String(x.a.op||''))); }
 function opvaltDagen(a, b){ return a>b?0:Math.round((new Date(b+'T00:00:00')-new Date(a+'T00:00:00'))/864e5)+1; }
 /* (b) een eigen antwoord over die categorie in deze periode, het nieuwste */
 function opvaltEigenAntwoord(k, P){ const c=[], nm=(CATS[k]||{}).name||'', vd=vandaagYMD(), inP=d=>d && String(d)>=P.start && String(d)<=vd;
@@ -16800,16 +16816,27 @@ function opvaltEigenAntwoord(k, P){ const c=[], nm=(CATS[k]||{}).name||'', vd=va
     for(const x of (SET.weekMetingLog||[])) if(x && x.periode===P.start && ids.has(x.afspraak) && inP(x.op)) c.push({op:x.op, tekst:`weekmeting: ${x.vraag||''} ${woord[x.antwoord]||x.antwoord||''}`.trim(), bron:'weekmeting'}); }catch(_){}
   try{ for(const [,x] of Object.entries(SET.terugSpeelde||{})) if(x && x.tekst && inP(x.op) && nm && String(x.label||'').includes(nm)) c.push({op:x.op, tekst:`Wat speelde er: ${x.tekst}`, bron:'speelde'}); }catch(_){}
   return c.sort((a,b)=>String(b.op).localeCompare(String(a.op)))[0]||null; }
-/* de waarschijnlijke oorzaak: (a) afspraak, (b) eigen antwoord, (c) geen */
-function opvaltOorzaak(k, X, drijver){ X=X||opvaltBasis(); if(!X) return null; const P=X.P, vd=vandaagYMD();
-  const a=opvaltAfspraak(k, P, drijver);
-  if(a){ const op=String(a.op).slice(0,10), w=drijver&&!drijver.los?drijver.naam:null;
-    const telt=t=>t.amount<0 && !t.pending && catOf(t)===k && (!w || txNaam(t)===w);
-    const tel=(v,b)=>{ let n=0; for(const t of telbareTx()){ const d=String(t.date).slice(0,10); if(d>=v && d<=b && telt(t)) n++; } return n; };
-    /* daarvoor: van het begin van deze periode (of, bij een afspraak van voor deze periode, van het begin van de vorige) tot en met de dag van
-       de afspraak; daarna: de dag erna tot vandaag */
-    const Q=X.C.Q, bV=op>=P.start?P.start:(Q && op>=Q.start?Q.start:rekDag(op, -Math.max((P.dagen||30)-1,0))), bT=op, aV=rekDag(op,1), nNa=tel(aV, vd), nVoor=tel(bV, bT);
-    return {soort:'afspraak', afspraak:a.id, op, tekst:`sinds je afspraak (${dagKort(op)}) ${nNa}× in ${opvaltDagen(aV, vd)} dagen, daarvoor ${nVoor}× in ${opvaltDagen(bV, bT)} dagen`, nNa, nVoor, wat:a.titel||a.wat||''}; }
+/* de waarschijnlijke oorzaak: (a) een afspraak die een drijver verklaart, (b) eigen antwoord, (c) geen.
+   v552 (ronde 2, punt 1): (a) gaat de drijvers af in hun volgorde (het grootste verschil in de richting van het verschil eerst) en neemt de eerste
+   met een afspraak op DIE winkel; daarna een afspraak op de hele categorie. Hij telt voor de winkel (of de categorie) hoe vaak er ervoor en erna
+   betaald is, en geldt alleen als het aantal PER DAG na de afspraak lager is dan ervoor; dus nooit "0x erna, 0x ervoor". De dag is a.op, de dag
+   waarop je de afspraak maakte (afspraakMaak: vandaagYMD() op dat moment); ervoor loopt van het begin van de periode (of, bij een afspraak van
+   voor de periode, van het begin van de vorige) tot en met die dag, erna van de dag erna tot vandaag. */
+function opvaltOorzaak(k, X, drijver, L){ X=X||opvaltBasis(); if(!X) return null; const P=X.P, vd=vandaagYMD();
+  L=L||potPartijen(X.In, X.Iv, k); const z=Math.sign(potBed(X.nu,k)-potBed(X.vo,k));   // dezelfde richting als opvaltContext
+  const drijvers=z?L.filter(o=>Math.sign(o.diff)===z).sort((x,y)=>Math.abs(y.diff)-Math.abs(x.diff) || (x.naam<y.naam?-1:1)):[];
+  const AF=opvaltAfspraken(k, P, L), Q=X.C.Q; let TB=null;   // telbareTx() een keer per oorzaak, niet per afspraak (de lat van v445 en v507)
+  const toets=(a, w)=>{ const op=String(a.op).slice(0,10);
+    const telt=t=>t.amount<0 && !t.pending && catOf(t)===k && (!w || txNaam(t)===w.naam);
+    const tel=(v,b)=>{ let n=0; for(const t of (TB=TB||telbareTx())){ const dd=String(t.date).slice(0,10); if(dd>=v && dd<=b && telt(t)) n++; } return n; };
+    const bV=op>=P.start?P.start:(Q && op>=Q.start?Q.start:rekDag(op, -Math.max((P.dagen||30)-1,0))), bT=op, aV=rekDag(op,1);
+    const dV=opvaltDagen(bV, bT), dN=opvaltDagen(aV, vd), nVoor=tel(bV, bT), nNa=tel(aV, vd);
+    if(!(dV>0 && dN>0) || !(nNa/dN < nVoor/dV)) return null;
+    const tekst=w?`${w.naam} ${nVoor}× in ${dV} dagen vóór je afspraak (${dagKort(op)}), sindsdien ${nNa}×${nNa?` in ${dN} dagen`:''}`
+      :`sinds je afspraak (${dagKort(op)}) ${nNa}× in ${dN} dagen, daarvoor ${nVoor}× in ${dV} dagen`;
+    return {soort:'afspraak', afspraak:a.id, op, tekst, nNa, nVoor, winkel:w?w.naam:null, wat:a.titel||a.wat||''}; };
+  for(const w of drijvers) for(const x of AF) if(x.winkel && x.winkel.naam===w.naam){ const r=toets(x.a, w); if(r) return r; }
+  for(const x of AF) if(!x.winkel && x.a.cat===k){ const r=toets(x.a, null); if(r) return r; }
   const b=opvaltEigenAntwoord(k, P);
   if(b) return {soort:'antwoord', bron:b.bron, op:b.op, tekst:`${b.tekst} (${dagKort(b.op)})`};
   return {soort:'geen', tekst:'geen verklaring bekend'}; }
@@ -16817,7 +16844,7 @@ function opvaltAntwoord(k, P){ return ((SET.opvaltOorzaak||{})[P.start+'|'+k])||
 /* alles voor een categorie: vergelijking, drijver, oorzaak en je antwoord */
 function opvaltContext(k){ const X=opvaltBasis(); if(!X) return null;
   const nu=potBed(X.nu,k), vo=potBed(X.vo,k), d=nu-vo, L=potPartijen(X.In, X.Iv, k), drijver=potDrijver(L, d);
-  return {k, nu, vo, d, partijen:L, drijver, oorzaak:opvaltOorzaak(k, X, drijver), antwoord:opvaltAntwoord(k, X.P), P:X.P, el:X.C.el}; }
+  return {k, nu, vo, d, partijen:L, drijver, oorzaak:opvaltOorzaak(k, X, drijver, L), antwoord:opvaltAntwoord(k, X.P), P:X.P, el:X.C.el}; }
 /* de derde regel van de rij: de vergelijking, dan je antwoord (als je er een gaf) of de drijver */
 function opvaltRegel3(c){ const A=c.antwoord, delen=[opvaltVergTekst(c)];
   if(A) delen.push(A.keuze==='ja'?`oorzaak: ${esc(A.tekst)} (bevestigd)`:`oorzaak: ${esc(A.tekst)}`);
@@ -16893,13 +16920,14 @@ function openOverTeMaken(doel){ let A=null; try{ A=spaarPlanAansl(); }catch(_){}
 const GRIP_OPVALT_MAX=3;
 function gripZienWatNuOpvalt(C, max){ const items=gripZienOpvaltItems(C); const M=max==null?GRIP_OPVALT_MAX:Math.max(0, Math.min(max, GRIP_OPVALT_MAX));
   const een='white-space:nowrap;overflow:hidden;text-overflow:ellipsis';
-  /* v552 (punt 92): een rij met context heeft HOOGUIT DRIE REGELS: titel met rechts het label (meer of minder dan vorige keer), budget en tempo
-     met de chip afspraak, en de vergelijking met de drijver (of je antwoord); elke regel kapt af met een ellipsis, de volle tekst staat in title
-     en in het sheet achter de tik. */
-  const lab=c=>!c||!c.d?'':`<span class="small" data-opvaltlabel="${c.d>0?'meer':'minder'}" style="font-weight:700;white-space:nowrap;color:var(--${c.d>0?'amber':'green'})">${c.d>0?'meer':'minder'} dan vorige keer</span>`;
+  /* v552 (punt 92): een rij met context heeft DRIE REGELS: de titel, budget en tempo met de chip afspraak, en de vergelijking met de drijver (of je
+     antwoord). v552 ronde 2 (punt 2): het label (meer of minder dan vorige keer) staat aan het begin van regel 3 en niet meer naast de titel,
+     want daar kapte het de titel af ("Vices boven tem..."). DE TITEL KAPT NOOIT AF: hij breekt af als hij niet past. Regel 2 en 3 kappen af met
+     een ellipsis; de volle tekst staat in title en in het sheet achter de tik. */
+  const lab=c=>!c||!c.d?'':`<span data-opvaltlabel="${c.d>0?'meer':'minder'}" style="font-weight:700;color:var(--${c.d>0?'amber':'green'})">${c.d>0?'meer':'minder'} dan vorige keer</span>`;
   const chip=(x,plat)=>x.afsp?`<span class="kz-chip afsp" data-opvaltafspraak="${x.afsp.length}"${plat?' style="padding:0 8px;line-height:1.35"':''} role="button" onclick="event.stopPropagation();gripNaarAfspraak('${esc(x.afsp[0]).replace(/'/g,"\\'")}')">${x.afsp.length===1?'afspraak':x.afsp.length+' afspraken'}</span>`:'';
   const rijC=x=>{ const c=x.ctx, r3=opvaltRegel3(c), t3=String(r3).replace(/<[^>]*>/g,'');
-    return `<div class="row" data-opvalt="${esc(x.k||x.key||x.soort)}" data-opvaltsoort="${esc(x.soort)}" data-opvaltnu="${c.nu}" data-opvaltvorig="${c.vo}" data-opvaltdelta="${c.d}"${c.drijver?` data-opvaltdrijver="${esc(c.drijver.naam)}"`:''} role="button" style="gap:8px;align-items:center;padding:7px 0;border-top:1px solid var(--line);cursor:pointer" onclick="${x.act}"><span class="small" style="flex:1;min-width:0"><span class="row" data-opvaltr1 style="gap:6px;align-items:baseline"><span style="flex:1;min-width:0;font-weight:700;${een}">${x.naam}</span>${lab(c)}</span><span class="row" data-opvaltr2 style="gap:6px;align-items:center"><span style="flex:1;min-width:0;color:var(--mut2);font-size:var(--fs-xs);line-height:1.35;${een}">${x.sub}</span>${chip(x,1)}</span><span data-opvaltr3 title="${esc(t3)}" style="display:block;font-size:var(--fs-xs);line-height:1.35;${een}"><span style="color:${c.d>0?'var(--amber)':c.d<0?'var(--green)':'var(--mut2)'}">${esc(opvaltVergTekst(c))}</span>${r3.length>opvaltVergTekst(c).length?`<span style="color:var(--mut2)">${r3.slice(opvaltVergTekst(c).length)}</span>`:''}</span></span><span class="small" style="color:var(--teal);font-weight:700;white-space:nowrap">${esc(x.chev)}</span></div>`; };
+    return `<div class="row" data-opvalt="${esc(x.k||x.key||x.soort)}" data-opvaltsoort="${esc(x.soort)}" data-opvaltnu="${c.nu}" data-opvaltvorig="${c.vo}" data-opvaltdelta="${c.d}"${c.drijver?` data-opvaltdrijver="${esc(c.drijver.naam)}"`:''} role="button" style="gap:8px;align-items:center;padding:7px 0;border-top:1px solid var(--line);cursor:pointer" onclick="${x.act}"><span class="small" style="flex:1;min-width:0"><span data-opvaltr1 data-opvalttitel style="display:block;font-weight:700;overflow-wrap:anywhere;line-height:1.35">${x.naam}</span><span class="row" data-opvaltr2 style="gap:6px;align-items:center"><span style="flex:1;min-width:0;color:var(--mut2);font-size:var(--fs-xs);line-height:1.35;${een}">${x.sub}</span>${chip(x,1)}</span><span data-opvaltr3 title="${esc((c.d?(c.d>0?'meer':'minder')+' dan vorige keer · ':'')+t3)}" style="display:block;font-size:var(--fs-xs);line-height:1.35;${een}">${lab(c)}${c.d?'<span style="color:var(--mut2)"> · </span>':''}<span style="color:${c.d>0?'var(--amber)':c.d<0?'var(--green)':'var(--mut2)'}">${esc(opvaltVergTekst(c))}</span>${r3.length>opvaltVergTekst(c).length?`<span style="color:var(--mut2)">${r3.slice(opvaltVergTekst(c).length)}</span>`:''}</span></span><span class="small" style="color:var(--teal);font-weight:700;white-space:nowrap">${esc(x.chev)}</span></div>`; };
   const rij=x=>x.ctx?rijC(x):`<div class="row" data-opvalt="${esc(x.k||x.key||x.soort)}" data-opvaltsoort="${esc(x.soort)}" role="button" style="gap:8px;align-items:center;padding:7px 0;border-top:1px solid var(--line);cursor:pointer" onclick="${x.act}"><span class="small" style="flex:1;min-width:0"><span style="display:block;font-weight:700;${een}">${x.naam}</span>${x.sub?`<span style="display:block;color:var(--mut2);font-size:var(--fs-xs);line-height:1.35;${een}">${x.sub}</span>`:''}</span>${chip(x)}<span class="small" style="color:var(--teal);font-weight:700;white-space:nowrap">${esc(x.chev)}</span></div>`;
   const zicht=items.slice(0, M), rest=items.slice(M);
   const tekst=h=>String(h).replace(/<[^>]*>/g,'');   // de naam is al ge-escaped in gripZienOpvaltItems(); alleen de tags gaan eruit
@@ -16953,7 +16981,8 @@ function gripBudgetBalk(){ let D=null; try{ D=gripBudgetBalkData(); }catch(_){} 
 function gripZienHtml(C, V){
   let era=false; try{ era=!!(V && V.periode); }catch(_){}
   /* v549 (Minder compact): de metaregel (nog N dagen · salaris rond · N keuzes open) en de weekmeting staan samen in EEN voetregel onderaan */
-  if(era) return periodeStartKaart()+salVerdelingMeldingHtml()+salNietBinnenHtml()+salVoorstelKaartHtml()+gripZienWatNuOpvalt(C)+gripGegevensKaart(C)+gripZienMetaRegel(C, (()=>{ try{ return weekmZienRegel(true); }catch(_){ return ''; } })());   // v542: "Als je zo doorgaat" is de budgetbalk onder de tegels
+  if(era){ const PM=(()=>{ try{ return periodeMoment(); }catch(_){ return null; } })(), SM=PM && PM.soort==='vroeg'?(()=>{ try{ return salVerdelingMelding(); }catch(_){ return null; } })():null;   // v552 ronde 2 (punt 3): een regel
+    return (SM?salVerdelingMeldingHtml(PM, SM):periodeStartKaart()+salVerdelingMeldingHtml())+salNietBinnenHtml()+salVoorstelKaartHtml()+gripZienWatNuOpvalt(C)+gripGegevensKaart(C)+gripZienMetaRegel(C, (()=>{ try{ return weekmZienRegel(true); }catch(_){ return ''; } })()); }   // v542: "Als je zo doorgaat" is de budgetbalk onder de tegels
   return gripSlimRegel(C)+periodeStartKaart()+salVerdelingMeldingHtml()+salNietBinnenHtml()+salVoorstelKaartHtml()+salVolgendRegelHtml()+gripZienTabel()+gripOpenstaandKaart()+gripSignalenKaart(C)+gripGegevensKaart(C);
 }
 /* ===== BEGRIJPEN ===== */
@@ -31074,7 +31103,9 @@ function periodeTegelData(){
   return {P, el, dagen, tot, PB, U, V, dagRij, keerRij, potBud, potUit, tempoBud, tempoUit, tempo, tempoD:tempoUit-tempo, contantB, vastBet, vastNog, vastLijst, vastAchter, ink}; }
 /* v551y: de storting van het salaris van de VOLGENDE periode die al binnen is: salStortingen() wijst hem aan de maand van die periode toe (de
    verwachte dag die het dichtst bij ligt), hij valt binnen de lopende periode P (t/m tot) en voor de start van de volgende. Zonder salarisregel null. */
-function salVolgendBinnen(P, tot){ if(!P || P.soort!=='periode') return null; tot=tot||vandaagYMD();
+/* v552 ronde 2: gememoiseerd (periodeMemo), want sinds de voetregel hem leest roepen drie lezers per render hem aan (de lat van v507) */
+function salVolgendBinnen(P, tot){ if(!P || P.soort!=='periode') return null; tot=tot||vandaagYMD(); return periodeMemo('salVolgendBinnen', P.start+'|'+P.eind+'|'+tot, ()=>salVolgendBinnenKern(P, tot)); }
+function salVolgendBinnenKern(P, tot){
   let B=null, R=null; try{ B=salBron(); R=B?salRegel(B):null; }catch(_){} if(!B || !R) return null;
   const Pn=periodeVan(rekDag(P.eind,1)); if(!Pn || Pn.soort!=='periode') return null;
   const d=salStortingen(B, R)[Pn.ym]; if(!d || d<P.start || d>P.eind || d>tot || d>=Pn.start) return null;

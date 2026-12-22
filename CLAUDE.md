@@ -134,7 +134,7 @@ genoemde versietag.)*
   (WAARSCHIJNLIJK)** (`v552`, punt 92, gevraagd door de gebruiker, mockup "Minder Wat nu opvalt met context"; cache `minder-v552`). (1) DE VERGELIJKING
   komt uit DEZELFDE bron als Inzichten › Potjes › tegen vorige periode: `opvaltBasis()` (memo op `_dataGen`, de dag en `TX.length`) leest
   `allesEruitGing()`, `eruitVergelijk()` en `potjesIndeling()` in beide vensters, per categorie `potBed()` (ook de pivot op Inzichten leest die).
-  Derde regel van de rij: "vorige periode €X · +€Y" (amber) of "· €Y minder" (groen); label rechts in de titel "meer/minder dan vorige keer";
+  Derde regel van de rij: "vorige periode €X · +€Y" (amber) of "· €Y minder" (groen); label "meer/minder dan vorige keer" (sinds ronde 2 aan het begin van regel 3);
   de chip "afspraak" staat op de regel van budget en tempo. Kop "Wat nu opvalt · N · M beter dan vorige keer" (`data-opvaltbeter`). Volgorde: de
   tempo-signalen schuiven op hun eigen plekken (meer, gelijk, beter); de rest staat stil. HOOGUIT DRIE REGELS, elk met een ellipsis, de volle tekst
   in `title` en in het sheet. (2) DE DRIJVER (`potPartijen()`, `potDrijver()`): de tegenpartij met het grootste verschil in de richting van het
@@ -142,7 +142,7 @@ genoemde versietag.)*
   verschil − volume (algebraisch (gemiddeld nu − gemiddeld vorige) × aantal nu), samen precies het verschil in centen; "zelfde ±€X per keer" onder
   `OPVALT_ZELFDE_DEEL` (10%). (3) DE OORZAAK (`opvaltOorzaak()`), de eerste die er is: (a) een lopende afspraak op die categorie of winkel
   ("sinds je afspraak (6 dec) 0× in 11 dagen, daarvoor 5× in 13 dagen": daarvoor = begin van de periode, of bij een afspraak van voor de periode
-  het begin van de vorige, tot en met de afspraakdag; erna = de dag erna tot vandaag; geteld op de drijver als die er is), (b) een eigen antwoord
+  het begin van de vorige, tot en met de afspraakdag; erna = de dag erna tot vandaag; sinds ronde 2 alleen een afspraak op de winkel van een drijver of op de hele categorie, met minder per dag erna; zie de regel daarboven), (b) een eigen antwoord
   in deze periode (`kennis oorzaak|cat:k`, de weekmeting, "Wat speelde er?"), (c) "geen verklaring bekend · Wat speelde er? ›". Altijd
   "waarschijnlijk". (4) "KLOPT DIT?" in het sheet `openOpvaltWaarom()` (twee vakjes budget en vorige periode, "Hoe het verschil ontstaat" per winkel
   met de split bij de drijver en overig, de oorzaak, de afspraken op die categorie naar Kiezen): ja / iets anders… (`openOpvaltAnders()`, vrije
@@ -154,6 +154,18 @@ genoemde versietag.)*
   je portemonnee (telling)", samen `kas.uitgegeven`; de items tellen per categorie op tot `potjesIndeling()`. De drijvers op Inzichten staan op hun
   verschil in de richting van het potje (dezelfde `potPartijen()`), dus een daling noemt nooit meer een stijging. Spec `v552.spec.js`, stand
   `v552-stand.js` (GECONSTRUEERD, verzonnen namen), sabotages `tools/v552-sab.json` (10 van 10 rood).
+- **v552 RONDE 2: EEN AFSPRAAK VERKLAART ALLEEN EEN DRIJVER VAN ZIJN EIGEN WINKEL (OF DE HELE CATEGORIE), EN ALLEEN ALS ER PER DAG MINDER BETAALD IS
+  DAN ERVOOR; DE TITEL KAPT NIET AF; VOOR DE PERIODESTART IS HET SALARIS EEN REGEL** (`v552`, gemeten door de gebruiker op de back-up van 22 dec; cache
+  blijft `minder-v552`). (1) `opvaltAfspraakWinkel()`: een afspraak gaat over een winkel als titel of wat de naam (of de eerste twee woorden) van een
+  tegenpartij in die categorie noemt, anders over de categorie (a.cat). `opvaltOorzaak()` loopt de drijvers af (grootste verschil in de richting van het
+  verschil eerst) en neemt de eerste met een afspraak op DIE winkel, daarna een categorie-afspraak; de telling (winkel of categorie) geldt alleen als
+  aantal/dag erna < aantal/dag ervoor, dus nooit "0× … 0×". Tekst bij een winkel: "<winkel> N× in D dagen vóór je afspraak (<dag>), sindsdien M×". De
+  dag is `a.op` (afspraakMaak: vandaagYMD() bij het maken). (2) Het label meer/minder dan vorige keer staat aan het begin van regel 3; de titel
+  (`data-opvalttitel`) breekt af en kapt nooit af. (3) `salVerdelingMeldingHtml(vroeg)`: met periodeMoment() 'vroeg' en een melding EEN regel
+  "Salaris binnen · <dag> · nog verwacht €X · Nu verdelen ›" (`data-periodeverdeel`, opent openPeriodeStart zonder open te klappen), de uitleg in de
+  kaart (`data-periodevroeguitleg`); periodeStartKaart() staat dan niet op Zien. (4) De voetregel leest `salVolgendBinnen()`: "salaris binnen <dag>"
+  (`data-salbinnen`), anders "salaris rond". Spec `v552.spec.js` 8-11 en de back-up van 22 dec (`MINDER_EXPORT_22DEC`, ook in `v549b-fit`), sabotages
+  `tools/v552-2-sab.json`.
 - **v551y: EEN SALARIS DAT VOOR DE START VAN DE VOLGENDE PERIODE BINNENKOMT HOORT BIJ DE VOLGENDE PERIODE; HET PERIODEBUDGET HOORT BIJ DE
   PERIODE, NIET BIJ HET LAATSTE SALARIS** (`v551y`, gevraagd door de gebruiker, gemeten op de back-up van 21 dec; gaat voor v552; cache `minder-v551y`).
   (1) `salVolgendBinnen(P, tot)` is de ene bron: de storting die `salStortingen()` aan de maand van de volgende periode toewijst, binnen de lopende

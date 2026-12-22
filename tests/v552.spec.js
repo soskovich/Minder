@@ -27,8 +27,8 @@ test.describe('v552 · Wat nu opvalt met context', () => {
     expect(v && u, 'invoer: Vices en Uit eten staan in Wat nu opvalt').toBeTruthy();
     for (const x of [v, u]) { expect([x.vo, x.nu]).toEqual([ins[x.k].vo, ins[x.k].nu]); expect(x.d).toBe(x.nu - x.vo); }
     expect([v.vo, v.nu]).toEqual([200, 143]);   // de Kiosk-boeking van 20 nov (na dag 24 van de vorige periode) telt niet
-    expect(v.r3).toMatch(/^vorige periode €200 · €57 minder/);
-    expect(u.r3).toMatch(/^vorige periode €138 · \+€22/);
+    expect(v.r3).toMatch(/^minder dan vorige keer · vorige periode €200 · €57 minder/);   // v552 ronde 2 (punt 2): het label aan het begin van regel 3
+    expect(u.r3).toMatch(/^meer dan vorige keer · vorige periode €138 · \+€22/);
   });
 
   test('2. de drijver: hoe vaak en hoeveel per keer, volume + prijs is precies het verschil van die winkel', async ({ page }) => {
@@ -54,7 +54,7 @@ test.describe('v552 · Wat nu opvalt met context', () => {
     await S.boot(page);
     const o = await page.evaluate(() => opvaltContext('vices').oorzaak);
     expect(o.soort).toBe('afspraak'); expect(o.afspraak).toBe('afkiosk');
-    expect(o.tekst).toBe('sinds je afspraak (6 dec) 0× in 11 dagen, daarvoor 5× in 13 dagen');
+    expect(o.tekst).toBe('Kiosk De Hoek 5× in 13 dagen vóór je afspraak (6 dec), sindsdien 0×');   // v552 ronde 2: een afspraak op een winkel telt die winkel
   });
   test('3b. oorzaak: zonder afspraak je eigen antwoord over die categorie in deze periode', async ({ page }) => {
     await S.boot(page, { geenAfspraak: true, antwoord: true });
@@ -85,26 +85,26 @@ test.describe('v552 · Wat nu opvalt met context', () => {
     expect(voor.log).toBe(0); expect(voor.ant).toBe(null);
     expect(voor.knoppen).toEqual([['ja', 'btn sec'], ['iets anders…', 'btn sec']]);   // niets voorgeselecteerd
     expect(voor.vakken).toEqual(['budget', 'vorige']);
-    expect(voor.oorz).toBe('Waarschijnlijk: sinds je afspraak (6 dec) 0× in 11 dagen, daarvoor 5× in 13 dagen');
+    expect(voor.oorz).toBe('Waarschijnlijk: Kiosk De Hoek 5× in 13 dagen vóór je afspraak (6 dec), sindsdien 0×');
     expect(voor.split).toBe('minder vaak −€76 · per keer −€1 (€13 → €13)');
     expect(voor.partijen.reduce((a, x) => a + Math.round(x[1]), 0)).toBe(-57);   // de regels tellen op tot het verschil
     expect(voor.afsp).toContain('afkiosk');
     await page.evaluate(() => document.querySelector('[data-opvaltja]').click());
     const na = await page.evaluate(() => ({ log: SET.opvaltOorzaakLog, ant: SET.opvaltOorzaak }));
     expect(na.log.length).toBe(1);
-    expect(na.log[0]).toMatchObject({ keuze: 'ja', cat: 'vices', periode: '2026-11-24', op: '2026-12-17', tekst: 'sinds je afspraak (6 dec) 0× in 11 dagen, daarvoor 5× in 13 dagen' });
+    expect(na.log[0]).toMatchObject({ keuze: 'ja', cat: 'vices', periode: '2026-11-24', op: '2026-12-17', tekst: 'Kiosk De Hoek 5× in 13 dagen vóór je afspraak (6 dec), sindsdien 0×' });
     await zien(page);
     const v = (await rijen(page)).find((x) => x.k === 'vices');
-    expect(v.r3).toBe('vorige periode €200 · €57 minder · oorzaak: sinds je afspraak (6 dec) 0× in 11 dagen, daarvoor 5× in 13 dagen (bevestigd)');
+    expect(v.r3).toBe('minder dan vorige keer · vorige periode €200 · €57 minder · oorzaak: Kiosk De Hoek 5× in 13 dagen vóór je afspraak (6 dec), sindsdien 0× (bevestigd)');
     const lb = await page.evaluate(() => { go('logboek'); renderLogboek(); const b = document.querySelector('[data-logopvaltoorzaak]'); const T = bijJouWerkt(); return { b: b ? b.textContent : '', oorzaak: T.oorzaak }; });
-    expect(lb.b).toMatch(/Vices · klopt: sinds je afspraak/); expect(lb.oorzaak).toEqual({ n: 1, ja: 1, anders: 0 });
+    expect(lb.b).toMatch(/Vices · klopt: Kiosk De Hoek 5× in 13 dagen vóór je afspraak/); expect(lb.oorzaak).toEqual({ n: 1, ja: 1, anders: 0 });
     /* iets anders: vrije tekst */
     await page.evaluate(() => { openOpvaltAnders('uiteten'); document.querySelector('[data-opvaltandersbewaar]').click(); });
     expect(await page.evaluate(() => (SET.opvaltOorzaakLog || []).length), 'zonder tekst niets').toBe(1);
     await page.evaluate(() => { openOpvaltAnders('uiteten'); document.querySelector('[data-opvaltandersveld]').value = 'verjaardag van een vriend'; document.querySelector('[data-opvaltandersbewaar]').click(); });
     await zien(page);
     const u = (await rijen(page)).find((x) => x.k === 'uiteten');
-    expect(u.r3).toBe('vorige periode €138 · +€22 · oorzaak: verjaardag van een vriend');
+    expect(u.r3).toBe('meer dan vorige keer · vorige periode €138 · +€22 · oorzaak: verjaardag van een vriend');
     expect(await page.evaluate(() => SET.opvaltOorzaakLog.length)).toBe(2);
   });
 
@@ -137,7 +137,7 @@ test.describe('v552 · Wat nu opvalt met context', () => {
       const r = await page.evaluate(() => [...document.querySelectorAll('#gripOpvalt [data-opvalt][data-opvaltnu]')].map((e) => { const kol = e.firstElementChild, r3 = e.querySelector('[data-opvaltr3]'), lh = parseFloat(getComputedStyle(r3).lineHeight) || 16;
         return { regels: kol.children.length, h: kol.getBoundingClientRect().height, r3een: r3.getBoundingClientRect().height <= lh + 1, ell: getComputedStyle(r3).textOverflow, ws: getComputedStyle(r3).whiteSpace, title: r3.getAttribute('title') || '' }; }));
       expect(r.length, 'invoer: twee signalen met context').toBe(2);
-      for (const x of r) { expect(x.regels).toBe(3); expect(x.r3een).toBe(true); expect(x.ell).toBe('ellipsis'); expect(x.ws).toBe('nowrap'); expect(x.h).toBeLessThan(56); expect(x.title).toMatch(/^vorige periode /); }
+      for (const x of r) { expect(x.regels).toBe(3); expect(x.r3een).toBe(true); expect(x.ell).toBe('ellipsis'); expect(x.ws).toBe('nowrap'); expect(x.h).toBeLessThan(56); expect(x.title).toMatch(/^(meer|minder) dan vorige keer · vorige periode /); }
     }
   });
 
@@ -173,4 +173,123 @@ test.describe('v552 · Wat nu opvalt met context', () => {
     expect(r.namen.filter((n) => /Geldmaat/.test(n))).toEqual([]);   // de opname staat niet ook onder zijn eigen naam
     expect(r.per).toBeCloseTo(r.ind, 2);
   });
+  /* ===== v552 ronde 2 (gemeten door de gebruiker op de back-up van 22 dec, klok 22 dec) ===== */
+  test('8. punt 1: een afspraak op winkel A verklaart geen drijver van winkel B; de oorzaak telt A, ervoor en erna, en nooit "0× … 0×"', async ({ page }) => {
+    await S.boot(page, { drank: true });
+    const r = await page.evaluate(() => { const c = opvaltContext('vices'); return { d: c.d, dr: c.drijver.naam, diff: c.drijver.diff, o: c.oorzaak }; });
+    expect([r.dr, r.diff], 'invoer: de grootste drijver is Drankhandel Noord, zonder afspraak').toEqual(['Drankhandel Noord', -84]);
+    expect(r.o).toMatchObject({ soort: 'afspraak', afspraak: 'afkiosk', winkel: 'Kiosk De Hoek', op: '2026-12-06', nVoor: 5, nNa: 0 });
+    expect(r.o.tekst).toBe('Kiosk De Hoek 5× in 13 dagen vóór je afspraak (6 dec), sindsdien 0×');
+    /* een afspraak die Drankhandel noemt, terwijl daar ervoor en erna 0× betaald is: geen oorzaak, de volgende drijver met een passende afspraak wel */
+    await S.boot(page, { drank: true, afspDrank: true });
+    const r2 = await page.evaluate(() => { const c = opvaltContext('vices'); openOpvaltWaarom('vices'); const t = document.querySelector('[data-opvaltoorzaak]').textContent; closeSheet(); return { o: c.oorzaak, t }; });
+    expect(r2.o.afspraak).toBe('afkiosk');
+    expect(r2.t).toBe('Waarschijnlijk: Kiosk De Hoek 5× in 13 dagen vóór je afspraak (6 dec), sindsdien 0×');
+    expect(r2.t).not.toMatch(/0×[^0-9]*daarvoor 0×/);
+    /* zonder passende afspraak: de volgende stap (hier geen eigen antwoord, dus Wat speelde er?) */
+    await S.boot(page, { drank: true, afspDrank: true, zonderKiosk: true });
+    expect(await page.evaluate(() => opvaltContext('vices').oorzaak.soort)).toBe('geen');
+    await S.boot(page, { drank: true, afspDrank: true, zonderKiosk: true, antwoord: true });
+    expect(await page.evaluate(() => opvaltContext('vices').oorzaak.soort)).toBe('antwoord');
+  });
+  test('8b. punt 1: een afspraak op de hele categorie telt de categorie, en alleen als er per dag minder betaald is dan ervoor', async ({ page }) => {
+    await S.boot(page, { drank: true, zonderKiosk: true, afspCat: true });
+    const o = await page.evaluate(() => opvaltContext('vices').oorzaak);
+    expect(o).toMatchObject({ soort: 'afspraak', afspraak: 'afcat', winkel: null, op: '2026-12-03', nVoor: 4, nNa: 2 });
+    expect(o.tekst).toBe('sinds je afspraak (3 dec) 2× in 14 dagen, daarvoor 4× in 10 dagen');
+    /* gemaakt op de eerste dag (24 nov): 0× ervoor, 6× erna; per dag meer, dus geen oorzaak */
+    await S.boot(page, { drank: true, zonderKiosk: true, afspCat: true, afspCatOp: '2026-11-24' });
+    expect(await page.evaluate(() => opvaltContext('vices').oorzaak.soort)).toBe('geen');
+  });
+  test('8c. punt 1: de dag in de oorzaak is de dag waarop je de afspraak maakte (a.op), ook als er een nieuwere afspraak op de categorie is', async ({ page }) => {
+    /* tot ronde 2 nam Minder de nieuwste afspraak op de categorie: met een categorie-afspraak van 7 dec erbij noemde hij 7 dec, met de telling van
+       de drijver (gemeten door de gebruiker: "sinds je afspraak (7 dec) 0× in 15 dagen, daarvoor 0× in 14 dagen") */
+    await S.boot(page, { drank: true, afspCat: true, afspCatOp: '2026-12-07' });
+    const o = await page.evaluate(() => opvaltContext('vices').oorzaak);
+    expect(o.afspraak).toBe('afkiosk'); expect(o.op).toBe('2026-12-06');
+    expect(o.tekst).toBe('Kiosk De Hoek 5× in 13 dagen vóór je afspraak (6 dec), sindsdien 0×');
+  });
+
+  test('9. punt 2: de titel kapt nooit af, het label staat aan het begin van regel 3 (360 en 390)', async ({ page }) => {
+    for (const w of [360, 390]) {
+      await page.setViewportSize({ width: w, height: 844 });
+      await S.boot(page, { rustig: true, dag: '2026-12-14' });
+      await zien(page);
+      const r = await page.evaluate(() => [...document.querySelectorAll('#gripOpvalt [data-opvalt][data-opvaltnu]')].map((e) => { const t = e.querySelector('[data-opvalttitel]'), r3 = e.querySelector('[data-opvaltr3]'), l = e.querySelector('[data-opvaltlabel]');
+        return { tekst: t.textContent, sw: t.scrollWidth, cw: t.clientWidth, ell: getComputedStyle(t).textOverflow, ws: getComputedStyle(t).whiteSpace, labelInR3: !!(l && r3.contains(l)), r3begin: r3.textContent.slice(0, 22) }; }));
+      expect(r.length, 'invoer: twee signalen met context').toBe(2);
+      for (const x of r) { expect(x.sw, `${w}: ${x.tekst}`).toBeLessThanOrEqual(x.cw); expect(x.ell).not.toBe('ellipsis'); expect(x.ws).not.toBe('nowrap');
+        expect(x.tekst).toMatch(/boven tempo$/); expect(x.labelInR3).toBe(true); expect(x.r3begin).toMatch(/^(meer|minder) dan vorige keer/); }
+      const p = await H.pas(page, 'maand'); expect(p.bodem, `${w}: past`).toBeLessThanOrEqual(p.grens);
+    }
+  });
 });
+
+/* v552 ronde 2 (punt 3 en 4): tussen de salarisdag (ma 21 dec) en de periodestart (do 24 dec). Stand tests/v523-stand.js met het decembersalaris op
+   21 dec (GECONSTRUEERD, zoals v551y). */
+const S523 = require('./v523-stand');
+const zienKaarten = (page) => page.evaluate(() => { try { closeSheet(); } catch (_) {} go('maand'); window._gripTab = 'zien'; renderMaand();
+  const m = document.querySelector('[data-salvmelding]'), kop = m ? m.querySelector('summary') : null, v = document.querySelector('[data-gripvoet] [data-dagenover]');
+  return { kaarten: document.querySelectorAll('#gripInhoud .card[data-salvmelding], #gripInhoud .card[data-periodevroeg]').length, vroegKaart: !!document.querySelector('#gripInhoud .card[data-periodevroeg]'),
+    kop: kop ? kop.textContent.replace(/\s+/g, ' ').trim() : '', verdeel: !!(kop && kop.querySelector('[data-periodeverdeel]')), uitleg: !!(m && m.querySelector('[data-periodevroeguitleg]')),
+    voet: v ? v.textContent.trim() : '', binnen: v ? v.dataset.salbinnen || null : null, rond: v ? v.dataset.salrond || null : null }; });
+test.describe('v552 ronde 2 · salaris binnen voor de periodestart', () => {
+  test('10. punt 3: een regel "Salaris binnen · 21 dec · nog verwacht … · Nu verdelen ›", de uitleg na een tik, en Zien past op 22 en 23 dec (360 en 390)', async ({ page }) => {
+    for (const dag of ['2026-12-22', '2026-12-23']) for (const w of [360, 390]) {
+      await page.setViewportSize({ width: w, height: 844 });
+      await S523.boot(page, { salDec: '2026-12-21', dag });
+      const k = await zienKaarten(page);
+      expect(k.kaarten, `${dag} ${w}: een kaart`).toBe(1); expect(k.vroegKaart).toBe(false);
+      expect(k.kop).toMatch(/^Salaris binnen · 21 dec · (nog verwacht €[\d.]+|overboekingen binnen) · Nu verdelen ›/); expect(k.verdeel).toBe(true); expect(k.uitleg).toBe(true);
+      const p = await H.pas(page, 'maand');
+      expect(p.bodem, `${dag} ${w}: past boven de koopbalk`).toBeLessThanOrEqual(p.grens);
+      expect(p.scrollH).toBeLessThanOrEqual(p.clientH);
+    }
+    /* "Nu verdelen ›" opent de sheet en klapt de kaart niet open */
+    await page.setViewportSize({ width: 390, height: 844 });
+    await S523.boot(page, { salDec: '2026-12-21', dag: '2026-12-22' }); await zienKaarten(page);
+    const t = await page.evaluate(() => { document.querySelector('[data-salvmelding] [data-periodeverdeel]').click(); const d = document.querySelector('[data-salvmelding] details');
+      return { open: d ? d.open : null, sheet: document.getElementById('sheetBg').classList.contains('show') }; });
+    expect(t).toEqual({ open: false, sheet: true });
+  });
+  test('11. punt 4: de voetregel zegt na binnenkomst "salaris binnen 21 dec", ervoor "salaris rond"', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await S523.boot(page, { salDec: '2026-12-21', dag: '2026-12-22' });
+    let k = await zienKaarten(page);
+    expect(k.voet).toBe('nog 1 dag · salaris binnen 21 dec'); expect(k.binnen).toBe('2026-12-21'); expect(k.rond).toBe(null);
+    await S523.boot(page, { salDec: '2026-12-21', dag: '2026-12-20' });
+    k = await zienKaarten(page);
+    expect(k.voet).toMatch(/^nog 3 dagen · salaris rond \d+ dec$/); expect(k.binnen).toBe(null);
+  });
+});
+
+/* v552 ronde 2: DE BACK-UP VAN 22 DEC (de gebruiker draait die; hij staat nooit in de repo). Op 22 en 23 dec:
+   MINDER_EXPORT_22DEC=<pad> TZ=Europe/Amsterdam npx playwright test tests/v552.spec.js --reporter=line */
+const fs = require('fs');
+for (const dag of ['2026-12-22', '2026-12-23']) {
+  test(`v552 ronde 2 · back-up 22 dec op ${dag.slice(8)} dec: oorzaak, titel, een salariskaart en de voetregel`, async ({ page }, ti) => {
+    const p = process.env.MINDER_EXPORT_22DEC; if (!p) { ti.skip(true, 'back-up 22 dec ontbreekt: zet MINDER_EXPORT_22DEC'); return; }
+    test.setTimeout(120000);
+    const d = JSON.parse(fs.readFileSync(p, 'utf8')); const fout = [];
+    for (const w of [390, 360]) {
+      await H.laad(page, d, w, 844, null, dag); await H.naar(page, 'maand');
+      await page.evaluate(() => { window._gripTab = 'zien'; renderMaand(); const g = document.querySelector('#gripOpvalt [data-vak="opvaltnog"]'); if (g) g.open = true; });
+      const r = await page.evaluate(() => { const uit = [];
+        for (const e of document.querySelectorAll('#gripOpvalt [data-opvalt][data-opvaltnu]')) { const k = e.dataset.opvalt, c = opvaltContext(k), o = c && c.oorzaak, t = e.querySelector('[data-opvalttitel]');
+          if (t && t.scrollWidth > t.clientWidth) uit.push(`${k}: titel afgekapt (${t.textContent})`);
+          if (o && o.soort === 'afspraak') { if (!(o.nVoor > 0) && !(o.nNa > 0)) uit.push(`${k}: oorzaak 0× ervoor en erna`);
+            const a = afsprakenLijst().find((x) => x.id === o.afspraak); if (a && String(a.op).slice(0, 10) !== o.op) uit.push(`${k}: dag ${o.op} is niet de dag van de afspraak (${a.op})`);
+            if (o.winkel && a && !`${a.titel || ''} ${a.wat || ''}`.toLowerCase().includes(o.winkel.toLowerCase().split(/\s+/).slice(0, 2).join(' '))) uit.push(`${k}: de afspraak noemt ${o.winkel} niet`);
+            console.log('V552B oorzaak', k, o.tekst); } }
+        const kaarten = document.querySelectorAll('#gripInhoud .card[data-salvmelding], #gripInhoud .card[data-periodevroeg]').length; if (kaarten > 1) uit.push(`${kaarten} salariskaarten`);
+        const v = document.querySelector('[data-gripvoet] [data-dagenover]'); let VB = null; try { VB = salVolgendBinnen(periodeVan(vandaagYMD())); } catch (_) {}
+        if (VB && v && !/salaris binnen /.test(v.textContent)) uit.push(`voetregel na binnenkomst: "${v.textContent.trim()}"`);
+        return uit; });
+      fout.push(...r.map((x) => `${w}px: ${x}`));
+      const q = await H.pas(page, 'maand'); console.log('V552B fit', dag, w, JSON.stringify(q));
+      if (q.bodem > q.grens) fout.push(`${w}px: Zien eindigt op ${q.bodem}, onder de koopbalk (${q.grens})`);
+      if (q.scrollH > q.clientH) fout.push(`${w}px: scrollHeight ${q.scrollH} > ${q.clientH}`);
+    }
+    expect(fout).toEqual([]);
+  });
+}

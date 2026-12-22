@@ -29,6 +29,14 @@ async function boot(page, o) {
       ov('NL01BETA0000005555', 1600); ov('NL01LEEF0000004444', 1700); }
     /* o.contant: een opname van EUR 100 op 2 dec (Contant telt in zijn delen, punt 6) */
     if (o.contant) { const t = { id: 'v552opn', date: '2026-12-02', amount: -100, acc: BET, name: 'Geldmaat Centrum', desc: 'GEA, BETAALPAS Geldmaat Centrum', typ: '', ref: '', src: 'csv', accName: '', refNums: [] }; categorize(t); TX.push(t); }
+    /* v552 ronde 2 (punt 1): o.drank: vorige periode ook Drankhandel Noord 2x EUR 42 (dag 1-24), deze periode 0x; dat is dan de grootste drijver
+       (-84) en er is geen afspraak over. o.afspDrank: daarnaast een afspraak die Drankhandel Noord noemt (6 dec), terwijl daar ervoor en erna 0x
+       betaald is. o.afspCat: een afspraak over de hele categorie (geen winkel in de tekst), gemaakt op 3 dec. */
+    if (o.drank) { add('2026-10-30', 42, 'Drankhandel Noord', 'vices'); add('2026-11-07', 42, 'Drankhandel Noord', 'vices'); }
+    if (o.afspDrank) SET.afspraken = SET.afspraken.concat([{ id: 'afdrank', ts: 10, op: '2026-12-06', sinds: '2026-12', soort: 'gedrag', oorzaak: 'gelegenheid', cat: 'vices', wat: 'Bij Drankhandel Noord koop je alleen als je het vooraf had gepland.', titel: 'Drankhandel alleen gepland', tot: '2026-12' }]);
+    if (o.afspCat) SET.afspraken = SET.afspraken.concat([{ id: 'afcat', ts: 11, op: o.afspCatOp || '2026-12-03', sinds: '2026-12', soort: 'gedrag', oorzaak: 'gewoonte', cat: 'vices', wat: 'Vices hooguit 2 keer per week.', titel: 'Vices: hooguit 2× per week', tot: '2026-12' }]);
+    /* o.zonderKiosk: zonder de afspraak op Kiosk De Hoek en zonder de categorie-afspraak "Vices-geld apart zetten" van v536 (25 nov) */
+    if (o.zonderKiosk) SET.afspraken = SET.afspraken.filter((a) => a.id !== 'afkiosk' && a.id !== 'afvices');
     if (o.geenAfspraak) SET.afspraken = SET.afspraken.filter((a) => a.cat !== 'vices');
     if (o.antwoord) { SET.kennis = SET.kennis || {}; SET.kennis['oorzaak|cat:vices'] = { soort: 'oorzaak', partij: 'Vices', wat: 'Gewoonte · na het werk', aard: 'gewoonte', bron: 'jij', op: '2026-12-10' }; }
     save(); try { runMemoVergeten(); } catch (_) {} render();

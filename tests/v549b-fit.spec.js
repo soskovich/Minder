@@ -4,7 +4,7 @@
  * niet mee (Chromium tekent zijn inhoud niet). De back-ups staan nooit in de repo; elk heeft een eigen variabele, en zonder die variabele
  * skipt die back-up met zijn naam. MINDER_EXPORT (zonder achtervoegsel) is per spec een andere back-up: hij telt hier als de back-up van de
  * dag in zijn eigen tijdstempel (ts), tenzij die dag al een eigen variabele heeft.
- *   MINDER_EXPORT_29NOV=<pad> MINDER_EXPORT_1202=<pad> ... TZ=Europe/Amsterdam npx playwright test tests/v549b-fit.spec.js --reporter=line */
+ *   MINDER_EXPORT_29NOV=<pad> MINDER_EXPORT_1202=<pad> ... MINDER_EXPORT_22DEC=<pad> TZ=Europe/Amsterdam npx playwright test tests/v549b-fit.spec.js --reporter=line */
 const fs = require('fs');
 const { test, expect } = require('./klok');
 const H = require('./v549-helpers');
@@ -20,6 +20,8 @@ const BACKUPS = [
   { naam: '11 dec_1', dag: '2026-12-11', vars: ['MINDER_EXPORT_11DEC1'] },
   { naam: '15 dec', dag: '2026-12-15', vars: ['MINDER_EXPORT_15DEC'] },
   { naam: '17 dec', dag: '2026-12-17', vars: ['MINDER_EXPORT_17DEC'] },
+  /* v552 ronde 2 (punt 3): de back-up van 22 dec, na het salaris van 21 dec en voor de periodestart (24 dec); ook op 23 dec (RONDE3) */
+  { naam: '22 dec', dag: '2026-12-22', vars: ['MINDER_EXPORT_22DEC'] },
 ];
 const amsDag = (ms) => new Date(ms).toLocaleDateString('sv-SE', { timeZone: 'Europe/Amsterdam' });
 /* MINDER_EXPORT: de dag uit zijn tijdstempel vult een back-up zonder eigen variabele */
@@ -58,7 +60,7 @@ const OUDESYNC = [['15 dec', 'MINDER_EXPORT_15DEC'], ['11 dec_1', 'MINDER_EXPORT
    voor de back-ups van 15 dec, 17 dec en 11 dec_1: 15 dec op 19, 22 en 23 dec staan al in GEPIND en OUDESYNC, 11 dec_1 op 19 en 23 in OUDESYNC; hier komen 17 dec op
    19, 22 en 23 en 11 dec_1 op 22 erbij. */
 const RONDE3 = [['17 dec', ['MINDER_EXPORT_17DEC'], '2026-12-17', ['2026-12-19', '2026-12-22', '2026-12-23']],
-  ['11 dec_1', ['MINDER_EXPORT_11DEC1'], null, ['2026-12-22']]].flatMap(([b, vars, bronDag, dagen]) => dagen
+  ['11 dec_1', ['MINDER_EXPORT_11DEC1'], null, ['2026-12-22']], ['22 dec', ['MINDER_EXPORT_22DEC'], '2026-12-22', ['2026-12-23']]].flatMap(([b, vars, bronDag, dagen]) => dagen
   .map((dag) => ({ naam: `${b} op ${dag.slice(8)} dec`, dag, vars, bronDag, gepind: true })));
 /* de eerste melding van Wat nu opvalt staat volledig boven de koopbalk */
 const eersteMelding = (page) => page.evaluate(() => { const o = document.querySelector('#gripOpvalt [data-opvalt]'); const kb = document.getElementById('gripKoopbalk');

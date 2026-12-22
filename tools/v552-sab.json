@@ -16,8 +16,8 @@
   },
   {
    "naam": "afspraak genegeerd",
-   "zoek": "const a=opvaltAfspraak(k, P, drijver);",
-   "vervang": "const a=null;"
+   "zoek": "  for(const w of drijvers) for(const x of AF) if(x.winkel && x.winkel.naam===w.naam){ const r=toets(x.a, w); if(r) return r; }\n  for(const x of AF) if(!x.winkel && x.a.cat===k){ const r=toets(x.a, null); if(r) return r; }",
+   "vervang": ""
   },
   {
    "naam": "antwoord niet in het logboek",
@@ -36,8 +36,8 @@
   },
   {
    "naam": "oorzaak-volgorde: antwoord voor afspraak",
-   "zoek": "  const a=opvaltAfspraak(k, P, drijver);\n  if(a){",
-   "vervang": "  const a=opvaltEigenAntwoord(k, P)?null:opvaltAfspraak(k, P, drijver);\n  if(a){"
+   "zoek": "  for(const w of drijvers) for(const x of AF) if(x.winkel && x.winkel.naam===w.naam){ const r=toets(x.a, w); if(r) return r; }",
+   "vervang": "  { const b0=opvaltEigenAntwoord(k, P); if(b0) return {soort:'antwoord', bron:b0.bron, op:b0.op, tekst:`${b0.tekst} (${dagKort(b0.op)})`}; }\n  for(const w of drijvers) for(const x of AF) if(x.winkel && x.winkel.naam===w.naam){ const r=toets(x.a, w); if(r) return r; }"
   },
   {
    "naam": "volgorde: geen herordening (minder eerst laten staan)",

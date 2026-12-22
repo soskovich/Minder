@@ -1,0 +1,38 @@
+{
+ "specs": [
+  "tests/v552.spec.js"
+ ],
+ "timeout": 300,
+ "sabotages": [
+  {
+   "naam": "punt 1: de afspraak gekoppeld aan de grootste drijver (zijn winkel geteld, welke afspraak ook)",
+   "zoek": "  for(const w of drijvers) for(const x of AF) if(x.winkel && x.winkel.naam===w.naam){ const r=toets(x.a, w); if(r) return r; }",
+   "vervang": "  for(const w of drijvers.slice(0,1)) for(const x of AF){ const r=toets(x.a, w); if(r) return r; }"
+  },
+  {
+   "naam": "punt 1: geen toets op minder per dag na de afspraak",
+   "zoek": "if(!(dV>0 && dN>0) || !(nNa/dN < nVoor/dV)) return null;",
+   "vervang": "if(!(dV>0 && dN>0)) return null;"
+  },
+  {
+   "naam": "punt 1: een categorie-afspraak gaat voor een afspraak op een winkel",
+   "zoek": "  for(const w of drijvers) for(const x of AF) if(x.winkel && x.winkel.naam===w.naam){ const r=toets(x.a, w); if(r) return r; }\n  for(const x of AF) if(!x.winkel && x.a.cat===k){ const r=toets(x.a, null); if(r) return r; }",
+   "vervang": "  for(const x of AF) if(!x.winkel && x.a.cat===k){ const r=toets(x.a, null); if(r) return r; }\n  for(const w of drijvers) for(const x of AF) if(x.winkel && x.winkel.naam===w.naam){ const r=toets(x.a, w); if(r) return r; }"
+  },
+  {
+   "naam": "punt 2: de titel kapt weer af met een ellipsis",
+   "zoek": "<span data-opvaltr1 data-opvalttitel style=\"display:block;font-weight:700;overflow-wrap:anywhere;line-height:1.35\">${x.naam}</span>",
+   "vervang": "<span class=\"row\" data-opvaltr1 style=\"gap:6px;align-items:baseline\"><span data-opvalttitel style=\"flex:1;min-width:0;font-weight:700;${een}\">${x.naam}</span><span style=\"white-space:nowrap;font-weight:700\">minder dan vorige keer</span></span>"
+  },
+  {
+   "naam": "punt 3: twee salariskaarten terug",
+   "zoek": "return (SM?salVerdelingMeldingHtml(PM, SM):periodeStartKaart()+salVerdelingMeldingHtml())+",
+   "vervang": "return (periodeStartKaart()+salVerdelingMeldingHtml())+"
+  },
+  {
+   "naam": "punt 4: de voetregel zegt na binnenkomst nog salaris rond",
+   "zoek": "const VB=salVolgendBinnen(P); if(VB) binnen=VB.datum;",
+   "vervang": "const VB=salVolgendBinnen(P); if(VB) binnen=null;"
+  }
+ ]
+}
