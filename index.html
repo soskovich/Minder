@@ -14749,7 +14749,11 @@ function rekVoorstelRuw(){ const BR=rekBetaal(), set=new Set(BR); if(!BR.length)
      het de lopende periode (van die storting tot de dag voor de volgende verwachte); anders de komende periode (van de volgende
      verwachte storting tot de dag voor de storting daarna). */
   const SP=salPeriode(); if(!SP) return {ok:false, reden:'geen salaris herkend'};
-  const sl=SP.B.sl, vandaag=vandaagYMD(), nu=SP.cur.werkelijk===vandaag;
+  const sl=SP.B.sl, vandaag=vandaagYMD(), stortVandaag=SP.cur.werkelijk===vandaag;
+  /* v551y-3: NA BINNENKOMST GELDT DE VERDELING VAN DIT SALARIS VANAF DE STORTINGSDAG TOT HET VOLGENDE SALARIS BINNEN IS OF JE DE VERDELING
+     AFSLUIT (de kaart "Salaris binnen", salKaartStand 'dit': de periode bevestigd en de overboekingen gedaan). Tot v551y-3 alleen op de
+     stortingsdag; op de dag erna ging het voorstel al over het volgende salaris terwijl de overboekingen van dit salaris nog openstonden. */
+  let nu=stortVandaag; if(!nu && SP.cur.werkelijk && SP.cur.werkelijk<vandaag && SP.cur.binnen!==false){ let K=null; try{ K=salKaartStand(); }catch(_){} nu=!!(K && K.soort==='dit' && K.werkelijk===SP.cur.werkelijk); }
   /* v499 (punt 7): in de era gaat het voorstel over het salaris dat NOG NIET BINNEN is. Is de regeldatum van de lopende periode al
      voorbij en kwam het salaris niet (SP.cur.binnen===false, "laat"), dan is per0 die lopende periode (24 nov) en niet pas de
      volgende (24 dec). Buiten de era is `laat` nooit waar (salPeriode zet binnen alleen in de era op false). */
@@ -15058,7 +15062,7 @@ function rekVoorstelRuw(){ const BR=rekBetaal(), set=new Set(BR); if(!BR.length)
      daardoor alle vaste lasten van 24 nov – 23 dec weg (de schakelaar maakte de periode mooier). Dezelfde generator als termAlle. */
   const vastCur=[]; try{ if(SP.cur && SP.cur.start && SP.cur.eind) for(const x of vastAlle){ const ds=x.genW?x.genW(SP.cur.start, SP.cur.eind):rekTermijnen(x.s, x.last, SP.cur.start, SP.cur.eind); if(!ds || !ds.length) continue;
       vastCur.push(Object.assign({}, x, {data:Array.from(ds), orig:ds.orig||{}, n:ds.length, bedrag:x.termijn*ds.length})); } }catch(_){}
-  return {ok:true, beleg:BELEG, vastCur, venster:eraW?{van:rekDag(vandaag,1), tot:SP.cur.eind, dagen:venW}:null, gat:gapDagen?{van:gapVan, tot:vandaag, dagen:gapDagen, dataTot}:null, salaris, salAcc, salDatum:d0, nu, SP, per0, start, eind, dagen, dimStart, schaal, plan, rek:actief, rekAlle:rek, vast, vastAlle, vastBuiten, vastNiet, potExp, kas, kasP, kasMed, kasBud, kasStand, kasStandKey, kasStandBron, kasStandDatum, kasSchat, kasBron, kasMaand, kasAandeel, kasPatroon, opnPer, paar, som, opzij, reserveringen, resRijen:RES.rijen, resOk:RES.ok, resStand:RES.stand, resAcc:RES.acc, totVast, totPot,
+  return {ok:true, beleg:BELEG, vastCur, venster:eraW?{van:rekDag(vandaag,1), tot:SP.cur.eind, dagen:venW}:null, gat:gapDagen?{van:gapVan, tot:vandaag, dagen:gapDagen, dataTot}:null, salaris, salAcc, salDatum:d0, nu, stortVandaag, SP, per0, start, eind, dagen, dimStart, schaal, plan, rek:actief, rekAlle:rek, vast, vastAlle, vastBuiten, vastNiet, potExp, kas, kasP, kasMed, kasBud, kasStand, kasStandKey, kasStandBron, kasStandDatum, kasSchat, kasBron, kasMaand, kasAandeel, kasPatroon, opnPer, paar, som, opzij, reserveringen, resRijen:RES.rijen, resOk:RES.ok, resStand:RES.stand, resAcc:RES.acc, totVast, totPot,
     totVerwacht:actief.reduce((a,r)=>a+r.verwacht,0), BR, af, af6, potMaand:cur}; }
 function rekTermijnen(s, last, start, eind){ const out=[]; if(!s || !last) return out;
   if(s.cadans==='4w'){ let stap=VAST_4W_DAGEN; try{ stap=vierStap(s).stap; }catch(_){} let d=last; for(let i=0;i<40;i++){ d=rekDag(d, stap); if(d>eind) break; if(d>=start) out.push(d); } return out; }
@@ -15165,14 +15169,14 @@ function salOnregPosten(P){ if(!P || !P.ok) return []; const van=salKaartSalDatu
   const out=[]; for(const v of irrGeldig()){ if(irrBinnen(v)) continue; const d=irrDatum(v), b=Math.round(+v.amount||0);
     if(!d || !(b>0) || d<van || d>tot) continue; out.push({id:v.id||'', naam:String(v.naam||'Eenmalig inkomen'), bedrag:b, datum:d}); }
   return out.sort((a,b)=>a.datum.localeCompare(b.datum) || a.naam.localeCompare(b.naam)); }
-/* v551y-2 (punt 2): NA BINNENKOMST rekent de verdeling met wat er echt is. Op de dag van de storting (P.nu) is het salaris het werkelijke bedrag
+/* v551y-2 (punt 2): NA BINNENKOMST rekent de verdeling met wat er echt is. Vanaf de storting tot het volgende salaris of tot je de verdeling afsluit (P.nu, sinds v551y-3) is het salaris het werkelijke bedrag
    (met vakantiegeld en vergoedingen), en wat er sinds de storting al van je salarisrekening naar een andere eigen rekening ging (een
    automatische regel, Income Sorter) is AL VERDEELD (alWeg, per rekening: de afschrijving op de salarisrekening met een even grote bijschrijving
    op een andere eigen rekening binnen 3 dagen). Wat je nog overmaakt en opzij zet komt uit het saldo van de salarisrekening (saldoSal): opzij =
    saldoSal min de overboekingen min de reserveringen min wat er blijft staan (laten staan van de salarisrekening). Een rekening die met wat er
    al binnenkwam meer heeft dan nodig is, krijgt EUR 0 en het overschot staat apart (tonen, niets beslissen). De regels tellen op tot het
    werkelijke salaris: al verdeeld + nog over te maken + reserveringen + blijft + opzij + anders (wat er al stond of al uitgegeven is). Buiten
-   de stortingsdag of zonder gevonden storting: null, en alles rekent zoals voor v551y-2. */
+   die toestand of zonder gevonden storting: null; het saldo is het laatste, mits gemeten op of na de storting, en alles rekent zoals voor v551y-2. */
 let _salNBMemo={k:'', v:null};
 function salNaBinnen(P){ if(!P || !P.ok || !P.nu || !P.salAcc || !P.start) return null;
   const mk=_dataGen+'|'+vandaagYMD()+'|'+voorbeeldSleutel()+'|'+P.salAcc+'|'+P.start+'|'+Math.round(+P.salaris||0)+'|'+(P.rek||[]).map(r=>r.acc+':'+Math.round(+r.laten||0)).join(',');
@@ -15384,7 +15388,7 @@ function salHoeHtml(P, r){ const e=euro0, pc=v=>Math.round(v*100)+'%', R=P.SP.R,
     ${(r.beleg||[]).map(x=>rij(`Beleggen: ${esc(x.naam)}${x.n>1?` · ${x.n}× ${e(x.bedrag)}`:''} · ${x.data.map(dagKort).join(', ')}${x.bron==='keuze'?' · rekening door jou gekozen':''}${x.vanaf?` · vanaf ${esc(ymFull(x.vanaf))}`:''}`, `+${e(x.totaal)}`, `data-salvhoebeleg="${esc(x.id)}"`)).join('')}
     ${r.tekort>0.5?rij(`Laagste punt ${e(-r.tekort)}: bedrag omhoog`, `+${e(r.laten-r.laten0)}`, 'data-salvhoetekort'):''}
     ${rij('<b>Laten staan</b>', `<b>${e(r.laten)}</b>`, 'data-salvhoelaten')}</div>
-    <div data-salvaannames style="margin-top:6px;color:var(--mut2)">Periode ${dagKort(P.start)} t/m ${dagKort(P.eind)} (${P.dagen} dagen): ${P.nu?'je salaris kwam vandaag':`verwachte storting ${dagKort(P.start)}`}, regel ${esc(salRegelTekst(R))}${P.per0.regel && P.per0.regel.includes('→')?` (${esc(P.per0.regel)})`:''}${R.bron==='boekingen'?', uit je boekingen':', door jou'}.<br>
+    <div data-salvaannames style="margin-top:6px;color:var(--mut2)">Periode ${dagKort(P.start)} t/m ${dagKort(P.eind)} (${P.dagen} dagen): ${P.nu?(P.stortVandaag?'je salaris kwam vandaag':`je salaris kwam op ${dagKort(P.salDatum||P.start)}`):`verwachte storting ${dagKort(P.start)}`}, regel ${esc(salRegelTekst(R))}${P.per0.regel && P.per0.regel.includes('→')?` (${esc(P.per0.regel)})`:''}${R.bron==='boekingen'?', uit je boekingen':', door jou'}.<br>
     Potjes = wat je in ${esc(ymFull(P.potMaand))} verwacht uit te geven, niet je budget, × ${P.dagen}/${P.dimStart} dagen.<br>
     Geschat (aandeel per rekening en contant) uit je boekingen ${esc(sinds)}${P.af.length>1?` t/m ${mn(P.af[P.af.length-1])}`:''} · het venster sinds je huidige rekening-indeling${kp.dag!=null?`. Contant meestal op dag ${kp.dag} na je salaris`:'. Contant gelijk over de dagen (minder dan 3 maanden met een opname)'}${kasNaSalKennis()?'. Jij gaf aan dat je na je salaris pint: tot je storting rekent het voorstel dan geen contant op een rekening waar je nog niet pinde':''}.</div></div>`; }
 /* v518 (3): de potjes van het blok Geschat van EEN rekening, elk met naam en bedrag; een tik roept rekGeenViaZet(k, acc) aan, zoals de
@@ -41708,7 +41712,7 @@ function diagRekVerdeling(){ const L=['LATEN STAAN PER REKENING (v432/v435) · a
   L.push(`salaris ${e(P.salaris)} van ${SP.B.naam} naar ${rekNaam(P.salAcc)} · regel: ${salRegelTekst(Rg)} (${Rg.bron==='boekingen'?'uit je boekingen':'door jou'})`);
   L.push(`lopende periode: verwacht ${kd(SP.cur.verwacht)} (${SP.cur.regel}), werkelijk ${kd(SP.cur.werkelijk)}${SP.cur.werkelijk!==SP.cur.verwacht?' · ANDERS DAN DE REGEL':''} · ${SP.cur.start} t/m ${SP.cur.eind} (${SP.cur.dagen} dagen)`);
   L.push(`volgende storting: verwacht ${SP.volg.regel} · periode ${SP.volg.start} t/m ${SP.volg.eind} (${SP.volg.dagen} dagen)${SP.stil?' · nu tussen de nominale dag en de verwachte storting: geen signalen':''}${SP.laat?' · TE LAAT: salaris nog niet binnen':''}`);
-  L.push(`het voorstel rekent over ${P.start} t/m ${P.eind} (${P.dagen} dagen, ${P.nu?'storting vandaag':'de komende periode'}) · potjes en contant × ${P.dagen}/${P.dimStart} · Plan-inleg ${e(P.plan)}`);
+  L.push(`het voorstel rekent over ${P.start} t/m ${P.eind} (${P.dagen} dagen, ${P.nu?(P.stortVandaag?'storting vandaag':'na de storting van '+P.salDatum):'de komende periode'}) · potjes en contant × ${P.dagen}/${P.dimStart} · Plan-inleg ${e(P.plan)}`);
   L.push(`betaalrekeningen: ${P.BR.map(rekNaam).join(', ')} · venster sinds de rekening-indeling (${rekIndelingMaand(P.BR)}): ${P.af.join(', ')} · aandeel, contant en buffer lezen dit venster`);
   for(const r of P.rekAlle){ L.push('', `${r.naam}${r.sal?' (salaris)':''}${P.rek.includes(r)?'':' · geen uitgaven verwacht, buiten het voorstel'}`);
     L.push(`  vaste lasten ${e(r.vastS)} (termijnen in de periode)`+(r.vast.length?': '+r.vast.map(x=>`${x.naam} ${x.n}× ${e(x.termijn)} = ${e(x.bedrag)}`).join(', '):'')+((r.vastBuiten||[]).length?` · geen termijn in de periode: ${r.vastBuiten.map(x=>x.naam).join(', ')}`:''));

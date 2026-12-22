@@ -1,0 +1,9 @@
+{
+  "specs": ["tests/v551y.spec.js"],
+  "timeout": 300,
+  "sabotages": [
+    {"naam": "alleen op de stortingsdag", "zoek": "let nu=stortVandaag; if(!nu && SP.cur.werkelijk", "vervang": "let nu=stortVandaag; if(false && SP.cur.werkelijk"},
+    {"naam": "afsluiten telt niet", "zoek": "nu=!!(K && K.soort==='dit' && K.werkelijk===SP.cur.werkelijk); }", "vervang": "nu=true; }"},
+    {"naam": "alleen het saldo van de stortingsdag", "zoek": "if(saldoSal==null || !bd || String(bd)<d0) return null;", "vervang": "if(saldoSal==null || !bd || String(bd)!==d0) return null;"}
+  ]
+}
