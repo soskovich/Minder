@@ -101,7 +101,9 @@ test.describe('v525', () => {
     expect(r.K.soort).toBe('dit');
     const rij = (k) => r.melding.rijen.find((x) => x.k === k);
     expect([rij(S.BET).binnen, rij(S.LEEF).binnen, rij(S.MAIN).binnen, rij('__opzij').binnen]).toEqual(['1500', '1720', '11', '2500']);
-    expect([rij(S.BET).grijs, rij(S.LEEF).grijs, rij(S.MAIN).grijs, rij('__opzij').grijs]).toEqual([true, false, true, true]);   // Leefgeld 1.720 tegen 1.715: geen afspraak erachter
+    /* v551y-3: na binnenkomst staat bij elke rij je afspraak naast het advies van nu (de verdeling na binnenkomst geldt tot het volgende salaris,
+       niet alleen op de stortingsdag); tot v551y-3 stond op 26 nov alleen een afspraak die minstens EUR 10 afweek (Leefgeld 1.720 tegen 1.715 niet) */
+    expect([rij(S.BET).grijs, rij(S.LEEF).grijs, rij(S.MAIN).grijs, rij('__opzij').grijs]).toEqual([true, true, true, true]);
     expect(r.melding.t).toContain('afspraak €1.750'); expect(r.melding.t).toContain('afspraak €1.766');
     expect(r.melding.t).not.toMatch(/Salaris binnen: /);
     expect(r.melding.t).toContain('Minder verplaatst niets');

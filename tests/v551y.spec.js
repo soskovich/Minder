@@ -170,12 +170,12 @@ test.describe('v551y-2 · na het salaris', () => {
   test('7. de verdeling na binnenkomst geldt van de stortingsdag tot het volgende salaris, ook na de periodestart, bijgewerkt met wat er sindsdien doorging', async ({ page }) => {
     const meetV = () => page.evaluate(() => {
       SET.salSplit = { vast: 5216, key: salBron().key, naam: 'Werkgever', vergAan: false, marge: 50 }; save(); runMemoVergeten(); window._rekV = null;
-      const P = rekVoorstel(), N = salNaBinnen(P); if (!N) return { nu: P.nu, start: P.start, N: null };
+      const P = salVerdeelP(), N = salNaBinnen(P), G = rekVoorstel(); if (!N) return { nu: P.nu, start: P.start, N: null };
       const A = salAfspraakBedragen(P, {}), R = salNaBinnenRegels(P, A);
       window._salv = { key: 't', hoe: {} }; renderSalVerdeling();
       const sh = document.getElementById('salVerdeling');
       let kaart = null; try { const M = salVerdelingMelding(); kaart = M && M.A ? M.R.map((x) => [x.k, x.nu]) : null; } catch (_) {}
-      return { nu: P.nu, start: P.start, N: true, alWeg: N.alWeg, T: A.T.salaris, som: R.som, routeSom: +sh.querySelector('[data-salvroute]').dataset.salvroutesom,
+      return { nu: P.nu, start: P.start, N: true, glob: [G.nu, G.start], alWeg: N.alWeg, T: A.T.salaris, som: R.som, routeSom: +sh.querySelector('[data-salvroute]').dataset.salvroutesom,
         opzij: Math.round(A.opzij), saldoSal: N.saldoSal, keep: N.keep, res: Math.round(A.res), anders: P.rek.filter((x) => !x.sal).reduce((a, x) => a + Math.round(A.B[x.acc]), 0),
         kaart, tekst: sh.textContent };
     });
@@ -189,6 +189,8 @@ test.describe('v551y-2 · na het salaris', () => {
       expect([dag, /25 jan/.test(r.tekst)]).toEqual([dag, false]);
       expect([dag, r.opzij]).toEqual([dag, r.saldoSal - r.anders - r.res - r.keep]);
       expect([dag, r.kaart !== null]).toEqual([dag, true]);
+      /* het algemene voorstel (Plan, krap, reserveringen) gaat na de stortingsdag over het volgende salaris, zoals voor v551y-3 */
+      expect([dag, r.glob[0], r.glob[1] === '2026-12-21']).toEqual([dag, dag === '2026-12-21', dag === '2026-12-21']);
       /* bijgewerkt: de overboeking van 22 dec telt vanaf die dag als al verdeeld */
       expect([dag, r.alWeg]).toEqual([dag, dag >= '2026-12-22' ? { [S.LEEF]: 2000, [S.RES]: 309, [S.BET]: 500 } : { [S.LEEF]: 2000, [S.RES]: 309 }]);
     }
@@ -197,7 +199,7 @@ test.describe('v551y-2 · na het salaris', () => {
     expect(uit['2026-12-28'].opzij).toBe(uit['2026-12-24'].opzij);
     /* afgesloten (de periode bevestigd en de overboekingen gedaan): het voorstel gaat over het volgende salaris */
     await bootBinnen(page, '2026-12-23', { afspraak: true, bet: true, af: true });
-    const af = await page.evaluate(() => { runMemoVergeten(); window._rekV = null; const K = salKaartStand(), P = rekVoorstel(); return { K: K && K.soort, nu: P.nu, start: P.start }; });
+    const af = await page.evaluate(() => { runMemoVergeten(); window._rekV = null; const K = salKaartStand(), P = salVerdeelP(); return { K: K && K.soort, nu: P.nu, start: P.start }; });
     expect(af.K).not.toBe('dit'); expect(af.nu).toBe(false); expect(af.start > '2026-12-21').toBe(true);
   });
 
@@ -205,7 +207,7 @@ test.describe('v551y-2 · na het salaris', () => {
     await bootBinnen(page, '2026-12-20');
     /* v551y-3: op 20 dec staan de overboekingen van het novembersalaris (25 nov) in deze stand nog open, dus geldt de verdeling na binnenkomst van
        dat salaris (tot v551y-3 alleen op de stortingsdag, en dan was dit null); het decembersalaris telt er nooit in */
-    const r = await page.evaluate(() => { const P = rekVoorstel(), N = salNaBinnen(P); return N ? { start: P.start, werkelijk: N.werkelijk, d: N.storting.map((t) => String(t.date).slice(0, 10)) } : null; });
+    const r = await page.evaluate(() => { const P = salVerdeelP(), N = salNaBinnen(P); return N ? { start: P.start, werkelijk: N.werkelijk, d: N.storting.map((t) => String(t.date).slice(0, 10)) } : null; });
     expect(r).toEqual({ start: '2026-11-25', werkelijk: 5216, d: ['2026-11-25'] });
   });
 });

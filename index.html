@@ -14744,7 +14744,18 @@ function rekVoorstel(){ const s=rekVoorstelSleutel(); if(window._rekV && window.
   window._rvBusy=true;
   try{ R=perfK('rekVoorstelRuw', rekVoorstelRuw); }catch(e){ R={ok:false, reden:'kon niet rekenen: '+e.message}; } finally{ window._rvBusy=false; }
   window._rekV={s, R}; return R; }
-function rekVoorstelRuw(){ const BR=rekBetaal(), set=new Set(BR); if(!BR.length) return {ok:false, reden:'geen betaalrekening'};
+/* v551y-3: geldt na een storting nog de verdeling van dat salaris? Vanaf de dag na de storting zolang de kaart "Salaris binnen" over die
+   storting gaat (salKaartStand 'dit'); de stortingsdag zelf rekent rekVoorstelRuw altijd lopend. */
+function salNaBinnenGeldt(SP){ SP=SP||salPeriode(); const vd=vandaagYMD(); if(!SP || !SP.cur || !SP.cur.werkelijk || SP.cur.werkelijk>=vd || SP.cur.binnen===false) return false;
+  let K=null; try{ K=salKaartStand(); }catch(_){} return !!(K && K.soort==='dit' && K.werkelijk===SP.cur.werkelijk); }
+/* v551y-3: het voorstel voor de lopende periode na binnenkomst, naast rekVoorstel() (in hetzelfde memo, dus gewist waar _rekV gewist wordt) */
+function rekVoorstelBinnen(){ const R0=rekVoorstel(), M=window._rekV; if(M && M.B) return M.B; let R=null;
+  window._rvBusy=true; try{ R=rekVoorstelRuw({binnen:true}); }catch(e){ R={ok:false, reden:'kon niet rekenen: '+e.message}; } finally{ window._rvBusy=false; }
+  if(M) M.B=R; return R; }
+/* v551y-3: DE ENE BRON VOOR DE SALARISVERDELING (de sheet, de kaart "Salaris binnen", de melding, de periode bevestigen; de kaart "Je
+   salarisverdeling" niet: die staat na de stortingsdag niet in de toestand 'dit', v525): na binnenkomst het voorstel van de lopende periode, anders rekVoorstel() */
+function salVerdeelP(){ let g=false; try{ g=salNaBinnenGeldt(); }catch(_){} return g?rekVoorstelBinnen():rekVoorstel(); }
+function rekVoorstelRuw(opts){ const BR=rekBetaal(), set=new Set(BR); if(!BR.length) return {ok:false, reden:'geen betaalrekening'};
   /* v435: DE PERIODE KOMT UIT salPeriode() (de verwachte salarisdatum met de weekendregel). Op de dag van de werkelijke storting is
      het de lopende periode (van die storting tot de dag voor de volgende verwachte); anders de komende periode (van de volgende
      verwachte storting tot de dag voor de storting daarna). */
@@ -14752,8 +14763,10 @@ function rekVoorstelRuw(){ const BR=rekBetaal(), set=new Set(BR); if(!BR.length)
   const sl=SP.B.sl, vandaag=vandaagYMD(), stortVandaag=SP.cur.werkelijk===vandaag;
   /* v551y-3: NA BINNENKOMST GELDT DE VERDELING VAN DIT SALARIS VANAF DE STORTINGSDAG TOT HET VOLGENDE SALARIS BINNEN IS OF JE DE VERDELING
      AFSLUIT (de kaart "Salaris binnen", salKaartStand 'dit': de periode bevestigd en de overboekingen gedaan). Tot v551y-3 alleen op de
-     stortingsdag; op de dag erna ging het voorstel al over het volgende salaris terwijl de overboekingen van dit salaris nog openstonden. */
-  let nu=stortVandaag; if(!nu && SP.cur.werkelijk && SP.cur.werkelijk<vandaag && SP.cur.binnen!==false){ let K=null; try{ K=salKaartStand(); }catch(_){} nu=!!(K && K.soort==='dit' && K.werkelijk===SP.cur.werkelijk); }
+     stortingsdag; op de dag erna ging het voorstel al over het volgende salaris terwijl de overboekingen van dit salaris nog openstonden.
+     ALLEEN VOOR DE SALARISVERDELING (opts.binnen, via salVerdeelP): rekVoorstel() zelf, dat ook Plan, de krap-melding, de reserveringen en de
+     andere lezers voeden, blijft na de stortingsdag over het volgende salaris gaan. */
+  const nu=stortVandaag || !!(opts && opts.binnen && salNaBinnenGeldt(SP));
   /* v499 (punt 7): in de era gaat het voorstel over het salaris dat NOG NIET BINNEN is. Is de regeldatum van de lopende periode al
      voorbij en kwam het salaris niet (SP.cur.binnen===false, "laat"), dan is per0 die lopende periode (24 nov) en niet pas de
      volgende (24 dec). Buiten de era is `laat` nooit waar (salPeriode zet binnen alleen in de era op false). */
@@ -15279,7 +15292,7 @@ function resRijWaarom(P, x, bedrag){ const e=euro0, b=Math.round(bedrag!=null?be
   if(x.dag && P && P.start && x.dag<P.start && sd && x.dag>=sd && b>0) return `${e(b)} op ${d} overmaken (vervalt ${d})`;
   if(x.uitSalaris) return b>0?`betaal je uit dit salaris: telt als uitgave in deze periode`:`betaal je uit het salaris van ${ymFull(String(x.dag||x.datum).slice(0,7))}: deze periode niets opzij`;
   return x.periodes===1?'vervalt in deze periode: het hele bedrag nu':`(doel − al gereserveerd) ÷ ${x.periodes} periodes`; }
-function openResPeriode(){ let P=null; try{ P=rekVoorstel(); }catch(_){} if(!P || !P.ok || !P.resOk) return;
+function openResPeriode(){ let P=null; try{ P=salVerdeelP(); }catch(_){} if(!P || !P.ok || !P.resOk) return;
   const R=resPeriodeRijen(P), e=euro0, mn=ym=>`${MNAMES[+String(ym).slice(5,7)-1]} ${String(ym).slice(0,4)}`;
   $('#sheet').innerHTML=`<div class="grab"></div><div id="resPeriode" data-resperiode data-restotaal="${Math.round(P.reserveringen)}">
     <div style="font-weight:800;font-size:var(--fs-lg)">Reserveringen · ${e(P.reserveringen)} in deze periode</div>
@@ -15361,7 +15374,7 @@ function salSheetRijenHtml(P, A){ const D=salKaartData(P, A); if(!D) return ''; 
   return `<div data-salvsheetrijen style="margin-bottom:8px"><div data-salvsheetoordeel="${D.tekort.map(x=>x.k).join('|')}" style="padding:8px 10px;border-radius:10px;${oc}"><div class="small" style="font-weight:700;line-height:1.4">${esc(D.oordeel)}</div></div>
     <div class="row small" style="gap:6px;margin-top:6px;color:var(--mut2);font-size:var(--fs-xs)"><span style="flex:1">Rekening</span>${salKaartKol('Erbij nodig')}${salKaartKol('Je overboeking')}${salKaartKol('')}</div>
     ${D.rijen.map(x=>salKaartRijHtml(x, {attr:'salvsheetrij', aan:!!open[x.k], tik:`event.stopPropagation();salSheetTik('${esc(x.k).replace(/'/g,"\\'")}')`})).join('')}</div>`; }
-function salSheetTik(k){ const S=window._salv; if(!S) return; S.rekensom=S.rekensom||{}; S.rekensom[k]=!S.rekensom[k]; const P=rekVoorstel(), A=salAfspraakBedragen(P, S), el=$('#salVerdeling [data-salvsheetrijen]'); if(el) el.outerHTML=salSheetRijenHtml(P, A); }
+function salSheetTik(k){ const S=window._salv; if(!S) return; S.rekensom=S.rekensom||{}; S.rekensom[k]=!S.rekensom[k]; const P=salVerdeelP(), A=salAfspraakBedragen(P, S), el=$('#salVerdeling [data-salvsheetrijen]'); if(el) el.outerHTML=salSheetRijenHtml(P, A); }
 function openSalVerdeling(key, eigen, bron){ window._salv={key, modus:eigen?'aanpassen':null, eigen:eigen?Object.assign({}, eigen):null, hoe:{}, bron:bron||''}; renderSalVerdeling(); showSheetBg(); }
 /* v550 (punt 2): het bedrag per rekening is wat je OVERMAAKT; de saldolijn begint bij wat er dan staat: het verwachte saldo op de dag voor de
    storting (op de stortingsdag het saldo van nu, rekUitlegRij) plus je overboeking. Zonder bekend saldo het bedrag zelf. */
@@ -15393,7 +15406,7 @@ function salHoeHtml(P, r){ const e=euro0, pc=v=>Math.round(v*100)+'%', R=P.SP.R,
     Geschat (aandeel per rekening en contant) uit je boekingen ${esc(sinds)}${P.af.length>1?` t/m ${mn(P.af[P.af.length-1])}`:''} · het venster sinds je huidige rekening-indeling${kp.dag!=null?`. Contant meestal op dag ${kp.dag} na je salaris`:'. Contant gelijk over de dagen (minder dan 3 maanden met een opname)'}${kasNaSalKennis()?'. Jij gaf aan dat je na je salaris pint: tot je storting rekent het voorstel dan geen contant op een rekening waar je nog niet pinde':''}.</div></div>`; }
 /* v518 (3): de potjes van het blok Geschat van EEN rekening, elk met naam en bedrag; een tik roept rekGeenViaZet(k, acc) aan, zoals de
    inline link tot v518, en die tekent de verdeling opnieuw (de sheet sluit daarmee). Niets voorgeselecteerd; Terug tekent de verdeling. */
-function salGeenViaSheet(acc){ const P=rekVoorstel(), r=P&&P.ok?P.rek.find(x=>x.acc===acc):null; if(!r) return;
+function salGeenViaSheet(acc){ const P=salVerdeelP(), r=P&&P.ok?P.rek.find(x=>x.acc===acc):null; if(!r) return;
   const aq=esc(acc).replace(/'/g,"\\'");
   $('#sheet').innerHTML=`<div class="grab"></div><div id="salGeenVia" data-salvgeenviasheet="${esc(acc)}">
     <div style="font-weight:800">Gaat een potje niet via ${esc(r.naam)}?</div>
@@ -15448,7 +15461,7 @@ function salOverboekTekst(P, r, b){ let U=null; try{ U=rekUitlegRij(P, r, null);
   const staat=st==null?'saldo onbekend':(P.nu?`staat er nu ${sm(st)}`:`staat op ${dagKort(P.start)} ${sm(st)}`);
   const sd=salKaartSalDatum(P);
   return `nodig tot ${dagKort(P.eind)} ${euro0(U.nodig)} · ${staat}${r.sal?` · je salaris komt hier binnen${P.nu?'':' op '+dagKort(sd)}`:''}`; }
-function renderSalVerdeling(){ const S=window._salv||{}, P=rekVoorstel(); if(!P || !P.ok){ $('#sheet').innerHTML=`<div class="grab"></div><div id="salVerdeling"><div style="font-weight:800">Zo verdeel je je salaris</div><div class="small" style="margin-top:6px">Dit is nu niet te rekenen: ${esc((P&&P.reden)||'onbekend')}.</div></div>`; return; }
+function renderSalVerdeling(){ const S=window._salv||{}, P=salVerdeelP(); if(!P || !P.ok){ $('#sheet').innerHTML=`<div class="grab"></div><div id="salVerdeling"><div style="font-weight:800">Zo verdeel je je salaris</div><div class="small" style="margin-top:6px">Dit is nu niet te rekenen: ${esc((P&&P.reden)||'onbekend')}.</div></div>`; return; }
   S.hoe=S.hoe||{};
   const kq=esc(S.key||'').replace(/'/g,"\\'"), aan=S.modus==='aanpassen', A=salAfspraakBedragen(P, S), B=A.B, opzij=A.opzij, restSal=aan && S.eigenOpzij!=null;
   const G=salVerdelingGevolg(P, B), plan=P.plan;
@@ -15481,16 +15494,16 @@ function renderSalVerdeling(){ const S=window._salv||{}, P=rekVoorstel(); if(!P 
     ${salOverschotHtml(A.T.N)}
     ${rekBelegNietHtml()}
     ${voet}</div>`; }
-function salVerdelingVeld(acc, v){ const S=window._salv; if(!S) return; S.eigen=S.eigen||salAdviesB(rekVoorstel()); const n=numIn(v), w=n==null?0:Math.max(n,0);
+function salVerdelingVeld(acc, v){ const S=window._salv; if(!S) return; S.eigen=S.eigen||salAdviesB(salVerdeelP()); const n=numIn(v), w=n==null?0:Math.max(n,0);
   if(acc==='__opzij') S.eigenOpzij=w; else if(acc==='__res') S.eigenRes=w; else S.eigen[acc]=w;
-  const P=rekVoorstel(), A=salAfspraakBedragen(P, S), B=A.B, opzij=A.opzij;
+  const P=salVerdeelP(), A=salAfspraakBedragen(P, S), B=A.B, opzij=A.opzij;
   const el=$('#salVerdeling [data-salvgevolg]'); if(el) el.innerHTML=salGevolgHtml(P, A);   // v523: met je eigen reserveringen, zodat opzij gelijk is aan het veld
   const on=$('#salVerdeling [data-salvsheetrijen]'); if(on) on.outerHTML=salSheetRijenHtml(P, A)||'<div data-salvsheetrijen></div>';
   if(S.eigenOpzij==null){ const oz=$('#salVerdeling [data-salvopzij] span'); if(oz){ oz.textContent=salOpzijRegelTekst(opzij); oz.setAttribute('data-salvopzijtekst', Math.round(opzij)); } }
   else { const rs=$('#salVerdeling [data-salvrest]'); const sal=P.rek.find(r=>r.sal); if(rs && sal) rs.innerHTML=`${euro0(B[sal.acc])} <span style="font-weight:400;color:var(--mut2)">rest</span>`; }
   const k=$('#salVerdeling [data-salvakkoord]'); if(k) k.disabled=!!A.reden;
   try{ voetRedenZet(A.reden); }catch(_){} }
-function salVerdelingZet(key){ const S=window._salv||{}, P=rekVoorstel(); if(!P || !P.ok) return; const A=salAfspraakBedragen(P, S), B=A.B, opzij=A.opzij; if(A.reden) return;   // leest opnieuw (v319); v523: met je eigen reserveringen en opzij
+function salVerdelingZet(key){ const S=window._salv||{}, P=salVerdeelP(); if(!P || !P.ok) return; const A=salAfspraakBedragen(P, S), B=A.B, opzij=A.opzij; if(A.reden) return;   // leest opnieuw (v319); v523: met je eigen reserveringen en opzij
   const ON=salOudNieuw(P, A), vorigeSV=SET.salVerdeling&&SET.salVerdeling.rek?{rek:Object.assign({}, SET.salVerdeling.rek), opzij:SET.salVerdeling.opzij, reserveringen:SET.salVerdeling.reserveringen, op:SET.salVerdeling.op}:null;
   const m=thisYM(), herstel=setSnap(['afspraken','salVerdeling']);
   let voor={ont:{}, laagst:{}}; try{ const Bw=rekBewijs(); if(Bw) for(const x of Bw.naar) voor.ont[x.acc]=Math.round(x.ont); }catch(_){}
@@ -15519,7 +15532,7 @@ function salVerdelingMelding(){ const SV=SET.salVerdeling; if(!SV || !SV.rek) re
   R.push(rij('__opzij', 'Opzij', gestort, SV.opzij!=null?+SV.opzij:null));
   /* v551y-2 (punt 2): op de dag van de storting staat naast je afspraak (wat je eerder vastlegde) het advies van nu, uit dezelfde bron als de
      sheet (salAfspraakBedragen over salNaBinnen): per rekening wat je nog overmaakt, bij de salarisrekening wat er blijft staan, en opzij */
-  let NB=null, A=null; try{ const P=rekVoorstel(); NB=salNaBinnen(P); if(NB && String(P.start)===String(sal)) A=salAfspraakBedragen(P, {}); else NB=null; }catch(_){ NB=null; A=null; }
+  let NB=null, A=null; try{ const P=salVerdeelP(); NB=salNaBinnen(P); if(NB && String(P.start)===String(sal)) A=salAfspraakBedragen(P, {}); else NB=null; }catch(_){ NB=null; A=null; }
   if(A){ for(const x of R){ x.nu=x.k==='__res'?Math.round(A.res):x.k==='__opzij'?Math.round(A.opzij):Math.round(+A.B[x.k]||0); } }
   const nogL=L.filter(o=>(+o.nog||0)>=0.5);
   return {sal, K, R, NB, A, nog:nogL.map(o=>({naam:o.soort==='opzij'?'Opzij':o.soort==='reserveringen'?'Reserveringen':rekNaam(o.naar), nog:Math.round(o.nog)}))}; }
@@ -15537,7 +15550,7 @@ function salVerdelingMeldingHtml(){ const M=salVerdelingMelding(); if(!M) return
    (periodeBudgetHtml) en de knoppen Vastleggen / Aanpassen / Later. Vastleggen legt budget EN verdeling samen vast. */
 function openPeriodeStart(){ const M=periodeMoment()||{}; window._salv={key:'periode', modus:null, eigen:null, hoe:{}, bron:'', periode:true, vroeg:M.soort==='vroeg'};
   /* v523 (punt 1): met een vorige afspraak de velden op die afspraak (je echte overboekingen), niet op het voorstel */
-  const SV=SET.salVerdeling; let P=null; try{ P=rekVoorstel(); }catch(_){}
+  const SV=SET.salVerdeling; let P=null; try{ P=salVerdeelP(); }catch(_){}
   if(SV && SV.rek && P && P.ok){ const S=window._salv, e={}; for(const r of P.rek) if(!r.sal && SV.rek[r.acc]!=null) e[r.acc]=Math.round(+SV.rek[r.acc]||0);
     S.eigen=Object.assign(salAdviesB(P), e); S.eigenOpzij=SV.opzij!=null?Math.round(+SV.opzij||0):null; S.eigenRes=SV.reserveringen!=null?Math.round(+SV.reserveringen||0):null; S.modus='aanpassen'; S.vanAfspraak=true;
     /* v526: koos je bij Reserveren onder plan "vanaf de volgende periode", dan staan je reserveringen hier op dat bedrag */
@@ -15566,7 +15579,7 @@ function periodeBudgetHtml(P){ const PB=periodeBudget(P, {komend:true}); if(!PB)
    periodeBevestigZet legt de periode vast. In de voorbeeldweergave schrijft hij niets (punt 6/test f): de guard hieronder, en save()
    is daar al een no-op; zonder de guard zou SET.salVerdeling / SET.periodeBevestigd in het geheugen tóch muteren. */
 function periodeVastleggen(key){ if(window._voorbeeld){ try{ toast('Voorbeeld · niets vastgelegd'); }catch(_){} closeSheet(); return; }
-  const P=rekVoorstel(); if(!P||!P.ok) return;
+  const P=salVerdeelP(); if(!P||!P.ok) return;
   /* de periode die je bevestigt is die van periodeMoment (dezelfde die de kop-stip leest), zodat de stip na Vastleggen weg is, ook
      als rekVoorstel().per0 al naar het volgende salaris wijst */
   let ym=P.per0.ym; try{ const M=periodeMoment(); if(M && M.ym) ym=M.ym; }catch(_){}
@@ -15951,7 +15964,7 @@ const SALK_MARGE=10, SALK_VOLGEND_WERKDAGEN=5;
    volgt de richting ("Uit je spaargeld" bij een tekort, "Opzij naar je spaarrekening" anders); je afspraak staat eronder met een tik naar de
    verdeling. Tot hier stond bij een tekort "Opzij naar je spaarrekening €0" (de afspraak) groot boven "Volgens Minder is er €X uit je spaargeld nodig". */
 /* v551y: het bedrag van de salarismelding, uit dezelfde bron als de kaart (opzijMinder: negatief = uit spaargeld nodig) */
-function salMeldingOpzij(){ let P=null; try{ P=rekVoorstel(); }catch(_){} if(!P || !P.ok) return null; let D=null; try{ D=salKaartData(P); }catch(_){} return D?{v:Math.round(+D.opzijMinder||0)}:null; }
+function salMeldingOpzij(){ let P=null; try{ P=salVerdeelP(); }catch(_){} if(!P || !P.ok) return null; let D=null; try{ D=salKaartData(P); }catch(_){} return D?{v:Math.round(+D.opzijMinder||0)}:null; }
 function salKaartOpzijHtml(D){ const e=euro0; return `<div class="row" data-salvopzij="${D.opzijAfspraak!=null?D.opzijAfspraak:''}" style="justify-content:space-between;gap:8px;align-items:baseline;padding:10px 0 2px;border-top:1px solid var(--line)"><span class="small" data-salvopzijlabel style="font-weight:700">${D.opzijMinder<0?'Uit je spaargeld':'Opzij naar je spaarrekening'}</span><b data-salvopzijbedrag data-salvminderopzij="${D.opzijMinder}" style="font-size:var(--fs-lg)">${e(Math.abs(D.opzijMinder))}</b></div>
     ${D.opzijAfspraak!=null?`<div class="small" data-salvopzijafspraak="${D.opzijAfspraak}" role="button" style="color:var(--mut2);cursor:pointer" onclick="event.stopPropagation();openSalVerdeling('salverdeling')">je afspraak: ${e(D.opzijAfspraak)} · tik om aan te passen</div>`:''}
     ${D.resRij?`<div class="small" data-salvopzijres="${D.resRij.erbij}" style="color:var(--mut2)">Dit bedrag rekent je reserveringen mee (${e(D.resRij.erbij)}).</div>`:''}`; }

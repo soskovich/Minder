@@ -2389,12 +2389,14 @@ Deel 5d/5e: "Wacht op oorzaak" is geen kaart meer (de oorzaakvraag staat alleen 
 - **v551y · salaris voor de periodestart** (`minder-v551y`): (1) "Binnen deze periode" en de percentages van "Uit inkomen" tellen het salaris van de volgende periode dat al binnen is niet (`salVolgendBinnen()`); het staat apart als "Volgend salaris al binnen · €X (dag) ›" en telt vanaf de start in de nieuwe periode. (2) `periodeBudgetKern()` neemt na een vroeg salaris de lopende periode (`periodeVan`), niet die van `periodeMoment()` 'vroeg'; de sheet van de komende periode vraagt `{komend:true}`. Budgetregel, verwacht en de vastlegging volgen; `lagenPeriode()` (Lagen, de inleg van Marge) ook. (3) De salarismelding leest de kaart (`salMeldingOpzij()`), niet meer `monthlySavingTarget()`. Spec `v551y.spec.js` (3), sabotages `tools/v551y-sab.json` (5 van 5 rood). Gevonden en niet gerepareerd: `periodeBudgetOpStart()` geeft op deze stand op 20 en 21 dec een ander vast deel (1.737 tegen 1.200: Hiltermann Lease valt op 21 dec weg uit `rekVoorstel().vastCur` in de simulatie van 24 nov), dus hij leest iets dat aan de echte dag hangt; op het toestel dekt de vastlegging van de eerste dag dit af.
 
 ## v551y, derde ronde (op claude/funny-knuth-chzgco, nog niet op main)
-- De verdeling na binnenkomst (salNaBinnen, de sheet, de kaart "Salaris binnen" met "nu nog") geldt van de stortingsdag tot het volgende salaris binnen
-  is of je de verdeling afsluit (salKaartStand 'dit'), niet alleen op de stortingsdag. Gemeten door de gebruiker: op 22 en 23 dec toonde het sheet al
-  het januarisalaris terwijl er nog EUR 4.148 aan overboekingen openstond. P.stortVandaag draagt de dag zelf voor de teksten.
-- Het saldo van de salarisrekening is het laatste, mits gemeten op of na de storting (was al zo; nu ook na de stortingsdag gelezen).
-- Spec v551y 7 (S, S+1, S+3, na de periodestart, en afgesloten), v551y 6 gemigreerd (op 20 dec geldt in deze stand de verdeling van het novembersalaris,
-  waarvan de overboekingen nooit gezien worden). Sabotages tools/v551y-3-sab.json 3 van 3 rood.
+- De verdeling na binnenkomst (salNaBinnen, de sheet, de kaart "Salaris binnen" met "nu nog", de melding) geldt van de stortingsdag tot het volgende
+  salaris binnen is of je de verdeling afsluit (salKaartStand 'dit'), niet alleen op de stortingsdag. Gemeten door de gebruiker: op 22 en 23 dec toonde
+  het sheet al het januarisalaris terwijl er nog EUR 4.148 aan overboekingen openstond. Een eigen voorstel (salVerdeelP, rekVoorstelBinnen) voor de
+  salarisverdeling; rekVoorstel() zelf verandert niet (de eerste vorm verlengde ook rekVoorstel() en zette 18 tests rood: Plan, krap en reserveringen
+  verschoven mee).
+- Het saldo van de salarisrekening is het laatste, mits gemeten op of na de storting.
+- Spec v551y 7 (S, S+1, S+3, na de periodestart, het algemene voorstel ongewijzigd, en afgesloten); v551y 6 en v525 d gemigreerd; de stand van v550 sluit
+  november af (anders ging het sheet op 17 dec over november), met een invoertoets. Sabotages tools/v551y-3-sab.json 6 van 6 rood.
 
 ## v551y, tweede ronde (op claude/funny-knuth-chzgco, nog niet op main)
 - Marge: het plan per laag leest na een vroeg salaris de afspraak van de lopende periode (`lagenSV`, `SET.salVerdeling.vorige`). Gemeten op een

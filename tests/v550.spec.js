@@ -4,11 +4,17 @@
    zetten de tests de saldi in de min (Betaalrekening −3.000, Leefgeld −1.000, Salarisrekening 0), in de vorm van de melding. */
 const { test, expect } = require('./klok');
 const S = require('./v523-stand');
-const A = { MAIN: S.MAIN, BET: S.BET, LEEF: S.LEEF, RES: S.RES };
+const A = { MAIN: S.MAIN, BET: S.BET, LEEF: S.LEEF, RES: S.RES, SPAAR: S.SPAAR };
 
 async function stand(page, o) {
   await S.boot(page, { dag: '2026-12-17' });
-  await page.evaluate(({ MAIN, BET, LEEF, o }) => {
+  await page.evaluate(({ MAIN, BET, LEEF, SPAAR, o }) => {
+    /* v551y-3: de verdeling na binnenkomst geldt tot het volgende salaris of tot je hem afsluit. In de stand van v523 worden de overboekingen van
+       het novembersalaris nooit gezien, dus zou het sheet op 17 dec nog over november gaan; hier is november afgesloten (de afspraak overgemaakt
+       op 26 nov en de periode bevestigd), zodat het sheet over het salaris van 24 dec gaat, zoals deze spec meet */
+    const add = (acc, d, a, n) => { const t = { id: 'v550' + acc.slice(-4) + d + Math.round(Math.abs(a) * 100) + (a < 0 ? 'u' : 'i'), date: d, amount: a, acc, name: n, desc: n, typ: '', ref: '', src: 'csv', accName: '', refNums: [] }; categorize(t); TX.push(t); OVR[t.id] = 'intern'; };
+    for (const [acc, b] of [[BET, 1600], [LEEF, 1700], [SPAAR, 1766]]) { add(MAIN, '2026-11-26', -b, 'Eigen overboeking'); add(acc, '2026-11-26', b, 'Eigen overboeking'); }
+    TX.sort((x, y) => x.date.localeCompare(y.date)); SET.periodeBevestigd = Object.assign({}, SET.periodeBevestigd, { '2026-11': true }); buildAccMeta();
     if (o.tekort) SET.manualBal = Object.assign({}, SET.manualBal, { [MAIN]: 0, [BET]: -3000, [LEEF]: -1000 });
     if (o.salDatum) SET.salVerwachtDatum = Object.assign({}, SET.salVerwachtDatum, { '2026-12': o.salDatum });
     if (o.irr) SET.irregularIncome = o.irr;
@@ -32,6 +38,10 @@ const lees = (page) => page.evaluate(() => {
 
 test.describe('v550', () => {
   test.beforeEach(async ({ page }) => { await page.setViewportSize({ width: 390, height: 844 }); });
+  test('0: invoer: november is afgesloten, dus het sheet gaat op 17 dec over het salaris van 24 dec', async ({ page }) => {
+    await stand(page);
+    expect(await page.evaluate(() => { const K = salKaartStand(); return [K && K.soort, salNaBinnenGeldt(), salVerdeelP().start]; })).toEqual(['volgend', false, '2026-12-24']);
+  });
 
   test('1: een onregelmatige post op de salarisdag telt mee: te verdelen stijgt en het tekort daalt met precies dat bedrag', async ({ page }) => {
     await stand(page, { tekort: true });
