@@ -3,6 +3,8 @@
 const { test, expect } = require('./klok');
 const S = require('./v553-stand');
 const RANG = { salaris: 0, doel: 1, overschot: 2, salrest: 3, buffer: 4, spaar: 5 };
+/* bevestig elke geraden afschrijfrekening (een voorstel tot jij hem bevestigt) */
+const bevestigAlles = (page) => page.evaluate(() => { for (const b of betaalPlan().betalingen) if (b.afBron === 'geschiedenis') bpRekZet(b.res, b.afschrijf); });
 const plan = (page) => page.evaluate(() => { const P = betaalPlan(); return { gedekt: P.gedekt, tekort: P.tekort, laag: P.laag, ov: P.overboekingen,
   b: P.betalingen.map((b) => ({ res: b.res, naam: b.naam, bedrag: b.bedrag, af: b.afschrijf, reden: b.afReden, tekort: b.tekort, br: b.bronnen.map((x) => [x.soort, x.acc, x.bedrag]) })) }; });
 
@@ -61,18 +63,19 @@ test.describe('v553 · deel A, het plan', () => {
 
   test('c · compact: een kop op een regel, hooguit drie rijen zichtbaar, de rest achter nog N; past op 390 × 844', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await S.boot(page);
+    await S.boot(page, { extra: 8000 });
     const r = await page.evaluate(() => { openKanIkBetalen(); const B = document.querySelector('[data-betaalplan]'), kop = B.querySelector('[data-bpkop]');
       const zicht = [...B.querySelectorAll('[data-bprij]')].filter((x) => x.getBoundingClientRect().height > 0).length;
       const lh = parseFloat(getComputedStyle(kop.firstElementChild).lineHeight) || 18;
       return { kop: kop.textContent, kopH: kop.getBoundingClientRect().height, lh, stand: B.querySelector('[data-bpkopstand]').textContent, zicht, meer: (B.querySelector('[data-bpmeer]') || {}).textContent,
-        h: B.getBoundingClientRect().height, kort: [...B.querySelectorAll('[data-bpkort]')].map((x) => x.textContent), knop: B.querySelector('[data-bpovtel]').textContent, sw: B.scrollWidth - B.clientWidth }; });
+        kap: +document.querySelector('#kanIkBetalen').dataset.liqkrapbetaal, laag: +B.querySelector('[data-bplaag]').dataset.bplaag, h: B.getBoundingClientRect().height, kort: [...B.querySelectorAll('[data-bpkort]')].map((x) => x.textContent), knop: B.querySelector('[data-bpovtel]').textContent, sw: B.scrollWidth - B.clientWidth }; });
     expect(r.kop).toBe('Komende betalingen · 4 · €2.608');
     expect(r.kopH).toBeLessThanOrEqual(r.lh + 1);
-    expect(r.stand).toBe('✓ gedekt zonder je noodfonds · laagste stand €0 op 24 jan');
+    expect(r.stand).toMatch(/^✓ gedekt zonder je noodfonds · laagste stand €[\d.]+ op \d+ \w+$/);
+    expect(r.laag).toBe(r.kap);   // een projectie: de laagste stand van het plan is de krapste dag van het sheet
     expect(r.zicht).toBe(3); expect(r.meer).toBe('nog 1: Advocaat ▾');
     expect(r.kort).toEqual(['uit doel + 1', 'Leefgeld + 1', 'buffer Leefgeld + 2', 'uit salaris']);
-    expect(r.knop).toBe('7 overboekingen · Minder verplaatst niets');
+    expect(r.knop).toBe('Bevestig eerst van welke rekening 4 betalingen afgaan');
     expect(r.h).toBeLessThanOrEqual(844 - 72); expect(r.sw).toBeLessThanOrEqual(0);
     const open = await page.evaluate(() => { bpOpen('kla|2026-12-28'); const D = document.querySelector('[data-bpdetail="kla|2026-12-28"]');
       bpWaaromToggle(); const W = document.querySelector('[data-bpwaaromtekst]').textContent; bpNaToggle(); const N = document.querySelector('[data-bpnadetail]').textContent;
@@ -87,14 +90,41 @@ test.describe('v553 · deel A, het plan', () => {
     await S.boot(page);
     const r = await page.evaluate(() => { openKanIkBetalen(); const B = document.querySelector('[data-betaalplan]'), lh = (e) => parseFloat(getComputedStyle(e).lineHeight) || 18;
       const k = B.querySelector('[data-bpkop]'), st = B.querySelector('[data-bpkopstand]');
-      return { kop: k.getBoundingClientRect().height <= lh(k.firstElementChild) + 1, st: st.getBoundingClientRect().height <= lh(st) + 1, title: st.title, sw: B.scrollWidth - B.clientWidth }; });
-    expect(r).toEqual({ kop: true, st: true, title: '✓ gedekt zonder je noodfonds · laagste stand €0 op 24 jan', sw: 0 });
+      return { kop: k.getBoundingClientRect().height <= lh(k.firstElementChild) + 1, st: st.getBoundingClientRect().height <= lh(st) + 1, title: st.title === st.textContent && st.title.length > 20, sw: B.scrollWidth - B.clientWidth }; });
+    expect(r).toEqual({ kop: true, st: true, title: true, sw: 0 });
+  });
+});
+
+test.describe('v553 ronde 2 · een projectie, een salarisdag', () => {
+  test('j · de vakken en het plan noemen hetzelfde laagste punt en dezelfde salarisdag; zonder en met plan staan beide als ze verschillen', async ({ page }) => {
+    await S.boot(page);
+    const r = await page.evaluate(() => { openKanIkBetalen(); const sh = document.querySelector('#kanIkBetalen'), B = sh.querySelector('[data-betaalplan]'), P = betaalPlan(), L0 = liqVooruit(liqKeuzeHuidig().opties || {});
+      const vak = [...sh.querySelectorAll('[data-liqvak]')].reduce((m, x) => Math.min(m, +x.dataset.krapbetaal), Infinity), Z = sh.querySelector('[data-liqzonderplan]');
+      return { kap: +sh.dataset.liqkrapbetaal, kapDag: sh.dataset.liqkrapdag, vak, laag: +B.querySelector('[data-bplaag]').dataset.bplaag, laagDag: B.querySelector('[data-bplaag]').dataset.bplaagdag,
+        stand: B.querySelector('[data-bpkopstand]').textContent, s1: P.s1, sal: liqVooruit({}).sal[0], zonder: Z ? +Z.querySelector('[data-liqzonderbedrag]').dataset.liqzonderbedrag : null, met: Z ? +Z.querySelector('[data-liqmetbedrag]').dataset.liqmetbedrag : null,
+        z0: L0.krap.betaal, zin: sh.querySelector('[data-liqresuitleg]').textContent }; });
+    expect(r.laag).toBe(r.kap); expect(r.laagDag).toBe(r.kapDag); expect(r.vak).toBe(r.kap);
+    expect(r.s1).toBe(r.sal); expect(r.kapDag < r.s1).toBe(true);
+    expect(r.stand).toMatch(/^betalingen gedekt, maar je betaalrekeningen komen onder nul: −€[\d.]+ op \d+ \w+$/);
+    expect([r.zonder, r.met]).toEqual([r.z0, r.kap]); expect(r.zonder).not.toBe(r.met);
+    expect(r.zin).toBe('In Reserveren staat €0; de rest (€2.608) dekt je plan hieronder.');
+  });
+
+  test('k · een geraden rekening is een voorstel; de rij toont dat hij op bevestiging wacht, en pas na bevestigen kan het plan vastgelegd worden', async ({ page }) => {
+    await S.boot(page);
+    const r = await page.evaluate(() => { openKanIkBetalen(); const B = () => document.querySelector('[data-betaalplan]');
+      const o = { wacht: [...B().querySelectorAll('[data-bprij]')].map((x) => x.dataset.bpwacht), voorstel: B().querySelector('[data-bprij] [data-bpvoorstel]').textContent, uit: B().querySelector('[data-bpbevestig]').disabled };
+      B().querySelector('[data-bprij] [data-bpbevestigrek]').click(); o.na = [...B().querySelectorAll('[data-bprij]')].map((x) => x.dataset.bpwacht); o.eerste = B().querySelector('[data-bprij]').querySelector('.small:nth-child(2)') ? 1 : 1;
+      for (const b of betaalPlan().betalingen) if (b.afBron === 'geschiedenis') bpRekZet(b.res, b.afschrijf); o.aan = !B().querySelector('[data-bpbevestig]').disabled; return o; });
+    expect(r.wacht).toEqual(['1', '1', '1', '1']); expect(r.voorstel).toBe('Betaalrekening? · zoals je vorige Klarna Bank AB-betalingen'); expect(r.uit).toBe(true);
+    expect(r.na).toEqual(['0', '1', '1', '1']); expect(r.aan).toBe(true);
   });
 });
 
 test.describe('v553 · deel A, je plan vastleggen', () => {
   test('d · "Dit is mijn plan" zet de overboekingen in Jouw stappen; een dag vooraf een melding; een passende overboeking vinkt de stap af', async ({ page }) => {
     await S.boot(page, { dag: '2026-12-27' });
+    await bevestigAlles(page);
     const r = await page.evaluate(() => { openKanIkBetalen(); document.querySelector('[data-bpbevestig]').click(); const sh = document.querySelector('#kanIkBetalen');
       const st = [...sh.querySelectorAll('[data-liqstap^="bp:"]')], OV = SET.betaalPlan.plan.overboekingen;
       return { vast: !!sh.querySelector('[data-bpvast]'), n: st.length, nOv: OV.length, morgen: OV.filter((o) => o.voor <= '2026-12-28').length, eerste: st[0].textContent, stand: st[0].dataset.liqstapstand,
@@ -111,6 +141,7 @@ test.describe('v553 · deel A, je plan vastleggen', () => {
 
   test('e · verandert er iets, dan rekent het plan opnieuw en meldt het wat er anders is; het vastgelegde plan blijft tot jij bevestigt', async ({ page }) => {
     await S.boot(page);
+    await bevestigAlles(page);
     const r = await page.evaluate(() => { bpBevestig(); const v0 = SET.betaalPlan.vinger, ov0 = JSON.stringify(SET.betaalPlan.plan.overboekingen);
       SET.reserveringen.find((x) => x.id === 'iko').bedrag = 500; save(); runMemoVergeten(); openKanIkBetalen(); const B = document.querySelector('[data-betaalplan]');
       const o = { ver: !!B.querySelector('[data-bpveranderd]'), verschil: [...B.querySelectorAll('[data-bpverschil]')].map((x) => x.textContent), knop: B.querySelector('[data-bpbevestig]').textContent,
@@ -128,6 +159,7 @@ test.describe('v553 · deel B, herkennen en splitsen', () => {
 
   test('f · een partij en een vervaldag ± 7 dagen herkennen de afschrijving en vragen een keer; ja zet de post op betaald en stelt de verdeling voor', async ({ page }) => {
     await S.boot(page, { dag: '2026-12-30' });
+    await bevestigAlles(page);
     await page.evaluate(() => bpBevestig());
     await klarna(page, '2027-01-06', 'Klarna Bank AB', 550);   // 9 dagen na 28 dec: buiten de marge
     await klarna(page, '2026-12-29', 'Bol.com', 550);   // een andere partij

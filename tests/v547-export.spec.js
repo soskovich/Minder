@@ -75,7 +75,10 @@ test('v547 · het sheet: grafiek, drie vakken, opties zonder voorkeuze; Groeien 
   expect(r.grafiek).toBe(true); expect(r.salLab).toBe(2); expect(r.rood).toBe(true); expect(r.vakken).toBe(3);
   expect(r.opties.map((x) => x[0])).toEqual(['terug', 'doel:gmvr79i5q', 'potjes', 'kas']);
   expect(r.opties.every((x) => x[2] === false)).toBe(true);
-  expect(r.res).toBe('In Reserveren staat €42. Er moet dus €2.958 uit je salaris, je eenmalig inkomen of je spaargeld komen.');
+  /* v553 ronde 2 (gemigreerd): met een betaalplan dat de betalingen dekt zegt de zin waar de rest vandaan komt ("de rest dekt je plan
+     hieronder") en niet meer "Er moet dus ... komen", dat als een tekort las naast "✓ gedekt"; is het plan niet gedekt, dan blijft de oude zin.
+     De bedragen zijn ongewijzigd. */
+  expect(['In Reserveren staat €42; de rest (€2.958) dekt je plan hieronder.', 'In Reserveren staat €42. Er moet dus €2.958 uit je salaris, je eenmalig inkomen of je spaargeld komen.']).toContain(r.res);
   expect(r.stappen0).toBe(0); expect(r.stappen1).toBe(1);
   expect(Math.round((r.k1 - r.k0) * 100) / 100).toBe(200);
   expect(r.zelf).toContain('Jij: Peaks · inleg december: uitzetten');

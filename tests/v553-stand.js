@@ -39,6 +39,8 @@ async function boot(page, o) {
     for (const r of R) { const d = doel[r.acc]; if (d == null) continue; const e = d === 'buf' ? r.buffer : (r.acc === RESV || r.acc === 'NL00RESV0000000077') ? 0 : r.buffer + d;
       SET.manualBal[r.acc] = Math.round((r.nodig + e) * 100) / 100; }
     Object.assign(SET.manualBal, o.saldi || {});
+    /* o.extra: een verwacht eenmalig inkomen op 23 dec, zodat je betaalrekeningen in de projectie boven nul blijven (het plan zelf verandert niet) */
+    if (o.extra) SET.irregularIncome = [{ id: 'v553ir', naam: 'Eenmalig', ym: '2026-12', dag: 23, amount: o.extra }];
     save(); try { buildAccMeta(); } catch (_) {} try { runMemoVergeten(); } catch (_) {} render();
   }, { o, RESV, LEEF, MAIN, BET });
 }

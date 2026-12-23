@@ -53,6 +53,21 @@
    "naam": "herkenning zonder vraag",
    "zoek": "const L=resLijst().filter(r=>r && r.partij && r.vanaf);",
    "vervang": "const L=resLijst().filter(r=>r && r.partij).map(r=>r.vanaf?r:Object.assign({}, r, {vanaf:'2000-01'}));"
+  },
+  {
+   "naam": "vakken weer als een pot naast een gedekt plan",
+   "zoek": "O=metPlan?Object.assign({}, O0, {plan:{betalingen:BP.betalingen}}):O0;",
+   "vervang": "O=O0;"
+  },
+  {
+   "naam": "een geraden rekening telt als bevestigd",
+   "zoek": "const wacht=betalingen.filter(b=>!b.afschrijf || b.afBron==='geschiedenis').map(b=>b.res);",
+   "vervang": "const wacht=betalingen.filter(b=>!b.afschrijf).map(b=>b.res);"
+  },
+  {
+   "naam": "de zin leest weer als een tekort naast een gedekt plan",
+   "zoek": "${metPlan && BP.gedekt?`In Reserveren staat",
+   "vervang": "${false?`In Reserveren staat"
   }
  ]
 }

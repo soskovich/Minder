@@ -130,6 +130,16 @@ ene staat en op het andere niet.
 ## Staande regels
 *(De redenering, de gemeten aanleiding en de valkuil per regel staan in `BESLISSINGEN.md` onder de
 genoemde versietag.)*
+- **v553 RONDE 2: EEN PROJECTIE, EEN SALARISDAG; EEN GERADEN REKENING IS EEN VOORSTEL** (`v553`, gemeten door de gebruiker op de back-up van 22
+  dec: de vakken zeiden −€314 op 16 jan met salaris 21 jan, het plan "✓ gedekt · laagste stand €233 op 24 jan"; cache blijft `minder-v553`). (1)
+  `liqVooruit(O)` volgt met `O.plan` het betaalplan: een betaling die van je reserverings- of spaarrekening afgaat gaat daar af, en een bron aan de
+  andere kant van die grens is een overboeking op de dag van de betaling (soort `plan`). Het sheet rekent de vakken, de grafiek en de krapste dag met
+  het plan (`renderKanIkBetalen`), en `betaalPlan().laag` is diezelfde krapste dag (een projectie, dus ook een salarisdag: `liqSalarissen()` met
+  `salTonenDatum()`); zonder plan staat ernaast als het verschilt (`data-liqzonderplan`). De kop: tekort in de bronnen = "niet gedekt", betalingen
+  gedekt maar de projectie onder nul = "betalingen gedekt, maar je betaalrekeningen komen onder nul: −€X op <dag>", anders "✓ gedekt". (2) De zin
+  onder de reserveringen zegt met een gedekt plan "In Reserveren staat €Y; de rest (€Z) dekt je plan hieronder." (`v547-export` gemigreerd). (3) Een
+  rekening geraden uit je geschiedenis is een voorstel ("Leefgeld? · zoals IKEA op 12 dec", `data-bpvoorstel`, `data-bpwacht`, "klopt");
+  `betaalPlan().wacht` en "Dit is mijn plan" pas als alles bevestigd is. Spec `v553.spec.js` j en k, sabotages `tools/v553-sab.json` (13).
 - **v553: KAN IK DIT BETALEN DRAAGT EEN BETAALPLAN: PER KOMENDE BETALING WAAR HET GELD VANDAAN KOMT EN VAN WELKE REKENING HIJ AFGAAT; EEN
   BETALING KAN OVER DOEL, RESERVERING EN POTJE VERDEELD WORDEN** (`v553`, punt 94, gevraagd door de gebruiker, mockup "Minder betaalplan"; cache
   `minder-v553`). (A) `betaalPlan()` is de ENE bron (het compacte blok `betaalPlanHtml()` onder de reserveringen, de opengeklapte rij, "Na het plan",
