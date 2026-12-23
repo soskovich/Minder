@@ -1,0 +1,58 @@
+{
+ "specs": [
+  "tests/v553.spec.js"
+ ],
+ "timeout": 400,
+ "sabotages": [
+  {
+   "naam": "verkeerde volgorde (buffer voor overschot)",
+   "zoek": "for(const s of ['overschot','salrest','buffer','spaar'])",
+   "vervang": "for(const s of ['buffer','overschot','salrest','spaar'])"
+  },
+  {
+   "naam": "een bron twee keer gebruikt",
+   "zoek": "x.rest=bpR2(x.rest-n); bronnen.push",
+   "vervang": "bronnen.push"
+  },
+  {
+   "naam": "noodfonds gebruikt",
+   "zoek": "if(spaar>0.004 && sp) pool.push(",
+   "vervang": "spaar+=Math.max(+((planMap()[PLAN_NF]||{}).gespaard)||0,0); if(spaar>0.004 && sp) pool.push("
+  },
+  {
+   "naam": "geraden rekening genegeerd",
+   "zoek": "  for(const p of sl){ const L0=TX.filter(",
+   "vervang": "  for(const p of []){ const L0=TX.filter("
+  },
+  {
+   "naam": "stap blijft terwijl bron = afschrijfrekening",
+   "zoek": "for(const b of bronnen){ if(!b.acc || b.acc===af) continue; overboekingen.push(",
+   "vervang": "for(const b of bronnen){ if(!b.acc) continue; overboekingen.push("
+  },
+  {
+   "naam": "plan stil gewijzigd",
+   "zoek": "V=bpVast(), veranderd=V && V.vinger!==bpVinger(P),",
+   "vervang": "V=(()=>{ const V0=bpVast(); if(V0 && V0.vinger!==bpVinger(P)) SET.betaalPlan={op:V0.op, vinger:bpVinger(P), plan:JSON.parse(JSON.stringify({betalingen:P.betalingen, overboekingen:P.overboekingen}))}; return bpVast(); })(), veranderd=false,"
+  },
+  {
+   "naam": "vierde rij zichtbaar",
+   "zoek": "const BP_MAX_RIJEN=3,",
+   "vervang": "const BP_MAX_RIJEN=4,"
+  },
+  {
+   "naam": "splitsing telt een deel dubbel",
+   "zoek": "{ const V=txVerdeling(t); if(V) return V.res; }",
+   "vervang": "{ const V=txVerdeling(t); if(V) return V.res+V.doelBedrag; }"
+  },
+  {
+   "naam": "reservering wint weer van het doel bij een verdeling",
+   "zoek": "  { const V=txVerdeling(t); if(V) return V.doelBedrag; }   // v553: bij een verdeling",
+   "vervang": "  // v553: bij een verdeling"
+  },
+  {
+   "naam": "herkenning zonder vraag",
+   "zoek": "const L=resLijst().filter(r=>r && r.partij && r.vanaf);",
+   "vervang": "const L=resLijst().filter(r=>r && r.partij).map(r=>r.vanaf?r:Object.assign({}, r, {vanaf:'2000-01'}));"
+  }
+ ]
+}
