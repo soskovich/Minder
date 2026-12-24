@@ -13464,7 +13464,7 @@ function potHerzienHerteken(){ const el=document.querySelector('[data-phbedrag]'
   const n=document.querySelector('[data-phbedrag]'); if(n){ n.focus(); try{ if(pos!=null) n.setSelectionRange(pos,pos); }catch(_){} } }
 function potHerzienKies(k){ const S=window._ph; if(!S) return; if(S.optie!==k){ S.optie=k; S.bron=null; S.bestem=null; } renderPotHerzien(); }
 /* v553a: DE ENE SCHRIJVER VAN DE LOG VAN POTJE HERZIEN, en `potUitMaandbudget()` de ENE weg waarlangs een potje omhoog gaat uit het maandbudget
-   (potPlanZet, dus de wijziging, budgetHist en de vastlegging van de periode volgen, plus de regel in SET.potHerzienLog). Lezers:
+   (potPlanZet, dus de wijziging, de bewaarde bedragen per maand en de vastlegging van de periode volgen, plus de regel in SET.potHerzienLog). Lezers:
    potHerzienBevestig() en de vraag bij een verwachte vaste last (vvPotBevestig). */
 function potHerzienLogZet(r){ (SET.potHerzienLog=SET.potHerzienLog||[]).push(Object.assign({}, r, {op:vandaagYMD()})); }
 function potUitMaandbudget(k, ym, van, naar){ window._bwKeuze='herzien'; potPlanZet(k, ym, naar);

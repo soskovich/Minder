@@ -4,6 +4,7 @@
 const { test, expect } = require('./klok');
 const S = require('./v553a-stand');
 const H = require('./v549-helpers');
+const { pinDatum } = require('./vaste-dag');
 const { AL, MAIN, LEEF, BET, SPAAR, RES } = S;
 const getal = (t) => +String(t).replace(/[^\d,-]/g, '').replace(',', '.');
 const sheet = (page) => page.evaluate(() => { go('maand'); render(); openPeriodeStart();
@@ -146,7 +147,7 @@ test.describe('deel 4: een verwachte vaste last vraagt om het potje', () => {
     await page.evaluate((BET) => { SET.vastVerwacht = [{ id: 'vvx', naam: 'Woonlast', bedrag: 1500, ritme: 1, eerste: '2026-12-29', laatste: '', rest: null, cat: 'huur', acc: BET, schatting: true, op: '2026-12-01' }]; save(); }, BET);
     const een = await balk(page); expect(een.melding).toEqual(['huur']); expect(een.scherm).toContain('Potje Huur past niet bij wat je verwacht'); expect(een.scherm.split('Potje Huur past niet').length - 1).toBe(1);
     await kies(page, 'c'); expect((await balk(page)).scherm).not.toContain('Potje Huur past niet');
-    await page.clock.setFixedTime(new Date('2027-01-27T12:00:00+01:00'));   // de volgende periode
+    await pinDatum(page, '2027-01-27');   // de volgende periode
     const later = await page.evaluate(() => { try { rolloverBudgets(); } catch (_) {} save(); runMemoVergeten(); window._rekV = null; window._gripCyc = null; return { P: periodeVan(vandaagYMD()).start, stand: !!vvPotStand('huur') && !vvPotStand('huur').past }; });
     expect(later.P).not.toBe('2026-12-24'); expect(later.stand, 'het verschil is er nog').toBe(true);
     const nu = await balk(page); expect(nu.melding).toEqual([]); expect(nu.scherm).not.toContain('Potje Huur past niet');

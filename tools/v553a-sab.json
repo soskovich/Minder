@@ -31,8 +31,8 @@
   },
   {
    "naam": "T3c uit spaargeld staat er ook als het niet nodig is",
-   "zoek": "if(Z) x.nu=Z.uitSpaar?-Z.uitSpaar:null;",
-   "vervang": "if(Z) x.nu=-Math.max(Z.uitSpaar,1);"
+   "zoek": "if(x && x.nu<0){ let Z=null; try{ const P=salVerdeelP(); if(salAlGedaan(P)) Z=salNaSom(P, salAfspraakBedragen(P, {gedaan:true})); }catch(_){} if(Z) x.nu=Z.uitSpaar?-Z.uitSpaar:null;",
+   "vervang": "if(x && true){ let Z=null; try{ const P=salVerdeelP(); if(salAlGedaan(P)) Z=salNaSom(P, salAfspraakBedragen(P, {gedaan:true})); }catch(_){} if(Z) x.nu=-Math.max(Z.uitSpaar,1);"
   },
   {
    "naam": "T4 het filter op uit een doel is weg",
