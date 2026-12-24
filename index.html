@@ -2620,7 +2620,8 @@ function patroonBedrag(t){ const v=uitgaveNorm(t); return v>PATROON_MIN?v:0; }
    reservering kwamen. Lezers: maandLiqBasisKern() (zo'n betaling deze maand haalt een verwachte termijn weg, anders staat hij nog als "nog te betalen") en
    postStatusVan() (een post waarvan de laatste termijn uit een reservering kwam heet niet "gestopt?"). Alleen een betaling van de grootte van de termijn (binnen
    POST_BAND_FACTOR): een aankoop van EUR 599 uit een doel is niet de termijn van EUR 44. periodeVooruitKern() zag dat al via postBetaling(). */
-function gedektBetaaldNa(key, na, bedrag, L){ return (L||TX).filter(t=>!t.pending && t.amount<0 && recurKey(t)===key && -t.amount<=bedrag*POST_BAND_FACTOR && bedrag<=-t.amount*POST_BAND_FACTOR && !(patroonBedrag(t)>0) && t.date.slice(0,10)>String(na||'').slice(0,10)).map(t=>t.date.slice(0,10)).sort(); }
+function gedektBetaaldNa(key, na, bedrag, L){ const d0=String(na||'').slice(0,10);   // recurKey als laatste: alleen een gedekte boeking na die dag vraagt hem (v492)
+  return (L||TX).filter(t=>!t.pending && t.amount<0 && t.date.slice(0,10)>d0 && -t.amount<=bedrag*POST_BAND_FACTOR && bedrag<=-t.amount*POST_BAND_FACTOR && !(patroonBedrag(t)>0) && recurKey(t)===key).map(t=>t.date.slice(0,10)).sort(); }
 /* v403: EEN PERSOONLIJKE OVERBOEKING ZONDER POTJE IS GEEN UITGAVE, OP GRIP EN OP INZICHTEN (gevraagd door de gebruiker).
    Dit is de ENE definitie (per categorie): een categorie uit ZONDER_UIT die een uitgave is, geen potje heeft en niet op
    vast staat. Geef je zo'n categorie een potje, of een boeking een andere categorie, dan telt hij gewoon mee. Lezers:
