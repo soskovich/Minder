@@ -1,0 +1,88 @@
+{
+ "specs": [
+  "tests/v553a.spec.js"
+ ],
+ "timeout": 300,
+ "sabotages": [
+  {
+   "naam": "T1 de afspraak telt weer op bij wat al overging",
+   "zoek": "v=Math.round(Math.min(+x.nog||0, x.bedrag-G.van(k)));",
+   "vervang": "v=Math.round(+x.bedrag||0);"
+  },
+  {
+   "naam": "T1 de vastgelegde afspraak vergeet wat al overging",
+   "zoek": "Math.round(+B[r.acc]||0)+(GD && !r.sal?GD.van(r.acc):0)",
+   "vervang": "Math.round(+B[r.acc]||0)"
+  },
+  {
+   "naam": "T2 de sheet begint bij de salarisdatum",
+   "zoek": "return {start:X.start, eind:X.eind,",
+   "vervang": "return {start:P.per0?'2026-12-21':X.start, eind:X.eind,"
+  },
+  {
+   "naam": "T3 het kaartje blijft staan na de periodestart",
+   "zoek": "PM.ym===M.K.ym && vandaagYMD()>=PM.start) return ''; }",
+   "vervang": "PM.ym===M.K.ym && vandaagYMD()>=PM.start && false) return ''; }"
+  },
+  {
+   "naam": "T3b het kaartje verdwijnt ook met een open overboeking",
+   "zoek": "if(!M.nog.length){ let PM=null;",
+   "vervang": "if(true){ let PM=null;"
+  },
+  {
+   "naam": "T3c uit spaargeld staat er ook als het niet nodig is",
+   "zoek": "if(Z) x.nu=Z.uitSpaar?-Z.uitSpaar:null;",
+   "vervang": "if(Z) x.nu=-Math.max(Z.uitSpaar,1);"
+  },
+  {
+   "naam": "T4 het filter op uit een doel is weg",
+   "zoek": "function patroonBedrag(t){ const v=uitgaveNorm(t); return v>PATROON_MIN?v:0; }",
+   "vervang": "function patroonBedrag(t){ return -t.amount; }"
+  },
+  {
+   "naam": "T4b deels gedekt telt weer helemaal",
+   "zoek": "function patroonBedrag(t){ const v=uitgaveNorm(t); return v>PATROON_MIN?v:0; }",
+   "vervang": "function patroonBedrag(t){ const v=uitgaveNorm(t); return v>PATROON_MIN?-t.amount:0; }"
+  },
+  {
+   "naam": "T5 de vraag na het opslaan is weg",
+   "zoek": "if(vvPotOpen(rec.cat)) openVvPot(rec.cat);",
+   "vervang": ""
+  },
+  {
+   "naam": "T5 het potje buiten de weg van potje herzien",
+   "zoek": "if(nieuw!=null) potUitMaandbudget(D.cat, D.ym, D.bud, nieuw);",
+   "vervang": "if(nieuw!=null){ SET.budgets[D.cat]=nieuw; }"
+  },
+  {
+   "naam": "T5b de uitleg noemt de post niet",
+   "zoek": "c.tekst+=` · ${u}`;",
+   "vervang": "return D;"
+  },
+  {
+   "naam": "T5c lager dan het potje mag weer",
+   "zoek": "if(!(vvPotNieuw(S,D)>D.bud)) return",
+   "vervang": "if(false) return"
+  },
+  {
+   "naam": "T6 de melding komt elke periode terug",
+   "zoek": "return Q && Q.y===D.eigenSom && Q.x===D.bud ? null : D;",
+   "vervang": "return Q && Q.y===D.eigenSom && Q.x===D.bud && Q.op>=periodeVan(vandaagYMD()).start ? null : D;"
+  },
+  {
+   "naam": "T6 een ander bedrag vraagt niet opnieuw",
+   "zoek": "return Q && Q.y===D.eigenSom && Q.x===D.bud ? null : D;",
+   "vervang": "return Q ? null : D;"
+  },
+  {
+   "naam": "T7 de rekeningnaam is weg uit de lijst",
+   "zoek": "${x.acc?` · van ${esc(rekNaam(x.acc))}`:''}",
+   "vervang": ""
+  },
+  {
+   "naam": "T7 de gekozen rekening is niet gemarkeerd",
+   "zoek": "(S.acc===a?'✓ ':'')+rekNaam(a), S.acc===a",
+   "vervang": "rekNaam(a), false"
+  }
+ ]
+}
