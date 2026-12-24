@@ -24,3 +24,27 @@ test.describe('v553a op de back-up van 24 dec', () => {
     await boot(page, '2026-12-24'); await H.naar(page, 'maand'); const p = await H.pas(page, 'maand'); expect(p.bodem).toBeLessThanOrEqual(p.grens); expect(p.scrollH).toBeLessThanOrEqual(p.clientH); expect(await H.breuken(page, 'maand')).toEqual([]);
   });
 });
+
+/* RONDE 2: DE OORZAAK VAN DE TWEE VERSCHOVEN PINS, op de back-up zelf en naast main 46abe04 (git show): elke post die in het schema anders is, heeft een
+   betaling uit een doel of reservering, en een potje heeft alleen een ander vast deel als zo'n post erin valt. */
+const oudeHtml = () => require('child_process').execSync('git show 46abe04:index.html', { maxBuffer: 1 << 26 }).toString();
+for (const [env, dag, pin] of [['MINDER_EXPORT_11DEC1', '2026-12-14', 'v548 de vakken'], ['MINDER_EXPORT_11DEC', '2026-12-11', 'v545 het voorstel']]) test(`oorzaak · ${pin} (${env})`, async ({ page, context }) => {
+  if (!process.env[env]) { test.skip(); return; }
+  test.setTimeout(240000);
+  const lees = async (pg, html) => { if (html) await pg.route(/index\.html/, (r) => r.fulfill({ contentType: 'text/html', body: html })); await H.laad(pg, JSON.parse(fs.readFileSync(process.env[env], 'utf8')), 390, 844, null, dag);
+    return pg.evaluate(() => { runMemoVergeten(); window._rekV = null; const S = {}, V = {}, sp = {}, gedekt = {}, cats = {};
+      for (const s of recurringSchedule().filter((x) => x.type === 'fixed')) S[s.key] = Math.round(s.amount * 100) / 100;
+      const R = rekVoorstel(); for (const x of R.vastAlle) V[x.key] = [Math.round(x.termijn * 100) / 100, rekNaam(x.acc)];
+      const B = budgetVoorPeriode(periodeVan('2026-12-28')).split; for (const k in B) sp[k] = B[k].vast;
+      for (const t of TX) if (t.amount < 0) { const k = recurKey(t); (cats[k] = cats[k] || {})[catOf(t)] = 1; const d = uitDoelBedrag(t) + uitReserveringBedrag(t); if (d > 0) (gedekt[k] = gedekt[k] || []).push([String(t.date).slice(0, 10), Math.round(-t.amount * 100) / 100, Math.round(d * 100) / 100]); }
+      return { patroon: typeof patroonBedrag === 'function', S, V, sp, gedekt, cats: Object.fromEntries(Object.entries(cats).map(([k, v]) => [k, Object.keys(v)])), rek: Object.fromEntries(R.rek.map((r) => [rekNaam(r.acc), r.laten])) }; }); };
+  const nu = await lees(page), p2 = await context.newPage(), oud = await lees(p2, oudeHtml());
+  expect([nu.patroon, oud.patroon], 'de tweede pagina draait main').toEqual([true, false]);
+  const anders = (a, b) => [...new Set([...Object.keys(a), ...Object.keys(b)])].filter((k) => JSON.stringify(a[k]) !== JSON.stringify(b[k]));
+  const posten = [...new Set([...anders(oud.S, nu.S), ...anders(oud.V, nu.V)])], potjes = anders(oud.sp, nu.sp);
+  for (const k of posten) console.log(`V553A2 ${env} ${k}: schema ${oud.S[k]} -> ${nu.S[k]}, voorstel ${oud.V[k]} -> ${nu.V[k]}, gedekt ${JSON.stringify(nu.gedekt[k] || [])}`);
+  for (const k of potjes) console.log(`V553A2 ${env} vast deel van potje ${k}: ${oud.sp[k]} -> ${nu.sp[k]}`);
+  console.log(`V553A2 ${env} laten staan ${JSON.stringify(oud.rek)} -> ${JSON.stringify(nu.rek)}`);
+  for (const k of posten) expect((nu.gedekt[k] || []).length, `${k} heeft een betaling uit een doel of reservering`).toBeGreaterThan(0);
+  for (const c of potjes) expect(posten.some((k) => (nu.cats[k] || []).includes(c)), `potje ${c} hoort bij zo'n post`).toBe(true);
+});

@@ -2421,3 +2421,26 @@ Deel 5d/5e: "Wacht op oorzaak" is geen kaart meer (de oorzaakvraag staat alleen 
   - Deel 4: past een verwachte vaste last niet in zijn potje, dan een vraag met drie keuzes en niets voorgekozen (`openVvPot()`), via de weg van potje herzien; na laten staan noemt de balk de post. De lijst en het formulier tonen de rekening.
   - "Nog niet bevestigd" staat op het kaartje van de nieuwe periode achter de titel, zodat Grip met een melding op 390 x 844 past.
   - Spec `v553a.spec.js`, export `v553a-export.spec.js` (MINDER_EXPORT_24DEC), sabotages `tools/v553a-sab.json`.
+- **v553a ronde 2, zeven rode tests op de echte back-ups** (gemeten door de gebruiker; dezelfde specs groen op main 46abe04; cache blijft `minder-v553a`).
+  - (1) *Liquiditeit EUR 285 en EUR 369,59 lager* (`v548-export`): GETAL JUIST, PIN AANGEPAST. Het oude getal was te rooskleurig. De aankoop van EUR 599,33 op
+    1 dec, helemaal uit een doel, lag 28 dagen na een gewone betaling aan dezelfde betaaldienst. `recurringScheduleKern()` maakte er op main een post per vier weken
+    van EUR 599,33 van; `maandLiqBasisKern()` zette die op 29 dec als nog te betalen, `maandSplitsing()` telde hem als vast deel van het potje en `potVastDelen()` ->
+    `budgetVoorPeriode().split` gaf dat door aan elke volgende periode. `liqVooruit()` trekt het vaste deel van het potje af (het staat als vaste last op zijn
+    datum), maar in de lijst vaste lasten stond maar EUR 44 (`rekVoorstelRuw` las wel de gewone betaling). Zo telde een potje van EUR 376 per periode nergens mee.
+    Nu: 376 x 28/32 - 44 = 285,00 op 20 jan; 376 + 376 x 3/30 - 44 = 369,60 op 27 jan. Er komt dus geen extra uitgave bij; er viel op main een weg. Nagebouwd
+    op een verzonnen stand: main 8.237,31, nu 7.952,31 op 20 jan (verschil 285,00), en dag voor dag gelijk aan dezelfde stand zonder de doelbetaling.
+  - Bij het nazoeken gevonden en hersteld: de terugval op vorige maand (`maandLiqBasisKern`) las het volle bedrag, dus zo'n partij kwam in januari terug met
+    EUR 599,33; hij leest nu `patroonBedrag()`. En een termijn die uit een reservering of doel is betaald is geen patroon maar wel betaald (`gedektBetaaldNa()`): hij
+    stond sinds deel 3 opnieuw als nog te betalen, en de post kon "gestopt?" heten.
+  - (2) *Betaalrekening 3.800 -> 3.750* (`v545-export`): PIN AANGEPAST. Zelfde post: Klarna EUR 44 is geen vaste last meer, en het voorstel gaat per EUR 50.
+  - (3) *Grip past niet op 22 en 23 dec* (`v552`): HERSTELD. De potjevraag maakte als vierde melding een "nog N", die opengeklapt onder de koopbalk eindigde. Zonder
+    ruimte staat hij nu rechts in de kopregel van Wat nu opvalt ("Potje Huur past niet ›"), telt mee in het aantal en opent dezelfde sheet (`gripZienWatNuOpvalt`,
+    `gripZienPas`). Gemeten op 22 en 23 dec, 390 en 360 px, met 0 tot en met 4 andere meldingen: even hoog als main (met 0 past hij als rij).
+  - (4) *"Sportcity"* (`v546-export`): HERSTELD. De naam is die van de eerste boeking van de reeks (niet de laatste: TX staat oud naar nieuw); deel 3 sloeg een
+    gedekte boeking over voordat de naam gezet was.
+  - (5) *Vast 2.812 -> 2.768, potjes 2.284 -> 2.328* (`v546-export`): PIN AANGEPAST. Klarna is geen vast deel van zijn potje meer. Het is geen verwachting in de potjes:
+    het budget dat jij instelde blijft gelijk en is niet meer voor EUR 44 gereserveerd (`periodeBudgetKern`: potjes = totaal - vast - contant). Totaal 5.096 gelijk.
+  - (6) *"van Betaalrekening"* (`v546-export`): bedoeld (deel 4e), verwachte tekst aangepast.
+  - De rij van de salarisrekening zegt "blijft EUR X" zonder vinkje met een plus; een tekort of "nog" blijft er staan (`salKaartRijHtml`).
+  - Spec `v553a-2.spec.js`, sabotages `tools/v553a-2-sab.json`; `v553a-export.spec.js` zet main en deze versie naast elkaar op MINDER_EXPORT_11DEC en _11DEC1 en
+    noemt elke post die verschoof met zijn betaling uit een doel of reservering.

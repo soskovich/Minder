@@ -151,7 +151,12 @@ genoemde versietag.)*
   bedrag of het potje verandert. Schrijven loopt via potje herzien (`potUitMaandbudget()`, `potHerzienLogZet()`). Na laten staan noemen de balk
   (`data-bbvastuitleg`, de title van de chip) en de staaf vaste lasten in Begrijpen (`data-begvvpot`) de post. De lijst noemt de rekening en in het
   formulier staat "Van rekening" boven de datums, de gekozen met ✓. Spec `v553a.spec.js`, stand `v553a-stand.js` (GECONSTRUEERD), sabotages
-  `tools/v553a-sab.json`.
+  `tools/v553a-sab.json`. RONDE 2 (zeven rode tests op de echte back-ups): een
+  doelbetaling verandert de vooruitblik niet (`liqVooruit()` dag voor dag gelijk aan de stand zonder die boeking); op main at zo'n aankoop als "post per vier
+  weken" een heel potje op (`potVastDelen()`), dus de lagere pins van `v548-export` zijn de juiste. Ook de terugval op vorige maand leest `patroonBedrag()`.
+  Een gedekte termijn is geen patroon maar wel BETAALD (`gedektBetaaldNa()`, `fixDueGedekt`). De naam van een post is die van zijn eerste boeking, gedekt of
+  niet. De potjevraag staat zonder ruimte in de kopregel van Wat nu opvalt (`data-opvaltvraagkop`), nooit als extra rij. De salarisrekening zegt "blijft
+  EUR X" zonder plus. Spec `v553a-2.spec.js`, sabotages `tools/v553a-2-sab.json`.
 - **v553 RONDE 2: EEN PROJECTIE, EEN SALARISDAG; EEN GERADEN REKENING IS EEN VOORSTEL** (`v553`, gemeten door de gebruiker op de back-up van 22
   dec: de vakken zeiden −€314 op 16 jan met salaris 21 jan, het plan "✓ gedekt · laagste stand €233 op 24 jan"; cache blijft `minder-v553`). (1)
   `liqVooruit(O)` volgt met `O.plan` het betaalplan: een betaling die van je reserverings- of spaarrekening afgaat gaat daar af, en een bron aan de

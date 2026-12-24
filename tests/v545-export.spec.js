@@ -68,6 +68,6 @@ test('punt 57 · 11 dec: twintig toevalsparen vallen weg, geen paar met beide ka
   expect(R.gemengd).toBe(0);
   expect(R.toeval).toEqual([]);
   expect(R.weekly).toBe(true);
-  expect([R.rek.Salarisrekening, R.rek.Betaalrekening, R.rek.Leefgeld]).toEqual([100, 3800, 1600]);   // was 100, 3750, 1650
+  expect([R.rek.Salarisrekening, R.rek.Betaalrekening, R.rek.Leefgeld]).toEqual([100, 3750, 1600]);   // voor v545: 100, 3750, 1650; v545: 100, 3800, 1600. v553a (deel 3): Betaalrekening 3.800 -> 3.750, want Klarna (EUR 44) is geen vaste last meer: hij was er alleen een door de aankoop van EUR 599,33 op 1 dec, die helemaal uit Inrichting kwam (het bedrag gaat per EUR 50). tests/v553a-export.spec.js noemt de post op deze back-up
   expect([R.marge, R.netto]).toEqual([696.62, -332.85]);
 });

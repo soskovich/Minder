@@ -35,13 +35,18 @@ test('v548 · de vier combinaties: de vakken, en elk verschil is precies het gek
   await page.evaluate((k) => liqInlegZet(k, 'beschermen', 0), JAN); const C = await stand(page);
   await page.evaluate((k) => { liqInlegZet(k, 'beschermen', 300); liqOptZet('terug', true, { bedrag: 300, dag: '2027-01-15' }); }, JAN); const D = await stand(page);
   for (const [n, X] of [['plan', A], ['21 dec 0', B], ['21 dec en 21 jan 0', C], ['21 dec 0, 21 jan 300, terug 300 op 15 jan', D]]) console.log(`V548 ${n}: ${X.vak.map((v) => `${v[0]} ${v[2]} (krapst ${v[1]}${v[3] ? ', onder nul vanaf ' + v[3] : ''})`).join(' | ')}`);
-  expect(A.vak.map((v) => [v[0], v[1], v[2], v[3]])).toEqual([['Tot 21 dec', '2026-12-20', -319.69, '2026-12-19'], ['Tot 21 jan', '2027-01-20', -2307.18, '2026-12-30'], ['Daarna', '2027-01-27', -2784.02, '2027-01-24']]);
+  /* v553a (deel 3, ronde 2 punt 1): was -2307,18 en -2784,02. OORZAAK: de aankoop van EUR 599,33 (1 dec, helemaal uit een doel) maakte van de betaaldienst
+     een post per vier weken van EUR 599,33, dus op 29 dec "nog te betalen". potVastDelen() trok dat, geklemd op het potje, als vast deel af: een heel potje
+     van EUR 376 telde vanaf 24 dec in geen enkele periode als uitgave, terwijl de lijst vaste lasten er maar EUR 44 voor droeg. Nu telt het potje weer (en de
+     post van EUR 44 niet): 376 x 28/32 - 44 = EUR 285 lager op 20 jan, en 376 + 376 x 3/30 - 44 = EUR 369,60 lager op 27 jan. Nagebouwd in
+     tests/v553a-2.spec.js; op deze back-up legt tests/v553a-export.spec.js de oorzaak vast. */
+  expect(A.vak.map((v) => [v[0], v[1], v[2], v[3]])).toEqual([['Tot 21 dec', '2026-12-20', -319.69, '2026-12-19'], ['Tot 21 jan', '2027-01-20', -2592.18, '2026-12-30'], ['Daarna', '2027-01-27', -3153.61, '2027-01-24']]);
   verschil(A, B, (x) => (x >= '2026-12-21' ? 1630 : 0));
   verschil(A, C, (x) => (x >= '2027-01-21' ? 3260 : x >= '2026-12-21' ? 1630 : 0));
   verschil(A, D, (x) => (x >= '2027-01-21' ? 1630 + 1330 + 300 : x >= '2027-01-15' ? 1630 + 300 : x >= '2026-12-21' ? 1630 : 0));
-  expect(B.vak.map((v) => v[2])).toEqual([-319.69, -677.18, -1154.02]);
-  expect(C.vak.map((v) => v[2])).toEqual([-319.69, -677.18, 475.98]);
-  expect(D.vak.map((v) => v[2])).toEqual([-319.69, -377.18, 475.98]);
+  expect(B.vak.map((v) => v[2])).toEqual([-319.69, -962.18, -1523.61]);   // elk EUR 285 en EUR 369,59 lager, zie hierboven
+  expect(C.vak.map((v) => v[2])).toEqual([-319.69, -962.18, 106.39]);
+  expect(D.vak.map((v) => v[2])).toEqual([-319.69, -662.18, 106.39]);
   const k = await page.evaluate(() => JSON.parse(JSON.stringify(SET.periodeKeuze)));
   expect(k).toEqual({ [DEC]: { opties: { terug: { bedrag: 300, dag: '2027-01-15' } }, inleg: { beschermen: 0 }, op: '2026-12-14' }, [JAN]: { opties: {}, inleg: { beschermen: 300 }, op: '2026-12-14' } });
 });

@@ -1,0 +1,58 @@
+{
+ "specs": [
+  "tests/v553a-2.spec.js"
+ ],
+ "timeout": 150,
+ "sabotages": [
+  {
+   "naam": "R1 een gedekte betaling telt in elk patroon met het volle bedrag",
+   "zoek": "const v=uitgaveNorm(t); return v>PATROON_MIN?v:0; }",
+   "vervang": "const v=-t.amount; return v>PATROON_MIN?v:0; }"
+  },
+  {
+   "naam": "R1b alleen het schema telt het volle bedrag (de stand van main)",
+   "zoek": "const amt=type==='fixed'?patroonBedrag(t):Math.abs(t.amount); if(!(amt>0)) continue;",
+   "vervang": "const amt=Math.abs(t.amount); if(!(amt>0)) continue;"
+  },
+  {
+   "naam": "R1c de terugval op vorige maand telt het volle bedrag",
+   "zoek": "const k=recurKey(t), v=patroonBedrag(t); if(!k || !(v>0)) continue;",
+   "vervang": "const k=recurKey(t), v=-t.amount; if(!k || !(v>0)) continue;"
+  },
+  {
+   "naam": "R3 de potjevraag blijft een eigen melding",
+   "zoek": "inKop=vragen.length>0 && (!!vraagKop || alle.length>GRIP_OPVALT_MAX)",
+   "vervang": "inKop=false"
+  },
+  {
+   "naam": "R3b de vraag telt niet mee in het aantal",
+   "zoek": "const kopL=`Wat nu opvalt${alle.length?` · ${alle.length}`:''}`",
+   "vervang": "const kopL=`Wat nu opvalt${items.length?` · ${items.length}`:''}`"
+  },
+  {
+   "naam": "R4 de naam komt van de eerste getelde betaling",
+   "zoek": "{name:naam1[key],cat:c,",
+   "vervang": "{name:t.name,cat:c,"
+  },
+  {
+   "naam": "R7 de salarisrekening toont een vinkje met plus",
+   "zoek": "x.sal && (x.klaar || x.st==='ok' || x.st==='gelijk')?'':vTxt(x)",
+   "vervang": "vTxt(x)"
+  },
+  {
+   "naam": "R1d een gedekte termijn blijft nog te betalen",
+   "zoek": "s.verwacht.slice(al).forEach(",
+   "vervang": "s.verwacht.slice(0).forEach("
+  },
+  {
+   "naam": "R1e een post met een gedekte laatste termijn heet verlopen",
+   "zoek": "const g=gedektBetaaldNa(s.key, laatste, Math.abs(+s.amount||0)).pop(); if(g)",
+   "vervang": "const g=null; if(g)"
+  },
+  {
+   "naam": "R1f elke doelaankoop geldt als de termijn",
+   "zoek": "-t.amount<=bedrag*POST_BAND_FACTOR && bedrag<=-t.amount*POST_BAND_FACTOR && ",
+   "vervang": ""
+  }
+ ]
+}

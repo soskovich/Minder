@@ -115,7 +115,10 @@ test('punt 81 · klok 24 dec: de huur van EUR 1.666 is het vaste deel van Huur, 
      blok 1, dus geen correctie), vaste lasten 2.812, totaal 5.096, vrij -1.746. */
   expect(R.pb).toEqual(['2026-12-24', '2027-01-24']);
   expect([R.huur, R.losHuur, R.vlSom]).toEqual([1666, 0, 0]);
-  expect([R.vast, R.potjes, R.contant, R.totaal]).toEqual([2812, 2284, 400, 5096]);
+  /* v553a (deel 3): was 2.812 en 2.284. Klarna (EUR 44) is geen vaste last meer (alleen de aankoop uit een doel maakte er een post van). Hij komt NIET als
+     verwachting in de potjes: het potjesbudget dat jij instelde blijft gelijk en is alleen niet meer voor EUR 44 gereserveerd als vast deel. Daarom
+     vast -44, potjes +44, en het totaal en vrij blijven staan. */
+  expect([R.vast, R.potjes, R.contant, R.totaal]).toEqual([2768, 2328, 400, 5096]);
   expect(R.vrij).toBe(-1746);
   expect([R.huurBud, R.huurEind]).toEqual([1666, 1666]);
 });
@@ -152,6 +155,6 @@ test('punt 83 · 11 dec: de huur in Verwacht vanaf een datum toont "t/m 1 jan 20
   await laad(page, d, '2026-12-11');
   const t = await page.evaluate(() => vvSectie().replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim());
   console.log('V546 83 ' + t);
-  expect(t).toContain('Huur €1.666 per maand · schatting · vanaf 25 dec t/m 1 jan 2029 · volgende 25 dec');
+  expect(t).toContain('Huur €1.666 per maand · schatting · van Betaalrekening · vanaf 25 dec t/m 1 jan 2029 · volgende 25 dec');
   expect(t).toContain('vanaf 31 dec t/m 26 feb 2027');
 });
