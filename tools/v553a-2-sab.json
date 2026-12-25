@@ -11,13 +11,13 @@
   },
   {
    "naam": "R1b alleen het schema telt het volle bedrag (de stand van main)",
-   "zoek": "const amt=type==='fixed'?patroonBedrag(t):Math.abs(t.amount); if(!(amt>0)) continue;",
+   "zoek": "const amt=type==='fixed'&&!vol?patroonBedrag(t):Math.abs(t.amount); if(!(amt>0)) continue;",
    "vervang": "const amt=Math.abs(t.amount); if(!(amt>0)) continue;"
   },
   {
-   "naam": "R1c de terugval op vorige maand telt het volle bedrag",
-   "zoek": "const k=recurKey(t), v=patroonBedrag(t); if(!k || !(v>0)) continue;",
-   "vervang": "const k=recurKey(t), v=-t.amount; if(!k || !(v>0)) continue;"
+   "naam": "R1c een partij die deel 3 uit het schema haalde komt terug via de terugval (ronde 3)",
+   "zoek": "schemaSleutelsVol().forEach(k=>_have.add(k));",
+   "vervang": ""
   },
   {
    "naam": "R3 de potjevraag blijft een eigen melding",

@@ -2,9 +2,9 @@
  "specs": ["tests/v552.spec.js"],
  "timeout": 300,
  "sabotages": [
-  {"naam": "schuiven uit: gripZienPas doet niets", "zoek": "  if(!o || past()) return; const metC=", "vervang": "  return; if(!o || past()) return; const metC="},
-  {"naam": "alleen schuiven, nooit kort (de oude vorm)", "zoek": "for(let kort=(k===K0?1:0); kort<=k; kort++)", "vervang": "for(let kort=(k===K0?99:0); kort<=0; kort++)"},
-  {"naam": "eerst schuiven, dan pas kort", "zoek": "for(let k=K0; k>=1; k--){ for(let kort=(k===K0?1:0); kort<=k; kort++){", "vervang": "for(let k=K0; k>=1; k--){ for(let kort=(k===1?(k===K0?1:0):k+1); kort<=k; kort++){"},
+  {"naam": "schuiven uit: gripZienPas doet niets", "zoek": "g.classList.remove('zien-krap'); if(!o || past()) return;", "vervang": "return; if(!o || past()) return;"},
+  {"naam": "alleen schuiven, nooit kort (de oude vorm)", "zoek": "if(kort>0 && kort>metC()) break;", "vervang": "if(kort>0) break;"},
+  {"naam": "eerst schuiven, dan pas kort", "zoek": "if(kort>0 && kort>metC()) break;", "vervang": "if(kort>0 && (k>1 || kort>metC())) break;"},
   {"naam": "een korte rij haalt de vergelijking uit de DOM", "zoek": "<span data-opvaltr3${kortR?' data-opvaltr3kort':''}", "vervang": "<span ${kortR?'hidden data-weg':'data-opvaltr3'}"}
  ]
 }

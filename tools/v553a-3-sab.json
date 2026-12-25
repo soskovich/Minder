@@ -1,0 +1,13 @@
+{
+ "specs": ["tests/v553a-3.spec.js", "tests/v553a-2.spec.js"],
+ "timeout": 240,
+ "sabotages": [
+  {"naam": "R3a herstel weg: de terugval leest weer patroonBedrag (ronde 2)", "zoek": "const k=recurKey(t), v=-t.amount; if(!k) continue; const dd=", "vervang": "const k=recurKey(t), v=patroonBedrag(t); if(!k || !(v>0)) continue; const dd="},
+  {"naam": "R3b het schema neemt het bedrag van de eerste boeking", "zoek": "monthlyEq:Math.round(last.amt), acc:last.acc,", "vervang": "monthlyEq:Math.round(last.amt), acc:last.acc, amount:occ[0].amt,"},
+  {"naam": "R3c de naam van een post is die van de laatste boeking", "zoek": "if(!(key in naam1)) naam1[key]=t.name;", "vervang": "naam1[key]=t.name; if(map[key]) map[key].name=t.name;"},
+  {"naam": "R3d een partij die deel 3 uit het schema haalde komt terug via de terugval", "zoek": "schemaSleutelsVol().forEach(k=>_have.add(k));", "vervang": ""},
+  {"naam": "R3e geen krappe stand", "zoek": "g.classList.add('zien-krap');", "vervang": ""},
+  {"naam": "R3f nog N opent weer in de pagina", "zoek": "gripZienWatNuOpvalt(C, k, kort, true, g.classList.contains('zien-krap'))", "vervang": "gripZienWatNuOpvalt(C, k, kort, true)"},
+  {"naam": "R3g de sheet achter nog N is leeg", "zoek": "nog ${e.children.length}</div>${e.innerHTML}</div>", "vervang": "nog ${e.children.length}</div></div>"}
+ ]
+}

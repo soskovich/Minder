@@ -39,7 +39,9 @@ test('v548 · de vier combinaties: de vakken, en elk verschil is precies het gek
      een post per vier weken van EUR 599,33, dus op 29 dec "nog te betalen". potVastDelen() trok dat, geklemd op het potje, als vast deel af: een heel potje
      van EUR 376 telde vanaf 24 dec in geen enkele periode als uitgave, terwijl de lijst vaste lasten er maar EUR 44 voor droeg. Nu telt het potje weer (en de
      post van EUR 44 niet): 376 x 28/32 - 44 = EUR 285 lager op 20 jan, en 376 + 376 x 3/30 - 44 = EUR 369,60 lager op 27 jan. Nagebouwd in
-     tests/v553a-2.spec.js; op deze back-up legt tests/v553a-export.spec.js de oorzaak vast. */
+     tests/v553a-2.spec.js; op deze back-up legt tests/v553a-export.spec.js de oorzaak vast.
+     NAGEREKEND (ronde 3; dagbedragen op centen gerond): 2307,18 + 28 x 11,75 - 44 = 2592,18 en 2784,02 + 376 + 3 x 12,53 - 44 = 3153,61. Zo ook B, C en D: het
+     getal van main min 285,00 of 369,59. */
   expect(A.vak.map((v) => [v[0], v[1], v[2], v[3]])).toEqual([['Tot 21 dec', '2026-12-20', -319.69, '2026-12-19'], ['Tot 21 jan', '2027-01-20', -2592.18, '2026-12-30'], ['Daarna', '2027-01-27', -3153.61, '2027-01-24']]);
   verschil(A, B, (x) => (x >= '2026-12-21' ? 1630 : 0));
   verschil(A, C, (x) => (x >= '2027-01-21' ? 3260 : x >= '2026-12-21' ? 1630 : 0));

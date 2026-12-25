@@ -2444,3 +2444,28 @@ Deel 5d/5e: "Wacht op oorzaak" is geen kaart meer (de oorzaakvraag staat alleen 
   - De rij van de salarisrekening zegt "blijft EUR X" zonder vinkje met een plus; een tekort of "nog" blijft er staan (`salKaartRijHtml`).
   - Spec `v553a-2.spec.js`, sabotages `tools/v553a-2-sab.json`; `v553a-export.spec.js` zet main en deze versie naast elkaar op MINDER_EXPORT_11DEC en _11DEC1 en
     noemt elke post die verschoof met zijn betaling uit een doel of reservering.
+- **v553a ronde 3, vijf rode tests op de echte back-ups** (gemeten door de gebruiker op 40d9ea3; cache blijft `minder-v553a`).
+  - (1) *Vervoer 824 -> 702* (`v553a-export`, `v548-export`): CODE HERSTELD in `maandLiqBasisKern()`. De oorzaak is een regel van ronde 2 en niet het schema: ronde 2
+    liet de TERUGVAL (een post van vorige maand die het schema niet kent en deze maand nog niet langskwam, v328) `patroonBedrag()` lezen. Op f4e4edb deed hij dat nog
+    niet, en daar mat de gebruiker -2592,18 en -3153,61. Elke post van vorige maand die (deels) uit een reservering of doel kwam viel zo uit "nog te betalen" en
+    uit het vaste deel van zijn potje. De terugval is weer die van main: het volle bedrag van de laatste betaling. Alleen een partij die door deel 3 uit het
+    schema viel blijft hier weg (`schemaSleutelsVol()`), want voor v553a hield het schema haar hier ook weg.
+  - *Welke post het is* staat alleen in de back-up. Afgeleid: een post zonder enige gedekte betaling heeft een `patroonBedrag()` gelijk aan zijn bedrag, dus schema,
+    terugval en potje rekenen dan gelijk aan main (`v553a-3.spec.js` legt dat naast 46abe04). De post van EUR 122 heeft dus een (deels) gedekte betaling in november.
+    De uitvoer van `v553a-export` toonde dat niet, want die noemde alleen posten uit het schema en het voorstel; nu staat elke terugval er bij naam, met zijn
+    boeking en dekking.
+  - *De pins van v548 blijven -2592,18 en -3153,61*, op twee manieren nagerekend (de dagbedragen van `liqVooruit()` zijn op centen gerond). Vanaf main -2307,18 en
+    -2784,02 min de Klarna-correctie: 28 x 11,75 - 44 = 285,00 en 376 + 3 x 12,53 - 44 = 369,59. Vanaf 40d9ea3 -2698,86 en -3287,74 plus Vervoer: 28 x 3,81 = 106,68 en
+    32 x 3,81 + 3 x 4,07 = 134,13. Beide wegen geven dezelfde twee bedragen.
+  - *Laten staan van de Betaalrekening op _11DEC1* is hier niet te meten: `v553a-export` rekent het nu uit als main zonder de gedekte boekingen van de verschoven
+    partij ("ALLEEN DE CORRECTIE") en eist dat deze versie daaraan gelijk is, per rekening en per potje.
+  - (2) *Grip op 22 en 23 dec, 754 tegen 699* (`v552.spec.js`): CODE HERSTELD. Nagebouwd (tests/v553a-3.spec.js; 40d9ea3 gaf daar 756): met twee andere meldingen naast de
+    salariskaart en de potjevraag bleef er een zichtbaar, en "nog 1" opengeklapt kwam onder de koopbalk uit. Past Zien niet met alle meldingen kort, dan wordt hij
+    eerst KRAP (`.zien-krap`, alleen opmaak): de salariskaart op een regel ("nog EUR X"; "verwacht" staat in de title en in de DOM), kleinere tussenruimtes en
+    minder rand om Wat nu opvalt. Pas daarna schuift een melding naar "nog N", en die opent dan een sheet met dezelfde rijen (`openOpvaltNog()`) in plaats van een lijst
+    in de pagina. De rijen blijven in de DOM.
+  - *Hoogte per blok* (px, 22 en 23 dec gelijk; koopbalk op 699): tegels 138, tabs 38, gegevens 46, voetregel 40 in elke stand; budgetbalk 118 op 390 en 135 op 360.
+    1 andere melding: salariskaart 63, Wat nu opvalt 102, Zien eindigt op 676 (390) en 693 (360). 2 andere: 46, 140, 677 en 694 (was 756 op 390).
+    3 andere: 46, 118 met "nog 2", 655 en 672.
+  - Specs `v553a-3.spec.js`, sabotages `tools/v553a-3-sab.json` (7 van 7 rood). `v552.spec.js` 12 gemigreerd: op 360 x 796 passen nu beide meldingen kort, "nog 1" komt pas op
+    766. Sabotageplannen van v549, v552 ronde 3 en v553a ronde 2 volgen de nieuwe regels.

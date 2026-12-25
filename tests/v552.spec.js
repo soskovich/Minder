@@ -251,10 +251,13 @@ test.describe('v552 ronde 3 · Zien past met rijen van drie regels', () => {
     expect(pm.scrollH, '360 x 826 past').toBeLessThanOrEqual(pm.clientH);
     expect([m.zicht, m.kortn], 'eerst een rij kort, niets naar "nog N"').toEqual([2, 1]);
     expect(m.rij.map((x) => x.kort)).toEqual([false, true]);
-    /* krapper: een melding zichtbaar, en die is kort; de andere staat in "nog N" met zijn drie regels */
+    /* v553a ronde 3 (punt 2): op 796 worden eerst beide rijen kort en de tussenruimtes kleiner, dus daar gaat nu niets naar "nog N" (was: een in "nog N") */
     await page.setViewportSize({ width: 360, height: 796 }); await zien(page);
+    const t = await lees(), pt = await H.pas(page, 'maand'); expect([t.zicht, t.kortn, t.nog]).toEqual([2, 2, 0]); expect(pt.scrollH).toBeLessThanOrEqual(pt.clientH); expect(pt.bodem).toBeLessThanOrEqual(pt.grens);
+    /* krapper: een melding zichtbaar, en die is kort; de andere staat in "nog N" met zijn drie regels */
+    await page.setViewportSize({ width: 360, height: 766 }); await zien(page);
     const k = await lees(), pk = await H.pas(page, 'maand');
-    expect(pk.scrollH, '360 x 796 past').toBeLessThanOrEqual(pk.clientH);
+    expect(pk.scrollH, '360 x 766 past').toBeLessThanOrEqual(pk.clientH);
     expect(pk.bodem).toBeLessThanOrEqual(pk.grens);
     expect([k.zicht, k.kortn, k.nog], 'een melding, kort; de rest in "nog N"').toEqual([1, 1, 1]);
     /* een korte rij verliest niets: de vergelijking staat in de DOM (verborgen), in de title en in het sheet achter de tik */

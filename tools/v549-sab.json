@@ -33,8 +33,8 @@
   },
   {
    "naam": "nog N telt alle meldingen",
-   "zoek": "data-opvaltnog=\"${rest.length}\"",
-   "vervang": "data-opvaltnog=\"${items.length}\""
+   "zoek": "data-vak=\"opvaltnog\" data-opvaltnog=\"${rest.length}\"",
+   "vervang": "data-vak=\"opvaltnog\" data-opvaltnog=\"${items.length}\""
   },
   {
    "naam": "open of dicht wordt niet bewaard",
