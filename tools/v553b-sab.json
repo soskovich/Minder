@@ -1,0 +1,118 @@
+{
+ "specs": [
+  "tests/v553b.spec.js"
+ ],
+ "timeout": 240,
+ "sabotages": [
+  {
+   "naam": "T1 rekBelegInleg negeert de pauze",
+   "zoek": "data=alle.filter(d=>!inlegGepauzeerd(a, d))",
+   "vervang": "data=alle.slice()",
+   "specs": [
+    "tests/v553b.spec.js",
+    "-g",
+    "T1"
+   ]
+  },
+  {
+   "naam": "T2 de Marge negeert de pauze",
+   "zoek": "  const marge=aanvoer-inleg;",
+   "vervang": "  const marge=aanvoer-inleg-(SET.assets||[]).filter(a=>a&&a.grow&&inlegGepauzeerd(a)).reduce((n,a)=>n+(+a.per||0),0);",
+   "specs": [
+    "tests/v553b.spec.js",
+    "-g",
+    "T2"
+   ]
+  },
+  {
+   "naam": "T2 de laag Groeien negeert de pauze",
+   "zoek": "if((!va || va<=ym)?inlegGepauzeerdIn(a, PW):inlegGepauzeerd(a, va)){",
+   "vervang": "if(false){",
+   "specs": [
+    "tests/v553b.spec.js",
+    "-g",
+    "T2"
+   ]
+  },
+  {
+   "naam": "T2 een al gedane inleg valt uit het plan",
+   "zoek": "if(bezitGekoppeld(a.id).some(t=>t.amount<0 && t.date>=s && t.date<=e)) return false;",
+   "vervang": "",
+   "specs": [
+    "tests/v553b.spec.js",
+    "-g",
+    "T2"
+   ]
+  },
+  {
+   "naam": "T3 true is geen pauze",
+   "zoek": "function inlegPauzeStand(a){ const p=a&&a.pauze; if(!p) return null;",
+   "vervang": "function inlegPauzeStand(a){ const p=a&&a.pauze; if(!p || p===true) return null;",
+   "specs": [
+    "tests/v553b.spec.js",
+    "-g",
+    "T3"
+   ]
+  },
+  {
+   "naam": "T3 hervatten wist het bedrag",
+   "zoek": "if(a.grow && +a.pauze.perVoor>0) a.per=",
+   "vervang": "if(a.grow) a.per=",
+   "specs": [
+    "tests/v553b.spec.js",
+    "-g",
+    "T3"
+   ]
+  },
+  {
+   "naam": "T4 de regel weglaten",
+   "zoek": "(N=>N.length?rij(",
+   "vervang": "(N=>false?rij(",
+   "specs": [
+    "tests/v553b.spec.js",
+    "-g",
+    "T4"
+   ]
+  },
+  {
+   "naam": "T5 de melding elke maand",
+   "zoek": "S.open || nextYM(S.tot)!==m)",
+   "vervang": "S.open || S.tot>=m)",
+   "specs": [
+    "tests/v553b.spec.js",
+    "-g",
+    "T5"
+   ]
+  },
+  {
+   "naam": "T5 Klopt laat de pauze staan",
+   "zoek": "const herstel=setSnap(['assets']); delete a.pauze; save();",
+   "vervang": "const herstel=setSnap(['assets']); save();",
+   "specs": [
+    "tests/v553b.spec.js",
+    "-g",
+    "T5"
+   ]
+  },
+  {
+   "naam": "T6 pauzeren zonder _dataGen op te hogen",
+   "zoek": "window._aPauze=null; save(); render(); inlegPauzeTeken(id); }",
+   "vervang": "window._aPauze=null; save(); _dataGen--; render(); inlegPauzeTeken(id); }",
+   "specs": [
+    "tests/v553b.spec.js",
+    "-g",
+    "T6"
+   ]
+  },
+  {
+   "naam": "a het hele formulier opnieuw tekenen",
+   "zoek": "function inlegPauzeKies(id, k){ window._aPauze={id, keuze:k, tot:(window._aPauze||{}).tot||''}; inlegPauzeTeken(id); }",
+   "vervang": "function inlegPauzeKies(id, k){ openAsset(id); window._aPauze={id, keuze:k, tot:''}; inlegPauzeTeken(id); }",
+   "specs": [
+    "tests/v553b.spec.js",
+    "-g",
+    "de keuze in de bezitting"
+   ]
+  }
+ ]
+}

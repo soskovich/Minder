@@ -8572,8 +8572,8 @@ function maandBeslisDeel(r){
    DE KEUZE GELDT VOOR EEN MAAND: SET.belegKeuze[id] = {maand, keuze, op}. Een maand later komt de vraag
    terug zolang de voorwaarden niet gehaald zijn en er weer inleg heen ging. v337: 'Ik zet de inleg zelf
    stil' (tot v337 'Inleg pauzeren') verandert NIETS meer: de periodieke inleg blijft staan, en de keuze
-   wordt bewaard als afspraak die Minder aan je gekoppelde boekingen meet. a.pauze en belegHervat()
-   blijven alleen voor een pauze van voor v337. De overboeking zelf stop je bij je
+   wordt bewaard als afspraak die Minder aan je gekoppelde boekingen meet. a.pauze is sinds
+   v553b de pauze die je bij de bezitting zelf kiest (inlegGepauzeerd()). De overboeking zelf stop je bij je
    bank, en dat zegt de sheet. Gaat er de maand erna toch weer inleg heen, dan staat de regel er weer. */
 /* v526: DE VOORWAARDEN ZIJN DIE VAN HET FUNDAMENT (fundamentData()): buffer op norm en reserveringen gedekt, met een inleg die pas
    telt als hij gestort is of zijn moment nog komt. Een spaardoel is hier geen voorwaarde meer. Alleen Grip leest deze functie. */
@@ -8591,7 +8591,7 @@ function belegVragen(ym){
   const mist=belegVoorwaardenNietGehaald(); if(!mist.length) return [];
   const K=SET.belegKeuze||{}, uit=[];
   for(const a of (SET.assets||[])){
-    if(!a.grow || a.voorwaarden!==true) continue;   // v501 punt 6: zonder keuze is het een vraag (belegVwVragen), geen signaal
+    if(!a.grow || a.voorwaarden!==true || inlegGepauzeerd(a, ym)) continue;   // v553b: gepauzeerd is al een keuze; v501 punt 6: zonder keuze is het een vraag (belegVwVragen), geen signaal
     const inleg=bezitInleg(a.id, ym); if(!(inleg>0)) continue;
     if(K[a.id] && (K[a.id].maand===ym || fundamentGekozen(a.id))) continue;   // v526: een keuze per salarisperiode
     uit.push({key:'beleg:'+a.id, asset:a, inleg, open:a.voorwaarden!==true, mist});
@@ -8643,7 +8643,7 @@ function belegKies(id, keuze){
 }
 function belegHervat(id){
   const a=(SET.assets||[]).find(x=>x.id===id); if(!a||!a.pauze) return;
-  if(a.grow) a.per=+a.pauze.perVoor||0;
+  if(a.grow && +a.pauze.perVoor>0) a.per=+a.pauze.perVoor;   // de vorm van v332 zette a.per op nul; de vormen van v553b laten a.per staan
   delete a.pauze; save(); render();
 }
 /* De sheet achter de regel. Hij zoekt de rij OPNIEUW op in plaats van hem bij het renderen te
@@ -12425,9 +12425,9 @@ function gripMeterBeleggen(){
   const inlegLijst=[];
   try{ for(const a of (SET.assets||[])){ if(!a.grow) continue; const I=inlegStand(a); if(!I) continue;
     const k=(SET.belegKeuze||{})[a.id];
-    inlegLijst.push(Object.assign({id:a.id, naam:a.naam||'Bezitting', per:+a.per||0, stil:!!(k&&k.maand===thisYM()&&k.keuze==='pauze')}, I)); } }catch(_){}
-  const lopendCent=inlegLijst.filter(i=>i.soort==='lopend').reduce((x,i)=>x+i.cent,0), geplandCent=inlegLijst.filter(i=>i.soort==='gepland').reduce((x,i)=>x+i.cent,0);
-  return {gehaald, n:te.length, onb, B, inleg:inlegLijst.find(i=>i.soort==='lopend')||null, inlegLijst, lopendCent, geplandCent, mist:te.filter(v=>!v.gehaald).map(gripVoorwaardeKort)};
+    inlegLijst.push(Object.assign({id:a.id, naam:a.naam||'Bezitting', per:+a.per||0, stil:!!(k&&k.maand===thisYM()&&k.keuze==='pauze'), pauze:inlegGepauzeerd(a)?inlegPauzeTekst(inlegPauzeStand(a)):''}, I)); } }catch(_){}   // v553b: een gepauzeerde inleg staat erbij en telt niet in de som
+  const lopendCent=inlegLijst.filter(i=>i.soort==='lopend' && !i.pauze).reduce((x,i)=>x+i.cent,0), geplandCent=inlegLijst.filter(i=>i.soort==='gepland' && !i.pauze).reduce((x,i)=>x+i.cent,0);
+  return {gehaald, n:te.length, onb, B, inleg:inlegLijst.find(i=>i.soort==='lopend' && !i.pauze)||null, inlegLijst, lopendCent, geplandCent, mist:te.filter(v=>!v.gehaald).map(gripVoorwaardeKort)};
 }
 /* v510 punt 1: DE STAND VAN DE INLEG VAN EEN BELEGGING. Lopend: in de laatste volle maand ging er gekoppelde inleg heen (bezitInlegTx, de
    gemeten bron); of, na je Ja op "Is dit de inleg voor ...?", deze maand. Gepland: er staat een maandbedrag ingevuld en de laatste twee
@@ -12445,7 +12445,7 @@ function inlegVragen(){ const out=[], ym=thisYM(), v1=prevYM(ym), N=SET.inlegVra
   for(const a of (SET.assets||[])){ if(!a.grow || !a.id) continue; const I=inlegStand(a), per=+a.per||0;
     if(I && I.soort==='lopend' && I.maand===v1 && per>0 && Math.abs(I.bedrag-per)>=1){ const nk=a.id+'|'+v1+'|'+I.cent; if(!(N.afwijk||{})[nk])
       out.push({soort:'inlegafwijk', qkey:'inlegafwijk|'+nk, asset:a, gemeten:I.bedrag, ingevuld:per, maand:v1, bedrag:I.bedrag, datum:v1+'-28'}); }
-    if(I && I.soort==='gepland'){ const t=inlegStartKandidaat(a); if(t) out.push({soort:'inlegstart', qkey:'inlegstart|'+a.id+'|'+t.id, asset:a, t, bedrag:Math.abs(t.amount), datum:t.date}); } }
+    if(I && I.soort==='gepland' && !inlegGepauzeerd(a)){ const t=inlegStartKandidaat(a); if(t) out.push({soort:'inlegstart', qkey:'inlegstart|'+a.id+'|'+t.id, asset:a, t, bedrag:Math.abs(t.amount), datum:t.date}); } }
   return out; }
 function inlegStartKandidaat(a){ const per=+a.per||0; if(!(per>0)) return null; const nee=new Set(((SET.inlegVraag||{}).startNee||{})[a.id]||[]), K=SET.bezitKoppel||{};
   const van=prevYM(thisYM())+'-01'; let best=null;
@@ -12594,7 +12594,7 @@ function fundamentInleg(){ const uit=[];
 function fundamentPeriodeStart(){ try{ const PW=lagenPeriode(); return PW?PW.perStart:null; }catch(_){ return null; } }
 function fundamentGekozen(id){ const K=(SET.belegKeuze||{})[id]; if(!K) return null; const ps=fundamentPeriodeStart(); return (K.maand===thisYM() || (ps && K.periode===ps))?K:null; }
 function fundamentKeuzes(F){ F=F||fundamentData(); if(F.klaar || !F.mist.length) return [];
-  return fundamentInleg().filter(i=>i.vw==='ja' && !fundamentGekozen(i.id)); }
+  return fundamentInleg().filter(i=>i.vw==='ja' && !fundamentPauze(i.id) && !fundamentGekozen(i.id)); }   // v553b: een gepauzeerde inleg vraagt geen keuze
 function fundamentKies(id, keuze){ const a=(SET.assets||[]).find(x=>x.id===id); if(!a || !['door','pauze'].includes(keuze)) return; const herstel=setSnap(['belegKeuze','afspraken']);
   const ym=thisYM(); SET.belegKeuze=SET.belegKeuze||{}; SET.belegKeuze[id]={maand:ym, periode:fundamentPeriodeStart(), keuze, op:vandaagYMD()};
   if(keuze==='pauze'){ try{ afspraakMaak({soort:'pauze', assetId:id, naam:a.naam||'Bezitting', van:ym, tot:nextYM(ym), wat:`Inleg naar ${a.naam||'je bezitting'} zelf stilzetten`}); }catch(_){} }
@@ -12638,7 +12638,7 @@ function dureSchulden(){ const g=dureSchuldGrens(), uit=[]; let PW=null; try{ PW
    levert zeker zijn rente op. Twee keuzes, niets voorgeselecteerd, per salarisperiode vastgelegd (SET.fundamentAfweging[periodestart]);
    na een keuze komt de vraag in dezelfde periode niet terug. */
 function fundamentLopendeInleg(){ let s=0; try{ for(const i of fundamentInleg()) if(i.soort==='lopend' && !fundamentPauze(i.id)) s+=+i.bedrag||0; }catch(_){} return Math.round(s); }
-function fundamentPauze(id){ const a=(SET.assets||[]).find(x=>x&&x.id===id); if(!a) return false; if(a.pauze) return true; const K=fundamentGekozen(id); return !!(K && K.keuze==='pauze'); }
+function fundamentPauze(id){ const a=(SET.assets||[]).find(x=>x&&x.id===id); if(!a) return false; if(inlegGepauzeerd(a)) return true; const K=fundamentGekozen(id); return !!(K && K.keuze==='pauze'); }
 function fundamentAfweging(){ const D=dureSchulden(); if(!D.length) return null; const inleg=fundamentLopendeInleg(); if(!(inleg>0)) return null;
   const ps=fundamentPeriodeStart()||thisYM(); const K=((SET.fundamentAfweging||{})[ps])||null;
   return {schuld:D[0], inleg, ps, gekozen:K}; }
@@ -12821,7 +12821,7 @@ function lagenGroeienLijst(){ const uit=[], ym=thisYM();
   for(const a of (SET.assets||[])){ if(!a || !a.grow) continue; const per=Math.round(+a.per||0); let I=null; try{ I=inlegStand(a); }catch(_){} if(!I && !(per>0)) continue;
     const bedrag=I?Math.round(I.bedrag):per, vanaf=a.perVanaf?String(a.perVanaf).slice(0,7):null;
     const stand=fundamentPauze(a.id)?'pauze':(vanaf && vanaf>ym && !(I && I.soort==='lopend'))?'start':'loopt';
-    uit.push({id:a.id, naam:a.naam||'Belegging', bedrag, stand, vanaf, label:stand==='pauze'?'gepauzeerd door jou':stand==='start'?`start ${MNAMES[+vanaf.slice(5,7)-1]} ${vanaf.slice(0,4)}`:'loopt'}); }
+    uit.push({id:a.id, naam:a.naam||'Belegging', bedrag, stand, vanaf, label:stand==='pauze'?(inlegGepauzeerd(a)&&!inlegPauzeStand(a).open?`gepauzeerd t/m ${inlegMaandTekst(inlegPauzeStand(a).tot)}`:'gepauzeerd door jou'):stand==='start'?`start ${MNAMES[+vanaf.slice(5,7)-1]} ${vanaf.slice(0,4)}`:'loopt'}); }
   return uit; }
 function renderGripLagen(){
   const T=lagenTegelData(); if(!T){
@@ -13054,7 +13054,7 @@ function renderGripMeter(){
     if(M.onbekend) body=`<div class="small muted" style="line-height:1.5">${M.leeg?'Je hebt nog geen doel en geen bezitting, dus er is niets om de voorwaarden voor beleggen tegen af te zetten.':'De voorwaarden zijn nog niet te beoordelen.'}</div>`+regels(M.B);
     else { const IL=(M.inlegLijst&&M.inlegLijst.length)?M.inlegLijst:(M.inleg?[M.inleg]:[]);
       /* v510 punt 1: lopend toont het gemeten bedrag met zijn maand, gepland het ingevulde bedrag; de som telt alleen lopend. */
-      const inlegH=IL.map(i=>rij(`${i.soort==='gepland'?'Gepland':'Lopende inleg'}: ${esc(i.naam)}`, i.soort==='gepland'?`${euro0(i.bedrag)} gepland · nog niet gestart`:`${euro0(i.bedrag)} · gemeten in ${esc(ymFull(i.maand).split(' ')[0].slice(0,3))}${i.stil?' · zelf stilgezet':''}`, `data-meterinleg data-soort="${i.soort}" data-cent="${i.cent}"`)).join('')
+      const inlegH=IL.map(i=>rij(`${i.pauze?'Inleg':i.soort==='gepland'?'Gepland':'Lopende inleg'}: ${esc(i.naam)}`, i.pauze?esc(i.pauze):i.soort==='gepland'?`${euro0(i.bedrag)} gepland · nog niet gestart`:`${euro0(i.bedrag)} · gemeten in ${esc(ymFull(i.maand).split(' ')[0].slice(0,3))}${i.stil?' · zelf stilgezet':''}`, `data-meterinleg data-soort="${i.soort}" data-cent="${i.cent}"`)).join('')
         + (IL.length>1?rij('<b>Lopende inleg samen</b>', `<b>${euro0((M.lopendCent||0)/100)}/mnd</b>`, `data-meterinlegsom="${M.lopendCent||0}"`):'');
       body=regels(M.B)+inlegH;
       schaal=`${M.gehaald} van de ${M.n} voorwaarden die te beoordelen zijn, zijn gehaald.${M.onb.length?` ${M.onb.length} ${M.onb.length===1?'is':'zijn'} onbekend en ${M.onb.length===1?'telt':'tellen'} niet mee in de noemer.`:''}`; } }
@@ -15303,8 +15303,27 @@ function rekTermijnen(s, last, start, eind){ const out=[]; if(!s || !last) retur
    zonder gekoppelde boeking telt een bezitting NIET mee tot je in de bezittingseditor een rekening (a.perAcc, alleen betaalrekeningen)
    EN een startmaand (a.perVanaf) kiest; tot dan staat hij in de regel "Niet meegeteld" onder de verdeling (rekBelegNiet()). Een gekozen
    rekening gaat voor die van de boeking. (c) de opbouw noemt elke bezitting apart. */
+/* ===== v553b: BELEGGINGSINLEG PAUZEREN (gevraagd door de gebruiker) =====
+   a.pauze = {tot:'JJJJ-MM', op:'JJJJ-MM-DD'} (tot en met die maand) of {open:true, op} (tot jij hem hervat). De oude vormen (a.pauze === true,
+   en {sinds, perVoor} van v332) zijn open. inlegGepauzeerd(a, ym) is de ENE toets, per kalendermaand; wie met datums rekent vraagt de maand van
+   de termijn (rekBelegTermijnen), wie met een periode rekent vraagt inlegGepauzeerdIn(). Binnen een tekenronde staat het antwoord in de store
+   van v554 (bkMemo), dus een schrijver van a.pauze roept save() aan. Minder stopt geen overboeking: dat doe je zelf. */
+function inlegPauzeStand(a){ const p=a&&a.pauze; if(!p) return null; const o=typeof p==='object'?p:{}, tot=/^\d{4}-\d{2}$/.test(String(o.tot||''))?String(o.tot):null;
+  return {open:!tot, tot, van:String(o.op||o.sinds||'').slice(0,7)||null}; }
+function inlegGepauzeerd(a, ym){ if(!a || !a.pauze) return false; const m=String(ym||thisYM()).slice(0,7);
+  const kern=()=>{ const S=inlegPauzeStand(a); return !!S && !(S.van && m<S.van) && (S.open || m<=S.tot); };
+  return a.id?bkMemo('inlegPauze|'+a.id+'|'+m, kern):kern(); }
+/* is de inleg van deze salarisperiode gepauzeerd: alle termijnen die erin vallen; zonder bekende termijn de maand van de periode. Ging er in de
+   periode al een gekoppelde inleg heen, dan is die er gewoon geweest en telt hij als plan. */
+function inlegGepauzeerdIn(a, PW){ if(!a || !a.pauze) return false; const s=PW&&PW.perStart, e=PW&&PW.perEind, ym=(PW&&PW.ym)||thisYM(); if(!s || !e) return inlegGepauzeerd(a, ym);
+  let T=[]; try{ if(bezitGekoppeld(a.id).some(t=>t.amount<0 && t.date>=s && t.date<=e)) return false; const X=rekBelegAcc(a, new Set(rekBetaal())); T=rekBelegTermijnen(X, s, e); }catch(_){}
+  return T.length?T.every(d=>inlegGepauzeerd(a, d)):inlegGepauzeerd(a, ym); }
+/* de pauze die nu of straks nog geldt (een pauze waarvan de laatste maand voorbij is niet meer), met zijn woorden */
+function inlegPauzeActief(a){ const S=inlegPauzeStand(a); return S && (S.open || S.tot>=thisYM())?S:null; }
+function inlegMaandTekst(ym){ return `${MNAMES[+String(ym).slice(5,7)-1]} ${String(ym).slice(0,4)}`; }
+function inlegPauzeTekst(S){ return S.open?'gepauzeerd tot je hem hervat':`gepauzeerd tot en met ${inlegMaandTekst(S.tot)}`; }
 function rekBelegBedrag(a){ const per=Math.round(+a.per||0); if(per>0) return per;   // v521b fix a: het ingestelde maandbedrag gaat voor
-  let b=0; try{ b=bezitReisPer(a); }catch(_){ b=0; } return Math.max(Math.round(+b||0),0); }
+  let b=0; try{ b=bezitInlegPer(a); }catch(_){ b=0; } if(!(b>0) && a.pauze) b=+a.pauze.perVoor||0; return Math.max(Math.round(+b||0),0); }   // v553b: het bedrag ZONDER pauze; of hij telt zegt inlegGepauzeerd()
 function rekBelegAcc(a, set){ let tx=[]; try{ tx=bezitGekoppeld(a.id).filter(t=>t.amount<0); }catch(_){}
   const last=tx.length?tx[tx.length-1]:null, vanaf=/^\d{4}-\d{2}$/.test(String(a.perVanaf||''))?a.perVanaf:null;
   const keuze=a.perAcc && set.has(a.perAcc)?a.perAcc:null;
@@ -15312,24 +15331,29 @@ function rekBelegAcc(a, set){ let tx=[]; try{ tx=bezitGekoppeld(a.id).filter(t=>
   if(last) return {acc:last.acc, last, vanaf, bron:'boeking'};
   return {acc:null, last:null, vanaf, bron:null}; }
 function rekBelegNiet(set){ const uit=[]; set=set||new Set(rekBetaal());   // v521b fix b: een groeiende bezitting zonder gekoppelde boeking en zonder keuze
-  for(const a of (SET.assets||[])){ if(!a || !a.grow || a.pauze) continue; const bedrag=rekBelegBedrag(a); if(!(bedrag>0)) continue;
+  for(const a of (SET.assets||[])){ if(!a || !a.grow || inlegGepauzeerd(a)) continue; const bedrag=rekBelegBedrag(a); if(!(bedrag>0)) continue;
     const R=rekBelegAcc(a, set); if(R.acc && (R.last || R.vanaf)) continue;
     uit.push({id:a.id, naam:a.naam||'Bezitting', bedrag, acc:R.acc, vanaf:R.vanaf}); }
   return uit; }
 /* v521b fix b: de regel onder de verdeling, een per bezitting die (nog) niet meetelt; een tik opent de bezittingseditor */
 function rekBelegNietHtml(){ let L=[]; try{ L=rekBelegNiet(); }catch(_){ L=[]; } if(!L.length) return '';
   return L.map(x=>`<div class="small" data-salvbelegniet="${esc(x.id)}" data-bedrag="${x.bedrag}" role="button" style="color:var(--mut2);line-height:1.45;margin-top:4px;cursor:pointer" onclick="event.stopPropagation();openAsset('${esc(x.id)}')">Niet meegeteld: ${esc(x.naam)} ${euro0(x.bedrag)} per maand · ${x.acc||x.vanaf?'nog geen rekening of startmaand gekozen':'nog geen boeking gekoppeld'} · <span style="color:var(--teal);font-weight:700">kies rekening en startmaand ›</span></div>`).join(''); }
-function rekBelegInleg(start, eind, set, salAcc){ const uit=[];
-  for(const a of (SET.assets||[])){ if(!a || !a.grow || a.pauze) continue;
+/* de termijnen van een inleg in een venster, uit de rekening en de startmaand (rekBelegAcc): vanaf de laatste gekoppelde boeking, anders de 1e */
+function rekBelegTermijnen(R, start, eind){ const last=R.last, vanaf=R.vanaf, data=[]; if(!last && !vanaf) return data;   // v521b: zonder boeking telt hij pas met een gekozen rekening EN startmaand
+  if(last){ for(let n=1;n<40;n++){ const d=rekMaandPlus(last.date, n); if(d>eind) break; if(d>=start && (!vanaf || d.slice(0,7)>=vanaf)) data.push(d); } }
+  else { for(let ym=String(start).slice(0,7); ym<=String(eind).slice(0,7); ym=nextYM(ym)){ const d=ym+'-01'; if(d>=start && d<=eind && ym>=vanaf) data.push(d); } }
+  return data; }
+/* v553b: elke termijn staat in data (telt) of in stil (gepauzeerd in die maand); rekBelegInleg() en rekBelegStil() zijn de twee lezers */
+function rekBelegAlle(start, eind, set){ const uit=[];
+  for(const a of (SET.assets||[])){ if(!a || !a.grow) continue;
     const bedrag=rekBelegBedrag(a); if(!(bedrag>0)) continue;
-    const R=rekBelegAcc(a, set), acc=R.acc, last=R.last, vanaf=R.vanaf; if(!acc || !set.has(acc)) continue;
-    if(!last && !vanaf) continue;   // v521b: zonder boeking telt hij pas met een gekozen rekening EN startmaand
-    const data=[];
-    if(last){ for(let n=1;n<40;n++){ const d=rekMaandPlus(last.date, n); if(d>eind) break; if(d>=start && (!vanaf || d.slice(0,7)>=vanaf)) data.push(d); } }
-    else { for(let ym=String(start).slice(0,7); ym<=String(eind).slice(0,7); ym=nextYM(ym)){ const d=ym+'-01'; if(d>=start && d<=eind && ym>=vanaf) data.push(d); } }
-    if(!data.length) continue;
-    uit.push({id:a.id, naam:a.naam||'Bezitting', acc, bedrag, data, n:data.length, totaal:bedrag*data.length, vanaf, bron:R.bron}); }
+    const R=rekBelegAcc(a, set), acc=R.acc; if(!acc || !set.has(acc)) continue;
+    const alle=rekBelegTermijnen(R, start, eind), data=alle.filter(d=>!inlegGepauzeerd(a, d)), stil=alle.filter(d=>inlegGepauzeerd(a, d));
+    if(!alle.length) continue;
+    uit.push({id:a.id, naam:a.naam||'Bezitting', acc, bedrag, data, n:data.length, totaal:bedrag*data.length, vanaf:R.vanaf, bron:R.bron, stil}); }
   return uit; }
+function rekBelegInleg(start, eind, set, salAcc){ return rekBelegAlle(start, eind, set).filter(x=>x.n>0); }
+function rekBelegStil(start, eind, set){ return rekBelegAlle(start, eind, set).filter(x=>x.stil.length>0); }
 /* v441 sectie 2: RESERVERINGEN IN DE VERDELING. Per reservering wat er deze salarisperiode naar de reserveringsrekening gaat:
    (doel − saldo) / aantal salarisperiodes tot de vervaldatum (de lopende periode meegeteld, als maanden). Het saldo van de ENE
    reserveringsrekening wordt op VERVALDATUM-VOLGORDE aan de reserveringen toegerekend (zoals dekking()'s waterval): wat er voor de
@@ -16049,6 +16073,8 @@ function openKrapRek(acc){ salKrapBekeken(); openTotSalaris(acc); }
    daarna (de post waarop het onder nul gaat gemarkeerd), de potjes via deze rekening (uitklapbaar per potje), contant, en de stand op
    de dag voor je volgende salaris. Alles leest hetzelfde model als TUSSENDOOR in blok 23 (r.uitDagDelen), dus saldo nu − vaste lasten
    − potjes − contant = die stand, in centen. Een niet-SEPA vaste last (de woning via Tikkie/iDEAL) draagt de betaaldatum-keuze. */
+/* v553b: de namen van de inleg die in dit venster van deze rekening af zou gaan en gepauzeerd is, zonder bedrag */
+function totBelegStil(acc, eind){ try{ return rekBelegStil(rekDag(vandaagYMD(),1), eind, new Set(rekBetaal())).filter(x=>x.acc===acc).map(x=>x.naam); }catch(_){ return []; } }
 function totSalarisData(acc){ const SP=salPeriode(); if(!SP || SP.stil || SP.laat) return null; const P=rekVoorstel(); if(!P || !P.ok) return null;
   const r=P.rekAlle.find(x=>x.acc===acc); if(!r || !r.uitDagDelen) return null; const saldo=accBalance(acc); if(saldo==null) return null;
   const eind=SP.cur.eind, vandaag=vandaagYMD(); const T={vast:0, pot:0, kas:0, bel:0, over:0}, vastRij=[]; let b=saldo, laagst=saldo, laagstDag=vandaag, nul=null;
@@ -16162,6 +16188,7 @@ function renderTotSalaris(){ const acc=window._totsal, D=totSalarisData(acc);
       <div class="row" data-totpot data-totpotcent="${Math.round((D.potExact||0)*100)}" role="button" style="gap:8px;padding:3px 0;cursor:pointer" onclick="window._totsalPot=!window._totsalPot;renderTotSalaris()"><span class="small" style="flex:1;color:var(--teal)">Potjes via deze rekening${D.venster?` <span data-totvenster="${esc(D.venster.van)}|${esc(D.venster.tot)}" style="color:var(--mut2)">· ${esc(dagKort(D.venster.van))} – ${esc(dagKort(D.venster.tot))}</span>`:''} ${potOpen?'‹':'›'}</span><span class="small" style="white-space:nowrap">−${e(D.pot)}</span></div>${potLijst}
       ${rij('Contant', `−${e(D.kas)}`, 'data-totkas')}
       ${D.belExact>0.005?rij('Beleggen (je inleg op zijn dag)', `−${e(D.bel)}`, `data-totbel="${Math.round(D.belExact*100)}"`):''}
+      ${(N=>N.length?rij(`Beleggen · gepauzeerd (${N.map(esc).join(', ')})`, '', `data-totbelpauze="${N.length}"`):'')(totBelegStil(acc, D.eindDag))}
       ${D.overExact<-0.005?rij(`verwacht: ${D.overboek && Math.round(D.overboek.nog)<D.overboek.bedrag?e(-D.over)+' van je overboeking van '+e(D.overboek.bedrag):'je overboeking van '+e(-D.over)} (nog niet gezien)`, `+${e(-D.over)}`, `data-totoverboek="${Math.round(-D.overExact*100)}"`):''}
       ${D.overExact>0.005?rij('je afgesproken overboekingen naar andere rekeningen (nog niet gezien)', `−${e(D.over)}`, `data-totoverboekuit="${Math.round(D.overExact*100)}"`):''}
       ${D.overboek && D.overboek.laat?`<div class="small" data-totnietbinnen style="color:var(--amber);padding:2px 0">${Math.round(D.overboek.nog)<D.overboek.bedrag?e(Math.round(D.overboek.nog))+' van je overboeking van '+e(D.overboek.bedrag):'je overboeking van '+e(D.overboek.bedrag)} is nog niet binnen (verwacht ${esc(dagKort(D.overboek.dag))}) · telt niet mee</div>`:''}
@@ -16992,6 +17019,7 @@ function gripZienOpvaltItems(C){ const items=[];
   try{ for(const o of liqTochItems()) items.push(o); }catch(_){}   // v547 (punt 7): een overgeslagen inleg die toch binnenkwam
   try{ for(const o of bpMeldingen()) items.push(o); }catch(_){}   // v553: een stap van je betaalplan, een dag vooraf
   /* v547 (punt 2): een verwacht eenmalig inkomen met een datum dat 5 werkdagen later nog niet binnen is */
+  try{ for(const x of inlegWeerLijst()) items.push({soort:'inlegweer', k:'inlegweer:'+x.a.id, naam:esc(x.tekst), sub:'', breek:1, act:`openInlegWeer('${esc(x.a.id).replace(/'/g,"\\'")}')`, chev:'›'}); }catch(_){}   // v553b (deel d): zonder tweede regel, zodat een titel van twee regels net zo hoog is als een gewone melding
   try{ for(const x of irrLaat()) items.push({soort:'irrlaat', k:'irrlaat:'+x.v.id, naam:`${esc(x.v.naam||'Eenmalig inkomen')} nog niet binnen`, sub:`${euroC(+x.v.amount)} verwacht op ${esc(dagKortJ(x.datum))}`, act:`openIrregular('${esc(String(x.v.id)).replace(/'/g,"\\'")}')`, chev:'›'}); }catch(_){}
   /* v553a (deel 4d): een verwachte vaste last die niet in zijn potje past, tot je antwoordt (vvPotOpen) */
   try{ for(const D of vvPotOpenLijst()) items.push({soort:'vvpot', k:'vvpot:'+D.cat, naam:`Potje ${esc(D.naam)} past niet bij wat je verwacht`, kort:`Potje ${esc(D.naam)} past niet`, sub:`potje ${euro0(D.bud)}, verwacht ${euro0(D.nodig)} per maand`, act:`openVvPot('${esc(D.cat).replace(/'/g,"\\'")}')`, chev:'›'}); }catch(_){}
@@ -17217,7 +17245,7 @@ function gripZienWatNuOpvalt(C, max, kort, vraagKop, krap){ const alle=gripZienO
      (display:none, data-opvaltr3kort), staat in de title van de rij en in het sheet achter de tik (openOpvaltWaarom): er gaat niets verloren. */
   const rijC=(x,kortR)=>{ const c=x.ctx, r3=opvaltRegel3(c), t3=String(r3).replace(/<[^>]*>/g,''), t3v=(c.d?(c.d>0?'meer':'minder')+' dan vorige keer · ':'')+t3;
     return `<div class="row" data-opvalt="${esc(x.k||x.key||x.soort)}" data-opvaltsoort="${esc(x.soort)}"${kortR?` data-opvaltkort title="${esc(t3v)}"`:''} data-opvaltnu="${c.nu}" data-opvaltvorig="${c.vo}" data-opvaltdelta="${c.d}"${c.drijver?` data-opvaltdrijver="${esc(c.drijver.naam)}"`:''} role="button" style="gap:8px;align-items:center;padding:7px 0;border-top:1px solid var(--line);cursor:pointer" onclick="${x.act}"><span class="small" style="flex:1;min-width:0"><span data-opvaltr1 data-opvalttitel style="display:block;font-weight:700;overflow-wrap:anywhere;line-height:1.35">${x.naam}</span><span class="row" data-opvaltr2 style="gap:6px;align-items:center"><span style="flex:1;min-width:0;color:var(--mut2);font-size:var(--fs-xs);line-height:1.35;${een}">${x.sub}</span>${chip(x,1)}</span><span data-opvaltr3${kortR?' data-opvaltr3kort':''} title="${esc(t3v)}" style="display:${kortR?'none':'block'};font-size:var(--fs-xs);line-height:1.35;${een}">${lab(c)}${c.d?'<span style="color:var(--mut2)"> · </span>':''}<span style="color:${c.d>0?'var(--amber)':c.d<0?'var(--green)':'var(--mut2)'}">${esc(opvaltVergTekst(c))}</span>${r3.length>opvaltVergTekst(c).length?`<span style="color:var(--mut2)">${r3.slice(opvaltVergTekst(c).length)}</span>`:''}</span></span><span class="small" style="color:var(--teal);font-weight:700;white-space:nowrap">${esc(x.chev)}</span></div>`; };
-  const rij=(x,kortR)=>x.ctx?rijC(x,kortR):`<div class="row" data-opvalt="${esc(x.k||x.key||x.soort)}" data-opvaltsoort="${esc(x.soort)}" role="button" style="gap:8px;align-items:center;padding:7px 0;border-top:1px solid var(--line);cursor:pointer" onclick="${x.act}"><span class="small" style="flex:1;min-width:0"><span style="display:block;font-weight:700;${een}">${x.naam}</span>${x.sub?`<span style="display:block;color:var(--mut2);font-size:var(--fs-xs);line-height:1.35;${een}">${x.sub}</span>`:''}</span>${chip(x)}<span class="small" style="color:var(--teal);font-weight:700;white-space:nowrap">${esc(x.chev)}</span></div>`;
+  const rij=(x,kortR)=>x.ctx?rijC(x,kortR):`<div class="row" data-opvalt="${esc(x.k||x.key||x.soort)}" data-opvaltsoort="${esc(x.soort)}" role="button" style="gap:8px;align-items:center;padding:7px 0;border-top:1px solid var(--line);cursor:pointer" onclick="${x.act}"><span class="small" style="flex:1;min-width:0"><span style="display:block;font-weight:700;${x.breek?'overflow-wrap:anywhere;line-height:1.3':een}">${x.naam}</span>${x.sub?`<span style="display:block;color:var(--mut2);font-size:var(--fs-xs);line-height:1.35;${een}">${x.sub}</span>`:''}</span>${chip(x)}<span class="small" style="color:var(--teal);font-weight:700;white-space:nowrap">${esc(x.chev)}</span></div>`;
   const zicht=items.slice(0, M), rest=items.slice(M);
   const tekst=h=>String(h).replace(/<[^>]*>/g,'');   // de naam is al ge-escaped in gripZienOpvaltItems(); alleen de tags gaan eruit
   const nog=krap&&rest.length?`<div class="row" data-opvaltnog="${rest.length}" data-opvaltnogsheet role="button" style="gap:8px;padding:7px 0 0;border-top:1px solid var(--line);cursor:pointer" onclick="openOpvaltNog()"><span class="small" style="font-weight:700;color:var(--teal);white-space:nowrap">nog ${rest.length}</span><span class="small" data-opvaltnamen style="flex:1;min-width:0;color:var(--mut);${een}">${rest.map(x=>tekst(x.naam)).join(' · ')}</span><span class="small" style="color:var(--teal);font-weight:700">›</span></div><div data-opvaltnogrijen style="display:none">${rest.map(x=>rij(x)).join('')}</div>`
@@ -18554,7 +18582,7 @@ function gripBelegLopend(m){
   m=m||thisYM(); const mist=belegVoorwaardenNietGehaald(); if(!mist.length) return [];
   const prev=valtOpYmPlus(m,-1), K=SET.belegKeuze||{}, uit=[];
   for(const a of (SET.assets||[])){
-    if(!a.grow || a.voorwaarden!==true) continue;   // v501 punt 6: alleen een bezitting met ja (zie belegVragen)
+    if(!a.grow || a.voorwaarden!==true || inlegGepauzeerd(a, m)) continue;   // v501 punt 6: alleen een bezitting met ja (zie belegVragen)
     if(K[a.id] && (K[a.id].maand===m || fundamentGekozen(a.id))) continue;   // v526: een keuze per salarisperiode
     let nu=0, vorig=0; try{ nu=bezitInleg(a.id, m); vorig=bezitInleg(a.id, prev); }catch(_){}
     if(!(nu>0) && !(vorig>0)) continue;
@@ -22341,14 +22369,18 @@ function lagenDoelenSub(L){ const goals=(L.P||[]).filter(p=>p.type==='goal');
    KPI-regel op de Doelen-laag (lagenKpiRegel('doelen')) toont nu "EUR vrij van EUR gespaard" en per doel dat achterligt een
    eigen regel; planKpiData/planSchema blijven (de Grip-tegel Lagen leest ze, ongewijzigd). */
 /* Groeien: de inleg per periode is de som van wat er NU inlegt (perVanaf null of <= deze periode); wat later start staat apart. */
-function lagenGroeienInleg(PW){ const ym=(PW&&PW.ym)||thisYM(); let nu=0; const later={}, nuNamen=[], laterNamen={};
+/* v553b: een inleg die in deze periode gepauzeerd is (inlegGepauzeerdIn) telt niet in nu; eindigt de pauze, dan staat hij bij later, vanaf de
+   maand erna. gepauzeerd noemt ze, voor de tekst. */
+function lagenGroeienInleg(PW){ const ym=(PW&&PW.ym)||thisYM(); let nu=0; const later={}, nuNamen=[], laterNamen={}, gepauzeerd=[];
   for(const a of (SET.assets||[])){ if(!a || !a.grow) continue; const per=Math.max(Math.round(+a.per||0),0); if(!(per>0)) continue;
-    const va=a.perVanaf?String(a.perVanaf).slice(0,7):null, nm=a.naam||'Bezitting';
+    let va=a.perVanaf?String(a.perVanaf).slice(0,7):null; const nm=a.naam||'Bezitting';
+    if((!va || va<=ym)?inlegGepauzeerdIn(a, PW):inlegGepauzeerd(a, va)){ const S=inlegPauzeStand(a); gepauzeerd.push({id:a.id, naam:nm, per, open:S.open, tot:S.tot}); if(S.open) continue; va=nextYM(S.tot); if(va<=ym) continue; }
     if(!va || va<=ym){ nu+=per; nuNamen.push(nm); } else { later[va]=(later[va]||0)+per; (laterNamen[va]=laterNamen[va]||[]).push(nm); } }
-  return {nu, later, nuNamen, laterNamen}; }
+  return {nu, later, nuNamen, laterNamen, gepauzeerd}; }
 function lagenGroeienSub(L, PW){ const n=(L.belItems||[]).length, I=lagenGroeienInleg(PW);
   let s=`${n} belegging${n===1?'':'en'}`; if(I.nu>0) s+=` · inleg ${euro0(I.nu)} per periode`;
-  const lm=Object.keys(I.later).sort()[0]; if(lm){ const tot=I.nu+Object.values(I.later).reduce((a,b)=>a+b,0); s+=`, ${euro0(tot)} vanaf ${MNAMES[+lm.slice(5,7)-1]} ${lm.slice(0,4)}`; }
+  const lm=Object.keys(I.later).sort()[0]; if(lm){ const tot=I.nu+I.later[lm]; s+=`${I.nu>0?',':' · inleg'} ${euro0(tot)} vanaf ${MNAMES[+lm.slice(5,7)-1]} ${lm.slice(0,4)}`; }   // v553b: alleen wat in die maand start
+  if(I.gepauzeerd.length) s+=` · ${I.gepauzeerd.length} gepauzeerd`;
   return s; }
 /* v534 (deel A): DE SLOTREGEL, uit lagenData() en nergens anders: sluit als niet verklaard binnen EUR 1. Sinds v540 staat hij niet meer
    op Plan maar als controle "Spaargeld sluit" (spaarSluitHtml()); Plan draagt alleen een handeling (spaarSluitPlanRegel()). */
@@ -22564,7 +22596,7 @@ function openLagenKpi(k){
     body=rij('Inleg per periode (gepland)', euro0(K.deze.plan))+rij('Deze periode gestort', euro0(K.deze.gestort))
       +rij('Fundament draagt de inleg', K.draagt?'ja':'nee')+rij('Beschermen op plan', K.besch==='gehaald'?'ja':'nee')+rij('Reserveringsdekking', K.dek!=null?`${K.dek}%`:'onbekend');
     try{ for(const b of (L.belItems||[])){ const a=(SET.assets||[]).find(x=>x.id===b.id)||{}; const per=Math.max(Math.round(+a.per||0),0); const va=a.perVanaf?String(a.perVanaf).slice(0,7):null;
-      body+=rij(`${esc(b.naam)}${(va&&va>thisYM())?` (vanaf ${esc(doelDatumLabel(va,true))})`:''}`, per>0?`${euro0(per)} p/m`:'geen inleg'); } }catch(_){}
+      body+=rij(`${esc(b.naam)}${(va&&va>thisYM())?` (vanaf ${esc(doelDatumLabel(va,true))})`:''}`, per>0?(inlegPauzeActief(a)?inlegPauzeTekst(inlegPauzeActief(a)):`${euro0(per)} p/m`):'geen inleg'); } }catch(_){}
   }
   $('#sheet').innerHTML=`<div class="grab"></div><div id="lagenKpiSheet" data-lagenkpisheet="${esc(k)}" data-lagenkpisheetstand="${esc(K.label)}">
     <div style="font-weight:800;font-size:var(--fs-lg)">${esc(LAAG_NAAM[k])} · ${esc(K.label)}</div>
@@ -22584,9 +22616,10 @@ function openGroeien(){
   const L=lagenData(), PW=lagenPeriode(), I=lagenGroeienInleg(PW);
   const rij=a=>{ const dd=(function(){ const m=/^(\d{4})-(\d{2})/.exec(String(a.waardeOp||'')); return m?`${MNAMES[+m[2]-1]} ${m[1]}`:''; })();
     const asset=(SET.assets||[]).find(x=>x.id===a.id)||{}, per=Math.max(Math.round(+asset.per||0),0), va=asset.perVanaf?String(asset.perVanaf).slice(0,7):null;
-    const inleg=per>0?(va && va>thisYM()?`${euro0(per)} vanaf ${MNAMES[+va.slice(5,7)-1]} ${va.slice(0,4)}`:`${euro0(per)} per maand`):(asset.voorwaarden===false?'voorwaarden gelden':'inleg niet ingesteld');
-    return `<div class="row small" data-groeibelegging="${esc(a.id)}" style="gap:8px;padding:8px 0;border-top:1px solid var(--line)"><span style="flex:1;min-width:0"><b>${esc(a.naam)}</b><span class="small muted" style="display:block">waarde van ${dd||'onbekend'}</span></span><span style="text-align:right;white-space:nowrap"><b>${euro0(a.waarde)}</b><span class="small muted" style="display:block;font-weight:500">inleg ${esc(inleg)}</span></span></div>`; };
-  const laterMnd=Object.keys(I.later).sort()[0], laterTot=laterMnd?I.nu+Object.values(I.later).reduce((a,b)=>a+b,0):0;
+    const PZ=inlegPauzeActief(asset);
+    const inleg=per>0&&PZ?`${euro0(per)} · ${inlegPauzeTekst(PZ)}`:per>0?(va && va>thisYM()?`${euro0(per)} vanaf ${MNAMES[+va.slice(5,7)-1]} ${va.slice(0,4)}`:`${euro0(per)} per maand`):(asset.voorwaarden===false?'voorwaarden gelden':'inleg niet ingesteld');
+    return `<div class="row small" data-groeibelegging="${esc(a.id)}" style="gap:8px;padding:8px 0;border-top:1px solid var(--line)"><span style="flex:1;min-width:0"><b>${esc(a.naam)}</b><span class="small muted" style="display:block">waarde van ${dd||'onbekend'}</span></span><span style="text-align:right;${PZ?'max-width:60%':'white-space:nowrap'}"><b>${euro0(a.waarde)}</b><span class="small muted" style="display:block;font-weight:500">inleg ${esc(inleg)}</span></span></div>`; };
+  const laterMnd=Object.keys(I.later).sort()[0], laterTot=laterMnd?I.nu+I.later[laterMnd]:0;
   const totaalRij=(I.nu>0||laterMnd)?`<div class="row small" data-groeiinleg="${I.nu}" data-groeiinleglater="${laterTot}" style="gap:8px;padding:8px 0;border-top:2px solid var(--line);font-weight:700"><span style="flex:1">Inleg per periode</span><span style="text-align:right;white-space:nowrap">${euro0(I.nu)}${laterMnd?`<span class="small muted" style="display:block;font-weight:500">${euro0(laterTot)} vanaf ${MNAMES[+laterMnd.slice(5,7)-1]} ${laterMnd.slice(0,4)}</span>`:''}</span></div>`:'';
   const gated=lagenGroeienGated(); let B=null; try{ B=beleggenKlaar(maandRegels()); }catch(_){}
   const vw=gated.length?`<div class="small" data-groeivoorwaarden="${gated.length}" style="margin-top:10px;line-height:1.5;color:var(--mut)">Voorwaarden voor beleggen gelden voor ${esc(gated.map(a=>a.naam).join(', '))} (jouw keuze per belegging).${(B && B.volledig && !B.klaar && B.blokkade)?` <span data-groeiblokkade="${esc(B.blokkade.key)}">Eerst ${esc(B.blokkade.naam)}.</span>`:''} <span class="chev" style="color:var(--teal);cursor:pointer" onclick="openBeleggenVoorwaarden()">Voorwaarden bekijken ›</span></div>`:'';
@@ -24527,7 +24560,7 @@ function loanRowsHTML(richting){
 }
 function renderAssets(){
   const liq=totalBalance().sum; const as=SET.assets||[];
-  const rows=as.map(a=>`<div class="cz-pot" style="cursor:pointer" onclick="openAsset('${a.id}')"><div class="cp-info"><div class="cp-nm">${esc(a.naam||'Bezitting')}${a.grow?' <span style="color:var(--teal);font-size:10.5px">· groeit</span>':''}</div>${bezitInlegSub(a)}</div><div style="display:flex;align-items:center;gap:8px"><span class="small" style="font-weight:700" data-bezittotaal="${esc(a.id)}">${euro0(bezitWaardeNu(a))}</span><span class="muted">›</span></div></div>`).join('');
+  const rows=as.map(a=>`<div class="cz-pot" style="cursor:pointer" onclick="openAsset('${a.id}')"><div class="cp-info"><div class="cp-nm">${esc(a.naam||'Bezitting')}${a.grow?' <span style="color:var(--teal);font-size:10.5px">· groeit</span>':''}</div>${bezitInlegSub(a)}${a.grow&&inlegPauzeActief(a)?`<div class="cp-sub" data-bezitpauze="${esc(a.id)}">Inleg ${esc(inlegPauzeTekst(inlegPauzeActief(a)))}</div>`:''}</div><div style="display:flex;align-items:center;gap:8px"><span class="small" style="font-weight:700" data-bezittotaal="${esc(a.id)}">${euro0(bezitWaardeNu(a))}</span><span class="muted">›</span></div></div>`).join('');
   const leaseRows=leaseAutoSchulden().map(d=>`<div class="cz-pot" style="cursor:pointer" onclick="openDebt('${d.id}')"><div class="cp-info"><div class="cp-nm">${esc(d.naam||'Auto')} <span style="color:var(--mut2);font-size:10.5px">· via financial lease</span></div></div><div style="display:flex;align-items:center;gap:8px"><span class="small" style="font-weight:700">${euro0(+d.dagwaarde)}</span><span class="muted">›</span></div></div>`).join('');
   const totalBez=(liq||0)+as.reduce((s,a)=>s+bezitWaardeNu(a),0)+leaseAutoSchulden().reduce((s,d)=>s+(+d.dagwaarde||0),0)+loanTotals().uit;
   const open=SET.openBez===true;
@@ -24624,10 +24657,44 @@ function bezitEditorBlok(a){
       <div class="small" style="font-weight:600">Gelden de voorwaarden voor beleggen hiervoor?</div>
       <div class="small" style="color:var(--mut2);font-size:var(--fs-xs);margin:2px 0 8px">${v==null?'Nog niet gekozen.':v?'Ja: gaat er inleg heen terwijl ze niet gehaald zijn, dan staat dat op Grip.':'Nee: inleg hierheen staat niet op Grip.'}</div>
       <div class="row" style="gap:8px">${knop(true,'Ja')}${knop(false,'Nee')}</div></div>`; })() : '';
-  const pz = a.pauze ? `<div class="small" style="margin-top:10px;line-height:1.45">Inleg gepauzeerd sinds ${esc(resMaandLabel(a.pauze.sinds))}. <span style="color:var(--teal);cursor:pointer;font-weight:600" onclick="belegHervat('${a.id}');openAsset('${a.id}')">Hervatten</span></div>` : '';
   return `<div style="margin-top:12px;border-top:1px solid var(--line);padding-top:10px" data-bezitgemeten>
-    <div class="small" style="font-weight:600;margin-bottom:4px">Gemeten inleg</div>${inleg}${tot}${rg}</div>${vw}${pz}`;
+    <div class="small" style="font-weight:600;margin-bottom:4px">Gemeten inleg</div>${inleg}${tot}${rg}</div>${vw}`;
 }
+/* v553b: DE PAUZE IN DE BEZITTINGSEDITOR, onder het inlegbedrag. Twee keuzes en niets voorgekozen; "tot en met een maand" vraagt de maand. Alleen
+   dit blok wordt opnieuw getekend, zodat wat je in het formulier intikte blijft staan. window._aPauze = {id, keuze:null|'tot'|'open', tot}. */
+function inlegPauzeReden(){ const W=window._aPauze||{}; if(!W.keuze) return 'Kies eerst tot wanneer.'; if(W.keuze==='open') return '';
+  if(!/^\d{4}-\d{2}$/.test(String(W.tot||''))) return 'Kies de laatste maand van de pauze.'; return W.tot<thisYM()?`Kies ${inlegMaandTekst(thisYM())} of later.`:''; }
+function inlegPauzeBlok(a){ if(!a || !a.id || !a.grow) return ''; const per=rekBelegBedrag(a), S=inlegPauzeActief(a), id=esc(a.id).replace(/'/g,"\\'"); if(!(per>0) && !S) return '';
+  const schil=(h,attr)=>`<div id="aPauzeBlok" ${attr||''} style="margin-top:10px;padding:9px 10px;border-radius:10px;background:var(--card2)">${h}</div>`;
+  const uitleg='<div class="small muted" style="font-size:var(--fs-xs);margin-top:6px;line-height:1.45">Minder rekent de inleg dan niet mee. De overboeking zelf stop je bij je bank of je belegger.</div>';
+  if(S) return schil(`<div class="small" data-apauzetekst style="font-weight:600;line-height:1.45">Inleg ${esc(inlegPauzeTekst(S))}${per>0?` · <span style="white-space:nowrap">${euro0(per)}</span> per maand`:''}</div>${uitleg}
+    <button class="btn sec" data-apauzehervat style="width:100%;min-height:44px;margin-top:8px" onclick="inlegHervatZet('${id}')">Hervatten</button>`, `data-apauze="${S.open?'open':S.tot}"`);
+  const W=(window._aPauze&&window._aPauze.id===a.id)?window._aPauze:(window._aPauze={id:a.id, keuze:null, tot:''}), reden=inlegPauzeReden();
+  const ch=(k,l)=>`<span class="chip${W.keuze===k?' on':''}" data-apauzekeuze="${k}" role="button" style="cursor:pointer" onclick="inlegPauzeKies('${id}','${k}')">${l}</span>`;
+  return schil(`<div class="small" style="font-weight:600">Inleg pauzeren</div><div class="row" style="gap:6px;flex-wrap:wrap;margin-top:6px">${ch('tot','tot en met een maand')}${ch('open','tot ik hem hervat')}</div>
+    ${W.keuze==='tot'?`<label class="fld" style="margin-top:8px">Tot en met</label><input id="aPauzeTot" type="month" min="${thisYM()}" value="${esc(W.tot||'')}" onchange="inlegPauzeMaand(this.value)" oninput="inlegPauzeMaand(this.value)" style="width:100%">`:''}
+    ${W.keuze?`${uitleg}<div class="small" data-apauzereden style="color:var(--mut2);margin-top:6px;${reden?'':'display:none'}">${esc(reden)}</div>
+    <button class="btn sec" data-apauzezet style="width:100%;min-height:44px;margin-top:8px" ${reden?'disabled':''} onclick="inlegPauzeZet('${id}')">Pauzeren</button>`:''}`, 'data-apauze=""'); }
+function inlegPauzeTeken(id){ const el=document.getElementById('aPauzeBlok'), a=(SET.assets||[]).find(x=>x&&x.id===id); if(el && a) el.outerHTML=inlegPauzeBlok(a); }
+function inlegPauzeKies(id, k){ window._aPauze={id, keuze:k, tot:(window._aPauze||{}).tot||''}; inlegPauzeTeken(id); }
+function inlegPauzeMaand(v){ if(!window._aPauze) return; window._aPauze.tot=String(v||'').slice(0,7); const r=inlegPauzeReden(), el=document.querySelector('[data-apauzereden]'), kn=document.querySelector('[data-apauzezet]');
+  if(el){ el.textContent=r; el.style.display=r?'':'none'; } if(kn) kn.disabled=!!r; }
+/* de twee schrijvers van a.pauze (naast belegHervat): save() hoogt _dataGen op, dus elk scherm rekent opnieuw */
+function inlegPauzeZet(id){ const a=(SET.assets||[]).find(x=>x&&x.id===id), W=window._aPauze||{}; if(!a || W.id!==id || inlegPauzeReden()) return;
+  a.pauze=W.keuze==='open'?{open:true, op:vandaagYMD()}:{tot:W.tot, op:vandaagYMD()};
+  window._aPauze=null; save(); render(); inlegPauzeTeken(id); }
+function inlegHervatZet(id){ window._aPauze=null; belegHervat(id); inlegPauzeTeken(id); }
+/* v553b (deel d): DE MAAND NA EEN PAUZE MET EEN LAATSTE MAAND. Een regel in Wat nu opvalt tot je antwoordt; "Klopt" haalt de afgelopen pauze weg,
+   "Langer pauzeren" opent de bezitting met de maandkeuze. */
+function inlegWeerLijst(){ const m=thisYM(), uit=[]; for(const a of (SET.assets||[])){ if(!a || !a.grow || !a.id) continue; const S=inlegPauzeStand(a); if(!S || S.open || nextYM(S.tot)!==m) continue;
+    const per=rekBelegBedrag(a); if(per>0) uit.push({a, per, vanaf:m, tekst:`Inleg ${a.naam||'Bezitting'} ${euro0(per)} loopt weer vanaf ${MFULL[+m.slice(5,7)-1].toLowerCase()}`}); } return uit; }
+function openInlegWeer(id){ const x=inlegWeerLijst().find(y=>y.a.id===id); if(!x){ closeSheet(); return; } const q=esc(id).replace(/'/g,"\\'");
+  const knop=(l,sub,f,k)=>`<button class="btn sec" data-inlegweerkeuze="${k}" style="width:100%;text-align:left;min-height:44px;margin-top:8px" onclick="${f}"><b>${l}</b><span class="small muted" style="display:block;font-weight:400">${sub}</span></button>`;
+  $('#sheet').innerHTML=`<div class="grab"></div><div id="inlegWeer" data-asset="${esc(id)}"><div style="font-weight:800;font-size:var(--fs-lg);line-height:1.3">${esc(x.tekst)}</div>
+    <div class="small muted" style="margin-top:4px;line-height:1.45">Je pauze liep tot en met ${esc(inlegMaandTekst(inlegPauzeStand(x.a).tot))}. Minder rekent de inleg nu weer mee.</div>
+    ${knop('Klopt','de inleg loopt weer',`inlegWeerKlopt('${q}')`,'klopt')}${knop('Langer pauzeren','kies een nieuwe laatste maand',`inlegWeerLanger('${q}')`,'langer')}</div>`; showSheetBg(); }
+function inlegWeerKlopt(id){ const a=(SET.assets||[]).find(x=>x&&x.id===id); if(!a) return; const herstel=setSnap(['assets']); delete a.pauze; save(); keuzeKlaar(`${a.naam||'Bezitting'}: inleg loopt weer`, herstel); }
+function inlegWeerLanger(id){ openAsset(id); inlegPauzeKies(id,'tot'); const el=document.getElementById('aPauzeBlok'); if(el) el.scrollIntoView({block:'center'}); }
 /* v333: onder het waardeveld. De optelling als er inleg na de invuldag is, anders de invuldag zelf,
    en zonder invuldag de vraag (een keer, met twee even zware knoppen en geen voorselectie). */
 function bezitWaardeBlok(a){
@@ -24648,12 +24715,13 @@ function bezitPerRegel(a){
   let G=null; try{ G=bezitGemetenGemiddeld(a.id); }catch(_){}
   if(!G) return '';
   const van=ymFull(G.maanden[0]), tot=ymFull(G.maanden[G.maanden.length-1]);
-  return `<div class="small" data-bezitper="${esc(a.id)}" style="color:var(--mut2);font-size:var(--fs-xs);margin-top:6px;line-height:1.45">ingevuld ${euro0(+a.per||0)} · gemeten gemiddeld ${euro0(G.bedrag)} (${esc(van===tot?van:van+' t/m '+tot)}). De Vermogensreis rekent met het gemeten bedrag${a.pauze?', en zolang de inleg gepauzeerd is met nul':''}.</div>`;
+  return `<div class="small" data-bezitper="${esc(a.id)}" style="color:var(--mut2);font-size:var(--fs-xs);margin-top:6px;line-height:1.45">ingevuld ${euro0(+a.per||0)} · gemeten gemiddeld ${euro0(G.bedrag)} (${esc(van===tot?van:van+' t/m '+tot)}). De Vermogensreis rekent met het gemeten bedrag${(S=>!S?'':S.open?', en zolang de inleg gepauzeerd is met nul':'; een pauze met een laatste maand telt daar niet in mee')(inlegPauzeActief(a))}.</div>`;
 }
 function openAsset(id, naamVoorstel){
   // v157: een nieuwe bezitting mag met een naam beginnen als je hier vanuit een signaal komt.
   // Alleen de naam; het bedrag vul jij in, want de app kent de waarde niet.
   const as=SET.assets||[]; const a0=id?as.find(x=>x.id===id):null; const isNew=!a0;
+  window._aPauze=null;   // v553b: niets voorgekozen bij het openen
   const a=a0||{naam:(isNew&&naamVoorstel)?String(naamVoorstel):'',waarde:''}; const g=!!a.grow;
   $('#sheet').innerHTML=`<div class="grab"></div>
     <div style="font-weight:800;font-size:var(--fs-lg);margin-bottom:12px">${isNew?'Nieuwe bezitting':'Bezitting bewerken'}</div>
@@ -24674,7 +24742,7 @@ function openAsset(id, naamVoorstel){
         <div style="flex:1"><label class="fld">Netto rendement (%/jr)</label><input id="aRend" type="text" inputmode="decimal" value="${numUit(a.rend||'')}" placeholder="0" style="width:100%"></div>
         <div style="flex:1"><label class="fld">Periodieke inleg (€/mnd)</label><input id="aPer" type="text" inputmode="decimal" value="${a.per||''}" placeholder="0" style="width:100%"></div>
       </div>
-      ${a0?bezitPerRegel(a0):''}
+      ${a0?bezitPerRegel(a0)+inlegPauzeBlok(a0):''}
       ${(()=>{ let BR=[]; try{ BR=rekBetaal(); }catch(_){} if(!BR.length) return ''; const cur=a.perAcc||'';
         return `<label class="fld" style="margin-top:8px">Inleg gaat af van (rekening)</label><input type="hidden" id="aPerAcc" value="${esc(cur)}"><div class="row" data-aperacc style="gap:6px;flex-wrap:wrap">${BR.map(acc=>`<span class="chip${acc===cur?' on':''}" data-aperaccoptie="${esc(acc)}" role="button" style="cursor:pointer" onclick="document.getElementById('aPerAcc').value='${esc(acc)}';this.parentNode.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',c===this))">${esc(rekNaam(acc))}</span>`).join('')}</div><div class="small muted" style="font-size:var(--fs-xs);margin-top:4px">Zonder gekoppelde boeking telt je inleg pas mee in de salarisverdeling als je een rekening en een startmaand kiest.</div>`; })()}
       <label class="fld" style="margin-top:8px">Inleg start in (maand, leeg = loopt al)</label><input id="aPerVanaf" type="month" value="${esc(/^\d{4}-\d{2}$/.test(String(a.perVanaf||''))?a.perVanaf:'')}" style="width:100%">
@@ -30157,8 +30225,10 @@ function bezitGemetenGemiddeld(id){
 /* Wat de Vermogensreis per maand naar deze bezitting laat gaan. Een voornemen verdringt geen feit
    (v216): staat er een gemeten inleg, dan wint die van het ingevulde bedrag. Een pauze is jouw keuze
    en wint van allebei. */
-function bezitReisPer(a){
-  if(a.pauze) return 0;
+/* v553b: de reis rekent met een vast bedrag per maand tot je pensioen, dus de vraag is of de pauze OOIT eindigt: een open pauze geeft nul, een
+   pauze met een laatste maand niet. bezitInlegPer() is het bedrag zonder pauze. */
+function bezitReisPer(a){ return inlegGepauzeerd(a, '9999-12')?0:bezitInlegPer(a); }
+function bezitInlegPer(a){
   let G=null; try{ G=bezitGemetenGemiddeld(a.id); }catch(_){}
   return Math.max(Math.round(G ? G.bedrag : (+a.per||0)),0);
 }
@@ -31662,8 +31732,8 @@ function periodeKeuzeSchrijf(start, f){ if(!start) return; SET.periodeKeuze=Obje
    beleggingen die in die maand inleggen (lagenGroeienInleg()) */
 function liqInleg(s){ let G=null; try{ G=lagenGestort(); }catch(_){}
   const ruw=k=>{ const l=((G&&G.lagen)||[]).find(x=>x.k===k); return l?Math.max(Math.round(+(l.planRuw!=null?l.planRuw:l.plan)||0),0):0; };
-  let gr=0, namen=[]; try{ const I=lagenGroeienInleg({ym:String(s).slice(0,7)}); gr=Math.max(Math.round(+I.nu||0),0); namen=I.nuNamen||[]; }catch(_){}
-  return {beschermen:ruw('beschermen'), doelen:ruw('doelen'), reserveren:ruw('reserveren'), groeien:gr, groeienNamen:namen}; }
+  let gr=0, namen=[], stil=[]; try{ let Q=null; try{ Q=periodeVan(liqKeuzeStart(s)); }catch(_){} const I=lagenGroeienInleg({ym:String(s).slice(0,7), perStart:Q?Q.start:null, perEind:Q?Q.eind:null}); gr=Math.max(Math.round(+I.nu||0),0); namen=I.nuNamen||[]; stil=I.gepauzeerd||[]; }catch(_){}
+  return {beschermen:ruw('beschermen'), doelen:ruw('doelen'), reserveren:ruw('reserveren'), groeien:gr, groeienNamen:namen, groeienStil:stil}; }
 function liqSpaarDoelen(){ let L=null; try{ L=lagenData(); }catch(_){} if(!L) return [];
   return (L.P||[]).filter(p=>p.type==='goal').map(p=>({id:p.id, naam:p.naam||'Doel', stand:Math.round(Math.max(+((L.SE&&L.SE.per[p.id])||{}).geld||0,0)*100)/100})).filter(x=>x.stand>0.5); }
 function liqVooruit(opties){ const O=opties||{}, vd=vandaagYMD(), R=liqResKomend(vd);
@@ -31857,7 +31927,7 @@ function liqInlegKies(start, laag, v){ const k=start+'|'+laag; window._liqEigen=
   if(v==='eigen'){ window._liqEigen[k]=true; renderKanIkBetalen(); return; } delete window._liqEigen[k]; liqInlegZet(start, laag, v==='plan'?'plan':+v); }
 /* de cellen van het raster: per salaris en laag het plan en het gekozen bedrag */
 function liqInlegCellen(L){ const uit=[]; for(const x of L.inleg) for(const l of LIQ_INLEG_LAGEN){ const plan=+x.I[l]||0, gek=l==='beschermen'?x.b:x.g;
-    uit.push({s:x.s, start:x.keuzeStart, laag:l, plan, bedrag:gek, keuze:l==='beschermen'?x.kB:x.kG, afwijk:plan>0 && gek<plan-0.004}); } return uit; }
+    uit.push({s:x.s, start:x.keuzeStart, laag:l, plan, bedrag:gek, keuze:l==='beschermen'?x.kB:x.kG, afwijk:plan>0 && gek<plan-0.004, stil:l==='groeien' && !!(x.I.groeienStil||[]).length}); } return uit; }
 /* "Noodfonds na <laatste salaris>": de stand nu plus de gekozen inleg per salaris, en de maand waarin hij vol raakt (daarna het plan per maand) */
 function liqNoodfondsNa(L){ let A=0, Y=0; try{ const D=lagenData(); A=+D.beschermen||0; Y=+D.beschermenDoel||0; }catch(_){} if(!(Y>0) || !L.inleg.length) return null;
   let s=A, vol=null; const mj=d=>`${MNAMES[+String(d).slice(5,7)-1]} ${String(d).slice(0,4)}`;
@@ -31931,7 +32001,7 @@ function renderKanIkBetalen(){ rekenIn(); try{ const K=liqKeuzeHuidig(), O0=K.op
     opbouw=`<div class="small" data-liqopbouw="${sel.i}" style="margin-top:8px;padding:9px 11px;border-radius:10px;background:var(--card2);line-height:1.55">${rij(`Begin (${esc(liqDag(B.beginDag))})`, B.begin, `data-liqopbouwrij="begin" data-bedrag="${B.begin}"`)}${B.rijen.map(r=>rij(esc(r.t)+(r.namen.length?` <span style="color:var(--mut)">(${esc(r.namen.join(', '))})</span>`:''), r.som, `data-liqopbouwrij="${r.k}" data-bedrag="${r.som}"`)).join('')}${rij(`${esc(liqDag(B.eindDag))}, krapste dag`, B.eind, `data-liqopbouweind data-bedrag="${B.eind}"`, 1)}</div>`; }
   /* je inleg per salaris */
   const C=liqInlegCellen(L), nAanp=C.filter(c=>c.afwijk).length, eigen=window._liqEigen||{}, reden=window._liqInlegReden||{};
-  const cel=c=>{ if(!(c.plan>0)) return `<div data-liqcel="${esc(c.start)}|${c.laag}" data-plan="0" style="color:var(--mut2);text-align:center">–</div>`;
+  const cel=c=>{ if(!(c.plan>0)) return `<div data-liqcel="${esc(c.start)}|${c.laag}" data-plan="0"${c.stil?' data-liqcelpauze':''} style="color:var(--mut2);text-align:center${c.stil?';font-size:var(--fs-xs);padding-top:7px':''}">${c.stil?'gepauzeerd':'–'}</div>`;
     const k=c.start+'|'+c.laag, st=[...new Set([0, ...LIQ_INLEG_STAPPEN[c.laag]])].filter(v=>v<c.plan), isEigen=!!eigen[k] || (c.afwijk && !st.includes(Math.round(c.bedrag*100)/100));
     const waarde=!c.afwijk?'plan':isEigen?'eigen':String(Math.round(c.bedrag*100)/100);
     const opt=(v,t)=>`<option value="${v}" ${waarde===v?'selected':''}>${t}</option>`;
@@ -41214,7 +41284,7 @@ function diagBezitKoppeling(){
     const p=bezitPartij(t)||'(geen naam)';
     if(!per.has(p)) per.set(p,[]); per.get(p).push(t);
   }
-  L.push('bezittingen: '+((SET.assets||[]).map(a=>`${a.naam} (${a.id}${a.grow?', groeit':''}, voorwaarden ${a.voorwaarden===true?'ja':a.voorwaarden===false?'nee':'open'}${a.pauze?', gepauzeerd sinds '+a.pauze.sinds:''})`).join('; ')||'geen'));
+  L.push('bezittingen: '+((SET.assets||[]).map(a=>`${a.naam} (${a.id}${a.grow?', groeit':''}, voorwaarden ${a.voorwaarden===true?'ja':a.voorwaarden===false?'nee':'open'}${a.pauze?', '+inlegPauzeTekst(inlegPauzeStand(a)):''})`).join('; ')||'geen'));
   L.push('regels: '+((SET.bezitRegels||[]).map(r=>`${bezitNaam(r.asset)||r.asset} <- ${bezitRegelTekst(r)}`).join('; ')||'geen'));
   L.push('keuzes per boeking: '+Object.keys(SET.bezitKoppel||{}).length);
   L.push('kosten-regels (v341): '+((SET.bezitKostenRegels||[]).map(r=>bezitKostenRegelTekst(r)).join('; ')||'geen'));
