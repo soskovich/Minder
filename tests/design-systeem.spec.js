@@ -92,6 +92,7 @@ test.describe('c · kaarten, knoppen en navbar', () => {
   test('twee knopstijlen, geen gestippelde rand', async ({ page }) => {
     await boot(page, 'vooruit');
     const stijlen = await page.evaluate(() => {
+      for (const s of Object.keys(TEKEN)) go(s);   // v554: een scherm tekent bij openen, dus eerst alle schermen langs
       const add = document.querySelector('.cp-add');
       const uit = { add: add ? getComputedStyle(add).borderTopStyle : null, gestippeld: 0 };
       // alleen bedieningselementen: een gestreepte lijn in een grafiek-legenda is geen knopstijl

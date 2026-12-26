@@ -132,7 +132,7 @@ test.describe('c · de verdeling aanpassen', () => {
     for (const [a, b] of r) expect(a).toBe(b);
   });
   test('wisselen, typen en kiezen schrijven niets tot je bevestigt', async ({ page }) => {
-    await boot(page); const voor = await opslag(page);
+    await boot(page); await page.evaluate(() => schermBoekhouding()); const voor = await opslag(page);   // v554: de uitgestelde boekhouding van het laden eerst
     await page.evaluate(() => { openVerdeling(); verdelingModus('zelf'); verdelingBedrag('iw', '1000'); verdelingBijVol('vraag'); verdelingModus('volgorde'); verdelingVerplaats('kk', 1); verdelingModus('zelf'); });
     expect(await opslag(page)).toBe(voor);
     await page.evaluate(() => closeSheet()); expect(await opslag(page)).toBe(voor);

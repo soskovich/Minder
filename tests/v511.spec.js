@@ -182,7 +182,7 @@ test('v511 i: geen interne sleutel als titel, de kasvraag noemt november (1–23
     expect(k, w + ': de kasvraag staat er').not.toBeNull();
     expect(k.label).toBe('einde van november (1–23)'); expect(k.binnen, w).toBe(true);
     for (const d of ['2026-11-24', '2026-11-26', '2026-12-01']) { await bekijk(page, d);
-      const t = await page.evaluate(() => { go('maand'); gripKiesTab('terugblik'); const c = document.getElementById('gripVerhouding'); if (!c) return null; const tb = c.querySelector('table');
+      const t = await page.evaluate(() => { go('logboek'); /* v554: de tabel staat in het logboek (v534), en dat tekent pas bij openen; nu ook echt gemeten in plaats van verborgen */ const c = document.getElementById('gripVerhouding'); if (!c) return null; const tb = c.querySelector('table');
         return { breed: tb.getBoundingClientRect().right <= c.getBoundingClientRect().right + 0.5, sw: tb.scrollWidth, cw: tb.clientWidth, namen: [...tb.querySelectorAll('[data-verhoudingnaam]')].map(e => e.innerText.trim()), pagina: document.documentElement.scrollWidth <= window.innerWidth }; });
       expect(t, w + ' ' + d).not.toBeNull();
       expect(t.breed, w + ' ' + d).toBe(true); expect(t.sw).toBeLessThanOrEqual(t.cw + 1); expect(t.pagina).toBe(true);

@@ -310,6 +310,7 @@ test.describe('v430 · fase 3', () => {
   test('4. de verhouding met je salaris: 6 maanden in EUR en %, eenmalig apart, en de regel over je vast-%', async ({ page }) => {
     await V.boot(page);
     await tab(page, 'terugblik');
+    await page.evaluate(() => go('logboek'));   // v534: hij staat in het Logboek; v554: dat scherm tekent pas bij openen
     await expect(page.locator('#gripVerhouding [data-verhoudingmaand]')).toHaveCount(6);
     await expect(page.locator('[data-vastpctlijn]')).toHaveText(/^na je salarisverhoging ging je vast-% van \d+% naar \d+%$/);
     const r = await page.evaluate(() => verhoudingSalarisData().R.map(x => x.sal - x.vast - x.potjes - x.buiten - x.opzij - x.rest));

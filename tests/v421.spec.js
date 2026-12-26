@@ -126,6 +126,7 @@ test.describe('v421', () => {
 
   test('6. de verschuiving verklaard: de stand van v419 nagerekend, per boeking wat van groep wisselde, en niets opgeslagen', async ({ page }) => {
     await S.boot(page);
+    await page.waitForTimeout(100); await page.evaluate(() => schermBoekhouding());   // v554: de uitgestelde boekhouding van het laden eerst
     const voor = await page.evaluate(() => ({ ls: localStorage.getItem('minder_set') + localStorage.getItem('minder_tx'), cats: TX.map(t => catOf(t)).join(), ovr: JSON.stringify(OVR) }));
     await page.evaluate(() => { window._setIt = 0; const o = localStorage.setItem.bind(localStorage); localStorage.setItem = (k, v) => { window._setIt++; return o(k, v); }; });
     const L = await lees(page), i = L.findIndex(x => x.startsWith('  VERSCHUIVING DOOR DE REGELS'));

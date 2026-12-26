@@ -63,6 +63,7 @@ test.describe('1 · Vooruitblik zwijgt bij een onbekende bron', () => {
        regel eronder in plaats van direct achter de naam. De eis is onveranderd: de rij zegt dat
        de stand onbekend is, en zegt verder niets. */
     const nfRij = await page.evaluate(() => {
+      go('vooruit');   // v554: een scherm tekent pas als je het opent
       const r = [...document.querySelectorAll('#s-vooruit .plan-item')]
         .find((x) => /Noodfonds/.test(x.innerText));
       return r ? r.innerText.replace(/\s+/g, ' ') : '';

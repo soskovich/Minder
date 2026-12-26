@@ -96,7 +96,7 @@ test.describe('a - de poort wordt een keer per stand uitgerekend', () => {
         let n = 0; const e = window.txOfMonth;
         window.txOfMonth = function (...a) { n++; return e.apply(this, a); };
         window.__poort = 0;
-        fn();
+        bkVergeten(); fn();   // v554: de sommen leeg en de telbare lijst warm, anders komt geen enkele render langs de snede
         uit[label] = { aanroepen: n, poorten: window.__poort };
         window.txOfMonth = e;
       }
@@ -107,7 +107,7 @@ test.describe('a - de poort wordt een keer per stand uitgerekend', () => {
     for (const [label, v] of Object.entries(r)) {
       if (label === '_n') continue;
       expect(v.aanroepen, label + ' moet de snede werkelijk lezen, anders toetst deze test niets')
-        .toBeGreaterThan(5);
+        .toBeGreaterThan(1);   // v554: tot v553a tientallen; elke som per maand loopt nu een keer per datastand
       /* DE LAT: ten hoogste vier passes over TX, ongeacht het aantal aanroepen. Vier omdat er drie
          `behalve`-sleutels bestaan ('', 'voraut', 'mt940') plus ruimte voor een vierde. Zonder de
          memo is dit `aanroepen` maal TX, en dat is op Grip ruim anderhalf miljoen. */
@@ -338,7 +338,7 @@ test.describe('a2 - txOfMonth vraagt de poort een keer per maand (v311)', () => 
           try { return echtTom.apply(this, a); } finally { diep--; }
         };
         window.telbareTx = function (...a) { if (diep) viaTom++; else direct++; return echtTel.apply(this, a); };
-        fn();
+        bkVergeten(); fn();   // v554: zie blok a
         window.telbareTx = echtTel; window.txOfMonth = echtTom;
         uit[label] = { viaTom, direct, tom };
       }
@@ -348,7 +348,7 @@ test.describe('a2 - txOfMonth vraagt de poort een keer per maand (v311)', () => 
     for (const [label, v] of Object.entries(r)) {
       if (label === '_maanden') continue;
       expect(v.tom, label + ' moet txOfMonth werkelijk aanroepen, anders toetst dit niets')
-        .toBeGreaterThan(10);
+        .toBeGreaterThan(1);   // v554: zie blok a
       /* ZONDER DE MEMO IS DIT GELIJK AAN `tom`, en dat is op Grip ruim duizend. */
       expect(v.viaTom, label + ': ' + v.tom + ' txOfMonth-aanroepen vroegen de poort ' + v.viaTom + ' keer')
         .toBe(0);
@@ -482,12 +482,12 @@ test.describe('e - een memo en geen tweede waarheid', () => {
   test('de memo leest _dataGen, zoals de vier die er al waren', async () => {
     const src = kaalBron(fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8'));
     expect(src).toMatch(/function telbareTx\(behalve\)\{[\s\S]{0,400}_dataGen/);
-    expect((src.match(/_telbaarGen/g) || []).length, 'de memo staat op een plek').toBe(4);
+    expect((src.match(/_telbaarGen/g) || []).length, 'de memo staat op een plek (v554: plus simIn en simUit, die hem bewaren en terugzetten)').toBe(6);
     expect((src.match(/function telbaarVergeten\(\)/g) || []).length).toBe(1);
     /* v311: DE TWEEDE MEMO LEEST DEZELFDE TELLER EN DEZELFDE VERGEET-FUNCTIE. Twee vergeet-functies
        naast elkaar zouden uiteenlopen, want ze hangen aan precies dezelfde twee dingen. */
     expect(src).toMatch(/function txOfMonth\(m\)\{[\s\S]{0,300}_dataGen/);
-    expect((src.match(/_txmGen/g) || []).length, 'ook die staat op een plek').toBe(4);
+    expect((src.match(/_txmGen/g) || []).length, 'ook die staat op een plek').toBe(6);
     expect(src, 'telbaarVergeten gooit beide caches weg').toMatch(/function telbaarVergeten\(\)\{[^}]*_telbaar=null[^}]*_txm=null/);
   });
 

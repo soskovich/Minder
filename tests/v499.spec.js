@@ -83,7 +83,7 @@ test('v499 d: de verhouding per eenheid, nov (1–23) en een rij per periode', a
   await S.boot(page, DEC);
   const r = await page.evaluate(() => {
     /* v535b (punt 2): de kaart van de periode staat er pas na "Ja, afsluiten" */
-    renderMaand(); gripKiesTab('terugblik'); const b = document.querySelector('[onclick*="terugAfsluitJa"]'); if (b) b.click(); gripKiesTab('terugblik');
+    renderMaand(); gripKiesTab('terugblik'); const b = document.querySelector('[onclick*="terugAfsluitJa"]'); if (b) b.click(); gripKiesTab('terugblik'); renderLogboek();   // v554: het logboek (waar de tabel staat) tekent pas bij openen
     const nov = document.querySelector('[data-verhoudingmaand="2026-11"][data-kortemaand]');
     const per = document.querySelector('[data-verhoudingperiode="2026-11-24"]');
     const okt = document.querySelector('[data-verhoudingmaand="2026-10"]');

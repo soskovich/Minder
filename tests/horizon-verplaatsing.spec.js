@@ -189,6 +189,7 @@ test.describe('d · de horizon van het scherm blijft kloppen', () => {
     await page.evaluate((m) => ((m)=>{ curMonth=m; window._insPer=null; closeSheet(); render(); })(m), ms[ms.length - 2]);
     await page.waitForTimeout(120);
     expect(await page.evaluate(() => document.querySelector('#s-maand').innerHTML)).toBe(nu);
+    await page.evaluate(() => go('ins'));   // v554: Inzichten tekent bij openen
     expect(await tekst(page, 'ins')).toMatch(/vorige maand/i);   // Inzichten zegt het wel, in het filter (v359)
   });
 

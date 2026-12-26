@@ -106,7 +106,8 @@ test.describe('d - Grip leest altijd nu; de kiezer blijft van Inzichten', () => 
     await page.waitForTimeout(120);
     const daarna = await page.evaluate(() => { go('maand'); return document.querySelector('#s-maand').innerHTML; });
     expect(daarna).toBe(nu);
-    expect(await page.evaluate(() => document.getElementById('insFilter').dataset.insper)).not.toBe('nu');   // v359: het filter zegt het
+    expect(await page.evaluate(() => { go('ins'); return document.getElementById('insFilter').dataset.insper; })).not.toBe('nu');   // v554: Inzichten tekent bij openen
+      // v359: het filter zegt het
     expect(await page.evaluate(() => kijkMaand())).toBe(M1);
   });
 });

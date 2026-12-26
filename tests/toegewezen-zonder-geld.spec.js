@@ -84,7 +84,7 @@ test.describe('b · de sheet: de onttrekkingen en een keuze zonder voorkeuze', (
   });
   test('niets voorgekozen: openen en kiezen schrijven niets, en bevestigen kan pas na een keuze', async ({ page }) => {
     await P.boot(page, TOESTEL); await page.evaluate(() => terugzetKies('alles'));
-    const voor = await page.evaluate(() => localStorage.getItem('minder_set'));
+    const voor = await page.evaluate(() => { schermBoekhouding(); return localStorage.getItem('minder_set'); });   // v554: de uitgestelde boekhouding eerst, dan meten
     await page.evaluate(() => openSpaarOver());
     expect(await page.locator('[data-zgkeuze][data-gekozen="1"]').count()).toBe(0);
     expect(await page.locator('[data-zgbevestig]').isDisabled()).toBe(true);

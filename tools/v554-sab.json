@@ -1,0 +1,118 @@
+{
+ "specs": [
+  "tests/v554.spec.js"
+ ],
+ "timeout": 420,
+ "sabotages": [
+  {
+   "naam": "T1 de categorie per boeking niet bewaren",
+   "zoek": "const r=bkRec(t); return r.c===undefined?(r.c=catOfKern(t)):r.c;",
+   "vervang": "return catOfKern(t);",
+   "specs": [
+    "tests/v554.spec.js",
+    "-g",
+    "T1"
+   ]
+  },
+  {
+   "naam": "T1 de schone naam niet bewaren",
+   "zoek": "if(v===undefined){ v=cleanMerchKern(k); if(_merchMemo.size>50000) _merchMemo.clear(); _merchMemo.set(k, v); } return v;",
+   "vervang": "return cleanMerchKern(k);",
+   "specs": [
+    "tests/v554.spec.js",
+    "-g",
+    "T1"
+   ]
+  },
+  {
+   "naam": "T2 de reserveringspartij weer lineair zoeken",
+   "zoek": "let H=X.per.get(p); if(H===undefined){ H=X.L.filter(x=>p.includes(x.p)); X.per.set(p, H); }",
+   "vervang": "let H=resLijst().filter(r=>r && r.partij && r.vanaf && p.includes(resPartijNorm(r.partij))).map(r=>({r, van:r.vanaf+'-01'}));",
+   "specs": [
+    "tests/v554.spec.js",
+    "-g",
+    "T2"
+   ]
+  },
+  {
+   "naam": "T3 maandVooruit slaat de memo over",
+   "zoek": "return runMemo('maandVooruit', '', ()=>perfK('maandVooruitKern', maandVooruitKern)); }",
+   "vervang": "return perfK('maandVooruitKern', maandVooruitKern); }",
+   "specs": [
+    "tests/v554.spec.js",
+    "-g",
+    "T3"
+   ]
+  },
+  {
+   "naam": "T4 de save() terug in go",
+   "zoek": "function go(name){ rekenIn(); try{",
+   "vervang": "function go(name){ rekenIn(); try{ save(true);",
+   "specs": [
+    "tests/v554.spec.js",
+    "-g",
+    "T4"
+   ]
+  },
+  {
+   "naam": "T4 render tekent weer elk scherm",
+   "zoek": "tekenScherm(actiefScherm());",
+   "vervang": "for(const n of [..._vuil]) tekenScherm(n);",
+   "specs": [
+    "tests/v554.spec.js",
+    "-g",
+    "T4"
+   ]
+  },
+  {
+   "naam": "T4 de uitgestelde schrijfactie hoogt _dataGen op",
+   "zoek": "function boekSchrijf(){ if(!_boekPlan) return; _boekPlan=false;",
+   "vervang": "function boekSchrijf(){ if(!_boekPlan) return; _boekPlan=false; _dataGen++;",
+   "specs": [
+    "tests/v554.spec.js",
+    "-g",
+    "T4"
+   ]
+  },
+  {
+   "naam": "T4 de uitgestelde schrijfactie overschrijft nieuwere gegevens",
+   "zoek": "if(localStorage.getItem('minder_set')!==_setTekst) return;",
+   "vervang": "",
+   "specs": [
+    "tests/v554.spec.js",
+    "-g",
+    "T4"
+   ]
+  },
+  {
+   "naam": "T5 zetUitDoel hoogt _dataGen niet op",
+   "zoek": "afhaalt\n  save(); render();",
+   "vervang": "afhaalt\n  save(true); render();",
+   "specs": [
+    "tests/v554.spec.js",
+    "-g",
+    "T5"
+   ]
+  },
+  {
+   "naam": "T5 een vuil scherm wordt bij openen niet opnieuw getekend",
+   "zoek": "_vuil.add(n);\n  boekhoudPlan();",
+   "vervang": "{}\n  boekhoudPlan();",
+   "specs": [
+    "tests/v554.spec.js",
+    "-g",
+    "T5"
+   ]
+  },
+  {
+   "naam": "T6 een tussenbedrag anders afronden (catSpendMap per boeking op hele euro's)",
+   "zoek": "&& !vvBoeking(t)) by[catOf(t)]=(by[catOf(t)]||0)+uitgaveNorm(t)",
+   "vervang": "&& !vvBoeking(t)) by[catOf(t)]=(by[catOf(t)]||0)+Math.round(uitgaveNorm(t))",
+   "specs": [
+    "tests/v554.spec.js",
+    "-g",
+    "T6"
+   ]
+  }
+ ]
+}

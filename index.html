@@ -931,7 +931,10 @@ const ANDER_KW=['REVOLUT','WISE','N26'];   // v420: uit de intern-rij (besluit v
    die je ontvangt verlaagt die uitgave: hij krijgt de categorie van je laatste betaalde Tikkie. Een lening is alleen wat jij
    als lening markeert. Met bewijs dat het je eigen rekening is (je eigen naam, een eigen IBAN, een tegenkant) blijft hij intern. */
 const TIKKIE_KW='TIKKIE';
-function isTikkie(t){ return !!t && String((t.name||'')+' '+(t.desc||'')).toUpperCase().includes(TIKKIE_KW); }
+const _tikkieMemo=new WeakMap();   // v554: per boeking, en opnieuw zodra zijn naam of omschrijving verandert (die twee zijn de hele invoer)
+function isTikkie(t){ if(!t) return false; const n=t.name, d=t.desc, m=_tikkieMemo.get(t); if(m!==undefined && m.n===n && m.d===d) return m.v;
+  const v=isTikkieKern(t); _tikkieMemo.set(t, {n, d, v}); return v; }
+function isTikkieKern(t){ return String((t.name||'')+' '+(t.desc||'')).toUpperCase().includes(TIKKIE_KW); }
 /* v440 item 6: bij een Tikkie (SEPA iDEAL/Wero) is de tegenpartij-van-record de Tikkie-rekening (in refNums), en de ECHTE
    aanvrager staat met zijn IBAN in de omschrijving. tikkieIban() haalt die aanvrager-IBAN eruit: de eerste volledige IBAN in
    de omschrijving waarvan het rekeningdeel niet de Tikkie-rekening is. tegenIbanNums() is de verzameling rekeningdelen van de
@@ -1018,18 +1021,34 @@ function save(stil){try{
   if(!stil) _dataGen++;
   localStorage.setItem('minder_tx',JSON.stringify(TX));
   localStorage.setItem('minder_ovr',JSON.stringify(OVR));
-  localStorage.setItem('minder_set',JSON.stringify(SET));
+  _setTekst=JSON.stringify(SET); _boekPlan=false; localStorage.setItem('minder_set',_setTekst);
   localStorage.setItem('minder_own',JSON.stringify(OWN));
   localStorage.setItem('minder_accmeta',JSON.stringify(ACCMETA));
   localStorage.setItem('minder_plan',JSON.stringify(PLAN));
 }catch(e){}}
+/* v554 (deel 2a): NIETS SCHRIJVEN TIJDENS HET TEKENEN. Wat een scherm bij het tekenen vastlegt (het leesmoment, wanneer een krappe rekening
+   of een afgehandeld signaal voor het eerst gezien is, de stand van Plan, het weekbedrag) stond tot v554 als save(true) IN het tekenen, dus
+   zes keer localStorage met alle boekingen erin. boekLater() zet het in SET en plant EEN schrijfactie na het tekenen, met alleen minder_set.
+   Hij hoogt _dataGen NOOIT op (er verandert geen invoer van een berekening). Buiten een tekenronde is het de gewone boekhoud-save.
+   - save() schrijft dezelfde SET en haalt de geplande actie weg, dus een besluit schrijft een keer;
+   - gaat de pagina weg voor de actie draait, dan schrijft hij bij pagehide;
+   - staat er in localStorage een andere minder_set dan deze pagina als laatste las of schreef (een tweede venster, een teruggezette
+     back-up), dan schrijft hij niet: een boekhoudregel overschrijft nooit nieuwere gegevens;
+   - _boekUit: een lezer die niets mag schrijven (Diagnose, gripCyclusLees) zet hem uit, en in de voorbeeldweergave schrijft niets. */
+let _setTekst=null, _boekPlan=false, _boekUit=0;
+function boekLater(altijd){ if(_boekUit || (typeof window!=='undefined' && window._voorbeeld)) return;
+  if(!altijd && _rekenDiep===0){ save(true); return; }
+  if(_boekPlan) return; _boekPlan=true; setTimeout(boekSchrijf, 0); }
+function boekSchrijf(){ if(!_boekPlan) return; _boekPlan=false; if(window._voorbeeld) return;
+  try{ if(localStorage.getItem('minder_set')!==_setTekst) return; _setTekst=JSON.stringify(SET); localStorage.setItem('minder_set', _setTekst); }catch(_){} }
+try{ window.addEventListener('pagehide', boekSchrijf); }catch(_){}
 function load(){try{
   TX=JSON.parse(localStorage.getItem('minder_tx')||'[]');
   OVR=JSON.parse(localStorage.getItem('minder_ovr')||'{}');
   OWN=JSON.parse(localStorage.getItem('minder_own')||'[]');
   ACCMETA=JSON.parse(localStorage.getItem('minder_accmeta')||'{}');
   PLAN=JSON.parse(localStorage.getItem('minder_plan')||'{}');
-  SET=Object.assign(SET,JSON.parse(localStorage.getItem('minder_set')||'{}'));
+  _setTekst=localStorage.getItem('minder_set'); SET=Object.assign(SET,JSON.parse(_setTekst||'{}'));
 }catch(e){TX=[];OVR={};OWN=[];} try{ eigenCatsLaad(); }catch(_){} try{ if(!SET.weekMetingVanaf){ SET.weekMetingVanaf=vandaagYMD(); localStorage.setItem('minder_set',JSON.stringify(SET)); } }catch(_){}   /* v537 (deel 3b): de eerste dag dat de weekmeting op dit toestel bestaat; een week die daarvoor eindigde staat op "–" */ try{ if(planInlegMigreer()) localStorage.setItem('minder_set',JSON.stringify(SET)); }catch(_){} try{ if(salAfspraakWat551()) localStorage.setItem('minder_set',JSON.stringify(SET)); }catch(_){} try{ if(opnameMigreer()) localStorage.setItem('minder_set',JSON.stringify(SET)); }catch(_){} try{ if(vastDatumOpruim485()) localStorage.setItem('minder_set',JSON.stringify(SET)); }catch(_){} try{ if(afloopTerug()) localStorage.setItem('minder_set',JSON.stringify(SET)); }catch(_){} try{ if(psd2DiagOpruim()) localStorage.setItem('minder_set',JSON.stringify(SET)); }catch(_){} try{ if(psd2SessieHerstel()) localStorage.setItem('minder_set',JSON.stringify(SET)); }catch(_){} try{ const a=kennisMigreer(), b=kennisZaai(), c=holdingMigreer(), d=kennisSync(); let e=false; try{ e=salRegelZaai(); }catch(_){} let f=false; try{ f=inkomenMigreer476(); }catch(_){} let g=false; try{ g=salSplit522Migreer(); }catch(_){} let h=false; try{ h=salSplit522bMigreer(); }catch(_){} if(a||b||c||d||e||f||g||h) localStorage.setItem('minder_set',JSON.stringify(SET)); if(laserOvrGezet) localStorage.setItem('minder_ovr',JSON.stringify(OVR)); }catch(_){} try{ if(holdingCatMigreer()){ localStorage.setItem('minder_ovr',JSON.stringify(OVR)); localStorage.setItem('minder_set',JSON.stringify(SET)); } }catch(_){} _dataGen++; }
 /* v422: DE MIGRATIE VAN v421 IS TERUGGEDRAAID (besluit van de gebruiker op v421: niets stil omzetten). v421 zette bij het laden
    een gestopte post met precies een betaling daarna op "opgezegd, loopt af" (migr:'v421'). Die keuze was niet van jou, dus hij
@@ -1453,7 +1472,7 @@ function holdingGeenInkomenVanaf(key){ const E=((typeof SET!=='undefined' && SET
 function holdingSleutels(){ let k=new Set(); try{ k=holdingKeys(); }catch(_){} const ids=new Set((((typeof SET!=='undefined' && SET.holdingCatWeg)||{}).ids)||[]);
   return {k, ids}; }
 function holdingPartij(t){ return !!t && holdingSleutels().k.has(recurKey(t)); }
-function holdingIntern(t){ if(!t || catOf(t)!=='intern') return false; const H=holdingSleutels(); return H.k.has(recurKey(t)) || H.ids.has(t.id); }
+function holdingIntern(t){ return bkVeld(t, 'h', ()=>{ if(!t || catOf(t)!=='intern') return false; const H=holdingSleutels(); return H.k.has(recurKey(t)) || H.ids.has(t.id); }); }
 /* v510b: DE MIGRATIE VAN DE CATEGORIE HOLDING, een keer bij het laden (en opnieuw als een back-up hem terugzet): een eigen keuze (OVR) of
    een regel (SET.rules) op Holding gaat naar Eigen rekening / overboeking. Beide zijn type internal, dus geen getal verandert; de ids
    van de omgezette eigen keuzes staan in SET.holdingCatWeg.ids, zodat blok 20 ze bij de holding blijft tellen. */
@@ -2062,7 +2081,41 @@ function parseCSV(text){
   return {txns:out, balances:{}};
 }
 function hash(s){let h=0;for(let i=0;i<s.length;i++){h=(h*31+s.charCodeAt(i))|0;}return Math.abs(h).toString(36);}
-function catOf(t){ const c=OVR[t.id]||t.autoCat; return c==='holding'?'intern':c; }   // v510b: de categorie Holding vervalt
+/* v554 (snelheid): PER BOEKING EEN KEER REKENEN. GEMETEN op een stand van 3.321 boekingen deed een go('maand') na een save() 2,4 miljoen
+   catOf-aanroepen, 1,2 miljoen keer resPartijNorm en 448.000 keer cleanMerch: tientallen sommen per maand, elk over dezelfde boekingen, en
+   elke som leidde per boeking alles opnieuw af. Nu staat per datastand EEN store (bkStore()) klaar met:
+   - rec: per boeking (WeakMap op het object) de categorie, de reserverings- en doeldelen en de verschuiving (bkRec());
+   - l2: per som en per argument de uitkomst (bkMemo()), en de indexen (reserveringspartij, bijschrijvingen per bedrag).
+   DE SLEUTEL is _dataGen plus de lijsten zelf (TX met zijn lengte, OVR) en of Contant een potje is (contantPotje() hangt aan SET.budgets,
+   en een simulatie wisselt die zonder _dataGen). save() hoogt _dataGen op, dus elke wijziging gooit de store weg.
+   ALLEEN BINNEN EEN TEKENRONDE (rekenIn()/rekenUit(): go(), render(), de renderfuncties van Grip, Inzichten, Plan en Home, en de sheets
+   met de periode en het betaalplan). Daarbuiten rekent alles rechtstreeks, want een handeling wijzigt SET of OVR en leest vaak nog voor
+   zijn save() (zetUitDoel roept nfAanvulSync aan): daar zou een store de stand van voor de wijziging geven.
+   Aan het begin van een ronde wordt ook de dag vergeleken, want de sommen (l2) lezen vandaag.
+   Wat alleen uit een tekst volgt (cleanMerch, titleCase, resPartijNorm) hangt aan geen stand en staat in een eigen Map op die tekst. */
+let _rekenDiep=0, _bk=null, _bkDag='';
+function rekenIn(){ if(++_rekenDiep===1){ const d=vandaagYMD()+'|'+voorbeeldSleutel(); if(d!==_bkDag){ _bk=null; _bkDag=d; } } }
+function rekenUit(){ if(_rekenDiep>0) _rekenDiep--; }
+function bkVergeten(){ _bk=null; }
+function bkStore(){ const B=_bk; if(B!==null && B.gen===_dataGen && B.tx===TX && B.n===TX.length && B.ovr===OVR && (B.bud===SET.budgets || bkBudget(B))) return B;
+  return (_bk={gen:_dataGen, tx:TX, n:TX.length, ovr:OVR, bud:SET.budgets, cp:contantPotje(), rec:new WeakMap(), l2:new Map()}); }
+function bkBudget(B){ if(contantPotje()!==B.cp) return false; B.bud=SET.budgets; return true; }
+function bkRec(t){ const R=bkStore().rec; let r=R.get(t); if(r===undefined){ r={c:undefined, res:-1, doel:-1, vn:undefined, f:undefined, p:undefined, g:undefined, u:undefined, o:undefined, st:undefined, e:undefined, d:undefined, b:undefined, w:undefined, h:undefined}; R.set(t, r); } return r; }
+/* hetzelfde voor een afgeleide per boeking (isFixed, piekInScope, uitgaveNorm, ...). Zolang vvKandidaatIds() nog zoekt welke afschrijving een
+   verwachte vaste last is, is isFixed() voorlopig, en dan wordt er niets bewaard. */
+let _vvKandBezig=0;
+function bkVeld(t, k, fn){ if(_rekenDiep===0 || !t) return fn(); const r=bkRec(t); let v=r[k]; if(v===undefined){ v=fn(); if(_vvKandBezig===0) r[k]=v; } return v; }
+/* fn() een keer per datastand en sleutel; kopie(uitkomst) geeft de aanroeper zijn eigen exemplaar (zonder kopie is de uitkomst alleen om te lezen) */
+function bkMemo(sleutel, fn, kopie){ if(_rekenDiep===0) return fn(); const M=bkStore().l2; let v=M.get(sleutel);
+  if(v===undefined){ v=fn(); if(v===undefined) return v; bkStore().l2.set(sleutel, v); } return kopie?kopie(v):v; }
+/* EEN SIMULATIE (een ander budget, een andere dag, een kortere lijst) rekent onder een eigen, negatief nummer en zet daarna het nummer EN
+   de caches van de echte stand terug. Tot v554 hoogde zij _dataGen twee keer op, en dan rekende alles erna de echte stand opnieuw uit. */
+let _simN=0;
+function simIn(){ const z=[_dataGen, _bk, _telbaar, _telbaarGen, _txm, _txmGen, _vorautSet, _vorautSetGen, _runMemoGlobal, _periodeMemo, window._rekV, window._salTek, _recurKeys, _recurKeysGen, _recurCats, _recurCatsGen, _postRks, _postRksGen, _eenm, _eenmGen];
+  _dataGen=-(++_simN)*1000; _bk=null; _txm=null; _telbaar=null; _vorautSet=null; _runMemoGlobal={gen:null, dag:'', map:new Map()}; window._rekV=null; return z; }
+function simUit(z){ [_dataGen, _bk, _telbaar, _telbaarGen, _txm, _txmGen, _vorautSet, _vorautSetGen, _runMemoGlobal, _periodeMemo, window._rekV, window._salTek, _recurKeys, _recurKeysGen, _recurCats, _recurCatsGen, _postRks, _postRksGen, _eenm, _eenmGen]=z; }
+function catOf(t){ if(_rekenDiep===0) return catOfKern(t); const r=bkRec(t); return r.c===undefined?(r.c=catOfKern(t)):r.c; }
+function catOfKern(t){ const c=OVR[t.id]||t.autoCat; return c==='holding'?'intern':c; }   // v510b: de categorie Holding vervalt
 // === centrale netto-uitgave-definitie (terugstorting binnen een uitgavencategorie verrekend) ===
 // isExpenseTx: hoort deze transactie tot een uitgavencategorie? netSpend: netto uitgave over een lijst
 // (positief bedrag = terugstorting, verlaagt de som). Nog nergens aangeroepen; puur additief.
@@ -2083,7 +2136,7 @@ function eenmaligLabels(){ if(_eenm && _eenmGen===_dataGen) return _eenm; const 
     for(const [id,P] of Object.entries(E.tx)){ if(P && (P.aard||E.aard)==='eenmalig') M.set(id, `${P.label||E.label||E.wat||'eenmalig'} \u00b7 eenmalig (door jou)`); } }
   _eenm=M; _eenmGen=_dataGen; return M; }
 function eenmaligLabel(t){ return (t && t.id && eenmaligLabels().get(t.id)) || ''; }
-function geenNormTx(t){ return geenNorm(catOf(t)) || !!eenmaligLabel(t); }
+function geenNormTx(t){ return bkVeld(t, 'g', ()=>{ return geenNorm(catOf(t)) || !!eenmaligLabel(t); }); }
 /* v447: CONTANT IS EEN POTJE ZODRA JIJ HET EEN BUDGET GEEFT (gevraagd door de gebruiker: budget is wat je contant UITGEEFT, niet wat je
    pint). Zonder budget blijft contant een uitgave zonder norm (v258), zodat er niets verandert voor wie geen potje Contant heeft; met
    een budget (deze maand, volgende maand of later gepland) telt contant overal als gewoon potje, ook in eerdere maanden, en dus niet
@@ -2159,11 +2212,12 @@ const TELPOORTEN=[
    van de 1059 aanroepen op Grip, tegen de 582 ms die de memo weghaalt. */
 let _telbaar=null, _telbaarGen=-1;
 let _vorautSet=null, _vorautSetGen=-1;   // v542: de memo van vorautWegSet() (staat hier omdat telbaarVergeten hem leegmaakt)
-function telbaarVergeten(){ _telbaar=null; _telbaarGen=-1; _txm=null; _txmGen=-1; _vorautSet=null; _vorautSetGen=-1; }   // v311: txOfMonth hangt aan dezelfde twee dingen, dus een tweede vergeet-functie zou uiteenlopen
+function telbaarVergeten(){ _bk=null; _telbaar=null; _telbaarGen=-1; _txm=null; _txmGen=-1; _vorautSet=null; _vorautSetGen=-1; }   // v311: txOfMonth hangt aan dezelfde twee dingen, dus een tweede vergeet-functie zou uiteenlopen
+function telbareTxKern(behalve){ return TX.filter(t=>TELPOORTEN.every(([nm,p])=>nm===behalve||!p(t))); }
 function telbareTx(behalve){
   const k=behalve||'';
   if(_telbaarGen!==_dataGen || !_telbaar){ _telbaar={}; _telbaarGen=_dataGen; }
-  if(!_telbaar[k]) _telbaar[k]=TX.filter(t=>TELPOORTEN.every(([nm,p])=>nm===behalve||!p(t)));
+  if(!_telbaar[k]) _telbaar[k]=telbareTxKern(behalve);
   return _telbaar[k].slice();
 }
 /* DE POORT IN TWEE STUKKEN BLIJFT (v293): `vorautBron()` is de poort ZONDER zijn eigen uitkomst, want een
@@ -2181,6 +2235,15 @@ function vorautBron(){ return telbareTx('voraut'); }
    deze array, en een aanroeper die `list` ooit sorteert zou de cache bederven. De slice gaat over de
    boekingen van EEN maand en niet over de hele TX, dus hij kost een fractie van wat hij afdekt. */
 let _txm=null, _txmGen=-1;
+/* v554: DE BOEKINGEN TUSSEN TWEE DAGEN, zonder elke keer de hele lijst langs te gaan. txTussen(a, b) geeft wat telbareTx().filter(datum tussen a en b)
+   geeft, in dezelfde volgorde: op een lijst die op datum staat (een keer per datastand nagegaan) is dat een stuk eruit, anders de filter
+   zelf. De uitkomst is een eigen array. */
+let _txd=null;
+function txTussen(a, b){ const L=telbareTx(); let D=_txd;
+  if(!D || D.bron!==_telbaar['']){ const d=L.map(t=>String(t.date||'').slice(0,10)); let op=true; for(let i=1;i<d.length;i++) if(d[i]<d[i-1]){ op=false; break; } D=_txd={bron:_telbaar[''], d, op}; }
+  if(!D.op) return L.filter((t,i)=>D.d[i]>=a && D.d[i]<=b);
+  const zoek=x=>{ let l=0, h=D.d.length; while(l<h){ const m=(l+h)>>1; if(D.d[m]<x) l=m+1; else h=m; } return l; };
+  const v=zoek(a), t=zoek(b+'~'); return L.slice(v, t); }
 function txOfMonth(m){
   if(_txmGen!==_dataGen || !_txm){ _txm={}; _txmGen=_dataGen; }
   const k=String(m);
@@ -2578,7 +2641,9 @@ function toggleOnregelmatig(id){
  * dus nog een keer aftrekken zou spendNorm dubbel verlagen. De twee verzamelingen zijn daarmee per
  * constructie disjunct en spendNorm = spend - buitenNorm - uitReservering klopt zonder guard. */
 function uitReserveringBedrag(t){
-  if(!t || !(t.amount<0)) return 0;
+  if(!t || !(t.amount<0)) return 0; if(_rekenDiep===0) return uitReserveringKern(t);
+  const r=bkRec(t); return r.res<0?(r.res=uitReserveringKern(t)):r.res; }   // v554: per boeking een keer per datastand
+function uitReserveringKern(t){
   const c=catOf(t); if(!(CATS[c] && CATS[c].type==='expense')) return 0;
   if(geenNormTx(t)) return 0;   // v453: ook een boeking met het label eenmalig
   { const V=txVerdeling(t); if(V) return V.res; }   // v553: een verdeling over doel, reservering en potje wint van de losse vlaggen
@@ -2592,11 +2657,17 @@ function isUitReservering(t){ return uitReserveringBedrag(t)>0; }
 /* v452: DE PARTIJ VAN EEN BOEKING ZOALS EEN RESERVERING HEM HERKENT: bij een Tikkie de persoon (tikkiePersoon), anders de opgeschoonde
    naam; vergeleken zonder spaties en leestekens. Een reservering met `partij` en `vanaf` (jjjj-mm) herkent elke afschrijving van die
    partij vanaf de 1e van die maand. Een lezer: uitReserveringBedrag(). */
-function resPartijNorm(s){ return String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,''); }
+const _resNormMemo=new Map();
+function resPartijNorm(s){ const k=String(s||''); let v=_resNormMemo.get(k); if(v===undefined){ v=resPartijNormKern(k); if(_resNormMemo.size>50000) _resNormMemo.clear(); _resNormMemo.set(k, v); } return v; }
+function resPartijNormKern(s){ return s.toUpperCase().replace(/[^A-Z0-9]/g,''); }
+/* v554: de index op partij: per opgeschoonde naam de reserveringen die hem herkennen, een keer per datastand uitgezocht (de herkenning is
+   "de naam bevat de partij", dus geen gewone opzoeking op de naam van de reservering). Alleen de startmaand blijft per boeking. */
+function resPartijIndex(){ return bkMemo('resPartijIndex', ()=>({L:resLijst().filter(r=>r && r.partij && r.vanaf).map(r=>({r, van:r.vanaf+'-01', p:resPartijNorm(r.partij)})), per:new Map()})); }
 function resPartijVoor(t){ if(!t || !(t.amount<0) || !t.date) return null;
-  const L=resLijst().filter(r=>r && r.partij && r.vanaf); if(!L.length) return null;
+  const X=resPartijIndex(); if(!X.L.length) return null;
   let p=''; try{ p=resPartijNorm(isTikkie(t)?tikkiePersoon(t):benoemPartij(t)); }catch(_){ return null; } if(!p) return null;
-  return L.find(r=>String(t.date)>=r.vanaf+'-01' && p.includes(resPartijNorm(r.partij)))||null; }
+  let H=X.per.get(p); if(H===undefined){ H=X.L.filter(x=>p.includes(x.p)); X.per.set(p, H); }
+  const d=String(t.date), h=H.find(x=>d>=x.van); return h?h.r:null; }
 /* v308: DE UITGAVE ZOALS EEN NORM HEM TELT, en dat is het bedrag min het deel dat uit een
    reservering is betaald. Deze uitdrukking stond alleen IN catSpendMap(), en daardoor telde de
    piekdag en de grootste uitgave het volle bedrag: GEMELD op 30 september stond er "Grootste
@@ -2609,7 +2680,7 @@ function resPartijVoor(t){ if(!t || !(t.amount<0) || !t.date) return null;
    EEN geenNorm-CATEGORIE KAN DE VLAG NIET DRAGEN, dus deze functie is daar per constructie gelijk
    aan het volle bedrag (zie uitReserveringBedrag()). Daarmee blijft catSpendMap() karakter voor
    karakter dezelfde som als hiervoor. */
-function uitgaveNorm(t){ return (-t.amount)-uitReserveringBedrag(t)-uitDoelBedrag(t); }   // v524 (onderdeel 3): een aankoop uit een spaardoel telt ook niet tegen je potjes
+function uitgaveNorm(t){ return bkVeld(t, 'u', ()=>{ return (-t.amount)-uitReserveringBedrag(t)-uitDoelBedrag(t); }); }   // v524 (onderdeel 3): een aankoop uit een spaardoel telt ook niet tegen je potjes
 /* v553a (deel 3): WAT EEN AFSCHRIJVING VOOR EEN PATROON TELT: alleen wat niet uit een doel of een reservering is betaald. Is hij helemaal
    gedekt (uitgaveNorm <= PATROON_MIN), dan telt hij niet als betaling van een terugkerende post; is hij deels gedekt, dan telt de rest. GEMETEN door
    de gebruiker: twee betalingen die volledig in SET.uitDoel stonden maakten samen een kwartaalpost ("te krap voor <partij>, in mrt, jun, sep").
@@ -2663,7 +2734,9 @@ function bestedenDoelen(){ return (SET.goals||[]).filter(g=>g && g.id && g.beste
    aankopen kunt koppelen (bestedenDoelen) en de live aftrek in planMap. Reservering wint (dan geen uitDoel). */
 function uitDoelVan(t){ if(!t) return null; const V=(SET.txVerdeling||{})[t.id]; if(V && V.doel) return V.doel; const e=(SET.uitDoel||{})[t.id]; return (e && e.doel)?e.doel:null; }
 function uitDoelBedrag(t){
-  if(!t || !(t.amount<0)) return 0;
+  if(!t || !(t.amount<0)) return 0; if(_rekenDiep===0) return uitDoelKern(t);
+  const r=bkRec(t); return r.doel<0?(r.doel=uitDoelKern(t)):r.doel; }   // v554
+function uitDoelKern(t){
   const c=catOf(t); if(!(CATS[c] && CATS[c].type==='expense')) return 0;
   if(geenNormTx(t)) return 0;
   { const V=txVerdeling(t); if(V) return V.doelBedrag; }   // v553: bij een verdeling tellen doel en reservering allebei, elk met zijn eigen deel
@@ -2672,7 +2745,7 @@ function uitDoelBedrag(t){
   if(!e || !e.doel) return 0;
   const v=+e.bedrag||0; return v>0?Math.min(v, -t.amount):0;
 }
-function uitDoelSom(doelid){ let s=0; for(const t of (TX||[])){ if(uitDoelVan(t)===doelid) s+=uitDoelBedrag(t); } return Math.round(s*100)/100; }
+function uitDoelSom(doelid){ return bkMemo('uitDoelSom|'+doelid, ()=>{ let s=0; for(const t of (TX||[])){ if(uitDoelVan(t)===doelid) s+=uitDoelBedrag(t); } return Math.round(s*100)/100; }); }
 function zetUitDoel(id, doelid, bedrag){
   const t=TX.find(x=>x.id===id); if(!t) return;
   SET.uitDoel=SET.uitDoel||{};
@@ -2772,7 +2845,7 @@ function toggleUitReservering(id){
  * v104 verbiedt. Iedereen leest nu deze functie.
  * TWEE GETALLEN, zoals spend en spendNorm: `norm` is wat tegen je gedrag staat, `alles` is het
  * geld. Wie een verhouding rekent leest norm; wie geld telt leest alles. */
-function maandInkomen(m){
+function maandInkomen(m){ return bkMemo('maandInkomen|'+m, ()=>{
   let alles=0, onregelmatig=0, verg=0;
   for(const t of txOfMonth(m)){
     if(!(CATS[catOf(t)] && CATS[catOf(t)].type==='income')) continue;
@@ -2786,9 +2859,9 @@ function maandInkomen(m){
      bij de bank is de boeking zelf een terugbetaling (intern). */
   const ov=overschotInkomen(m); alles+=ov; onregelmatig+=ov;
   return {alles, onregelmatig, norm:alles-onregelmatig, verg};
-}
-function totals(m){ perfHit('totals');
-  const list=txOfMonth(m), BU=maandPotjes(m||thisYM()).B;   // v405: de potjes van die maand
+}, r=>({...r})); }
+function totalsSom(m){ const BU=maandPotjes(m||thisYM()).B;   // v405: de potjes van die maand
+  return bkMemo('totalsSom|'+m+'|'+potjesSleutel(BU), ()=>{ const list=txOfMonth(m);
   let spend=0, internal=0, buitenNorm=0, uitRes=0, persoonlijk=0; const persTx=[];
   const byCat={}, uitResCat={};
   for(const t of list){
@@ -2802,6 +2875,11 @@ function totals(m){ perfHit('totals');
     const ur=uitReserveringBedrag(t); if(ur>0){ uitRes+=ur; uitResCat[c]=(uitResCat[c]||0)+ur; }
     const ud=uitDoelBedrag(t); if(ud>0){ uitRes+=ud; uitResCat[c]=(uitResCat[c]||0)+ud; }   // v524 (onderdeel 3): een aankoop uit een spaardoel, in dezelfde aftrekking
   }
+  return {list, spend, internal, buitenNorm, uitRes, persoonlijk, persTx, byCat, uitResCat}; },
+  r=>({...r, list:r.list.slice(), persTx:r.persTx.slice(), byCat:{...r.byCat}, uitResCat:{...r.uitResCat}})); }
+function totals(m){ perfHit('totals');
+  /* v554: de sommen over de boekingen een keer per maand en datastand; inkomen, limiet en budget eronder rekenen elke keer (die lezen SET) */
+  const {list, spend, internal, buitenNorm, uitRes, persoonlijk, persTx, byCat, uitResCat}=totalsSom(m);
   /* v259: het inkomen komt uit maandInkomen(m), de enige bron. income is de NORM (zonder wat je
      als onregelmatig hebt gemarkeerd), incomeAlles is het GELD. Dat is dezelfde splitsing als
      spend en spendNorm hieronder, met dezelfde regel: wie een verhouding rekent leest de norm,
@@ -2902,10 +2980,10 @@ function baseIncome(metDetail){
   return uit(Math.round(gekozen),'onderste-helft-mediaan over '+vals.length+' maand(en) met inkomen',recent,perMaand,gekozen);
 }
 // vaste/variabele splitsing over een maand
-function splitFixedVar(m){ let fixed=0,vari=0;
+function splitFixedVar(m){ return bkMemo('splitFixedVar|'+m, ()=>{ let fixed=0,vari=0;
   for(const x of txOfMonth(m)){ if(CATS[catOf(x)].type==='expense'){ const v=-x.amount-uitReserveringBedrag(x); if(isFixed(x)) fixed+=v; else vari+=v; } }   // netto: terugstorting verlaagt vast/variabel; v269: en zonder wat je uit een reservering betaalde, want monthAgg() is een noemer
   return {fixed,vari};
-}
+}, r=>({...r})); }
 /* ===== Tempo-projectie (v177) =====
  * Een tempo veronderstelt dat een uitgave gelijkmatig over de maand valt, en een incasso doet dat
  * per definitie niet. Huur op dag 2 laat je tempo op dag 5 exploderen, en dat gebeurt elke maand
@@ -3075,7 +3153,7 @@ function contantOpslaan(waarde, bron){
 function contantAlGeboekt(alles){
   const T=contantTelling(); if(!T && !alles) return 0;
   const vanaf=T?T.datum:'', tot=vandaagYMD();
-  let s=0; for(const t of telbareTx()){ if(!(t.date>vanaf) || t.date>tot || catOf(t)!==CONTANT_CAT) continue;
+  let s=0; for(const t of kasTx()){ if(!(t.date>vanaf) || t.date>tot || catOf(t)!==CONTANT_CAT) continue;
     if(isOpnameTx(t) || contantStorting(t)) s+=-t.amount; }
   return Math.round(s*100)/100;
 }
@@ -3121,12 +3199,12 @@ function opnameMigreer(){
 function kasGrensSync(){ const kp=contantPotje(); if(window._kasGrensStand===kp) return; window._kasGrensStand=kp;
   for(const t of TX){ const c=t.kasGrens?(kp?CONTANT_CAT:'intern'):t.kasTel?(kp?'intern':CONTANT_CAT):null;   // v450: een tellingboeking van voor de grens andersom
     if(!c || t.ruleCat===c) continue; const v=t.ruleCat; t.ruleCat=c; if(t.autoCat===v) t.autoCat=c; } }
-function isOpnameTx(t){
+function isOpnameTx(t){ return bkVeld(t, 'o', ()=>{
   if(!t || !(t.amount<0)) return false;
   const c=catOf(t); if(c!=='intern' && c!==CONTANT_CAT) return false;   // zelf op een andere uitgave gezet: dan is het besteed
   const U=String(t.desc||'').toUpperCase();
   return OPNAME_KW.some(w=>U.includes(w));
-}
+}); }
 /* De laatste telling. Twee velden, want een stand zonder datum is geen meting: hij zegt niet
    waarover hij gaat en je kunt er dus ook niet van zeggen dat hij oud is (dezelfde les als v198,
    waar het saldo zijn datum kwijtraakte). */
@@ -3149,7 +3227,7 @@ function contantVerwacht(){
      daarmee in `totalBalance()` en in veilig te besteden. Te hoog is de gevaarlijke kant (v168), en de
      bevestiging zou zichzelf dan tegenspreken. Hetzelfde geldt voor een csv-opname binnen het venster van
      v284: die telde hier ook nog mee. */
-  let op=0; for(const t of telbareTx()){ if(t.date>T.datum && isOpnameTx(t)) op+=-t.amount; }
+  let op=0; for(const t of kasTx()){ if(t.date>T.datum && isOpnameTx(t)) op+=-t.amount; }
   /* onderhoud2 (punt 3): een opname OP de teldag (t.date===T.datum) telt de grens t.date>T.datum niet mee: hij wordt verondersteld al in
      je telling te zitten (v258). Soms klopt dat niet. Heb je bij die telling "nee, de opname zat er nog niet in" geantwoord
      (SET.contantOpnTel[T.datum]==='nee'), dan telt die opname alsnog na de telling mee. Zonder antwoord, of met "ja", blijft de huidige
@@ -3163,7 +3241,7 @@ function contantVerwacht(){
 }
 /* onderhoud2 (punt 3): de opname(s) op de dag van de huidige telling */
 function contantOpnamesOpTeldag(){ const T=contantTelling(); if(!T || !T.datum) return []; const out=[];
-  for(const t of telbareTx()){ if(!t.pending && String(t.date).slice(0,10)===T.datum && isOpnameTx(t)) out.push(t); } return out; }
+  for(const t of kasTx()){ if(!t.pending && String(t.date).slice(0,10)===T.datum && isOpnameTx(t)) out.push(t); } return out; }
 /* niets voorgekozen; dezelfde keuze nog eens tikt hem uit. Het antwoord staat bij de telling (op zijn dag). */
 function contantOpnTelZet(datum, keuze){ SET.contantOpnTel=SET.contantOpnTel||{};
   if(SET.contantOpnTel[datum]===keuze) delete SET.contantOpnTel[datum]; else SET.contantOpnTel[datum]=keuze;
@@ -3186,11 +3264,13 @@ function contantStanden(){ const H=(SET.contantHist||[]).slice(), T=contantTelli
    DE CONTROLE (blok 20) legt de formule naast een loop over de gebeurtenissen (opnames, ontvangsten, stortingen en tellingen op
    volgorde, bij elke telling uitgegeven += stand − telling). Lezers: blok 20 (POTJE CONTANT) en de tests; het potje in de app leest
    de categorie (catSpendMap), en een telling boekt daar alleen het verschil (contantOpslaan). */
+/* v554: de opnames en stortingen van contant geld, een keer per datastand uit de lijst gehaald (de lezers hieronder filteren op dag en soort) */
+function kasTx(){ return bkMemo('kasTx', ()=>telbareTx().filter(t=>isOpnameTx(t) || (t.amount>0 && contantStorting(t)))); }
 function contantPeriode(P){ if(!P || !P.start || !P.eind) return null; const H=contantStanden(), v=vandaagYMD();
   const voor=H.filter(x=>x.datum<P.start), in_=H.filter(x=>x.datum>=P.start && x.datum<=P.eind);
   const begin=voor.length?voor[voor.length-1]:null, eindT=in_.length?in_[in_.length-1]:null, lopend=P.start<=v && P.eind>=v;
   const ev=[];
-  for(const t of telbareTx()){ const d=String(t.date||'').slice(0,10); if(t.pending || d<P.start || d>P.eind) continue;
+  for(const t of kasTx()){ const d=String(t.date||'').slice(0,10); if(t.pending || d<P.start || d>P.eind) continue;
     if(isOpnameTx(t)) ev.push({d, op:-1, s:'opn', x:-t.amount, t}); else if(t.amount>0 && contantStorting(t)) ev.push({d, op:-1, s:'stort', x:t.amount, t}); }
   for(const x of contantIns()) if(x.datum>=P.start && x.datum<=P.eind) ev.push({d:x.datum, op:+x.op||0, s:'ontv', x:+x.bedrag||0, naam:x.naam});
   for(const h of in_) ev.push({d:h.datum, op:+h.op||0, s:'tel', x:+h.stand, h});
@@ -3274,7 +3354,7 @@ function contantDagTempo(d){ const P=periodeVan(d);
    Wat je sinds de telling pinde of contant ontving gaat de portemonnee in, een storting eruit (dezelfde gebeurtenissen als
    contantPeriode). Dagen: de dag na de telling t/m tot (standaard vandaag). Lezer: rekVoorstelRuw (blok 23 en de sheet). */
 function contantSchatting(tot){ tot=tot||vandaagYMD(); const H=contantStanden().filter(x=>x.datum<=tot), h=H[H.length-1]; if(!h) return null;
-  let flows=0; for(const t of telbareTx()){ const d=String(t.date||'').slice(0,10); if(t.pending || d<=h.datum || d>tot) continue;
+  let flows=0; for(const t of kasTx()){ const d=String(t.date||'').slice(0,10); if(t.pending || d<=h.datum || d>tot) continue;
     if(isOpnameTx(t)) flows+=-t.amount; else if(t.amount>0 && contantStorting(t)) flows-=t.amount; }
   for(const x of contantIns()) if(x.datum>h.datum && x.datum<=tot) flows+=+x.bedrag||0;
   let tempo=0, dagen=0; for(let d=rekDag(h.datum,1); d<=tot; d=rekDag(d,1)){ tempo+=contantDagTempo(d); dagen++; }
@@ -3293,20 +3373,20 @@ function contantUitgegeven(van, tot){ van=String(van).slice(0,10); tot=String(to
   const mk=_dataGen+'|'+vd+'|'+voorbeeldSleutel()+'|'+TX.length; if(_cUitMemo.k!==mk) _cUitMemo={k:mk, map:new Map()}; const kk=van+'|'+tot;
   if(_cUitMemo.map.has(kk)) return _cUitMemo.map.get(kk);
   const r2=x=>Math.round(x*100)/100; let opn=0, ontv=0, stort=0; const opnTx=[];
-  for(const t of telbareTx()){ const d=String(t.date||'').slice(0,10); if(t.pending || d<van || d>tot) continue;
+  for(const t of kasTx()){ const d=String(t.date||'').slice(0,10); if(t.pending || d<van || d>tot) continue;
     if(isOpnameTx(t)){ opn+=-t.amount; opnTx.push(t); } else if(t.amount>0 && contantStorting(t)) stort+=t.amount; }
   for(const x of contantIns()) if(x.datum>=van && x.datum<=tot) ontv+=+x.bedrag||0;
   const flows=opn+ontv-stort, H=contantStanden();
   /* de kas is GEMETEN en nooit geschat: de laatste telling plus wat je sindsdien pinde, ontving of stortte (geen tempo, dat is een
      verwachting en geen uitgave). Is er in het venster geen telling, dan is een opname een uitgave (bron 'opnames'). */
   const flowsTot=(van0, d)=>{ let f=0; for(const t of opnTx) { const td=String(t.date).slice(0,10); if(td>van0 && td<=d) f+=-t.amount; }
-      for(const t of telbareTx()){ const td=String(t.date||'').slice(0,10); if(!t.pending && td>van0 && td<=d && t.amount>0 && contantStorting(t)) f-=t.amount; }
+      for(const t of kasTx()){ const td=String(t.date||'').slice(0,10); if(!t.pending && td>van0 && td<=d && t.amount>0 && contantStorting(t)) f-=t.amount; }
       for(const x of contantIns()) if(x.datum>van0 && x.datum<=d) f+=+x.bedrag||0; return f; };
   const tW=H.filter(h=>h.datum>=van && h.datum<=tot).pop()||null;
   const hV=H.filter(h=>h.datum<van).pop()||null;
   let beginRuw=null, beginBron=null;
   if(hV){ /* de stand op de dag voor het venster: de telling ervoor plus wat er tussen die telling en het venster in je portemonnee kwam */
-    let f=0; for(const t of telbareTx()){ const td=String(t.date||'').slice(0,10); if(t.pending || td<=hV.datum || td>=van) continue; if(isOpnameTx(t)) f+=-t.amount; else if(t.amount>0 && contantStorting(t)) f-=t.amount; }
+    let f=0; for(const t of kasTx()){ const td=String(t.date||'').slice(0,10); if(t.pending || td<=hV.datum || td>=van) continue; if(isOpnameTx(t)) f+=-t.amount; else if(t.amount>0 && contantStorting(t)) f-=t.amount; }
     for(const x of contantIns()) if(x.datum>hV.datum && x.datum<van) f+=+x.bedrag||0;
     beginRuw=Math.max(+hV.stand+f,0); beginBron='stand'; }
   else if(tW){ /* nog nooit geteld voor het venster: de eerste telling erin min wat er tussen het begin en die telling binnenkwam */
@@ -3324,7 +3404,7 @@ function contantUitgegeven(van, tot){ van=String(van).slice(0,10); tot=String(to
      opnames ervoor (de laatste telling ervoor, anders 0) plus wat er in het venster tot de telling bij kwam, hooguit die opnames. */
   let correctie=null;
   if(tW){ const grens=hV?hV.datum:rekDag(van.slice(0,7)+'-01', -1).slice(0,7)+'-01';
-    const oT=telbareTx().filter(t=>{ const td=String(t.date||'').slice(0,10); return !t.pending && td<van && (hV?td>hV.datum:td>=grens) && isOpnameTx(t); }).sort((a,b)=>String(a.date).localeCompare(String(b.date)));
+    const oT=kasTx().filter(t=>{ const td=String(t.date||'').slice(0,10); return !t.pending && td<van && (hV?td>hV.datum:td>=grens) && isOpnameTx(t); }).sort((a,b)=>String(a.date).localeCompare(String(b.date)));
     const fSom=oT.reduce((a,t)=>a-t.amount,0);
     if(fSom>0.005){ const meer=(+tW.stand)-(hV?+hV.stand:0)-flowsTot(rekDag(van,-1), tW.datum), b=r2(Math.min(fSom, Math.max(meer,0)));
       if(b>0.005) correctie={bedrag:b, opnames:oT, datums:oT.map(t=>String(t.date).slice(0,10)), telling:tW.datum}; } }
@@ -3357,7 +3437,7 @@ function contantOuderdom(){
    dezelfde lijst, en het aantal is wat de vraag 'je pinde sinds toen' hard maakt. */
 function contantOpnamesSinds(){
   const T=contantTelling();
-  return telbareTx().filter(t=>isOpnameTx(t) && (!T || t.date>T.datum)).sort((a,b)=>b.date.localeCompare(a.date));   // v288: dezelfde poort als contantVerwacht(), anders telt de lijst iets anders op dan het bedrag erboven (v104)
+  return kasTx().filter(t=>isOpnameTx(t) && (!T || t.date>T.datum)).sort((a,b)=>b.date.localeCompare(a.date));   // v288: dezelfde poort als contantVerwacht(), anders telt de lijst iets anders op dan het bedrag erboven (v104)
 }
 /* ===== STORTING VAN CONTANT GELD (v342) =====
    De spiegel van een opname: geld uit je zak op je rekening. Je saldo stijgt, maar je bezit niet, dus het
@@ -3381,7 +3461,7 @@ function stortRegelVoor(t){
   if(!R.length || !t || !(t.amount>0)) return null;
   return R.find(rg=>bezitRegelRaakt(rg,t))||null;
 }
-function contantStorting(t){
+function contantStorting(t){ return bkVeld(t, 'st', ()=>{
   if(!t || !(t.amount>0)) return null;
   const K=(SET.contantStort||{})[t.id];
   if(K && K.nee) return null;
@@ -3391,10 +3471,10 @@ function contantStorting(t){
   if(!OVR[t.id]){ const rg=stortRegelVoor(t); if(rg) return {bron:'regel', regel:rg}; }
   if(stortKenmerk(t)) return {bron:'omschrijving'};
   return null;
-}
+}); }
 function contantStortingenSinds(){
   const T=contantTelling();
-  return telbareTx().filter(t=>(!T || t.date>T.datum) && contantStorting(t)).sort((a,b)=>b.date.localeCompare(a.date));
+  return kasTx().filter(t=>(!T || t.date>T.datum) && contantStorting(t)).sort((a,b)=>b.date.localeCompare(a.date));
 }
 /* Wat een storting-regel nog meer zou raken: de andere bijschrijvingen naar dezelfde partij waarop hij past. */
 function stortRegelRaakt(t, woord){
@@ -3835,21 +3915,25 @@ function savedNet(ym){
    geen fixture een spaarrekening-afschrijving heeft die binnen 3 dagen door een reserveringsrekening-bijschrijving wordt gedekt. */
 const VERSCHUIF_DAGEN=3;
 function verschuivingNaar(t){
-  if(!t || !(t.amount<0)) return null;
+  if(!t || !(t.amount<0)) return null; if(_rekenDiep===0) return verschuivingKern(t);
+  const r=bkRec(t); return r.vn===undefined?(r.vn=verschuivingKern(t)):r.vn; }
+function verschuivingKern(t){
   let sav; try{ sav=new Set(n26SavingsAccounts()); }catch(_){ return null; }
   if(!sav.has(t.acc)) return null;
   let ra=''; try{ ra=resAccId(); }catch(_){}
   if(!ra || ra===t.acc) return null;
-  const bedrag=Math.round(-t.amount*100)/100, dt=new Date(String(t.date).slice(0,10)+'T00:00:00');
-  for(const x of (TX||[])){ if(!x || x.acc!==ra || !(x.amount>0)) continue;
+  const bedrag=Math.round(-t.amount*100)/100, dt=new Date(String(t.date).slice(0,10)+'T00:00:00'), c=Math.round(-t.amount*100);
+  /* v554: alleen de bijschrijvingen op die rekening met (vrijwel) dit bedrag, uit een index op centen; de toets zelf is ongewijzigd */
+  const I=bkMemo('bijIndex|'+ra, ()=>{ const M=new Map(); for(const x of (TX||[])){ if(!x || x.acc!==ra || !(x.amount>0)) continue; const k=Math.round(x.amount*100), L=M.get(k); if(L) L.push(x); else M.set(k, [x]); } return M; });
+  for(const k of [c-1, c, c+1]) for(const x of (I.get(k)||[])){
     if(Math.abs(Math.round(x.amount*100)/100-bedrag)>=0.01) continue;
     if(Math.abs((new Date(String(x.date).slice(0,10)+'T00:00:00')-dt)/86400000)<=VERSCHUIF_DAGEN) return 'reserveren'; }
   return null;
 }
 function verschuivingVan(t){ const e=(SET.verschuiving||{})[t&&t.id]; if(e && e.kant) return e.kant; return verschuivingNaar(t); }
 function isVerschuiving(t){ return !!verschuivingVan(t); }
-function savedNetRange(van, tot){ const sav=new Set(n26SavingsAccounts()); if(!sav.size) return null;
-  let net=0; for(const t of telbareTx()){ const d=t.date.slice(0,10); if(d>=van && d<=tot && sav.has(t.acc) && !isVerschuiving(t)) net+=t.amount; } return Math.round(net); }   // v524: een verschuiving telt niet als opzij of opname
+function savedNetRange(van, tot){ return bkMemo('savedNetRange|'+van+'|'+tot, ()=>{ const sav=new Set(n26SavingsAccounts()); if(!sav.size) return null;
+  let net=0; for(const t of telbareTx()){ const d=t.date.slice(0,10); if(d>=van && d<=tot && sav.has(t.acc) && !isVerschuiving(t)) net+=t.amount; } return Math.round(net); }); }   // v524: een verschuiving telt niet als opzij of opname
 /* De boekingen achter savedNetRange, voor een sheet (geen optelling: de som loopt via savedNetRange). */
 function savedTxRange(van, tot){ const sav=new Set(n26SavingsAccounts()); if(!sav.size) return []; return telbareTx().filter(t=>sav.has(t.acc) && !isVerschuiving(t) && t.date.slice(0,10)>=van && t.date.slice(0,10)<=tot); }
 /* v500 (punt 3): ÉÉN OPZIJ PER EENHEID. Wat er naar je spaarrekening ging in een eenheid (een volle maand, de korte november of een
@@ -4230,11 +4314,30 @@ function daysElapsed(m){ const [y,mo]=m.split('-').map(Number); const dim=new Da
 /* Is er iets te tonen? Eén bron, gelezen door render() en go(). Zonder die tweede lezer rendert
    go() alsnog een scherm over de lege staat heen en is het gat terug. */
 function geenData(){ return !TX.length; }
-function render(){
+/* v554 (deel 2b): render() TEKENT ALLEEN HET SCHERM DAT JE ZIET. Tot v554 bouwde elke render() alle negen schermen, dus elk besluit betaalde
+   ook voor acht schermen die je niet zag. De andere zijn "vuil" en tekenen bij openen (go), uit dezelfde caches. Wat het tekenen van
+   Grip, Home en Inzichten vastlegt (sinds wanneer iets speelt, het weekbedrag) hangt aan de dag van het besluit en niet aan de dag waarop
+   je dat scherm opent; dat doet schermBoekhouding() daarom na het tekenen, of eerder als Grip of het logboek opent. */
+const TEKEN={dash:()=>renderDash(), tx:()=>renderTx(), ins:()=>renderIns(), vooruit:()=>renderVooruit(), maand:()=>renderMaand(), logboek:()=>renderLogboek(), vermogen:()=>renderVermogen(), fire:()=>renderFire(), set:()=>renderSet()};
+const _vuil=new Set(); let _boekhoudOpen=false;
+function actiefScherm(){ const el=document.querySelector('.screen.active'), n=el?el.id.slice(2):'dash'; return TEKEN[n]?n:'dash'; }
+function tekenScherm(n){ TEKEN[n](); _vuil.delete(n); }
+function gripCycSleutel(){ return _dataGen+'|'+vandaagYMD()+'|'+voorbeeldSleutel(); }
+function schermBoekhouding(){ if(!_boekhoudOpen) return; _boekhoudOpen=false; if(geenData()) return;
+  rekenIn(); try{
+    try{ eigenAutoMeldingCheck(); }catch(_){}
+    try{ weekTegelBron(true); }catch(_){}
+    try{ if(!(window._gripCyc && window._gripCycK===gripCycSleutel())) gripBoekhouding(perfK('gripCyclus', gripCyclus)); }catch(_){}   // staat Grip al getekend op deze stand, dan legde renderMaand() het vast
+  } finally{ rekenUit(); } boekSchrijf(); }
+function boekhoudPlan(){ if(_boekhoudOpen) return; _boekhoudOpen=true;
+  naVerf().then(schermBoekhouding); }   // eerst het scherm op het toestel, dan de boekhouding
+function render(){ rekenIn(); try{
   window._renderDag=vandaagYMD();   // v500 (punt 4): de dag waarop het scherm getekend is, voor de dagwissel-handler
-  if(geenData()){ renderEmpty(); return; }
+  if(geenData()){ _vuil.clear(); renderEmpty(); return; }
   const ms=months(); if(!curMonth||!ms.includes(curMonth)) curMonth=ms[ms.length-1];
-  renderDash(); renderTx(); renderIns(); renderVooruit(); renderMaand(); renderLogboek(); renderVermogen(); renderFire(); renderSet();
+  for(const n in TEKEN) if(n!=='set' || !window._setBehoud) _vuil.add(n);
+  boekhoudPlan(); tekenScherm(actiefScherm());
+  try{ if(salRegelZaai()){ _dataGen++; boekLater(); } }catch(_){}   // v554: tot v554 zaaide elke render() via het verborgen Grip; Diagnose en Wat Minder van jou weet lezen dit ook als je Grip nog niet opende
   try{const _nb=document.getElementById('notifBadge'); if(_nb){const _c=notifCount(); _nb.textContent=_c>9?'9+':_c; _nb.style.display=_c>0?'flex':'none';}}catch(_){}
   if(window._nfSheet && $('#sheetBg').classList.contains('show')) renderNfSheet();
   if(window._budgetSheet && $('#sheetBg').classList.contains('show')) renderBudgetSheet();
@@ -4248,7 +4351,7 @@ function render(){
     try{ if(document.getElementById('logMaand')) renderLogMaand(); }catch(_){}
   }
   try{ meldPlanSchrijf(); }catch(_){}   // v516: de snapshot voor de melding, alleen als meldingen aan staan
-}
+} finally{ rekenUit(); } }
 
 function onboardManual(){ if(FSA){ connectFolder(); } else { document.getElementById('file').click(); } }
 function impGuideToggle(){ window._impOpen=!window._impOpen; renderEmpty(); }
@@ -4601,7 +4704,7 @@ function salarisKeysBekend(){ const S=new Set(); try{ const c=SET.salSplit; if(c
 function salarisKandidaat(t, K, H){ if(!t || t.pending || !(t.amount>0)) return false; const c=catOf(t); if(!CATS[c] || CATS[c].type!=='income') return false;
   if((H||holdingSleutels().k).has(recurKey(t))) return false;
   if(c==='inkomen') return true; return (K||salarisKeysBekend()).has(recurKey(t)); }
-function salarisBetalingLaatst(ym){
+function salarisBetalingLaatst(ym){ return bkMemo('salarisBetalingLaatst|'+ym, ()=>{
   const K=salarisKeysBekend();
   const H=holdingSleutels().k, L=TX.filter(t=>t.date.slice(0,7)<ym && salarisKandidaat(t,K,H)
     && !(SET.onregelmatig && SET.onregelmatig[t.id]) && inkomenEenmalig(t)<t.amount-0.005);
@@ -4615,7 +4718,7 @@ function salarisBetalingLaatst(ym){
   if(!kies) return null;
   const k=recurKey(kies); const bron=L.filter(t=>recurKey(t)===k).sort((a,b)=>b.date.localeCompare(a.date));
   return bron[0]||kies;
-}
+}); }
 /* ===== v473: DE SALARISSTORTING GESPLITST IN SALARIS, REISKOSTEN EN EENMALIG (besluit van de gebruiker, 26-10) =====
    Gemeld: de storting van 26-10 was EUR 7.693 in een transactie (EUR 5.216 salaris, EUR 277 reiskosten, EUR 2.200 bonus netto), en
    Grip las een verhoging van +EUR 3.686. DE REGEL: vast salaris is wat je instelt (SET.salSplit.vast); alles daarboven is eenmalig,
@@ -5603,7 +5706,7 @@ function freshStartReflection(){
 }
 
 // ===== HOME (N26-stijl): één kerngetal, platte stats, één coachregel + CTA, recente transacties =====
-function renderDash(){
+function renderDash(){ rekenIn(); try{
   // ---- HERO: het saldo, groot, zonder kader ----
   const S2=safeToSpend(); const sWarn=S2.missing>0;
   // Geen bekend saldo (bv. vlak na een pure bestand-import): dan is het saldo onbekend, geen stellige \u20ac0,00.
@@ -5656,7 +5759,7 @@ function renderDash(){
   try{ homeRecentFit(); }catch(_){}
   try{ requestAnimationFrame(()=>{ try{ homeRecentFit(); }catch(_){} }); }catch(_){}
   if(!window._homeRecentResize){ window._homeRecentResize=true; try{ window.addEventListener('resize', ()=>{ try{ homeRecentFit(); }catch(_){} }); }catch(_){} }
-}
+} finally{ rekenUit(); } }
 /* ===== HOME · DE LAATSTE 7 BOEKINGEN (v528, gevraagd door de gebruiker, mockup "Home en Inzichten v5") =====
    De lijst Recent toont de laatste 7 boekingen, nieuwste bovenaan, per dag gegroepeerd met een dagkopje ("Vandaag · vr 27 nov").
    TELLEN NIET MEE: een eigen overboeking tussen je rekeningen (de internal-categorie), de kastelling (de telling-boeking, src contant
@@ -6081,7 +6184,10 @@ function hideTip(){ try{ const p=document.getElementById('tipPop'); if(p) p.clas
 function viaBetaaldienstWeg(s){ return (s||'')
   .replace(/\s+VIA\s+(SEPA|IDEAL|WERO|TIKKIE|PAYPAL|KLARNA|SOFORT|BANCONTACT|APPLE\s*PAY|GOOGLE\s*PAY)\b[A-Za-z0-9/ .&-]*$/i,'')
   .replace(/\s+VIA\s*$/i,''); }
-function cleanMerch(s){ let x=(s||'').replace(/\s+/g,' ')
+const _merchMemo=new Map(), _titelMemo=new Map();   // v554: de uitkomst volgt alleen uit de tekst
+function cleanMerch(s){ const k=s||''; let v=_merchMemo.get(k); if(v===undefined){ v=cleanMerchKern(k); if(_merchMemo.size>50000) _merchMemo.clear(); _merchMemo.set(k, v); } return v; }
+function titleCase(s){ let v=_titelMemo.get(s); if(v===undefined){ v=titleCaseKern(s); if(_titelMemo.size>50000) _titelMemo.clear(); _titelMemo.set(s, v); } return v; }
+function cleanMerchKern(s){ let x=(s||'').replace(/\s+/g,' ')
   .replace(/^\s*(BEA|GEA|ECOM)(?:[\s,:;/*.-]+|$)/i,'')   // v535 (deel 4c): alleen een losse prefix; "Beautystories" bleef "utystories"
   .replace(/\b(GOOGLE PAY|APPLE PAY|BETAALPAS|CONTACTLOOS|VIA TIKKIE)\b/gi,'')
   .replace(/\bNR[: ].*$/i,'');
@@ -6092,7 +6198,7 @@ function cleanMerch(s){ let x=(s||'').replace(/\s+/g,' ')
 /* v350: de naam in Recent op Home: opgeschoond met dezelfde cleanMerch() als elders, de bankomschrijving staat
    ongewijzigd in de details van de boeking (openSheet()). Valt er na het opschonen niets over, dan de naam zoals hij binnenkwam. */
 function txNaam(t){ const c=titleCase(cleanMerch(t&&t.name)||''); return c||String((t&&t.name)||''); }
-function titleCase(s){ return s.replace(/\b([A-Z])([A-Z0-9]+)\b/g,(m,a,b)=>a+b.toLowerCase()); }
+function titleCaseKern(s){ return s.replace(/\b([A-Z])([A-Z0-9]+)\b/g,(m,a,b)=>a+b.toLowerCase()); }
 function groupMerch(items){ const by={}; for(const x of items){ const disp=cleanMerch(x.name)||'Overig'; const key=disp.toUpperCase(); (by[key]=by[key]||{name:titleCase(disp),n:0,s:0}); if(x.amount<0) by[key].n++; by[key].s+=-x.amount; } return Object.values(by).sort((a,b)=>b.s-a.s); }   // n telt afschrijvingen; s is netto (terugstorting verrekend)
 
 
@@ -6248,7 +6354,7 @@ const PATROONSIGNALEN = {   // v205: de drie die SET.coachOff uitzet, met wat ze
 };
 const PATROONSIGNALEN_NAAM = 'Signalen uit je patronen';   // een term per begrip (v91): de schakelaar en de sectieregel gebruiken deze
 function scoreNotifs(opts){
-  opts=opts||{};
+  if(!opts) return bkMemo('scoreNotifs', ()=>scoreNotifs({}), v=>v.slice());   // v554: zonder opties een keer per datastand
   const out=[]; if(!TX.length) return out;
   const ms=months(); if(!ms.length) return out;
   const m=ms[ms.length-1];
@@ -6582,7 +6688,7 @@ function notifMute(g){ SET.notifMuted=SET.notifMuted||{}; SET.notifMuted[g]=true
 function notifResetMutes(){ SET.notifMuted={}; SET.notifSnooze={}; save(); updateNotifBadge(); openNotifs(); toast('Meldingen hersteld'); }
 function notifUnseen(){ const seen=SET.notifSeen||{}, now=Date.now(); return notifList().filter(n=>{const ts=seen[n.key]; return !ts||(now-ts)>3*86400000;}).length; }
 function notifCount(){ try{ return notifUnseen(); }catch(_){ return 0; } }
-function updateNotifBadge(){ try{ const nb=document.getElementById('notifBadge'); if(!nb) return; const c=notifUnseen(); nb.textContent=c>9?'9+':c; nb.style.display=c>0?'flex':'none'; }catch(_){} }
+function updateNotifBadge(){ rekenIn(); try{ try{ const nb=document.getElementById('notifBadge'); if(!nb) return; const c=notifUnseen(); nb.textContent=c>9?'9+':c; nb.style.display=c>0?'flex':'none'; }catch(_){} } finally{ rekenUit(); } }
 function markNotifsSeen(){ SET.notifSeen=SET.notifSeen||{}; SET.chronicAck=SET.chronicAck||{}; const now=Date.now(); for(const n of notifList()){ SET.notifSeen[n.key]=now; noteLossSeen(n.key); if(n.chronic) SET.chronicAck[n.chronic.key]={ym:n.chronic.ym,val:n.chronic.val}; } for(const k in SET.notifSeen){ if(now-SET.notifSeen[k]>30*86400000) delete SET.notifSeen[k]; } save(); }
 function enableNotifs(){ try{ if(typeof Notification==='undefined'){ toast('Meldingen niet ondersteund op dit toestel'); return; } Notification.requestPermission().then(p=>{ if(p==='granted'){ toast('Meldingen aan'); pushTopNotif(true); } openNotifs(); }); }catch(_){} }
 function pushTopNotif(force){
@@ -9394,7 +9500,7 @@ function valtOpVraagKaart(r){
 }
 const valtOpHoofd=m=>{ const t=ymFull(m); return t.charAt(0).toUpperCase()+t.slice(1); };
 /* v340: valtOpGripBlok() is vervallen; Grip is een dashboard (zie renderMaand). */
-function renderLogboek(){
+function renderLogboek(){ rekenIn(); try{
   const el=document.getElementById('s-logboek'); if(!el) return;
   const ib='background:none;border:none;color:var(--teal);font-size:24px;cursor:pointer;padding:0 8px 0 0;line-height:1';
   const head=`<div class="row" style="align-items:center;margin:2px 2px 14px;gap:6px"><button onclick="terug()" title="Terug" style="${ib}">‹</button><b style="font-size:var(--fs-lg);flex:1">Logboek</b></div>`;
@@ -9403,7 +9509,7 @@ function renderLogboek(){
      open is staat de vraag ook in de pop-up van de afsluiting, en daarna alleen hier. */
   let vraag=''; try{ const v=valtOpOpenVraag(); if(v) vraag=`<div class="card" id="logVraag">${valtOpVraagKaart(v)}</div>`; }catch(_){}
   el.innerHTML = head + vraag + logTijdlijn() + (()=>{ try{ return verhoudingSalarisHtml(); }catch(_){ return ''; } })() + (()=>{ try{ return gripAfgehandeldTerugHtml(); }catch(_){ return ''; } })() + logGripKeuzesBlok() + (()=>{ try{ return logOpvaltOorzaakBlok(); }catch(_){ return ''; } })() + (()=>{ try{ return logTerugBlok(); }catch(_){ return ''; } })() + logAfsprakenBlok() + valtOpUitzKaart() + (blok || '<div class="card"><div class="small muted">Er staat nog niets in je logboek. Gaat een potje deze maand over zijn grens, dan staat hier wat je ermee deed.</div></div>');
-}
+} finally{ rekenUit(); } }
 function valtOpLogBlok(){
   const T=valtOpTelling(); if(!T.totaal) return '';
   const L=SET.valtOpLog||{}; const nu=thisYM();
@@ -10093,10 +10199,12 @@ function potLaten(k, ym){ ym=ym||thisYM();
 /* v499 (punt 2): de afgeronde EENHEDEN van een potje in de era (periodeHistorie: kalendermaanden t/m de korte november, daarna periodes),
    in de vorm van potMaanden, met `eenheden` erbij voor de reeks-tekst en "x van N periodes". Per eenheid wat er uitging (netto, zoals
    catSpendMap), het variabele deel, het budget van die eenheid (eenheidBudgetPot) en of hij boven was (uitschieterAfw). */
+function eenheidPerCat(u){ return bkMemo('eenheidPerCat|'+u.start+'|'+u.eind, ()=>{ const M=Object.create(null); for(const t of eenheidTx(u)){ const c=catOf(t); (M[c]=M[c]||[]).push(t); } return M; }); }
 function potEenheden(k, P){ const H=periodeHistorie(P); if(!H.length) return null;
   const ms=H.map(u=>u.ym), totaal=[], bedragen=[], budgets=[], per=[];
   for(const u of H){ const B=maandPotjes(u.ym).B||{}; let tot=0, varb=0;
-    for(const t of eenheidTx(u)){ if(catOf(t)!==k || eenmaligLabel(t)) continue; if(!isUitgave(t, B)) continue; const v=uitgaveNorm(t); tot+=v; if(piekInScope(t) && !potHeelVast(k)) varb+=v; }
+    /* v554: de boekingen van de eenheid staan een keer per datastand per categorie klaar; de som per potje loopt alleen over zijn eigen boekingen */
+    for(const t of eenheidPerCat(u)[k]||[]){ if(eenmaligLabel(t)) continue; if(!isUitgave(t, B)) continue; const v=uitgaveNorm(t); tot+=v; if(piekInScope(t) && !potHeelVast(k)) varb+=v; }
     totaal.push(Math.round(Math.max(tot,0))); bedragen.push(Math.round(Math.max(varb,0))); budgets.push(eenheidBudgetPot(u, k));
     per.push((u.soort==='maand' && !u.korteMaand)?potPeriodiek(k, u.ym, periodiekePosten(k, true)):{bedrag:0, posten:[]}); }
   const boven=H.map((_,i)=>{ const b=totaal[i]-Math.round(per[i].bedrag); return budgets[i]>0 && b>budgets[i] && uitschieterAfw(b-budgets[i], budgets[i]); });
@@ -10582,13 +10690,13 @@ const ZONDER_SIGNAAL_EUR=25, ZONDER_OPNIEUW_FACTOR=2;
    benoemde uitgave met aard eenmalig (SET.kennis benoem, v424) en een antwoord op een boeking (SET.kennis met soort eenmalig of
    aard eenmalig en de boeking in tx, v425). Wat zo bevestigd is telt niet mee voor een symptoom; het geld telt wel (het blijft in
    "Grote uitgaven zonder potje" en in de Terugblik onder Eenmalig). Geeft de bron terug, of '' . */
-function eenmaligBevestigd(t){ if(!t || !t.id) return '';
+function eenmaligBevestigd(t){ return bkVeld(t, 'e', ()=>{ if(!t || !t.id) return '';
   if((SET.eenmaligOk||{})[t.id]) return 'eenmalig bevestigd';
   for(const E of Object.values(SET.kennis||{})){ if(!E || !E.tx) continue;
     if(Array.isArray(E.tx)){ if(E.tx.includes(t.id) && (E.soort==='eenmalig' || E.aard==='eenmalig')) return 'door jou: eenmalig'; continue; }
     const P=E.tx[t.id]; if(P && (P.aard||E.aard)==='eenmalig') return 'door jou: eenmalig'; }
   try{ const B=benoemStand(t); if(B && B.aard==='eenmalig') return 'door jou: eenmalig'; }catch(_){}
-  return ''; }
+  return ''; }); }
 function eenmaligOpen(x){ return (x.tx||[]).filter(t=>!eenmaligBevestigd(t)).reduce((a,t)=>a+uitgaveNorm(t),0); }
 function openEenmalig(k){ let x=null; try{ x=zonderPotjeStand(thisYM()).rijen.find(r=>r.k===k); }catch(_){}
   if(!x){ closeSheet(); return; } const tx=(x.tx||[]).filter(t=>!eenmaligBevestigd(t)), kk=esc(k).replace(/'/g,"\\'");
@@ -10624,11 +10732,11 @@ function zonderNeeZet(k){ let x=null; try{ x=zonderPotjeStand(thisYM()).rijen.fi
 function zonderPotjeCat(k){ const B=SET.budgets||{};
   return !!(CATS[k] && CATS[k].type==='expense' && !geenNorm(k) && !((+B[k]||0)>0) && !potHeelVast(k)); }
 /* De uitgaven per categorie (piekInScope, netto) in de afgeronde maanden voor m, in de snede van maandVooruit(). */
-function zonderPotjeMaanden(m){
+function zonderPotjeMaanden(m){ return bkMemo('zonderPotjeMaanden|'+m, ()=>{
   const P=[]; for(let i=1;i<=VOORUIT_MAANDEN;i++) P.push(valtOpYmPlus(m,-i));
   const pm=P.map(p=>{ const o={}; for(const t of txOfMonth(p)){ if(!piekInScope(t)) continue; const c=catOf(t); if(potHeelVast(c)) continue; o[c]=(o[c]||0)+uitgaveNorm(t); } return o; });
   return {P, pm};
-}
+}); }
 function zonderPotjeStand(m, restCat, pm){
   m=m||thisYM();
   if(!pm) pm=zonderPotjeMaanden(m).pm;
@@ -10748,7 +10856,7 @@ function eenheidKort(u){ if(!u) return ''; const k=x=>new Date(String(x).slice(0
    eenheid" die de lat van v445 tegenhoudt. De aanroep van txOfMonth() maakt _txm vers voor deze datastand (de ENE gen-toets en de ENE
    vergeet-functie, telbaarVergeten()); de sleutel 'E|start|eind' botst nooit met een maandsleutel. De volgorde blijft die van TX. */
 function eenheidTx(u){ const a=String(u.start).slice(0,10), b=String(u.eind).slice(0,10); txOfMonth(a.slice(0,7)); const k='E|'+a+'|'+b;
-  if(!_txm[k]){ const out=[]; for(const t of telbareTx()){ const d=t.date.slice(0,10); if(d>=a && d<=b) out.push(t); } _txm[k]=out; }
+  if(!_txm[k]) _txm[k]=txTussen(a, b);
   return _txm[k].slice(); }
 /* de laatste n afgeronde eenheden VOOR periode P (oud → nieuw), uit historiePerioden (de ene bron van de historie-as, v494) */
 function periodeHistorie(P, n){ n=n||VOORUIT_MAANDEN; let H=[]; try{ H=historiePerioden(P.start); }catch(_){ return []; }
@@ -10981,7 +11089,13 @@ function periodeVooruitKern(P, opts){
     zonder:Math.round(zonderExact), zonderExact, zonderBreed:zonderExact, zonderStand:Z, zonderLos:0, zonderLosPosten:[], zonderRest:0, inleg:0, voor, handelingen, schuif, metGrenzen:handelingen.length?projectie-effect:null,
     periode:P, label:P.label, basis, uitTotNu, nogVerwacht:projectieExact-uitTotNu, vastNogLijst, patroonAftrek:aftrekCat, patroonAftrekTx:aftrekTx, PB:PB?Object.assign({}, PB, {P:null}):null, voorlopig:rvBusy};   /* v506 (punt 4): zonder PB.P (rekVoorstel met functies als uitDagDelen/genW), anders kan runMemo de uitkomst niet klonen en rekent elke lezer maandVooruitKern opnieuw (gemeten: 17x per Zien in de era) */
 }
-function maandVooruit(){ if(window._rvBusy) return perfK('maandVooruitKern', maandVooruitKern);   // v499: binnen rekVoorstelRuw een voorlopige, niet-gememoiseerde uitkomst
+/* v554: WAAROM DEZE FUNCTIE 40 KEER PER GRIP-RENDER LIEP. GEMETEN op tests/v554-stand.js: 40 aanroepen van go('maand') na een save(), waarvan 35
+   de memo troffen (elk kostte alleen de kopie) en 5 de kern rekenden. Die vijf waren: (a) de echte stand; (b) dezelfde stand opnieuw, omdat
+   periodeBudgetOpStart() _dataGen twee keer ophoogde en zo de memo van de echte stand weggooide (nu simIn()/simUit(): de simulatie rekent
+   onder een eigen nummer en zet de caches terug); (c) en (d) de voorlopige uitkomst binnen rekVoorstelRuw() (_rvBusy), die nergens werd
+   onthouden en dus bij elke lezer binnen dat voorstel opnieuw liep; (e) die voorlopige uitkomst nog eens binnen de simulatie. Er zijn dus
+   TWEE verschillende invoeren per stand, de voorlopige en de echte, en elk rekent nu een keer. */
+function maandVooruit(){ if(window._rvBusy) return runMemo('maandVooruit', 'voorlopig', ()=>perfK('maandVooruitKern', maandVooruitKern));   // v499: binnen rekVoorstelRuw een voorlopige uitkomst (zonder rekVoorstel)
   return runMemo('maandVooruit', '', ()=>perfK('maandVooruitKern', maandVooruitKern)); }
 function maandVooruitKern(){
   /* v499 (punt 1): in de era rekent de vooruitblik per salarisperiode (periodeVooruitKern); daarbuiten de kalendermaand, ongewijzigd. */
@@ -11345,9 +11459,9 @@ function openGripRest(){ renderGripRest(); showSheetBg(); }
    is. Eerst het gevolg voor deze maand, in het geheugen doorgerekend en zonder save(); pas de knop schrijft
    SET.potAard (MECHANISM_SPEC.defaultEffect). Terugzetten gaat langs dezelfde sheet. */
 function potAardSimuleer(k, waarde, fn){
-  const oud=SET.potAard; let r;
-  try{ const n=Object.assign({}, oud||{}); if(waarde) n[k]=waarde; else delete n[k]; SET.potAard=n; _dataGen++; r=fn(); }
-  finally{ SET.potAard=oud; _dataGen++; }
+  const oud=SET.potAard, z=simIn(); let r;
+  try{ const n=Object.assign({}, oud||{}); if(waarde) n[k]=waarde; else delete n[k]; SET.potAard=n; r=fn(); }
+  finally{ SET.potAard=oud; simUit(z); }
   return r;
 }
 function potAardDoel(k){ return potHeelVast(k)?(CATS[k]&&CATS[k].aard==='vast'?'wisselend':''):'vast'; }
@@ -11942,8 +12056,8 @@ function afsluitPopupMisschien(){
     if(!afsluitPopupMag()) return false;
     const M=afsluitMaand();
     SET.afsluitPopup={maand:M, dag:vandaagYMD()};
-    if(!SET.maandGelezen){ save(true); return false; }   // eerste keer ooit: geen maandwissel, wel 'vandaag gezien' (v490: boekhoud-save)
-    save(true); openAfsluiting(M); return true;   // v490: boekhoud-save (afsluitPopup/maandGelezen voeden geen berekening)
+    if(!SET.maandGelezen){ boekLater(); return false; }   // eerste keer ooit: geen maandwissel, wel 'vandaag gezien' (v490: boekhoud-save)
+    boekLater(); openAfsluiting(M); return true;   // v490: boekhoud-save (afsluitPopup/maandGelezen voeden geen berekening)
   }catch(_){ return false; }
 }
 function afsluitLater(){ SET.afsluitPopup={maand:afsluitMaand(), dag:vandaagYMD()}; save(true); closeSheet(); }   // v490: boekhoud-save
@@ -12971,11 +13085,14 @@ function budgetVastTekst(V){ if(V && V.periode) return `${euro0(Math.round(V.bud
   const MB=V&&V.maandBudget, dag=MB?new Date(MB.op+'T12:00').toLocaleDateString('nl-NL',{day:'numeric',month:'short'}).replace('.',''):'';
   const inl=MB?Math.round(+MB.inleg||0):Math.round(+(V&&V.inleg)||0);
   return `${euro0(Math.round(V.budget))}${MB?` (vast sinds ${dag})`:''}${inl>0?` · waarvan Plan-inleg ${euro0(inl)}`:''}`; }
+/* v554: wat Grip vastlegt, bij het tekenen en (na een render() op een ander scherm) in schermBoekhouding() */
+function gripBoekhouding(C){ try{ salTekortBewaar(); }catch(_){}
+  gripOpzijBewaar(); gripTeRuimBewaar(); try{ gripAfgehandeldBewaar(C); }catch(_){} try{ gripHerstelBewaar(); }catch(_){} }
 function gripKiesTab(t){
   const nu=gripTab();
   if(t!==nu){ const G=SET.gripGezien&&SET.gripGezien.maand===thisYM()?SET.gripGezien:{maand:thisYM(), tabs:{}};
     if(nu==='zien') G.tabs.zien=1;
-    SET.gripGezien=G; save(true); }   /* v512 (punt 6): een boekhoud-save (SET.gripGezien voedt alleen het tab-vinkje, gripAfgerond, en geen gecachte
+    SET.gripGezien=G; boekLater(true); }   /* v512 (punt 6): een boekhoud-save (SET.gripGezien voedt alleen het tab-vinkje, gripAfgerond, en geen gecachte
        berekening). Tot v512 was dit een gewone save(), die _dataGen ophoogt: elke tabwissel gooide dan elke rekencache weg en rekende
        Zien, Begrijpen, Kiezen en Terugblik koud opnieuw (gemeten op het toestel: Zien koud 901 ms, Terugblik koud 930 ms). */
   if(t==='begrijpen') window._gripBeg={v:'lijst'};   // v428: de tab opent op de lijst
@@ -13838,8 +13955,8 @@ function gripCyclus(SIG){
   return {m, L, LZ, P, K, O, sym, kies:kiesOp, kiesAlle:kiesTon, gegevens, terugSal, plek:plekV, kiesWacht:kiesWacht.filter(x=>!gripVerhuisd(x.id) && plekV[x.id]==='kiezen'), wacht:wacht.filter(x=>!gripVerhuisd(x.id)), wachtSym:wachtSymTon, gedrag:b2abs.pots, absorbK:b2abs.absorbK, OV, mee, gekozen:gekozen.filter(x=>!gripVerhuisd(x.id)), gekozenO:gekozenO.filter(x=>!gripVerhuisd(x.id)), gekozenElders:gekozenO.filter(x=>gripVerhuisd(x.id)), uitg, leeg, G3, N3, IV, TC};
 }
 /* blok 21 en de tests: dezelfde cyclus zonder te schrijven (valtOpSignals() maakt records aan en zet `getoond`) */
-function gripCyclusLees(){ const s0=save, log=JSON.stringify(SET.valtOpLog||null); save=function(){};
-  try{ return gripCyclus(); } finally { save=s0; SET.valtOpLog=JSON.parse(log); if(SET.valtOpLog==null) delete SET.valtOpLog; } }
+function gripCyclusLees(){ const s0=save, log=JSON.stringify(SET.valtOpLog||null); save=function(){}; _boekUit++;
+  try{ return gripCyclus(); } finally { save=s0; _boekUit--; SET.valtOpLog=JSON.parse(log); if(SET.valtOpLog==null) delete SET.valtOpLog; } }
 function gripCyc(){ return window._gripCyc || gripCyclusLees(); }
 const gripSub=t=>`<span class="small" style="display:block;color:var(--mut2);font-size:var(--fs-xs);line-height:1.35">${t}</span>`;
 const gripPijl='<span style="color:var(--teal);font-weight:700;flex-shrink:0">›</span>';
@@ -13876,11 +13993,13 @@ function oorzaakSleutel(s){ return s.k?'cat:'+s.k:s.id; }
 function oorzaakKs(s){ if(s.k) return [s.k]; const P=s.p||null; if(P && P.id==='spaargeld') return [];   /* v430 (R8): de hele betaalrekening */ return P?[...new Set((P.sig||[]).filter(g=>g.k).map(g=>g.k))]:[]; }
 /* de boekingen in de scope van een symptoom in maand ym; zonder vaste lasten; een door jou bevestigde eenmalige uitgave telt
    niet mee als gedrag (metEenmalig: wel, voor de toets eenmalig zelf) */
-function oorzaakTx(ks, ym, metEenmalig){ return txOfMonth(ym).filter(t=>t.amount<0 && !t.pending && (ks.length?ks.includes(catOf(t)) && !isFixed(t):piekInScope(t)) && (metEenmalig || !eenmaligBevestigd(t))); }
+function oorzaakTx(ks, ym, metEenmalig){ return bkMemo('oorzaakTx|'+ks.join(',')+'|'+ym+'|'+(metEenmalig?1:0), ()=>{ return txOfMonth(ym).filter(t=>t.amount<0 && !t.pending && (ks.length?ks.includes(catOf(t)) && !isFixed(t):piekInScope(t)) && (metEenmalig || !eenmaligBevestigd(t))); }, v=>v.slice()); }
 /* uitgegeven en budget van potje k in maand ym; de lopende maand is het verwachte eind (maandVooruit, dezelfde bron als de brug) */
 /* v430 (R4): wat jij als eenmalig bevestigde telt in geen enkele toets mee, dus ook niet in het uitgegeven bedrag van een potje.
    v453: een boeking met het label eenmalig staat al niet in catSpendMap (geenNormTx), dus hier telt alleen de herkenning zonder label. */
-function eenmaligInCat(k, ym){ return txOfMonth(ym).filter(t=>t.amount<0 && !t.pending && catOf(t)===k && eenmaligBevestigd(t) && !eenmaligLabel(t)).reduce((a,t)=>a+uitgaveNorm(t),0); }
+function eenmaligInCat(k, ym){ return eenmaligTx(ym).filter(t=>catOf(t)===k).reduce((a,t)=>a+uitgaveNorm(t),0); }
+/* v554: de boekingen van een maand die jij eenmalig noemde (zonder het label), een keer per datastand */
+function eenmaligTx(ym){ return bkMemo('eenmaligTx|'+ym, ()=>txOfMonth(ym).filter(t=>t.amount<0 && !t.pending && eenmaligBevestigd(t) && !eenmaligLabel(t))); }
 function oorzaakUitBud(k, ym, V){ const R=oorzaakUitBudRuw(k, ym, V), e=eenmaligInCat(k, ym); return e>0.005?{uit:Math.round(R.uit-e), bud:R.bud, eenmalig:Math.round(e)}:R; }
 /* v430 (R4): is een symptoom leeg zonder wat jij als eenmalig bevestigde? Een potje: de overschrijding van deze maand bestond
    alleen uit dat bedrag. Zonder potje (eenmalig, de lek-regel, zonder potje): wat overblijft haalt de drempel van een signaal
@@ -14239,11 +14358,11 @@ const SAL_AFWIJK_DAGEN=60;   // alleen een storting van de laatste 60 dagen vraa
 function salDagenTussen(a, b){ return Math.round((new Date(String(b).slice(0,10)+'T12:00:00')-new Date(String(a).slice(0,10)+'T12:00:00'))/864e5); }
 function salWeekdag(ymd){ return new Date(String(ymd).slice(0,10)+'T12:00:00').getDay(); }
 /* de bron van je salaris: de partij van salarisBetalingLaatst() (blok 20), met zijn betalingen, een per dag */
-function salBron(){ let sl=null; try{ sl=salarisBetalingLaatst(nextYM(thisYM())); }catch(_){} if(!sl) return null;
+function salBron(){ return bkMemo('salBron', ()=>{ let sl=null; try{ sl=salarisBetalingLaatst(nextYM(thisYM())); }catch(_){} if(!sl) return null;
   if(holdingPartij(sl)) return null;   // v510b punt 4: de holding is nooit je salarisbron (salarisKandidaat() laat hem al weg; dit is de tweede lezer)
   const key=recurKey(sl), dagen=[...new Set(TX.filter(t=>!t.pending && t.amount>0 && recurKey(t)===key && (CATS[catOf(t)]||{}).type==='income' && !(SET.onregelmatig&&SET.onregelmatig[t.id])).map(t=>t.date.slice(0,10)))].sort();
   let naam=String(txNaam(sl)||'').replace(/[\s.,;:\u00b7-]+$/,'').trim(); if(!naam) naam=titleCase(cleanMerch(sl.name||'')||sl.name||key);   // zonder losse leestekens, zoals inkomenBron() (v365)
-  return {sl, key, naam, dagen, acc:sl.acc}; }
+  return {sl, key, naam, dagen, acc:sl.acc}; }, r=>r?{...r, dagen:r.dagen.slice()}:r); }
 /* de regel: jouw antwoord, anders de dag die het vaakst voorkomt bij betalingen op een werkdag (di-vr; een maandag kan een
    verschoven weekend zijn) */
 function salRegel(B){ if(!B) return periodeMemo('salRegel', '', ()=>salRegelKern()); return salRegelKern(B); }
@@ -14415,12 +14534,11 @@ function periodeBudgetFp(ym, start){ let base={}; try{ base=budgetVoorMaand(ym)|
   let sal=false; if(start){ const tot=rekDag(start, 6); sal=TX.some(t=>!t.pending && t.amount>0 && String(t.date).slice(0,10)>=start && String(t.date).slice(0,10)<=tot && (CATS[catOf(t)]||{}).type==='income'); }
   return JSON.stringify([base, SET.potWekelijks||{}, SET.vastDatum||{}, SET.vastVerwacht||[], sal, 'v521a']); }   // v521a: een betaalde termijn blijft vast, dus een vastlegging van daarvoor wordt een keer opnieuw bepaald
 function periodeBudgetOpStart(start){ if(!start || start===vandaagYMD() && !TX.some(t=>String(t.date).slice(0,10)>start)) return null;
-  const wasTX=TX, wasDag=window._voorbeeldDag; let R=null;
+  const wasTX=TX, wasDag=window._voorbeeldDag, z=simIn(); let R=null;   // v554: simIn() is een eigen datastand
   /* _dataGen mee: telbareTx() hangt aan _dataGen en zou anders de volle TX teruggeven (gemeten) */
-  const vers=()=>{ _dataGen++; try{ runMemoVergeten(); }catch(_){} window._rekV=null; };
-  try{ TX=TX.filter(t=>String(t.date).slice(0,10)<=start); window._voorbeeldDag=start; vers(); R=periodeBudgetKern(); }
+  try{ TX=TX.filter(t=>String(t.date).slice(0,10)<=start); window._voorbeeldDag=start; R=periodeBudgetKern(); }
   catch(_){ R=null; }
-  finally{ TX=wasTX; window._voorbeeldDag=wasDag; vers(); }
+  finally{ TX=wasTX; window._voorbeeldDag=wasDag; simUit(z); }
   return R; }
 /* v529 (deel 0): (a) = DE HERKENDE VASTE TERMIJNEN VAN DEZE PERIODE PER CATEGORIE (betaald + nog verwacht), met dezelfde generator en
    herkenning als periodeVooruitKern (fBet + vastNog). Plus mAct = het maandbedrag van de ACTIEVE HERKENDE (recurring) posten per
@@ -14486,7 +14604,7 @@ function periodeBudget(P, opts){ let pb=periodeBudgetKern(P, opts); if(!pb) retu
   const kopie=Object.assign({}, pb); delete kopie.P;
   V[pb.start]={fp, op:vandaag, pb:JSON.parse(JSON.stringify(kopie))};
   const ks=Object.keys(V).sort(); while(ks.length>PB_VAST_MAX) delete V[ks.shift()];
-  try{ save(true); }catch(_){}
+  try{ boekLater(); }catch(_){}
   pb.vastgelegd=vandaag; return pb; }
 /* v521a (punt 2): EEN VASTE LAST DIE AL IN DE PERIODE IS BETAALD BLIJFT VAST. GEMETEN (deel 0b): vastCur komt uit rekTermijnen vanaf de
    LAATSTE betaling, dus zodra een incasso van deze periode geboekt is (een abonnement van EUR 9 op de 24e) valt zijn termijn uit de lijst en
@@ -15593,7 +15711,7 @@ function salOverboekTekst(P, r, b){ let U=null; try{ U=rekUitlegRij(P, r, null);
   return `nodig tot ${dagKort(P.eind)} ${euro0(U.nodig)} · ${staat}${r.sal?` · je salaris komt hier binnen${P.nu?'':' op '+dagKort(sd)}`:''}`; }
 /* v553a (1d): DE PERIODE VAN DE SHEET IS DIE VAN HET KAARTJE OP GRIP (periodeMoment: de vaste start, niet de dag waarop het salaris binnenkwam) */
 function salSheetPeriode(P){ let M=null; try{ M=periodeMoment(); }catch(_){} const X=(M && M.start && M.eind && P.per0 && M.ym===P.per0.ym)?M:P; return {start:X.start, eind:X.eind, dagen:salDagenTussen(X.start, X.eind)+1}; }
-function renderSalVerdeling(){ const S=window._salv||{}, P=salVerdeelP(); if(!P || !P.ok){ $('#sheet').innerHTML=`<div class="grab"></div><div id="salVerdeling"><div style="font-weight:800">Zo verdeel je je salaris</div><div class="small" style="margin-top:6px">Dit is nu niet te rekenen: ${esc((P&&P.reden)||'onbekend')}.</div></div>`; return; }
+function renderSalVerdeling(){ rekenIn(); try{ const S=window._salv||{}, P=salVerdeelP(); if(!P || !P.ok){ $('#sheet').innerHTML=`<div class="grab"></div><div id="salVerdeling"><div style="font-weight:800">Zo verdeel je je salaris</div><div class="small" style="margin-top:6px">Dit is nu niet te rekenen: ${esc((P&&P.reden)||'onbekend')}.</div></div>`; return; }
   S.hoe=S.hoe||{};
   const kq=esc(S.key||'').replace(/'/g,"\\'"), aan=S.modus==='aanpassen', A=salAfspraakBedragen(P, S), B=A.B, opzij=A.opzij, GD=A.gedaan||null, restSal=aan && (S.eigenOpzij!=null || !!GD);
   /* v553a (1a): de regel "al gedaan op <dag>" en het lege aanvulveld */
@@ -15636,7 +15754,7 @@ function renderSalVerdeling(){ const S=window._salv||{}, P=salVerdeelP(); if(!P 
     ${salOverschotHtml(A.T.N)}
     ${rekBelegNietHtml()}
     ${GD?`<div style="margin-top:10px">${gevolg}</div>${S.periode?periodeBudgetHtml(P):''}`:''}
-    ${voet}</div>`; }
+    ${voet}</div>`; } finally{ rekenUit(); } }
 function salVerdelingVeld(acc, v){ const S=window._salv; if(!S) return; S.eigen=S.eigen||salAdviesB(salVerdeelP()); const n=numIn(v), w=n==null?0:Math.max(n,0);
   if(S.gedaan){ S.aanv=S.aanv||{}; if(n==null) delete S.aanv[acc]; else S.aanv[acc]=w; }
   else if(acc==='__opzij') S.eigenOpzij=w; else if(acc==='__res') S.eigenRes=w; else S.eigen[acc]=w;
@@ -15704,7 +15822,7 @@ function salVerdelingMeldingHtml(vroeg, M0){ const M=M0||salVerdelingMelding(); 
 /* ===== v496: DE MOMENT-1-SHEET EN DE KAART =====
    De sheet van punt 1 is renderSalVerdeling in de periode-modus (S.periode): dezelfde verdeling van v440 met een budget-blok ervoor
    (periodeBudgetHtml) en de knoppen Vastleggen / Aanpassen / Later. Vastleggen legt budget EN verdeling samen vast. */
-function openPeriodeStart(){ const M=periodeMoment()||{}; window._salv={key:'periode', modus:null, eigen:null, hoe:{}, bron:'', periode:true, vroeg:M.soort==='vroeg'};
+function openPeriodeStart(){ rekenIn(); try{ const M=periodeMoment()||{}; window._salv={key:'periode', modus:null, eigen:null, hoe:{}, bron:'', periode:true, vroeg:M.soort==='vroeg'};
   /* v523 (punt 1): met een vorige afspraak de velden op die afspraak (je echte overboekingen), niet op het voorstel */
   const SV=SET.salVerdeling; let P=null; try{ P=salVerdeelP(); }catch(_){}
   /* v553a (deel 1): is er van dit salaris al overgemaakt, dan staat dat er als gedaan en is elk veld een aanvulling (leeg, niets voorgekozen) */
@@ -15715,7 +15833,7 @@ function openPeriodeStart(){ const M=periodeMoment()||{}; window._salv={key:'per
     S.eigen=Object.assign(salAdviesB(P), e); S.eigenOpzij=SV.opzij!=null?Math.round(+SV.opzij||0):null; S.eigenRes=SV.reserveringen!=null?Math.round(+SV.reserveringen||0):null; S.modus='aanpassen'; S.vanAfspraak=true;
     /* v526: koos je bij Reserveren onder plan "vanaf de volgende periode", dan staan je reserveringen hier op dat bedrag */
     try{ const PV=periodeVan(vandaagYMD()), Y=lagenResVolgende(PV&&PV.start?String(PV.start):vandaagYMD()); if(Y!=null) S.eigenRes=Y; }catch(_){} }
-  renderSalVerdeling(); showSheetBg(); }
+  renderSalVerdeling(); showSheetBg(); } finally{ rekenUit(); } }
 /* het budget-blok van de nieuwe periode in de indeling van v497: VAST (de vaste lasten in de periode op hun datum, inclusief het vaste
    deel van een gesplitst potje), POTJES (alleen het variabele deel, per dag / per keer), en Contant apart; het totaal is ongewijzigd.
    EEN bron (periodeBudget); data-periodebudget draagt het totaal in centen, data-pbvasttotaal / data-pbpotjestotaal de buckets. */
@@ -15793,7 +15911,7 @@ function werkdagPlus(d, n){ let x=d; for(let i=0;i<n;i++) x=werkdagNa(x); return
 function overboekLaatVanaf(dag){ return werkdagPlus(dag, OVERBOEK_LAAT_DAGEN); }
 function overboekDagKeuze(acc){ return ((SET.overboekDag||{})[acc]==='zelfde')?'zelfde':'erna'; }
 function overboekDagZet(acc, k){ SET.overboekDag=Object.assign({}, SET.overboekDag||{}); SET.overboekDag[acc]=k==='zelfde'?'zelfde':'erna'; save(); try{ if(window._totsal) renderTotSalaris(); }catch(_){} }
-function overboekVerwacht(){ const SV=SET.salVerdeling; if(!SV || !SV.rek) return []; let SP=null; try{ SP=salPeriode(); }catch(_){} if(!SP || !SP.cur || !SP.cur.werkelijk) return [];
+function overboekVerwacht(){ return bkMemo('overboekVerwacht', ()=>{ const SV=SET.salVerdeling; if(!SV || !SV.rek) return []; let SP=null; try{ SP=salPeriode(); }catch(_){} if(!SP || !SP.cur || !SP.cur.werkelijk) return [];
   const sal=SP.cur.werkelijk, vandaag=vandaagYMD(); if(vandaag>SP.cur.eind) return [];
   const van=SV.salAcc||(SP.B&&SP.B.acc)||null; if(!van) return [];
   const doel=[]; for(const [a,v] of Object.entries(SV.rek)){ const b=Math.round(+v||0); if(a===van || !(b>0)) continue; doel.push({naar:a, bedrag:b, soort:'rekening'}); }
@@ -15815,7 +15933,7 @@ function overboekVerwacht(){ const SV=SET.salVerdeling; if(!SV || !SV.rek) retur
     const gezien=!(nog>=0.5);
     const laat=!gezien && vandaag>=overboekLaatVanaf(dag);
     const telDag=(gezien || laat)?null:(dag>vandaag?dag:rekDag(vandaag,1));
-    return Object.assign({van, dag, sal, gezien, laat, telDag, binnen, nog:gezien?0:nog}, o); }); }
+    return Object.assign({van, dag, sal, gezien, laat, telDag, binnen, nog:gezien?0:nog}, o); }); }); }
 /* v523 (punt 3): DE AFSCHRIJVING DIE HET TEKORT MAAKT. Dezelfde dagen en bedragen als salProjectie (r.uitDagDelen), binnen een dag eerst
    wat er binnenkomt (je overboeking), dan de vaste lasten op hun datum, de inleg en de potjes met contant; de post waarop het saldo onder
    nul gaat. Tot v523 noemde de melding de duurste vaste termijn van de hele periode ("grootste post"), en die las alsof hij op de dag van
@@ -15887,7 +16005,7 @@ function salGeenSpaarGekozen(){ const K=gripMaandLees('gripKeuze', thisYM())['sp
 /* de schrijver (bij het tekenen van Grip): een keer per rekening per periode, opnieuw bij meer dan EUR 100 erbij */
 function salTekortBewaar(){ const T=salTekortData(); if(!T.length) return false; const A=SET.salTekort=SET.salTekort||{}; let w=false;
   for(const x of T){ const P=A[x.start]=A[x.start]||{}, r=P[x.acc]; if(!r || x.tekort>r.tekort+SAL_TEKORT_OPNIEUW){ P[x.acc]={op:vandaagYMD(), tekort:x.tekort, datum:x.datum, eerder:r?r.tekort:null}; w=true; } }
-  if(w) save(true); return w; }   /* v490: boekhoud-save, bumpt _dataGen niet (zie save(stil)) */
+  if(w) boekLater(); return w; }   /* v490: boekhoud-save, bumpt _dataGen niet (zie save(stil)) */
 /* v479: salTekortStand is de LIVE stand (geen één-dag-regel meer): hij blijft tot alle rekeningen passen of de periode
    eindigt, en salTekortData is al zo begrensd. Zien toont hem niet meer; hij staat in de bel (groep "Geld op je
    rekeningen") en in een pop-up die bij elke app-opening verschijnt zolang de melding open is, tot je een rekening aantikt. */
@@ -16545,9 +16663,9 @@ function naJeSalarisTekst(N){ return N&&!N.geenNa?`van je verhoging van ${euro0(
 /* "Verhoging verdelen": een vast bedrag per maand naar Plan, met het gevolg voor wat Plan nog te gaan heeft (in het geheugen
    doorgerekend, zonder save) */
 function verhogingVoorstel(N){ const v=N&&!N.geenNa?Math.max(N.d-Math.max(N.extra,0),0):(N?N.d:0); return Math.max(Math.round(v/50)*50, 50); }
-function planNaInleg(bedrag){ const sm=SET.savingMode, sa=SET.savingAmount; let K0=null, K1=null;
-  try{ K0=planKpiData(allocatePlan(), planCapacity()); let cur=0; try{ cur=Math.round(monthlySavingTarget()); }catch(_){} SET.savingMode='amount'; SET.savingAmount=cur+bedrag; K1=planKpiData(allocatePlan(), planCapacity()); }catch(_){}
-  finally{ if(sm===undefined) delete SET.savingMode; else SET.savingMode=sm; if(sa===undefined) delete SET.savingAmount; else SET.savingAmount=sa; }
+function planNaInleg(bedrag){ const sm=SET.savingMode, sa=SET.savingAmount; let K0=null, K1=null, z=null;
+  try{ K0=planKpiData(allocatePlan(), planCapacity()); let cur=0; try{ cur=Math.round(monthlySavingTarget()); }catch(_){} z=simIn(); SET.savingMode='amount'; SET.savingAmount=cur+bedrag; K1=planKpiData(allocatePlan(), planCapacity()); }catch(_){}
+  finally{ if(z) simUit(z); if(sm===undefined) delete SET.savingMode; else SET.savingMode=sm; if(sa===undefined) delete SET.savingAmount; else SET.savingAmount=sa; }
   return {K0, K1}; }
 function openVerhogingVerdelen(){ const N=naJeSalarisData(); if(!N){ closeSheet(); return; } window._vhv={bedrag:verhogingVoorstel(N)}; renderVerhogingVerdelen(); showSheetBg(); }
 function renderVerhogingVerdelen(){ const N=naJeSalarisData(), S=window._vhv||{}; if(!N){ closeSheet(); return; } const b=Math.max(Math.round(+S.bedrag||0),0);
@@ -16799,7 +16917,7 @@ function gripAfgehandeldBewaar(C){ const m=C.m||thisYM(), vm=prevYM(m), A=SET.gr
     else { const t=symKeuzeTekst(s, C); if(nu[s.id].tekst!==t){ nu[s.id].tekst=t; w=true; } } }
   if(!Object.keys(nu).length) delete A[m];
   if(!Object.keys(A).length) delete SET.gripAfgehandeld;
-  if(w) save(true); }   /* v490: boekhoud-save (SET.gripAfgehandeld voedt geen berekening), bumpt _dataGen niet */
+  if(w) boekLater(); }   /* v490: boekhoud-save (SET.gripAfgehandeld voedt geen berekening), bumpt _dataGen niet */
 /* v436: HET LABEL UIT DE PATROONLOGICA BIJ EEN SIGNAAL (dezelfde bron als de tegels van v382, insPatronen). Per potje: herhaalt
    zich (de hoeveelste maand en het bedrag van vorige maand), past niet in je potje, of nieuw deze maand. "Herstelt zich" is een
    positief signaal: groene stip, geen keuze en geen "waarom", en na GRIP_HERSTEL_DAGEN (7) vanzelf bij Afgehandeld. */
@@ -16818,7 +16936,7 @@ function gripHerstelBewaar(){ let P=[]; try{ P=insPatronen('alle').filter(p=>p.s
   const m=thisYM(), A=SET.herstelGezien=SET.herstelGezien||{}, H=A[m]=A[m]||{}; let w=false;
   for(const p of P) if(!H[p.k]){ H[p.k]=vandaagYMD(); w=true; }
   if(!Object.keys(H).length) delete A[m]; if(!Object.keys(A).length) delete SET.herstelGezien;
-  if(w) save(true); }   /* v490: boekhoud-save (SET.herstelGezien voedt geen berekening), bumpt _dataGen niet */
+  if(w) boekLater(); }   /* v490: boekhoud-save (SET.herstelGezien voedt geen berekening), bumpt _dataGen niet */
 /* Signalen: alleen feiten, elk met "waarom ›" naar hetzelfde symptoom in Begrijpen. Geen knop die iets verandert. */
 function gripSignalenKaart(C){ const PI=gripPatroonInfo(); if(!C.sym.length && !PI.herstel.length) return ''; const S=gripSignaalStand(C);
   const lbl=s=>{ const l=s.label||(s.k?PI.lab[s.k]:null); return l?`<span class="small" data-signaallabel="${l.soort}" style="display:block;font-size:var(--fs-xs);line-height:1.35"><span style="color:${l.soort==='nieuw'?'var(--blue)':'var(--red)'}">${esc(l.t)}</span>${l.b?` <span style="color:var(--mut2)">· ${esc(l.b)}</span>`:''}</span>`:''; };
@@ -18303,7 +18421,7 @@ function gripKopDelen(){ const d=[];
   return d; }
 function gripKopRegel(){ const d=gripKopDelen();
   return `<details class="vak vak-plat" data-vak="gripkop" id="gripKopRegel" data-gripkop="${esc(d.map(x=>x.k).join(','))}"${vakOpen('gripkop', false)?' open':''} ontoggle="vakZet('gripkop', this.open)" style="margin:0 2px 8px"><summary class="vak-kop"><span class="kz-een" data-gripkoptekst style="flex:1;min-width:0;font-weight:700">${esc(d.map(x=>x.t).join(' · '))||'Tegels en budget'}</span><span class="vak-pijl">▾</span></summary><div class="vak-in">${gripMeters()}${gripBudgetBalk()}</div></details>`; }
-function renderMaand(){
+function renderMaand(){ rekenIn(); try{
   /* v428: GRIP ALS CYCLUS (fase 1). Een vaste bovenkant (gripMeters, gripTabsHtml) en per tab een eigen inhoud; Grip opent
      altijd op Zien (go('maand')). De cyclus (gripCyclus) wordt een keer per render opgehaald: valtOpSignals() schrijft
      ook (de log-records en `getoond`, v314). "Let op" is geen kaart meer: de feiten staan op Zien bij Signalen, de
@@ -18313,9 +18431,9 @@ function renderMaand(){
      opnieuw. Zo rekent een tabwissel geen gripCyclus en geen rekVoorstelRuw (test f). */
   /* v535 (deel 5c): de cyclus wordt bij een tabwissel hergebruikt; de sleutel draagt ook de potjes, zodat een potje-wijziging (ook met een
      boekhoud-save die _dataGen niet ophoogt) het signaal direct bijwerkt en nooit een oude cyclus uit de cache komt. */
-  const ck=_dataGen+'|'+vandaagYMD()+'|'+voorbeeldSleutel(), wissel=!!window._gripTabWissel; window._gripTabWissel=false;
+  const ck=gripCycSleutel(), wissel=!!window._gripTabWissel; window._gripTabWissel=false;
   const C=(wissel && window._gripCyc && window._gripCycK===ck)?window._gripCyc:perfK('gripCyclus', gripCyclus); window._gripCyc=C; window._gripCycK=ck;
-  try{ if(salRegelZaai()) save(); }catch(_){} try{ salTekortBewaar(); }catch(_){}   // v435: voor het tekenen, zodat Zien de waarschuwing van vandaag meteen toont
+  try{ if(salRegelZaai()){ _dataGen++; boekLater(); } }catch(_){} try{ salTekortBewaar(); }catch(_){}   // v554: de salarisregel is een invoer, dus wel ophogen; het schrijven gaat na het tekenen. v435: voor het tekenen, zodat Zien de waarschuwing van vandaag meteen toont
   let V=null; try{ V=maandVooruit(); }catch(_){}
   const tab=gripTab();
   let inhoud='';
@@ -18334,7 +18452,7 @@ function renderMaand(){
   } else {
     inhoud=gripTerugblikHtml();
   }
-  gripOpzijBewaar(); gripTeRuimBewaar(); try{ gripAfgehandeldBewaar(C); }catch(_){} try{ gripHerstelBewaar(); }catch(_){}
+  gripBoekhouding(C);
   /* v434: DE KOOPKNOP IS EEN VASTE BALK (.grip-koopbalk) die direct op de menubalk aansluit, met een dichte achtergrond, dus er
      schuift geen inhoud zichtbaar onder. Elke tab krijgt onderaan een opvulling van de hoogte van die balk plus 16px
      (gripKoopbalkMaat), zodat de laatste kaart helemaal leesbaar is als je naar beneden scrolt. */
@@ -18344,7 +18462,7 @@ function renderMaand(){
   gripKoopbalkMaat();
   if(tab==='zien') gripZienPas(C); else gripTabPas(C, tab);
   try{ if(document.getElementById('gripLetOpSheet') && $('#sheetBg').classList.contains('show')) renderGripLetOp(); }catch(_){}
-}
+} finally{ rekenUit(); } }
 /* ===== v388: GRIP DEEL 2: BEGRIJPEN, KIEZEN EN TERUGBLIK =====
    Een PATROON is een oorzaak met de signalen die eruit volgen. Er zijn drie bronnen en geen nieuwe meting:
    (1) ONTTREKKINGEN van je spaarrekening deze maand (gripSpaarOpnames(), sinds onderhoud4b; tot dan spaarStortStand().uitTx). Die zijn ALTIJD een patroon en staan ALTIJD eerst; de potjes die deze maand boven eindigen
@@ -18408,7 +18526,7 @@ function verhuisZaai(){ const Z=SET.kennis425=SET.kennis425||{}; if(Z.verhuis535
    spaarrekening is, binnen VERSCHUIF_DAGEN dagen (de tegenkant, zoals bij lagenOpnameNaar). Landde het op je salarisrekening en ging
    het daar binnen dezelfde dagen met hetzelfde bedrag weer af naar een eigen rekening, dan is die rekening de bestemming. Zonder
    tegenkant null: dan noemt het signaal geen rekening. */
-function opnameNaarRek(t){ if(!t || !(t.amount<0)) return null;
+function opnameNaarRek(t){ return bkMemo('opnameNaarRek|'+(t&&t.id), ()=>{ if(!t || !(t.amount<0)) return null;
   let sav=new Set(); try{ sav=new Set(n26SavingsAccounts()); }catch(_){}
   const c=-Math.round(t.amount*100), d=String(t.date).slice(0,10), tot=rekDag(d, VERSCHUIF_DAGEN), dt=x=>String(x.date).slice(0,10), T=telbareTx();
   const eig=new Set(OWN||[]);
@@ -18417,7 +18535,7 @@ function opnameNaarRek(t){ if(!t || !(t.amount<0)) return null;
   let salAcc=''; try{ salAcc=(SET.salVerdeling||{}).salAcc||''; }catch(_){}
   if(salAcc && x.acc===salAcc){ const y=T.find(z=>z && z.acc===salAcc && Math.round(z.amount*100)===-c && dt(z)>=dt(x) && dt(z)<=tot);
     if(y){ const z=T.find(w=>w && w.acc!==salAcc && w.acc!==t.acc && !sav.has(w.acc) && eig.has(w.acc) && Math.round(w.amount*100)===c && dt(w)>=dt(y) && dt(w)<=tot); if(z) return z.acc; } }
-  return x.acc; }
+  return x.acc; }); }
 function gripOpnameNaarTekst(T){ const R=[]; for(const t of (T||[])){ const a=opnameNaarRek(t); if(a && !R.includes(a)) R.push(a); }
   if(!R.length) return ''; const n=R.map(a=>{ try{ return accLabel(a); }catch(_){ return a; } }); return 'naar '+(n.length>1?n.slice(0,-1).join(', ')+' en '+n[n.length-1]:n[0]); }
 function gripSalarisVoor(d){
@@ -18687,7 +18805,7 @@ function gripStapOpen(){ try{ return gripOpenAantal(window._gripCyc||gripCyc())>
 function gripStapSinds(P){
   const M=gripMaandMap('gripStapSinds', thisYM()); let nw=false;
   for(const p of P) if(!M[p.id]){ M[p.id]=vandaagYMD(); nw=true; }
-  if(nw) save(true); return M;   // v492: stil (geen _dataGen-bump) — een boekhoud-save tijdens het tekenen mag de rekencache niet legen (koude-cache-cascade over de tabs)
+  if(nw) boekLater(); return M;   // v492: stil (geen _dataGen-bump) — een boekhoud-save tijdens het tekenen mag de rekencache niet legen (koude-cache-cascade over de tabs)
 }
 /* v391: het label van het bedrag op een patroonregel: wat het IS, geen effect. */
 function gripBedragLabel(p){
@@ -18703,7 +18821,7 @@ function gripNaarBegrijpen(pid){
    bestaande sheet (openTeRuim()) en telt niet mee in "X van N": het is geen patroon maar een instelling. Hij verdwijnt
    na verlagen of "laten staan" in die maand. */
 function gripTeRuimBewaar(){ try{ const ym=thisYM(), ks=teRuim().map(x=>x.k).sort(); SET.teRuimMaand=SET.teRuimMaand||{};
-  if(JSON.stringify(SET.teRuimMaand[ym]||null)!==JSON.stringify(ks)){ SET.teRuimMaand[ym]=ks; save(true); } }catch(_){} }   /* v490: snapshot bij het tekenen, stil opslaan (voedt geen gecachte berekening) */
+  if(JSON.stringify(SET.teRuimMaand[ym]||null)!==JSON.stringify(ks)){ SET.teRuimMaand[ym]=ks; boekLater(); } }catch(_){} }   /* v490: snapshot bij het tekenen, stil opslaan (voedt geen gecachte berekening) */
 function gripTeRuimHerzien(){
   let TR=[]; try{ TR=teRuim(); }catch(_){ return []; }
   const ym=thisYM(), M=SET.teRuimMaand||{}, L=(SET.teRuimLaten||{})[ym]||{}, U=new Set(gripTeRuimUitgevoerd(ym).map(x=>x.k));
@@ -18761,7 +18879,7 @@ const GRIP_SPAAR_HALF=0.8;
 function gripOpzijVan(ym){ if(ym===thisYM()){ try{ return Math.round(planKpiData().opzij); }catch(_){ return null; } }
   const s=gripMaandLees('gripOpzij', ym); return (s && s.opzij!=null)?s.opzij:null; }
 function gripOpzijBewaar(){ try{ const o=planKpiData().opzij; if(o==null) return; const ym=thisYM(); SET.gripOpzij=SET.gripOpzij||{};
-  if(!SET.gripOpzij[ym] || SET.gripOpzij[ym].opzij!==Math.round(o)){ SET.gripOpzij[ym]={opzij:Math.round(o)}; save(true); } }catch(_){} }   /* v490: snapshot bij het tekenen, stil opslaan (voedt geen gecachte berekening) */
+  if(!SET.gripOpzij[ym] || SET.gripOpzij[ym].opzij!==Math.round(o)){ SET.gripOpzij[ym]={opzij:Math.round(o)}; boekLater(); } }catch(_){} }   /* v490: snapshot bij het tekenen, stil opslaan (voedt geen gecachte berekening) */
 function gripRegelUitkomst(r, ym){
   if(r.soort==='potmax'){ const sp=Math.round((catSpendMap(ym)||{})[r.k]||0);
     const potEind=ym===thisYM()?(+(SET.budgets||{})[r.k]||0):(+(maandPotjes(ym).B||{})[r.k]||0);
@@ -22155,7 +22273,7 @@ function isSpaarOpname(t, sav, terug){ if(!t || !(t.amount<0) || !sav || !sav.ha
   return true; }
 /* wat er in de periode op een rekening is bijgeschreven (bruto, de stortingen); voor "gestort" per laag. */
 function lagenGestortOp(acc, PW){ if(!acc || !PW) return 0; let c=0;
-  for(const t of telbareTx()){ if(t.acc!==acc || !(t.amount>0)) continue; const d=String(t.date).slice(0,10); if(d<PW.start || d>PW.eind) continue; c+=Math.round(t.amount*100); }
+  for(const t of txTussen(String(PW.start), String(PW.eind))){ if(t.acc!==acc || !(t.amount>0)) continue; const d=String(t.date).slice(0,10); if(d<PW.start || d>PW.eind) continue; c+=Math.round(t.amount*100); }
   return c/100; }
 function planLagenHero(L){
   L=L||lagenData();
@@ -22546,7 +22664,7 @@ function openLagenLog(){
 function lagenSV(PW){ const SV=SET.salVerdeling||{};
   if(PW && PW.eind && SV.start && String(SV.start)>String(PW.eind) && SV.vorige && typeof SV.vorige==='object') return Object.assign({}, SV, {rek:SV.vorige.rek||SV.rek, opzij:SV.vorige.opzij, reserveringen:SV.vorige.reserveringen, op:SV.vorige.op, vorigeAfspraak:true});
   return SV; }
-function lagenGestort(){
+function lagenGestort(){ return bkMemo('lagenGestort', ()=>{
   const PW=lagenPeriode(); if(!PW) return null;
   const SV=lagenSV(PW);
   let stort=null; try{ const C=salSplitCfg(); if(C){ for(const t of telbareTx()){ if(!salSplitStorting(t,C)) continue; const d=String(t.date).slice(0,10); if(d>=PW.start && d<=PW.eind){ stort=salSplitsing(t); if(stort) break; } } } }catch(_){}
@@ -22610,7 +22728,7 @@ function lagenGestort(){
   return {PW, SV, stort, surplus, surplusGestort, vast, marge, lagen, meer, gSav, eruit, eruitBesch, eruitDoelen, eruitAanv, opnames, netto, planOpzij, planTerug, gTerug, besteed, besteedPer,
     extra:{bedrag:surplus, verg:stort?Math.round(+stort.verg||0):0, eenmalig:stort?Math.round(+stort.eenmalig||0):0, naar:extraNaar, naarId:extraNaarId, naarNaam:extraNaarNaam, laten:extraLaten, gekozen:extraGekozen, overTeMaken:extraLaten?0:Math.max(Math.round((surplus-surplusGestort)*100)/100,0)},
     gestortBinnen:!!stort};
-}
+}); }
 /* de verklaring van het verschil (test c: sluit tot op de euro = meer). Surplus-regel (vergoedingen + eenmalig), per
    betaalrekening het verschil tussen verdeling en werkelijke storting (>= EUR 10), en een sluitregel voor de rest. */
 /* onderhoud4 (tweede aanvulling, optie 2 van de gebruiker): WAAR GING EEN OPNAME HEEN. Per opname (datum d) de bijschrijvingen op je
@@ -22790,7 +22908,8 @@ function overTeMakenKern(vrijOud){ const per={}; let rest=Math.max(Math.round((+
     D.c+=c; D.rek[t.acc]=(D.rek[t.acc]||0)+c; D.aankopen.push({t, bedrag:c/100, deel:c<open}); if(dt(t)<D.sinds) D.sinds=dt(t); }
   for(const id in per){ const D=per[id]; D.bedrag=D.c/100; for(const a in D.rek) D.rek[a]=D.rek[a]/100; delete D.c; }
   return {totaal:(cap-rest)/100, per}; }
-function spaarPlanAansl(P, SE){
+function spaarPlanAansl(P, SE){ return P||SE ? spaarPlanAanslKern(P, SE) : bkMemo('spaarPlanAansl', ()=>spaarPlanAanslKern()); }   // v554: zonder argumenten een keer per datastand
+function spaarPlanAanslKern(P, SE){
   let S=null; try{ S=spaarSaldo(); }catch(_){} if(!S || S.missing) return null;
   P=P||allocatePlan(); SE=SE||planStandEind(P);
   const TK=SE.TK||planTekort(P), nog=TK.nog, zgAf=TK.zg, doelen=[]; let geld=0, toe=0, terug=0, zonder=0, keuzeTerug=0;
@@ -23046,7 +23165,7 @@ function openVerdeling(){
 }
 /* Doorrekenen in het geheugen, zonder save(): de stand van de sheet geldt even, en wordt daarna teruggezet. */
 function verdelingSimuleer(st){
-  const oudV=SET.planVerdeling, oudO=SET.planOrder;
+  const oudV=SET.planVerdeling, oudO=SET.planOrder, z=simIn();
   try{
     SET.planVerdeling=st.modus==='zelf'?{modus:'zelf', bedragen:Object.assign({},st.bedragen), bijVol:st.bijVol||'vraag'}:{modus:'volgorde'};
     /* de volgorde van de sheet is al door planOrdeMag() gegaan (verdelingVerplaats()); toch nooit een volgorde doorrekenen
@@ -23057,7 +23176,7 @@ function verdelingSimuleer(st){
     /* de vol-datum uit de projectie (planVooruit(), v307): ook voor een doel dat deze maand nog niets krijgt */
     for(const p of P) p.eta=(p.status==='bereikt'||p.status==='gepauzeerd'||p.type==='aflossen')?p.eta:(vol[p.id]!=null?vol[p.id]:null);
     return {P, reeks};
-  } finally { SET.planVerdeling=oudV; SET.planOrder=oudO; }
+  } finally { SET.planVerdeling=oudV; SET.planOrder=oudO; simUit(z); }
 }
 function verdelingData(){
   const st=window._vd; if(!st) return null;
@@ -23563,9 +23682,9 @@ function planToeZet(id, v){ v=Math.max(pvR2(v),0); if(id===PV_VRIJ) return;
   let bst=0; if(g.besteden){ try{ bst=uitDoelSom(g.id)||0; }catch(_){} }
   g.gespaard=pvR2(v+bst); }
 function planToeSim(wijz, fn){
-  const g0=JSON.stringify(SET.goals||[]), had=Object.prototype.hasOwnProperty.call(SET,'nfToegewezen'), nf0=SET.nfToegewezen;
+  const g0=JSON.stringify(SET.goals||[]), had=Object.prototype.hasOwnProperty.call(SET,'nfToegewezen'), nf0=SET.nfToegewezen, z=simIn();
   try{ for(const id of Object.keys(wijz||{})) planToeZet(id, wijz[id]); return fn(); }
-  finally{ SET.goals=JSON.parse(g0); if(had) SET.nfToegewezen=nf0; else delete SET.nfToegewezen; }
+  finally{ SET.goals=JSON.parse(g0); if(had) SET.nfToegewezen=nf0; else delete SET.nfToegewezen; simUit(z); }
 }
 function planVerplaatsRijen(){ let P=[]; try{ P=allocatePlan(); }catch(_){} return P.filter(p=>(p.type==='goal'||p.type==='noodfonds') && !p.nfOnbekend); }
 function planVerplaatsMag(id){ if(id===PV_VRIJ) return pvVrij()>0.004; return planVerplaatsRijen().some(p=>p.id===id) && planToeVan(id)>0; }
@@ -24440,7 +24559,7 @@ function renderAssets(){
  * dus als externe partij opduiken; de melding stelt alleen vast en wijzigt niets, dus dat kost
  * hooguit een tik om hem weg te zetten. */
 const BEZIT_MIN_POSTEN = 3;      // minder dan dit is geen patroon maar een incident
-function beleggingZonderBezitting(){
+function beleggingZonderBezitting(){ return bkMemo('beleggingZonderBezitting', ()=>{
   let eigen, eigenNamen;
   try {
     eigen = new Set(OWN);
@@ -24468,7 +24587,7 @@ function beleggingZonderBezitting(){
     .filter(r => !assets.some(a => a.includes(r.naam.toLowerCase()) || r.naam.toLowerCase().includes(a)))
     .map(r => ({ ...r, som: Math.round(r.som) }))
     .sort((a, b) => b.som - a.som);
-}
+}, v=>v.slice()); }
 /* v332: wat er de laatste maanden werkelijk naar deze bezitting ging, uit je gekoppelde boekingen.
    v333: ging er inleg heen NA de dag waarop je de waarde invulde, dan staat hier de optelling die het
    getal rechts maakt, en niet nog eens de maand: hetzelfde bedrag twee keer op een rij is een tweede
@@ -25576,7 +25695,7 @@ function renderOnttrekkingSheet(){
     ${onttrekkingUitkomst(K)}${geen}
     <div style="font-size:var(--fs-xs);color:var(--mut2);margin-top:14px;padding:8px 10px;background:rgba(159,176,199,.07);border-radius:8px">Rekenvoorbeeld met je eigen aannames uit de vermogensreis. Je uitgaven en maandinleg blijven hierbij gelijk. Geen advies of belofte.</div>`;
 }
-function renderVermogen(){
+function renderVermogen(){ rekenIn(); try{
   if(!TX.length){ $('#s-vermogen').innerHTML='<div class="card"><div class="small muted">Nog geen data. Importeer of koppel je bank.</div></div>'; return; }
   const w=netWorth(); const series=netWorthSeries();
   const ib='background:none;border:none;color:var(--teal);font-size:24px;cursor:pointer;padding:0 8px 0 0;line-height:1';
@@ -25634,7 +25753,7 @@ function renderVermogen(){
   /* v518 (1): de kaart Spaarquote staat niet meer op Vermogen (gevraagd door de gebruiker). Alleen de kaart: maandKpiBlok(),
      insKpis(), KPI_META.inleg, openKpiDetail() en vermogenSpaarquoteMaand() blijven, want specs en de berekening lezen ze. */
   $('#s-vermogen').innerHTML = head + samenvatting + nwCard + `<div class="card" style="cursor:pointer" onclick="go('fire')"><div class="row"><span style="flex:1;font-weight:700;font-size:var(--fs-md)">${ICON('trend')} Vermogensreis</span><span class="small" style="color:var(--teal);font-weight:600">bekijk ›</span></div></div>` + renderAssets() + renderDebts();   // FIRE-sectie is nu een eigen scherm (#s-fire); entree-knop altijd zichtbaar
-}
+} finally{ rekenUit(); } }
 // ===== Coach-gedreven 'Sneller bij je doel?' =====
 // concrete, op patronen gebaseerde manieren HOE je mindert (geen generiek 'geef minder uit')
 // Effect van EEN losse tip op je doel: zelfde rekenwijze als saveFasterTip,
@@ -26339,7 +26458,7 @@ const VOORUIT_FOOT=`<div class="scr-foot">De looptijden en datums hier zijn een 
 /* v341: de kaart "Naar je bezittingen" (planBezitKaart, v332) is weg. Gemeten inleg is geen plan: hij staat
    bij de bezitting op Vermogen (bezitInlegSub, bezitEditorBlok) en in de spaarquote (vermogensInleg). De
    kaart had geen andere lezer en zijn rij opende openAsset(), dat ook vanaf Vermogen opent. */
-function renderVooruit(){
+function renderVooruit(){ rekenIn(); try{
   const ms=months();
   const m=curMonth||ms[ms.length-1];
   // v80: de spaardoel-hero is uit de samenstelling; je plan draagt het doel zelf,
@@ -26374,7 +26493,7 @@ function renderVooruit(){
      Dezelfde GRIP_BUDGETLINK en dezelfde editor op de lopende maand (v61): een extra ingang, geen tweede editor. */
   /* v549: "Budget aanpassen" en "datums zijn een schatting" zijn een voetregel */
   $('#s-vooruit').innerHTML = doelZone + `<div class="row small" data-planvoet style="gap:10px;align-items:center;margin:6px 2px 0"><span class="scr-foot" style="flex:1;min-width:0;margin:0;padding:0;text-align:left">De looptijden en datums hier zijn een schatting, geen belofte.</span><span data-planbudgetlink style="white-space:nowrap">${GRIP_BUDGETLINK}</span></div>`;
-}
+} finally{ rekenUit(); } }
 function hasAutoSaving(){ try{ const ms=months().slice(-3); let n=0; for(const mm of ms){ for(const t of txOfMonth(mm)){ if(catOf(t)==='sparen' || /(monthly|weekly) rule|round[\s-]?up|income sorter/i.test(t.name||'')) n++; } } return n>=2; }catch(_){ return false; } }
 /* v196: hier stond coachItems(), de vijf regels van het opgeheven coachscherm. Alle vijf leven
    elders: savrules, meevaller, inflatie en overstreak verhuisden in v143 naar scoreNotifs(), en
@@ -28260,8 +28379,8 @@ function potFormVoorstel(d){
 }
 /* Rekent het gevolg van een verhoging uit op de potjes van die maand, in het geheugen en zonder save(). */
 function potSimuleer(Bnieuw, fn){
-  const oud=SET.budgets; let r;
-  try{ SET.budgets=Bnieuw; _dataGen++; r=fn(); }finally{ SET.budgets=oud; _dataGen++; }
+  const oud=SET.budgets, z=simIn(); let r;
+  try{ SET.budgets=Bnieuw; r=fn(); }finally{ SET.budgets=oud; simUit(z); }
   return r;
 }
 function potVerhoogGevolg(P){
@@ -28785,7 +28904,7 @@ function coachRules(m,sig){
 
 /* ----- VASTE vs VARIABELE LASTEN ----- */
 const FIXED_CATS=new Set(['huur','verzekering','studie','sport','abonnement','bankkosten','persoonlijk']);
-function isFixed(t){
+function isFixed(t){ return bkVeld(t, 'f', ()=>{
   const ov=(SET.fixOvr||{})[t.id]; if(ov) return ov==='fixed';                   // handmatige override: deze transactie
   if(t.vbVast) return true;   // v506: een gesimuleerde termijn (voorbeeld) is die vaste last, betaald
   if(t.amount<0 && Array.isArray(SET.vastVerwacht) && SET.vastVerwacht.length && vvKandidaatIds().has(t.id) && (CATS[catOf(t)]||{}).type==='expense') return true;   // v512 (punt 1): de kandidaat van een verwachte vaste last is tot je antwoord die vaste last
@@ -28794,7 +28913,7 @@ function isFixed(t){
   const c=CATS[catOf(t)]; if(!c || c.type!=='expense') return false;
   if(woningPaymentIds().has(t.id)) return true;   // v440: een betaling aan je woning is een vaste last, geen variabele uitgave
   return recurringKeys().has(recurKey(t));   // vast = HERKENDE HERHALING (incasso OF periodieke overboeking, >=2x regelmatig); niet de categorie of betaalvorm
-}
+}); }
 // drill-down vanuit het 'Vaste vs variabele lasten'-widget: toon de transacties van die splitsing (zelfde periode)
 function openFixedVarDrill(kind, m){
   // m gezet = de maand-drill vanuit "Uitgegeven"; leeg = het Inzichten-widget over de hele periode.
@@ -28954,15 +29073,16 @@ function contantGemiddeld30(){ if(!contantPotje()) return null; let ym=thisYM();
   return {maanden:M, som, dagen, gem:Math.round(som/3), per30:Math.round(som/dagen*30), label:`${MNAMES[+M[0].ym.slice(5,7)-1]}–${MNAMES[+M[2].ym.slice(5,7)-1]}`}; }
 function contantGemiddeldTekst(){ const G=contantGemiddeld30(); return G?`je potje · gemeten gemiddeld ${G.label} ${euro0(G.gem)}, omgerekend naar 30 dagen ${euro0(G.per30)}`:'je potje Contant'; }
 function catSpendMapRuw(m){ return catSpendMap(m, true); }   // v522: gelijk aan catSpendMap (Vervoer is bruto), blijft voor de lezers van v473
-/* catSpendMap wordt NIET gememoiseerd: hij moet een OVR- of uitReservering-wijziging meteen weergeven, ook als die (in een test
-   of in app-code) nog niet via save() een _dataGen-bump kreeg. De zware herhaling zit in zijn lezers (recurringSchedule, maandVooruit),
-   en die cachet runMemo nu wel; catSpendMap zelf leest de al gememoiseerde txOfMonth/telbareTx, dus een eigen cache levert weinig op en
-   zou juist een stille, verouderde waarde kunnen geven (v490). */
-function catSpendMap(m, ruw){ const by={}, B=maandPotjes(m||thisYM()).B; for(const t of txOfMonth(m)){ if(isUitgave(t, B) && !eenmaligLabel(t) && !vvBoeking(t)) by[catOf(t)]=(by[catOf(t)]||0)+uitgaveNorm(t); }
+/* v554: catSpendMap rekent BINNEN EEN TEKENRONDE een keer per maand en datastand (bkMemo), en geeft elke aanroeper een kopie. Erbuiten
+   rekent hij zoals altijd rechtstreeks (v490: een OVR- of uitReservering-wijziging die nog niet via save() ging moet hier meteen te zien
+   zijn, en een handeling leest hem soms voor zijn save()). GEMETEN op 3.321 boekingen: 611 aanroepen per go('maand'), over 15 maanden.
+   Van de potjes van die maand telt alleen of Persoonlijke overboeking een bedrag heeft (buitenUitgave), dus dat staat in de sleutel. */
+function catSpendMap(m, ruw){ const B=maandPotjes(m||thisYM()).B; return bkMemo('catSpendMap|'+m+'|'+potjesSleutel(B), ()=>{ const by={}; for(const t of txOfMonth(m)){ if(isUitgave(t, B) && !eenmaligLabel(t) && !vvBoeking(t)) by[catOf(t)]=(by[catOf(t)]||0)+uitgaveNorm(t); }
   try{ if(contantPotje() && !contantNieuwIn(m||thisYM())){ const K=contantUitgegevenMaand(m||thisYM()); if(CONTANT_CAT in by || K.uitgegeven!==0) by[CONTANT_CAT]=K.uitgegeven; } }catch(_){}   // v506 (punt 5): het potje Contant is opnames min wat je kas groeide
   for(const k in by){ if(by[k]<=0) delete by[k]; }   // netto per categorie; terugstorting verlaagt de uitgave, netto ≤0 telt niet als uitgave
   /* v522: de reiskostenvergoeding gaat niet meer af van haar potje (Vervoer is bruto) */
-  return by; }
+  return by; }, r=>({...r})); }
+function potjesSleutel(B){ let k=''; for(const c of ZONDER_UIT) k+=(+(B||{})[c]||0)>0?'1':'0'; return k; }
 
 /* ----- COACH (lichtgewicht AI-regels) ----- */
 
@@ -29276,7 +29396,7 @@ function valtOpSignals(m){
      categorie die binnen een maand rond de drempel schommelt houdt daarmee een record dat zegt dat
      je het gezien hebt, ook als hij later terugzakt. */
   for(const s of lijst){ if(!L[s.id].getoond){ L[s.id].getoond=true; dirty=true; } }
-  if(dirty) save(true);   /* v490: het aanmaken van een valtOpLog-record en getoond zijn boekhouding bij het tekenen; stil opslaan zodat de eerste Grip-render in een maand de memo niet leegt (valtOpLog voedt geen gecachte berekening) */
+  if(dirty) boekLater();   /* v490: het aanmaken van een valtOpLog-record en getoond zijn boekhouding bij het tekenen; stil opslaan zodat de eerste Grip-render in een maand de memo niet leegt (valtOpLog voedt geen gecachte berekening) */
   return lijst;
 }
 /* De actie op een signaal. Een record met een actie valt uit de lijst, op beide schermen, tot het
@@ -29568,7 +29688,7 @@ const PIEK_MIN_DAGEN = 14;
    buiten de snede uit elkaar moet houden (blok 9 doet dat, voor zijn "niet meegeteld"-regels).
    ZONDER MAAND IS HET DE HELE TELBARE IMPORT, en dat is geen terugval maar de vraag van blok 9 en
    blok 10: die meten over alle maanden en niet over een. */
-function piekInScope(t){ const c=catOf(t); return !!(CATS[c] && CATS[c].type==='expense' && !isFixed(t) && !geenNormTx(t)); }
+function piekInScope(t){ return bkVeld(t, 'p', ()=>{ const c=catOf(t); return !!(CATS[c] && CATS[c].type==='expense' && !isFixed(t) && !geenNormTx(t)); }); }
 function piekScope(m){ return (m==null?telbareTx():txOfMonth(m)).filter(piekInScope); }
 function piekVerdeling(m, negeerWinkel){
   const lijst=piekScope(m);
@@ -29853,7 +29973,7 @@ function inlegSpiegels(ym){
 }
 /* Wat er deze maand naar een belegging buiten je eigen rekeningen ging. Eén bron voor het bedrag
    en voor de lijst erachter, zodat die twee niet uiteen kunnen lopen (v104). */
-function beleggingsTx(ym){
+function beleggingsTx(ym){ return bkMemo('beleggingsTx|'+ym, ()=>{
   let eigen=new Set(); try{ eigen=new Set(OWN); }catch(_){}
   let al=new Set(); try{ al=new Set(savedTx(ym).map(t=>t.id)); }catch(_){}
   const potten=vermogensPotten();
@@ -29876,7 +29996,7 @@ function beleggingsTx(ym){
     uit.push(t);
   }
   return uit;
-}
+}, v=>v.slice()); }
 function beleggingsInleg(ym){
   return Math.max(Math.round(beleggingsTx(ym).reduce((s,t)=>s-t.amount,0)),0);
 }
@@ -29916,13 +30036,13 @@ function bezitRegelBotsing(t){
   if(Object.prototype.hasOwnProperty.call(SET.bezitKoppel||{}, t.id)) return false;
   return new Set(bezitRegelsVoor(t).map(rg=>rg.asset)).size>1;
 }
-function bezitVan(t){
+function bezitVan(t){ return bkVeld(t, 'b', ()=>{
   if(!bezitKandidaat(t)) return null;
   const K=SET.bezitKoppel||{};
   if(Object.prototype.hasOwnProperty.call(K, t.id)) return bezitBestaat(K[t.id]) ? K[t.id] : null;
   const ids=new Set(bezitRegelsVoor(t).map(rg=>rg.asset));
   return ids.size===1 ? [...ids][0] : null;
-}
+}); }
 function bezitInlegTx(id, ym){ if(!id) return []; return txOfMonth(ym).filter(t=>bezitVan(t)===id); }
 function bezitInleg(id, ym){ return Math.round(bezitInlegTx(id, ym).reduce((s,t)=>s-t.amount,0)); }
 /* De maanden MET gekoppelde inleg, nieuwste eerst, en met n de nieuwste n daarvan. Een maand zonder
@@ -29992,10 +30112,10 @@ function bezitRegelTekst(rg){
    datum, en dan weet de app niet of de laatste inleg er al in zat. bezitWaarde() geeft dan de vraag
    terug (de nieuwste gekoppelde boeking) en bezitWaardeVraag() zet de datum op jouw antwoord. */
 function bezitDatumLabel(ymd){ return new Date(String(ymd)+'T12:00').toLocaleDateString('nl-NL',{day:'numeric',month:'short'}); }
-function bezitGekoppeld(id){
+function bezitGekoppeld(id){ return bkMemo('bezitGekoppeld|'+id, ()=>{
   if(!id) return [];
   return telbareTx().filter(t=>bezitVan(t)===id).sort((x,y)=>x.date<y.date?-1:x.date>y.date?1:0);
-}
+}, L=>L.slice()); }
 function bezitWaarde(a){
   const basis=+(a&&a.waarde)||0, op=(a&&a.waardeOp)||null;
   const tx=bezitGekoppeld(a&&a.id);
@@ -31133,7 +31253,7 @@ function insHerstelMag(x, m){
   try{ if(potBovenLijst(m, true).some(b=>b.k===x.k)) return false; }catch(_){}
   return true; }
 function insPartij(t){ return cleanMerch(t.name||'').toUpperCase().trim(); }
-function insPatronen(soort){
+function insPatronen(soort){ return bkMemo('insPatronen|'+soort, ()=>{
   const m=thisYM(); let V=null; try{ V=maandVooruit(); }catch(_){}
   if(!V || V.onbekend) return [];
   const prev=valtOpYmPlus(m,-1), Mn=ymFull(m), Pn=ymFull(prev), el=V.el;
@@ -31200,7 +31320,7 @@ function insPatronen(soort){
       kop:`Nieuw deze maand: ${txNaam(t0)}, ${euro(bedrag)} onder ${cat}. In ${termijn} zag de app deze partij niet.`}); }
   out.sort((a,b)=>(INS_PATROON_SOORT[a.soort].r-INS_PATROON_SOORT[b.soort].r) || (b.bedrag-a.bedrag) || (a.naam<b.naam?-1:1));
   return out;
-}
+}); }
 /* ===== INZICHTEN OP EEN SCHERM (v382, gevraagd door de gebruiker, mockup "Inzichten met de weektegel") =====
    Van boven naar beneden: het filter, DE MAANDKAART (insMaandKaart: wat er uit is tegen het maandbudget, een balk van
    vijf delen en het trap-tempo), DE WEEKTEGEL (insWeekTegel: wat je deze week nog kunt uitgeven), DE PATRONEN als
@@ -31300,7 +31420,7 @@ function periodeStandNu(){
    vaste lasten en de verwachting uit maandVooruit() (periodeVooruitKern, deel 0).
    HET TEMPO GAAT ALLEEN OVER DE POTJES VAN ELKE DAG (PB.potjes.perDag) PLUS CONTANT: een potje per keer (vervoer, kinderen) valt niet
    gelijk over de dagen, dus een tempo zegt daar niets. Tempo = budget x dag / dagen, per potje en samen. */
-function periodeTegelData(){
+function periodeTegelData(){ return bkMemo('periodeTegelData', ()=>{
   const vd=vandaagYMD(), P=periodeVan(vd); if(!P || P.soort!=='periode') return null;
   const dagen=Math.max(P.dagen,1), el=Math.min(Math.max(salDagenTussen(P.start, vd)+1,1), dagen), tot=vd<P.eind?vd:P.eind;
   let PB=null; try{ PB=periodeBudget(); }catch(_){}
@@ -31335,7 +31455,7 @@ function periodeTegelData(){
     if(S){ ink.salaris+=S.salaris; ink.verg+=S.verg; ink.eenmalig+=S.eenmalig; } else { const e=inkomenEenmalig(t); ink.eenmalig+=e; if(salKey && recurKey(t)===salKey) ink.salaris+=t.amount-e; else ink.overig+=t.amount-e; }
     ink.totaal+=t.amount; }
   for(const k in ink) if(typeof ink[k]==='number') ink[k]=Math.round(ink[k]);
-  return {P, el, dagen, tot, PB, U, V, dagRij, keerRij, potBud, potUit, tempoBud, tempoUit, tempo, tempoD:tempoUit-tempo, contantB, vastBet, vastNog, vastLijst, vastAchter, ink}; }
+  return {P, el, dagen, tot, PB, U, V, dagRij, keerRij, potBud, potUit, tempoBud, tempoUit, tempo, tempoD:tempoUit-tempo, contantB, vastBet, vastNog, vastLijst, vastAchter, ink}; }); }
 /* v551y: de storting van het salaris van de VOLGENDE periode die al binnen is: salStortingen() wijst hem aan de maand van die periode toe (de
    verwachte dag die het dichtst bij ligt), hij valt binnen de lopende periode P (t/m tot) en voor de start van de volgende. Zonder salarisregel null. */
 /* v552 ronde 2: gememoiseerd (periodeMemo), want sinds de voetregel hem leest roepen drie lezers per render hem aan (de lat van v507) */
@@ -31776,7 +31896,7 @@ function liqStappen(L, K, opts){ const uit=[], O=K.opties||{}; let salAcc=null; 
   for(const o of opts){ if(!liqOptAan(O, o.k)) continue; const S=liqStapStand(o.k, K.start, K.K||{opties:O});
     uit.push({k:o.k, zelf:o.zelf(o.k==='terug'?O.terug:o), minder:o.minder, S, terug:`liqOptZet('${o.k}', false)`, potjes:o.k==='potjes' && S.stand==='bevestig'}); }
   return uit; }
-function openKanIkBetalen(){ window._liqOpen={inleg:true, opties:false, stappen:false}; window._liqVak=null; window._liqEigen={}; window._liqInlegReden={}; window._liqTerugReden=null; renderKanIkBetalen(); showSheetBg(); }
+function openKanIkBetalen(){ rekenIn(); try{ window._liqOpen={inleg:true, opties:false, stappen:false}; window._liqVak=null; window._liqEigen={}; window._liqInlegReden={}; window._liqTerugReden=null; renderKanIkBetalen(); showSheetBg(); } finally{ rekenUit(); } }
 function liqSectie(k){ window._liqOpen=window._liqOpen||{inleg:true}; window._liqOpen[k]=!window._liqOpen[k]; renderKanIkBetalen(); }
 function liqVakKies(i){ window._liqVak=window._liqVak===i?null:i; renderKanIkBetalen(); }
 /* de secties: de inhoud staat altijd in de DOM (display:none als dicht), zoals de blokken van onderhoud4; alleen de weergave wisselt */
@@ -31795,7 +31915,7 @@ function liqGrafiek(L, V){ const D=L.dagen, W=320, H=108, pl=4, pr=6, pt=8, pb=1
     <path data-liqbetaal d="${pad('betaal')}" fill="none" stroke="var(--teal)" stroke-width="2"/>
     ${ki>=0?`<circle data-liqkrappunt="${esc(L.krap.d)}" cx="${X(ki).toFixed(1)}" cy="${Y(L.krap.betaal).toFixed(1)}" r="3.5" fill="${L.krap.betaal<0?'var(--red)':'var(--teal)'}"/>`:''}</svg>
     <div class="row small" style="gap:10px;flex-wrap:wrap;margin-top:2px;color:var(--mut)"><span><i style="display:inline-block;width:10px;height:2px;background:var(--teal);vertical-align:middle"></i> betaalrekeningen</span><span data-liqeindsamen="${L.laatste.totaal}"><i style="display:inline-block;width:10px;height:2px;background:var(--blue);vertical-align:middle"></i> alles samen (<span style="white-space:nowrap">${L.laatste.totaal<0?'−':''}${euro0(Math.abs(L.laatste.totaal))}</span> op ${esc(liqDag(L.laatste.d))})</span></div>`; }
-function renderKanIkBetalen(){ const K=liqKeuzeHuidig(), O0=K.opties||{}; let BP=null; try{ BP=betaalPlan(O0); }catch(_){}
+function renderKanIkBetalen(){ rekenIn(); try{ const K=liqKeuzeHuidig(), O0=K.opties||{}; let BP=null; try{ BP=betaalPlan(O0); }catch(_){}
   /* v553 ronde 2: een projectie. Met een betaalplan volgen de vakken, de grafiek en de krapste dag het plan (liqVooruit met O.plan), net als
      de laagste stand in het plan; zonder plan staat ernaast als het verschilt */
   const metPlan=!!(BP && BP.betalingen.length), O=metPlan?Object.assign({}, O0, {plan:{betalingen:BP.betalingen}}):O0;
@@ -31843,7 +31963,7 @@ function renderKanIkBetalen(){ const K=liqKeuzeHuidig(), O0=K.opties||{}; let BP
     ${ST.length?sectie('stappen', 'Jouw stappen', '', ST.map(stapHtml).join(''), ST.length):''}
     <div class="small" data-liqaannames style="color:var(--mut2);margin-top:10px;line-height:1.45">Gerekend met: ${esc(salT)}${irr?` · eenmalig inkomen (schatting) ${esc(irr)}`:''} · inleg op de salarisdag naar je spaarrekening (Groeien telt niet mee) · potjes volgens je budget.</div>
     ${sheetVoet('<button class="btn sec" onclick="closeSheet()">Sluiten</button>','')}</div>`;
-  const sh=document.querySelector('#sheet'); if(sh && scroll0) sh.scrollTop=scroll0; }
+  const sh=document.querySelector('#sheet'); if(sh && scroll0) sh.scrollTop=scroll0; } finally{ rekenUit(); } }
 /* ===== v553 (punt 94): HET BETAALPLAN VOOR KOMENDE BETALINGEN =====
    In "Kan ik dit betalen?", onder de reserveringen die eraan komen. Tot v553 rekende Minder met al je betaalrekeningen als een pot en zei
    niet waar het geld per betaling vandaan komt. betaalPlan() is de ENE bron (het compacte blok, de opengeklapte rij, "Na het plan", de
@@ -32523,7 +32643,7 @@ function insLegPaar(links, rechts, m){
    Lezers: de Inzichten-kaart (maand en periode), Verschuivingen, Grip "buiten budget" en blok 27. */
 function uitgegevenStand(o){ o=o||{}; const m=o.m||null;
   let txs; if(m){ txs=txOfMonth(m); if(o.totDag!=null) txs=txs.filter(t=>+String(t.date).slice(8,10)<=o.totDag); }
-  else { const a=String(o.start).slice(0,10), b=String(o.eind).slice(0,10); txs=telbareTx().filter(t=>{ const d=String(t.date).slice(0,10); return d>=a && d<=b; }); }
+  else { const a=String(o.start).slice(0,10), b=String(o.eind).slice(0,10); txs=txTussen(a, b); }
   const c={vast:0, potjes:0, zonder:0, buiten:0, eenmalig:0, kasNieuw:0}, per={}, groep={}, tx={vast:[], potjes:[], zonder:[], buiten:[], kasNieuw:[]};
   const cLaterVan={}; const cLater=ym=>{ if(!(ym in cLaterVan)){ let v=false; try{ v=contantNieuwIn(ym); }catch(_){} cLaterVan[ym]=v; } return cLaterVan[ym]; };
   const Bvan={}; const Bm=ym=>Bvan[ym]||(Bvan[ym]=maandPotjes(ym).B||{});
@@ -32701,7 +32821,7 @@ function weekNu(vastzetten){
   const start=P.m+'-'+String(P.cur.van).padStart(2,'0'), sl=weekSleutel(), WS=SET.weekStand;
   const vast=WS && WS.start===start && WS.sleutel===sl && WS.bedragen && typeof WS.bedragen==='object';
   if(vast) for(const x of P.potjes) if(Number.isFinite(+WS.bedragen[x.k])){ x.bedrag=+WS.bedragen[x.k]; if(WS.inhalen && Number.isFinite(+WS.inhalen[x.k])){ x.inhalen=+WS.inhalen[x.k]; x.basis=x.bedrag+x.inhalen; } }
-  if(!vast && vastzetten){ SET.weekStand={start, sleutel:sl, bedragen:Object.fromEntries(P.potjes.map(x=>[x.k, x.bedrag])), inhalen:Object.fromEntries(P.potjes.map(x=>[x.k, x.inhalen]))}; try{ save(); }catch(_){} }
+  if(!vast && vastzetten){ SET.weekStand={start, sleutel:sl, bedragen:Object.fromEntries(P.potjes.map(x=>[x.k, x.bedrag])), inhalen:Object.fromEntries(P.potjes.map(x=>[x.k, x.inhalen]))}; try{ boekLater(); }catch(_){} }
   return weekTotaal(Object.assign({}, P, {start})); }
 /* de som over de wekelijkse potjes (pre-era en era): weekbedrag, basis, inhalen, ruimte en wat nog in te halen is */
 /* v506 (punt 6): HET TEMPO VAN DE MAAND OF PERIODE (dezelfde bron als de maandkaart: "EUR X onder/boven tempo") bepaalt wat de
@@ -33144,9 +33264,9 @@ const ERUIT_KLEUR={potjes:'var(--green)', vast:'var(--amber)', doel:'var(--blue)
 const ERUIT_KERN=['potjes','vast','doel','eenmalig'];
 /* het deel van een boeking dat uit een spaardoel komt, ook bij het label eenmalig (uitDoelBedrag() geeft daar 0, want geenNormTx):
    zo telt een boeking die én eenmalig én uit een spaardoel is één keer, bij spaardoelen (het doel wint). */
-function uitDoelDeel(t){ if(!t || !(t.amount<0)) return 0; const c=catOf(t); if(!(CATS[c] && CATS[c].type==='expense')) return 0;
+function uitDoelDeel(t){ return bkVeld(t, 'd', ()=>{ if(!t || !(t.amount<0)) return 0; const c=catOf(t); if(!(CATS[c] && CATS[c].type==='expense')) return 0;
   { const V=txVerdeling(t); if(V) return V.doelBedrag; }   // v553: het doeldeel van een verdeling (de bron van uitDoelBedrag)
-  if(uitReserveringBedrag(t)>0) return 0; const e=(SET.uitDoel||{})[t.id]; if(!e || !e.doel) return 0; const v=+e.bedrag||0; return v>0?Math.min(v, -t.amount):0; }
+  if(uitReserveringBedrag(t)>0) return 0; const e=(SET.uitDoel||{})[t.id]; if(!e || !e.doel) return 0; const v=+e.bedrag||0; return v>0?Math.min(v, -t.amount):0; }); }
 /* onderhoud7 (punt 67): de rekensom per venster staat los van de lopende periode, zodat de vorige periode met DEZELFDE regels telt. */
 function eruitVenster(start, tot, U){
   U=U||uitgegevenStand({start, eind:tot});
@@ -33455,7 +33575,7 @@ function openEruitSoort(k){ let E=null; try{ E=allesEruitGing(); }catch(_){} if(
     ${insSheetKop('Alles wat eruit ging · '+ERUIT_NAAM[k], esc(E.P.label), euro0(E.soort[k]))}
     <div style="margin-top:8px">${items.map(rij).join('')||'<div class="small muted">Geen boekingen in deze soort deze periode.</div>'}</div>${stand}</div>`;
   showSheetBg(); }
-function renderIns(){
+function renderIns(){ rekenIn(); try{
   const P=insPeriode(), soort=insSoort();
   /* v527 (B1): op de lopende periode drie tegels (Potjes, Deze week, Vaste lasten), het inkomen, Verschuivingen en een link naar Grip;
      geen "Verwacht saldo eind periode" meer (dat staat op Grip) en geen tweede uitgegeven-getal */
@@ -33466,7 +33586,7 @@ function renderIns(){
   if(PT){ $('#s-ins').innerHTML = PT.kop + `<div class="ins-tegels">${PT.pot}${insWeekTegel(true)}${PT.vast}</div>` + insEruitGing() + PT.ink + insHistorieRegel() + insGripLink(); return; }
   $('#s-ins').innerHTML = insFilterKnop(P,soort) + insMaandKaart(P,soort)
     + (P.key==='nu' ? insWeekTegel() + insHistorieRegel() : '');   // v436: de patroontegels zijn weg; onderhoud8 (punt 74): Verschuivingen is weg
-}
+} finally{ rekenUit(); } }
 
 
 /* ----- per categorie (over een transactielijst) ----- */
@@ -35484,9 +35604,9 @@ function zichtbareRek(){ return OWN.filter(rekActief); }
 function rekGeslotenGevolg(sel){
   const voor={tb:totalBalance().sum, sp:null, zg:null}, na={};
   try{ voor.sp=spaarSaldo().cur; }catch(_){} try{ voor.zg=spaarOver().zonder; }catch(_){}
-  const oud=SET.rekGesloten; SET.rekGesloten=Object.assign({}, oud||{}); for(const a of sel) SET.rekGesloten[a]={op:vandaagYMD()};
+  const oud=SET.rekGesloten, z=simIn(); SET.rekGesloten=Object.assign({}, oud||{}); for(const a of sel) SET.rekGesloten[a]={op:vandaagYMD()};
   try{ na.tb=totalBalance().sum; try{ na.sp=spaarSaldo().cur; }catch(_){ na.sp=null; } try{ na.zg=spaarOver().zonder; }catch(_){ na.zg=null; } }
-  finally{ if(oud===undefined) delete SET.rekGesloten; else SET.rekGesloten=oud; }
+  finally{ if(oud===undefined) delete SET.rekGesloten; else SET.rekGesloten=oud; simUit(z); }
   return {voor, na, saldo:Math.round((voor.tb-na.tb)*100)/100, spaar:(voor.sp!=null&&na.sp!=null)?Math.round((voor.sp-na.sp)*100)/100:null,
     zonder:(voor.zg!=null&&na.zg!=null)?Math.round((na.zg-voor.zg)*100)/100:null};
 }
@@ -35909,7 +36029,7 @@ function eigenAutoStand(){
 function eigenAutoMeldingCheck(){
   if(SET.eigenAutoMelding) return false;
   const S=eigenAutoStand(); if(!(S.n>0)) return false;
-  SET.eigenAutoMelding={n:S.n, bedrag:S.bedrag, op:vandaagYMD(), open:true}; save(); return true;
+  SET.eigenAutoMelding={n:S.n, bedrag:S.bedrag, op:vandaagYMD(), open:true}; boekLater(); return true;
 }
 /* v420: KLOPPEN MIJN GEGEVENS? Een plek in Zien voor wat de app niet zelf mag beslissen: boekingen die van "eigen rekening"
    naar "overboeking aan een ander" wisselen (een keer, ter bevestiging, wisselOpen()) en een bijschrijving die misschien een
@@ -36421,9 +36541,9 @@ function kennisWoningKey(){ let best=null, bk=null;
   return bk?bk.slice(7):null; }
 /* v440 item 6: onder welke woning-sleutel hoort deze boeking. Match op IBAN (het rekeningdeel van de tegenpartij, bij een
    Tikkie de aanvrager), anders de naam (recurKey). Zo vallen een Tikkie en een gewone overboeking naar dezelfde IBAN samen. */
-function woningKeyVan(t){ const ibs=tegenIbanNums(t);
+function woningKeyVan(t){ return bkVeld(t, 'w', ()=>{ const ibs=tegenIbanNums(t);
   for(const [k,E] of Object.entries(SET.kennis||{})){ if(!E || E.soort!=='woning' || !E.iban) continue; if(ibs.has(ibanNum(E.iban))) return k.slice(7); }
-  return recurKey(t); }
+  return recurKey(t); }); }
 /* v440 forecast-dedup: de ids van de betalingen aan je ACTIEVE woning (woningKeyVan === de woning-sleutel). De bron voor
    isFixed: een huurbetaling (een Tikkie of een gewone overboeking naar dezelfde IBAN) is een vaste last en geen variabele
    uitgave. Gememoiseerd op _dataGen, net als recurringKeys; roept isFixed niet aan, dus geen circulariteit. */
@@ -42712,8 +42832,8 @@ let _runMemoGlobal={gen:-1, dag:'', map:new Map()};
 function runMemoStore(){ const g=_dataGen, d=vandaagYMD(); if(_runMemoGlobal.gen!==g || _runMemoGlobal.dag!==d) _runMemoGlobal={gen:g, dag:d, map:new Map()}; return _runMemoGlobal.map; }
 function runMemoVergeten(){ _runMemoGlobal={gen:-1, dag:'', map:new Map()}; }   /* v490: leegt alleen de render-memo (niet de txOfMonth/telbareTx-caches); test-haak, zoals telbaarVergeten() */
 function runMemo(naam, arg, fn){ const R=window._ctrlRun; const store=(R && R.memo)?R.memo:runMemoStore();
-  const k=naam+'|'+_dataGen+'|'+vandaagYMD()+'|'+voorbeeldSleutel()+'|'+arg; if(store.has(k)){ if(R) R.treffers=(R.treffers||0)+1; return structuredClone(store.get(k)); }
-  const r=fn(); try{ store.set(k, structuredClone(r)); }catch(_){ try{ if(typeof PERF!=='undefined' && PERF.on){ const n='memo niet bewaard: '+naam; PERF.n[n]=(PERF.n[n]||0)+1; PERF.ms[n]=PERF.ms[n]||0; } }catch(__){} } return r; }   /* v506: een uitkomst die niet te klonen is valt zichtbaar uit de memo (SNELHEID) */
+  const k=naam+'|'+_dataGen+'|'+vandaagYMD()+'|'+voorbeeldSleutel()+'|'+arg; if(store.has(k)){ if(R) R.treffers=(R.treffers||0)+1; const v=store.get(k); return (v && typeof v==='object')?structuredClone(v):v; }
+  const r=fn(); try{ store.set(k, (r && typeof r==='object')?structuredClone(r):r); }catch(_){ try{ if(typeof PERF!=='undefined' && PERF.on){ const n='memo niet bewaard: '+naam; PERF.n[n]=(PERF.n[n]||0)+1; PERF.ms[n]=PERF.ms[n]||0; } }catch(__){} } return r; }   /* v506: een uitkomst die niet te klonen is valt zichtbaar uit de memo (SNELHEID) */
 function diagRun(){ return !!(window._ctrlRun && window._ctrlRun.alleenControles); }
 function ctrlSek(blok, L){ let t=performance.now(); return naam=>{ const n=performance.now(); const R=window._ctrlRun; if(R) R.secties.push({blok, naam, ms:n-t, tot:L.length}); t=n; }; }
 function ctrlStap(R, naam, fn, U){ const t=performance.now(), n0=U?U.length:0; try{ return fn(); } finally { const ms=performance.now()-t; R.stappen.push({naam, ms}); if(U) for(let i=n0;i<U.length;i++) if(U[i].ms==null){ U[i].ms=Math.round(ms); U[i].sectie=naam; } } }
@@ -42807,7 +42927,9 @@ function runControlesKern(bron, RT){ const t0=performance.now(), nu=Date.now(), 
   C.versie=appVersie();
   C.run={tijd:nu, bron:bron||'?', duur:Math.round(performance.now()-t0), hersteld,
     stappen:RT.stappen.map(x=>({naam:x.naam, ms:Math.round(x.ms)})), secties:RT.secties.map(x=>({blok:x.blok, naam:x.naam, ms:Math.round(x.ms)})), memo:RT.treffers};
-  save(); return C; }
+  /* v554: de uitkomst van een run is boekhouding en voedt geen berekening (keuzeWacht leest hem rechtstreeks). Alleen een run die een
+     correctie weghaalde of zette, schrijft als gewone save(). */
+  if(bron==='versie' || hersteld) save(); else boekLater(true); return C; }
 /* v461 (ROUTE 2): EEN SYNC OF EEN ANTWOORD IN TWEE FASEN. Fase A (voor het tekenen): de soort-1-correcties die een getal op het scherm
    veranderen (het zelf herstellen van de voorautorisatie, v457); de getallen gaan daarna in een keer naar het scherm. Fase B (na het
    tekenen, naVerf()): de volle run, de soort-2-controles; die veranderen geen getal op het scherm, alleen Diagnose en het wachten van een
@@ -42826,7 +42948,7 @@ function controlesFaseA(bron){ perfHit('controlesFaseA'); const t=performance.no
   try{ if(!(C.uit||{}).voraut) h=vorautAutoHerstel()||0; }catch(_){}
   return (window._ctrlFaseA={bron, ms:Math.round(performance.now()-t), hersteld:h, tijd:Date.now()}); }
 function controlesFaseB(bron){ const C0=SET.controles||{}, sleutel=C=>JSON.stringify([C.wachtGetallen||[], (C.keuzeTerug||{}).op||0]), oud=sleutel(C0);
-  const C=runControles(bron), A=window._ctrlFaseA; if(A && A.bron===bron){ C.run.faseA=A.ms; C.run.hersteld=(C.run.hersteld||0)+(A.hersteld||0); window._ctrlFaseA=null; save(); }
+  const C=runControles(bron), A=window._ctrlFaseA; if(A && A.bron===bron){ C.run.faseA=A.ms; C.run.hersteld=(C.run.hersteld||0)+(A.hersteld||0); window._ctrlFaseA=null; boekLater(true); }
   return sleutel(C)!==oud; }
 function naVerf(){ return new Promise(r=>{ let klaar=false; const f=()=>{ if(!klaar){ klaar=true; r(); } };
   try{ requestAnimationFrame(()=>setTimeout(f,0)); }catch(_){} setTimeout(f,150); }); }
@@ -42963,9 +43085,9 @@ function diagSnelheid(){
   if(typeof performance==='undefined' || !performance.now) return ['SNELHEID: performance.now() niet beschikbaar op dit toestel'];
   /* het blok tekent om te meten, en tekenen doet boekhoud-saves die SET en localStorage raken; de diagnose hoort alleen te lezen
      (v244). Daarom: save uitzetten (geen setItem), SET en _dataGen bewaren en na afloop exact terugzetten, zodat kijken niets verandert. */
-  const s0=save, gen0=_dataGen, snap=JSON.stringify(SET);
+  const s0=save, snap=JSON.stringify(SET), z=simIn(); _boekUit++;
   try{ return diagSnelheidKern(); }
-  finally{ save=s0; _dataGen=gen0; try{ const o=JSON.parse(snap); for(const k in SET) if(!(k in o)) delete SET[k]; Object.assign(SET, o); }catch(_){} }
+  finally{ _boekUit--; save=s0; simUit(z); try{ const o=JSON.parse(snap); for(const k in SET) if(!(k in o)) delete SET[k]; Object.assign(SET, o); }catch(_){} }
 }
 function diagSnelheidKern(){
   save=function(){};                  /* geen enkele save tijdens het meten schrijft naar localStorage */
@@ -43781,7 +43903,7 @@ function terug(){
   const h=vorigeView; vorigeView=null; _terugSprong=true;
   try{ go(h && document.getElementById('s-'+h) ? h : 'dash'); } finally { _terugSprong=false; }
 }
-function go(name){
+function go(name){ rekenIn(); try{
   if(_terugSprong) vorigeView=null;
   else {
     let v=null; try{ v=localStorage.getItem('minder_view'); }catch(_){}
@@ -43799,14 +43921,15 @@ function go(name){
        nu veilig, want de vlag stuurt geen inhoud meer aan (v168). */
     /* v176: het leesmoment gaat over de lopende maand. v233: Grip is altijd de lopende maand, dus
        de guard op isLopendeMaand() is weg; de vlag stuurt nog steeds geen inhoud (v168). */
-    if(name==='maand'){ window._gripTab='zien'; window._gripBeg={v:'lijst'}; try{ const pop=afsluitPopupMisschien(); SET.maandGelezen=vandaagYMD(); save(true); renderMaand(); if(pop) renderAfsluitSheet(afsluitMaand()); else salKrapPopupMisschien(); }catch(_){} }   /* v490: maandGelezen is boekhouding, stil opslaan zodat de memo het tekenen van Grip overleeft */
+    if(name==='maand'){ window._gripTab='zien'; window._gripBeg={v:'lijst'}; try{ schermBoekhouding(); const pop=afsluitPopupMisschien(); if(SET.maandGelezen!==vandaagYMD()){ SET.maandGelezen=vandaagYMD(); boekLater(); } renderMaand(); _vuil.delete('maand'); if(pop) renderAfsluitSheet(afsluitMaand()); else salKrapPopupMisschien(); }catch(_){} }   /* v490: maandGelezen is boekhouding, stil opslaan zodat de memo het tekenen van Grip overleeft */
   }
   /* v331: het logboek leest de stand van het moment waarop je hem opent. */
-  if(name==='logboek'){ try{ renderLogboek(); }catch(_){} }
+  if(name==='logboek'){ try{ schermBoekhouding(); tekenScherm('logboek'); }catch(_){} }
+  else if(name!=='maand' && _vuil.has(name) && !geenData()){ try{ tekenScherm(name); }catch(_){} }   // v554: een vuil scherm tekent bij openen
   /* v365: een uitgeklapte nulgroep op Inzichten is dicht als je het scherm opnieuw opent. */
   try{ localStorage.setItem('minder_view', name); }catch(_){}
   window.scrollTo(0,0);
-}
+} finally{ rekenUit(); } }
 
 /* ---------- events ---------- */
 document.querySelectorAll('.nav a').forEach(a=>a.onclick=()=>go(a.dataset.go));
@@ -45397,8 +45520,8 @@ function vvBoeking(t){ if(!t) return false; if(t.vbVast && String(t.vbVast).inde
    potje; na "Ja" neemt de koppeling (vvKoppelSleutels) het over. Gememoiseerd op _dataGen en de dag (vvKandidaat leest vandaag). */
 let _vvKand=null, _vvKandGen=-1, _vvKandDag='';
 function vvKandidaatIds(){ const d=vandaagYMD(); if(_vvKand && _vvKandGen===_dataGen && _vvKandDag===d) return _vvKand;
-  const S=new Set(); _vvKand=S; _vvKandGen=_dataGen; _vvKandDag=d;   // eerst zetten: vvKandidaat leest telbareTx(), nooit isFixed(), maar een terugkeer hierheen ziet dan een lege set en geen lus
-  try{ for(const x of vvLijst()){ const t=vvKandidaat(x); if(t) S.add(t.id); } }catch(_){}
+  const S=new Set(); _vvKand=S; _vvKandGen=_dataGen; _vvKandDag=d; _vvKandBezig++;   // eerst zetten: vvKandidaat leest telbareTx(), nooit isFixed(), maar een terugkeer hierheen ziet dan een lege set en geen lus
+  try{ for(const x of vvLijst()){ const t=vvKandidaat(x); if(t) S.add(t.id); } }catch(_){} finally{ _vvKandBezig--; }
   return S; }
 /* v511 (punt 7): de sleutels (recurKey) van de afschrijvingen die je aan een verwachte vaste last koppelde (vvKoppel), gelezen door isFixed() */
 function vvKoppelSleutels(){ const L=Array.isArray(SET.vastVerwacht)?SET.vastVerwacht:null; if(!L || !L.length) return new Set(); return new Set(L.filter(x=>x && x.koppel && x.koppel.key).map(x=>x.koppel.key)); }

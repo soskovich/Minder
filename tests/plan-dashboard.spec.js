@@ -209,7 +209,7 @@ test.describe('f · verdeling ⚙', () => {
 
   test('een andere keuze loopt via de bestaande flow, en openen schrijft niets', async ({ page }) => {
     await T.boot(page, 'nu'); await page.evaluate(() => go('vooruit'));
-    const voor = await page.evaluate(() => localStorage.getItem('minder_set'));
+    const voor = await page.evaluate(() => { schermBoekhouding(); boekSchrijf(); return localStorage.getItem('minder_set'); });   // v554: eerst de uitgestelde boekhouding van het tekenen
     await page.locator('[data-planinstel]').click();
     await page.locator('[data-instelverdeel="zelf"]').click();
     expect(await page.locator('#verdelingSheet').count()).toBe(1);

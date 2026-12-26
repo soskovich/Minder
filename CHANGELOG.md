@@ -2469,3 +2469,21 @@ Deel 5d/5e: "Wacht op oorzaak" is geen kaart meer (de oorzaakvraag staat alleen 
     3 andere: 46, 118 met "nog 2", 655 en 672.
   - Specs `v553a-3.spec.js`, sabotages `tools/v553a-3-sab.json` (7 van 7 rood). `v552.spec.js` 12 gemigreerd: op 360 x 796 passen nu beide meldingen kort, "nog 1" komt pas op
     766. Sabotageplannen van v549, v552 ronde 3 en v553a ronde 2 volgen de nieuwe regels.
+- **v554, snelheid** (`minder-v554`; gevraagd door de gebruiker, gemeten op d055d9f): Grip en elk besluit binnen een vaste aanroepgrens, zonder dat een bedrag, tekst of volgorde verandert.
+  - *Aanleiding, nagemeten op `tests/v554-stand.js`* (geconstrueerd, 3.321 boekingen, 24 dec): een `go('maand')` na een `save()` deed 2.436.437 keer `catOf`, 1.199.522 keer
+    `resPartijNorm`, 447.281 keer `cleanMerch`, 266 keer `telbareTx` en 40 keer `maandVooruit` (5 berekeningen).
+  - *Deel 1.* Per datastand een store (`bkStore()`: per boeking `bkRec()`/`bkVeld()`, per som `bkMemo()`), indexen op partij, categorie en datum, en `simIn()`/`simUit()` voor
+    simulaties. De categorie, de schone naam, de partijsleutel en het reserveringsdeel worden nu per boeking hooguit een keer uitgerekend; de telbare lijst en de vooruitblik twee keer.
+  - *Deel 2.* `go()` en `render()` schrijven alleen `minder_view`; de rest gaat in een uitgestelde schrijfactie (`boekLater()`) zonder `_dataGen`. Een besluit is een `save()`, en alleen het
+    zichtbare scherm tekent; de andere bij openen (`_vuil`, `tekenScherm()`), met hun boekhouding na het tekenen (`schermBoekhouding()`).
+  - *Bijwerking, gemeld:* Recent op Home wordt sinds v549 op de schermhoogte ingekort, maar na een hertekening terwijl je op een ander scherm stond liet main alle rijen staan. Nu Home bij
+    openen tekent, past hij ook dan.
+  - *Niet omgezet:* vier simulaties (`potResGevolg`, `budgetWijzGevolg`, `kennisVergeetGevolg`, `voorbeeldVasteTermijnen`) hogen `_dataGen` nog op; ze lopen alleen in een sheet of de
+    voorbeeldweergave. Een ruwe aanroep van `catOf` of `telbareTx` leest het bewaarde antwoord en is dus niet geteld als berekening; het aantal ervan heeft een eigen plafond in de test.
+  - Spec `v554.spec.js` (T1 tot T6 en een tijdlog), sabotages `tools/v554-sab.json` (11 van 11 rood). Een twaalfde ging eruit: de partijsleutel zonder tekst-Map blijft groen, want sinds de
+    reservering per boeking bewaard wordt vraagt elk scherm die sleutel toch al hooguit een keer per boeking.
+  - *Gemigreerd omdat een verborgen scherm pas bij openen tekent* (eerst `go()`, dan lezen): `grip-nav`, `horizon-verplaatsing`, `design-systeem`, `v423`, `v430`, `v499`, `v500`, `v511`,
+    `zwijgen-bij-onbekend`. *Omdat de boekhouding van het laden na het tekenen komt* (eerst `schermBoekhouding()`, dan de opslag meten): `plan-dashboard`, `toegewezen-zonder-geld`, `v421`,
+    `verdeling-aanpassen`. `telbare-cache`: de ondergrens op het aantal aanroepen en het aantal plekken van de memo-namen.
+  - *De back-up-specs*, hier zonder echte back-up: 299 tests met een nagemaakte back-up uit de stand geven op d055d9f en op deze versie per test dezelfde uitslag (161 groen, 126 rood omdat het niet
+    de back-up is waarvoor ze zijn geschreven, 12 overgeslagen).
