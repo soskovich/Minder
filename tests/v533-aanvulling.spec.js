@@ -53,7 +53,7 @@ test('1a · "nog niet gezien" opent één vraag (komt later / al betaald met zoe
   expect(r.opentNietGezien, 'de regel opent openNietGezien').toBe(true);
   expect(r.geenToevoeg, 'niet meer de toevoeg-vorm (openVastVerwacht)').toBe(true);
   expect(r.sheet, 'de vraag-sheet staat er').toBe(true);
-  expect(r.keuzes, 'drie keuzes: komt later, al betaald, gestopt').toEqual(['later', 'betaald', 'gestopt']);
+  expect(r.keuzes, 'drie keuzes: al betaald, komt later, gestopt (volgorde van v555)').toEqual(['betaald', 'later', 'gestopt']);
   expect(r.voorgeselecteerd, 'niets voorgeselecteerd').toBe(0);
   expect(r.zoekveld, 'Al betaald heeft een zoekveld').toBe(true);
   expect(r.kandidaten, 'er zijn boekingen om uit te kiezen').toBeGreaterThan(0);

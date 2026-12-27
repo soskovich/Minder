@@ -117,6 +117,7 @@ test.describe('v541', () => {
   });
 
   test('i · "Tempo boven plan": EUR 9 per week erboven geen melding, EUR 10 wel; de marge uit dezelfde functie als de tegel', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 1600 });   // v555: ruimte genoeg, dan wijkt er geen melding en staat hij bovenaan
     await boot(page);
     const r = await page.evaluate(() => [margeTempo(9 * 11 / 7 * 0 + (471 + 9) * 11 / 7, 471 * 30 / 7, 11, 30), margeTempo((471 + 10) * 11 / 7, 471 * 30 / 7, 11, 30)]);
     expect(r[0].verschil).toBe(9); expect(r[0].toon).toBe(false);
@@ -125,8 +126,9 @@ test.describe('v541', () => {
     const z = await page.evaluate(() => { const acc = __acc(resAccId());
       const t = { id: 'v541tmp', date: '2026-12-01', amount: -900, acc, name: 'Albert Heijn', desc: 'BEA, Betaalpas Albert Heijn', typ: '', ref: '', src: 'csv', accName: '', refNums: [] }; categorize(t); TX.push(t); OVR[t.id] = 'boodschappen'; __bal(acc, -900); save();
       const T = periodeTegelData(), X = margeTempo(T.potUit, T.potBud, T.el, T.dagen), M = margeData();
-      go('maand'); render(); const items = [...document.querySelectorAll('#gripOpvalt [data-opvaltsoort]')];
-      return { X, marge: Math.round(M.marge), eerste: items[0] && items[0].dataset.opvaltsoort, tekst: items[0] && items[0].innerText }; });
+      go('maand'); render(); const o = document.getElementById('gripOpvalt'), nog = o.querySelector('details[data-opvaltnog]'); if (nog) nog.open = true;
+      /* v555 (deel 1c): met meer dan drie meldingen wijkt deze naar "nog N" voordat een tempo met vergelijking wijkt; in de lijst blijft hij de eerste */
+      const e = o.querySelector('[data-opvaltsoort="tempoplan"]'); return { X, marge: Math.round(M.marge), eerste: gripZienOpvaltItems(gripCyc())[0].soort, tekst: e && e.innerText }; });
     expect(z.X.toon).toBe(true);
     expect(z.eerste).toBe('tempoplan');
     expect(z.tekst).toMatch(/Tempo boven plan/);

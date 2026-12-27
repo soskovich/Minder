@@ -75,7 +75,7 @@ test.describe('opname zonder bron (v533b item 2, v533-aanvulling 2a/2b)', () => 
 });
 
 test.describe('"nog niet gezien" (v533-aanvulling 1a/1b)', () => {
-  test('opent een vraag met drie keuzes (komt later / al betaald met zoekveld / gestopt), niet de toevoeg-vorm', async ({ page }) => {
+  test('opent een vraag met drie keuzes (al betaald met zoekveld / komt later / gestopt; de volgorde van v555), niet de toevoeg-vorm', async ({ page }) => {
     test.setTimeout(90000);
     await boot(page);
     const r = await page.evaluate(() => {
@@ -98,7 +98,7 @@ test.describe('"nog niet gezien" (v533-aanvulling 1a/1b)', () => {
     expect(r.act).toMatch(/^openNietGezien\(/);
     expect(r.act).not.toMatch(/openVastVerwacht/);
     expect(r.sheet).toBe(true);
-    expect(r.keuzes).toEqual(['later', 'betaald', 'gestopt']);
+    expect(r.keuzes).toEqual(['betaald', 'later', 'gestopt']);
     expect(r.voor, 'niets voorgeselecteerd').toBe(0);
     expect(r.zoek).toBe(true);
     expect(r.kand.some((t) => /Polis Betaling/.test(t)), 'de boeking om aan te wijzen staat erin').toBe(true);

@@ -1,0 +1,108 @@
+{
+ "specs": [
+  "tests/v555.spec.js"
+ ],
+ "timeout": 300,
+ "sabotages": [
+  {
+   "naam": "T1: de potjevraag terug als link in de kopregel",
+   "zoek": "title=\"${esc(kopL+kopR)}\" style=\"display:flex;align-items:baseline;gap:4px;margin:0 0 2px;white-space:nowrap;overflow:hidden\">${kop}</div>",
+   "vervang": "title=\"${esc(kopL+kopR)}\" style=\"display:flex;align-items:baseline;gap:4px;margin:0 0 2px;white-space:nowrap;overflow:hidden\">${kop}${alle.filter(x=>x.soort==='vvpot').map(x=>`<span role=\"button\">${x.naam}</span>`).join('')}</div>"
+  },
+  {
+   "naam": "T1: de kop telt niet wat achter nog N staat",
+   "zoek": "`Wat nu opvalt${alle.length?` · ${alle.length}`:''}`",
+   "vervang": "`Wat nu opvalt${zicht.length?` · ${zicht.length}`:''}`"
+  },
+  {
+   "naam": "T1: de onderste wijkt eerst, zonder rangorde",
+   "zoek": ".sort((a,b)=>b.w-a.w || a.i-b.i), Z=",
+   "vervang": ", Z="
+  },
+  {
+   "naam": "T1: zonder de laatste stand (zien-mini) past het niet op 360 x 700",
+   "zoek": "document.getElementById('s-maand').classList.add('zien-mini'); gripKoopbalkMaat();",
+   "vervang": "gripKoopbalkMaat();"
+  },
+  {
+   "naam": "T2: de vergelijking verborgen in krap",
+   "zoek": "· ${verg}</span>`:`<span style=\"flex:1;min-width:0;color:var(--mut2)",
+   "vervang": "</span><span style=\"display:none\">${verg}</span>`:`<span style=\"flex:1;min-width:0;color:var(--mut2)"
+  },
+  {
+   "naam": "T2: 0 beter blijft in de kop staan",
+   "zoek": "kopR=beter?`",
+   "vervang": "kopR=metC.length?`"
+  },
+  {
+   "naam": "T2: het label blijft staan en kapt de vergelijking af",
+   "zoek": "right+0.5) l.remove(); }",
+   "vervang": "right+0.5) void l; }"
+  },
+  {
+   "naam": "T3: een post is op de verwachte dag zelf al niet gezien",
+   "zoek": "vandaagYMD()>werkdagPlus(d, NIET_GEZIEN_WERKDAGEN);",
+   "vervang": "vandaagYMD()>=d;"
+  },
+  {
+   "naam": "T3: kalenderdagen in plaats van bankwerkdagen",
+   "zoek": "vandaagYMD()>werkdagPlus(d, NIET_GEZIEN_WERKDAGEN);",
+   "vervang": "vandaagYMD()>rekDag(d, NIET_GEZIEN_WERKDAGEN);"
+  },
+  {
+   "naam": "T3: Inzichten telt met zijn eigen regel",
+   "zoek": "vastAchter=nietGezienUit(vastLijst);",
+   "vervang": "vastAchter=vastLijst.filter(x=>x.achter);"
+  },
+  {
+   "naam": "T4: een terugval op een post met EUR 0",
+   "zoek": "x=vastOnbetaaldLijst().find(y=>y.key===O.key && y.datum===O.d);\n",
+   "vervang": "x=vastOnbetaaldLijst().find(y=>y.key===O.key && y.datum===O.d) || {key:O.key, datum:O.d, naam:'Vaste last', bedrag:0};\n"
+  },
+  {
+   "naam": "T4: een herkende vaste last opent het huur-sheet",
+   "zoek": "if(!post){ postOnvindbaar(key, datum); toast('Deze post staat niet meer open'); return; }",
+   "vervang": "if(!nietGezienVv(key)) return openOnbetaald(key, datum);"
+  },
+  {
+   "naam": "T4: geen weg terug naar het nog-sheet",
+   "zoek": "window._nogTerug=true; nogTerugZet(); }",
+   "vervang": "}"
+  },
+  {
+   "naam": "T4: een navigatie laat het nog-sheet eroverheen liggen",
+   "zoek": "if(document.getElementById('opvaltNogSheet')){ closeSheet(); return; }",
+   "vervang": ""
+  },
+  {
+   "naam": "T4: het antwoord wordt niet gelezen in de periode",
+   "zoek": "        ds=termijnAntwoord(x, ds, P.start, P.eind); }catch(_){}",
+   "vervang": "        }catch(_){}"
+  },
+  {
+   "naam": "T4: krap kent je datum niet",
+   "zoek": "const ds=termijnAntwoord(x, x.genW?x.genW(rekDag(vandaag,1), horizon):rekTermijnen(x.s, x.last, rekDag(vandaag,1), horizon), rekDag(vandaag,1), horizon), og=",
+   "vervang": "const ds=x.genW?x.genW(rekDag(vandaag,1), horizon):rekTermijnen(x.s, x.last, rekDag(vandaag,1), horizon), og="
+  },
+  {
+   "naam": "T4: komt later telt dubbel als hij intussen betaald is",
+   "zoek": "&& postBetaling(t, x))) continue; uit.add(e); }",
+   "vervang": "&& false)) continue; uit.add(e); }"
+  },
+  {
+   "naam": "T5: alle vragen leest alleen de vragen",
+   "zoek": "const G=focus && focus!=='alle'?[]:gegevensTelling().G;",
+   "vervang": "const G=[];"
+  },
+  {
+   "naam": "T5: de melding over je overboeking doet niets",
+   "zoek": "act:`openOverboekActie('${esc(a.soort)}')`, a});",
+   "vervang": "act:'', a});"
+  },
+  {
+   "naam": "T5: de kaart staat er ook bij nul",
+   "zoek": "const {Q, G, n}=gegevensTelling(C); if(!n) return '';",
+   "vervang": "const {Q, G, n}=gegevensTelling(C);"
+  }
+ ]
+}

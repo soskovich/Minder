@@ -15,8 +15,12 @@ const rijen = (page) => page.evaluate(() => [...document.querySelectorAll('#grip
 
 test.describe('v552 · Wat nu opvalt met context', () => {
   test.beforeEach(async ({ page }) => { await page.setViewportSize({ width: 390, height: 844 }); });
+  /* v555 (deel 2): in een korte rij staat de vergelijking in regel 2 (tests/v555.spec.js, T2); 1, 4 en 5 lezen de volle rij en krijgen dus een hoge pagina.
+     Het label vervalt als de vergelijking anders afkapt (opvaltVergPast, test 9), dus ook een bredere */
+  const ruim = (page) => page.setViewportSize({ width: 520, height: 1600 });
 
   test('1. de vergelijking in de rij is de regel van die categorie op Inzichten "tegen vorige periode"', async ({ page }) => {
+    await ruim(page);
     await S.boot(page);
     await zien(page);
     const R = await rijen(page);
@@ -76,6 +80,7 @@ test.describe('v552 · Wat nu opvalt met context', () => {
   });
 
   test('4. "Klopt dit?": zonder tik niets; ja schrijft het logboek en verandert de rij; iets anders toont je tekst', async ({ page }) => {
+    await ruim(page);
     await S.boot(page);
     const voor = await page.evaluate(() => { openOpvaltWaarom('vices'); const el = document.getElementById('opvaltWaarom');
       return { log: (SET.opvaltOorzaakLog || []).length, ant: SET.opvaltOorzaak || null, knoppen: [...el.querySelectorAll('[data-opvaltklopt] button')].map((b) => [b.textContent, b.className]),
@@ -109,6 +114,7 @@ test.describe('v552 · Wat nu opvalt met context', () => {
   });
 
   test('5. label, kleur, volgorde en kop bij een signaal meer en een minder', async ({ page }) => {
+    await ruim(page);
     await S.boot(page);
     await zien(page);
     const R = (await rijen(page)).filter((x) => x.soort === 'tempo');
@@ -210,16 +216,19 @@ test.describe('v552 · Wat nu opvalt met context', () => {
     expect(o.tekst).toBe('Kiosk De Hoek 5× in 13 dagen vóór je afspraak (6 dec), sindsdien 0×');
   });
 
-  test('9. punt 2: de titel kapt nooit af, het label staat aan het begin van regel 3 (360 en 390)', async ({ page }) => {
+  test('9. punt 2: de titel kapt nooit af, en de vergelijking in regel 3 ook niet; het label ervoor vervalt als dat nodig is (360 en 390)', async ({ page }) => {
     for (const w of [360, 390]) {
       await page.setViewportSize({ width: w, height: 844 });
       await S.boot(page, { rustig: true, dag: '2026-12-14' });
       await zien(page);
       const r = await page.evaluate(() => [...document.querySelectorAll('#gripOpvalt [data-opvalt][data-opvaltnu]')].map((e) => { const t = e.querySelector('[data-opvalttitel]'), r3 = e.querySelector('[data-opvaltr3]'), l = e.querySelector('[data-opvaltlabel]');
-        return { tekst: t.textContent, sw: t.scrollWidth, cw: t.clientWidth, ell: getComputedStyle(t).textOverflow, ws: getComputedStyle(t).whiteSpace, labelInR3: !!(l && r3.contains(l)), r3begin: r3.textContent.slice(0, 22) }; }));
+        return { tekst: t.textContent, sw: t.scrollWidth, cw: t.clientWidth, ell: getComputedStyle(t).textOverflow, ws: getComputedStyle(t).whiteSpace, labelInR3: !!(l && r3.contains(l)), r3begin: r3.textContent.slice(0, 22), r3title: r3.title,
+          vergIn: (() => { const v = r3.querySelector('[data-opvaltverg]'); return !!v && v.getBoundingClientRect().right <= r3.getBoundingClientRect().right + 0.5 && /€/.test(v.textContent); })() }; }));
       expect(r.length, 'invoer: twee signalen met context').toBe(2);
       for (const x of r) { expect(x.sw, `${w}: ${x.tekst}`).toBeLessThanOrEqual(x.cw); expect(x.ell).not.toBe('ellipsis'); expect(x.ws).not.toBe('nowrap');
-        expect(x.tekst).toMatch(/boven tempo$/); expect(x.labelInR3).toBe(true); expect(x.r3begin).toMatch(/^(meer|minder) dan vorige keer/); }
+        expect(x.tekst).toMatch(/boven tempo$/); 
+        /* v555 (deel 2): het verschil met de vorige periode staat er heel; het label staat er alleen als het past, en altijd in de title */
+        expect(x.vergIn, `${w}: de vergelijking is niet afgekapt`).toBe(true); expect(x.r3title).toMatch(/^(meer|minder) dan vorige keer · vorige periode €/); expect(x.r3begin).toMatch(x.labelInR3 ? /^(meer|minder) dan vorige keer/ : /^vorige periode €/); }
       const p = await H.pas(page, 'maand'); expect(p.bodem, `${w}: past`).toBeLessThanOrEqual(p.grens);
     }
   });
@@ -231,40 +240,31 @@ test.describe('v552 · Wat nu opvalt met context', () => {
    13 px over de koopbalk (712 tegen 699, scrollHeight 857) want het schuiven naar "nog N" hield bij een melding op en die was drie regels hoog.
    Nagebouwd op deze stand met een lagere pagina (360 x 820): ook met een zichtbare melding past hij alleen als die kort is (twee regels). */
 test.describe('v552 ronde 3 · Zien past met rijen van drie regels', () => {
-  test('12. de vergelijking gaat bij krappe ruimte achter de tik, eerst per rij, pas daarna naar "nog N"; minstens een melding zichtbaar', async ({ page }) => {
+  test('12. bij krappe ruimte blijft de vergelijking staan (v555), Zien past, en geen melding verdwijnt', async ({ page }) => {
     const lees = () => page.evaluate(() => { const o = document.getElementById('gripOpvalt'), de = document.documentElement;
       const rij = [...o.querySelectorAll(':scope > .row[data-opvaltnu]')].map((e) => { const r3 = e.querySelector('[data-opvaltr3]');
-        return { k: e.dataset.opvalt, kort: e.hasAttribute('data-opvaltkort'), r3: r3 ? r3.textContent : '', r3h: r3 ? r3.getBoundingClientRect().height : -1, title: e.getAttribute('title') || '' }; });
+        return { k: e.dataset.opvalt, kort: e.hasAttribute('data-opvaltkort'), r3: r3 ? r3.textContent : '', r3h: r3 ? r3.getBoundingClientRect().height : -1, title: e.getAttribute('title') || '', ...(() => { const v = e.querySelector('[data-opvaltverg]'), b = v.getBoundingClientRect(), R = e.getBoundingClientRect(); return { verg: v.innerText, vergH: b.height, vergIn: b.right <= (r3 || v.parentElement).getBoundingClientRect().right + 0.5 && b.right <= R.right }; })() }; });
       return { zicht: +o.dataset.opvaltzicht, kortn: +o.dataset.opvaltkortn, n: +o.dataset.opvaltn, nog: +(o.querySelector('[data-opvaltnog]') || { dataset: { opvaltnog: 0 } }).dataset.opvaltnog, rij }; });
     /* ruim: geen korte rij en niets in "nog N" */
     await page.setViewportSize({ width: 390, height: 1000 });
     await S.boot(page, { rustig: true, dag: '2026-12-14' }); await zien(page);
     const ruim = await lees();
     expect([ruim.zicht, ruim.kortn, ruim.nog], 'ruim: alle meldingen met hun drie regels').toEqual([2, 0, 0]);
-    /* krap: de onderste rij wordt eerst kort, de bovenste houdt zijn drie regels */
     /* ronde 3b: de kop is sindsdien een regel, dus 18 px meer ruimte; 360 x 844 past nu met alles voluit */
     await page.setViewportSize({ width: 360, height: 844 }); await zien(page);
     const v = await lees();
     expect([v.zicht, v.kortn, v.nog], '360 x 844: alles voluit').toEqual([2, 0, 0]);
-    await page.setViewportSize({ width: 360, height: 826 }); await zien(page);
-    const m = await lees(), pm = await H.pas(page, 'maand');
-    expect(pm.scrollH, '360 x 826 past').toBeLessThanOrEqual(pm.clientH);
-    expect([m.zicht, m.kortn], 'eerst een rij kort, niets naar "nog N"').toEqual([2, 1]);
-    expect(m.rij.map((x) => x.kort)).toEqual([false, true]);
-    /* v553a ronde 3 (punt 2): op 796 worden eerst beide rijen kort en de tussenruimtes kleiner, dus daar gaat nu niets naar "nog N" (was: een in "nog N") */
-    await page.setViewportSize({ width: 360, height: 796 }); await zien(page);
-    const t = await lees(), pt = await H.pas(page, 'maand'); expect([t.zicht, t.kortn, t.nog]).toEqual([2, 2, 0]); expect(pt.scrollH).toBeLessThanOrEqual(pt.clientH); expect(pt.bodem).toBeLessThanOrEqual(pt.grens);
-    /* krapper: een melding zichtbaar, en die is kort; de andere staat in "nog N" met zijn drie regels */
-    await page.setViewportSize({ width: 360, height: 766 }); await zien(page);
-    const k = await lees(), pk = await H.pas(page, 'maand');
-    expect(pk.scrollH, '360 x 766 past').toBeLessThanOrEqual(pk.clientH);
-    expect(pk.bodem).toBeLessThanOrEqual(pk.grens);
-    expect([k.zicht, k.kortn, k.nog], 'een melding, kort; de rest in "nog N"').toEqual([1, 1, 1]);
-    /* een korte rij verliest niets: de vergelijking staat in de DOM (verborgen), in de title en in het sheet achter de tik */
+    /* v555 (deel 2): de vergelijking verdwijnt in geen enkele stand meer. Een korte rij houdt haar in regel 2; op 360 px breekt die regel af en is
+       kort dus niet lager, daarom blijven de rijen hier voluit. De volgorde is: tussenruimtes kleiner (zien-krap), dan een melding naar "nog N", dan
+       kleinere tegels (zien-mini), waarin weer alles past. GEMETEN op 360: 826 [2,0,0], 796 [1,0,1], 766 [2,0,0]. */
+    const stap = async (h) => { await page.setViewportSize({ width: 360, height: h }); await zien(page); const x = await lees(), p = await H.pas(page, 'maand');
+      expect(p.scrollH, `360 x ${h} past`).toBeLessThanOrEqual(p.clientH); expect(p.bodem).toBeLessThanOrEqual(p.grens); expect(x.zicht + x.nog, 'geen melding verdwijnt').toBe(x.n);
+      for (const r of x.rij) { expect(r.verg, `360 x ${h} ${r.k}: het verschil met de vorige periode staat er`).toMatch(/€.*€/); expect(r.vergH).toBeGreaterThan(8); expect(r.vergIn).toBe(true); }
+      return x; };
+    const m = await stap(826); expect([m.zicht, m.kortn, m.nog]).toEqual([2, 0, 0]);
+    const t = await stap(796); expect([t.zicht, t.kortn, t.nog]).toEqual([1, 0, 1]);
+    const k = await stap(766); expect([k.zicht, k.kortn, k.nog]).toEqual([2, 0, 0]);
     const r = k.rij[0];
-    expect(r.r3h).toBe(0);
-    expect(r.r3).toMatch(/dan vorige keer · vorige periode €/);
-    expect(r.title).toMatch(/^(meer|minder) dan vorige keer · vorige periode €/);
     const sheet = await page.evaluate((key) => { openOpvaltWaarom(key); const t = document.getElementById('sheet').textContent; closeSheet(); return t; }, r.k);
     expect(sheet).toMatch(/vorige periode/i);
   });

@@ -107,7 +107,10 @@ test('de status wisselt van kleur bij boven/onder tempo, bij een potje erover en
   expect(wk.txt).toMatch(/erover/);
   expect(wk.col).not.toBe(def.groenCol);
   // (d) een verwachte vaste last die niet gezien is (cjib) → Vaste lasten-status amber "nog niet gezien"
+  /* v555 (deel 3a): verwacht do 26 nov, en een post is pas "nog niet gezien" na twee bankwerkdagen (ma 30 nov). Op 27 nov dus nog niets, op 1 dec wel */
   await S.boot(page, { cjib: true });
+  expect(await page.evaluate(() => { go('ins'); renderIns(); return +document.querySelector('#insVast [data-insvastachter]').dataset.insvastachter; }), '27 nov: nog binnen de marge').toBe(0);
+  await S.boot(page, { cjib: true, dag: '2026-12-01' });
   const vast = await page.evaluate(() => { go('ins'); renderIns(); const v = document.querySelector('#insVast'), e = v.querySelector('.tlab');
     return { achter: +v.querySelector('[data-insvastachter]').dataset.insvastachter, cls: e.classList.contains('w') ? 'w' : 'g', col: getComputedStyle(e).color, txt: e.innerText }; });
   expect(vast.achter).toBeGreaterThan(0);
