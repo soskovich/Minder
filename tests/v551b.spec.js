@@ -76,15 +76,16 @@ test.describe('v551 deel 2 · Grip compact', () => {
       const kop = (document.querySelector('#gripAfsprakenPeriode .hlabel') || {}).textContent || '';
       const rijen = [...document.querySelectorAll('#gripAfsprakenPeriode > details[data-afsprij]')].map((d) => d.dataset.afspstatus);
       const alle = [...document.querySelectorAll('#gripAfsprakenPeriode details[data-afsprij]')].map((d) => d.dataset.afspstatus);
-      const open = [...document.querySelectorAll('#gripKiesOpen > [data-kiesopen]')].length;
-      return { ids, kop, rijen, alle, open, openN: +((document.getElementById('gripKiesOpen') || { dataset: {} }).dataset.kiesopenn || 0), voet: !!document.getElementById('gripKiesVoet'), gedrag: !!document.querySelector('[data-kiesgedrag]'), alGekozen: !!document.querySelector('[data-kiesalgekozen]') }; });
+      const open = [...document.querySelectorAll('#gripKiesOpen > [data-kiesopen]')].length, opK = !!document.querySelector('[data-kiesgedrag],[data-kiesalgekozen]');
+      const voet = !!document.getElementById('gripKiesVoet'); gripKiesTab('terugblik');   // v558: Al gekozen en Je gedrag daarna staan in Terugblik
+      return { ids, kop, rijen, alle, open, openN: +((document.getElementById('gripKiesOpen') || { dataset: {} }).dataset.kiesopenn || 0), voet, opK, gedrag: !!document.querySelector('[data-terugeerder] #gripGedrag'), alGekozen: !!document.querySelector('[data-terugeerder] #gripAlGekozen') }; });
     const volg = r.ids.filter((i) => ['gripKiesOpen', 'gripAfsprakenPeriode', 'gripKiesVoet', 'gripKiesGedrag'].includes(i));
     expect(volg).toEqual(['gripKiesOpen', 'gripAfsprakenPeriode', 'gripKiesVoet', 'gripKiesGedrag'].filter((i) => r.ids.includes(i)));
     expect(r.kop).toMatch(/^Je afspraken · \d+ van \d+ op koers$/);
     expect(r.rijen.length).toBeLessThanOrEqual(3);
     const rang = { mis: 0, krap: 1, koers: 2 }; for (let i = 1; i < r.alle.length; i++) expect(rang[r.alle[i - 1]]).toBeLessThanOrEqual(rang[r.alle[i]]);
     expect(r.open).toBeLessThanOrEqual(3);
-    expect(r.voet).toBe(true); expect(r.alGekozen).toBe(true);
+    expect(r.voet).toBe(true); expect(r.opK).toBe(false); expect(r.alGekozen).toBe(true); expect(r.gedrag).toBe(true);
   });
 
   test('B4. alles wat er stond staat in de DOM en opent na een tik (afspraak, weekvraag, al gekozen)', async ({ page }) => {
@@ -92,9 +93,11 @@ test.describe('v551 deel 2 · Grip compact', () => {
     await tab(page, 'kiezen');
     const r = await page.evaluate(() => { const A = gripAfsprakenPeriode();
       const per = A.afspraken.map((x) => ({ id: x.a.id, rij: !!document.querySelector(`[data-afspperiode="${x.a.id}"]`), meetlat: !!document.querySelector(`[data-afspperiode="${x.a.id}"] [data-afspmeetlat]`) }));
-      return { per, vragen: document.querySelectorAll('[data-afspperiode] [data-weekvraag]').length, open: weekmOpen(A).filter((q) => q.soort === 'week').length, gk: !!document.getElementById('gripAlGekozen') }; });
+      const opK = document.querySelectorAll('#gripInhoud [data-weekvraag]').length; openWeekmSheet(); const vragen = document.querySelectorAll('#weekmSheet [data-weekvraag]').length; closeSheet();   // v558: de weekvragen in het sheet, Al gekozen in Terugblik
+      gripKiesTab('terugblik'); const gk = !!document.querySelector('[data-terugeerder] #gripAlGekozen'); gripKiesTab('kiezen');
+      return { per, opK, vragen, open: weekmOpen(A).filter((q) => q.soort === 'week').length, gk }; });
     for (const x of r.per) { expect(x.rij, x.id).toBe(true); expect(x.meetlat).toBe(true); }
-    expect(r.vragen).toBe(r.open);
+    expect(r.opK).toBe(0); expect(r.vragen).toBe(r.open);
     expect(r.gk).toBe(true);
     /* een tik op een afspraakrij klapt hem open: de meetlat is dan zichtbaar */
     const id = r.per[0].id;
@@ -168,11 +171,13 @@ test.describe('v551 deel 2 · Grip compact', () => {
       const zien = await page.evaluate(() => +((document.querySelector('[data-keuzesopen]') || { dataset: {} }).dataset.keuzesopen || 0));
       await tab(page, 'kiezen');
       const r = await page.evaluate(() => { const o = document.getElementById('gripKiesOpen'), C = gripCyc();
-        const zicht = o ? o.querySelectorAll(':scope > [data-kiesopen]').length : 0, nog = (() => { const e = o && o.querySelector(':scope > [data-kznog]'); return e ? +e.dataset.kznog : 0; })();
-        const buiten = (C.kies || []).filter((x) => !(C.kiesWacht || []).includes(x) && !(o && o.querySelector(`[data-kies="${CSS.escape(x.id)}"]`))).map((x) => x.id);
+        const zicht = o ? o.querySelectorAll(':scope > [data-kiesopen]').length : 0, nog = (() => { const e = o && o.querySelector(':scope > [data-kiesnog]'); return e ? +e.dataset.kiesnog : 0; })();
+        /* v558: elke keuze uit de cyclus gaat op in een keuze (src), is administratie (contant), of hoort bij een potje waarop al een afspraak loopt */
+        const src = kiesKeuzes(C).flatMap((x) => x.src), loopt = afspLoopCats(), adm = gegevensTelling(C).G.some((x) => /^adm:(kas|contant|kasmoment)$/.test(x.id));
+        const buiten = (C.kies || []).filter((x) => !(C.kiesWacht || []).includes(x) && !src.includes(x.id) && !(x.id === 'lo:contant:' && adm) && !loopt.has(gripKiesCat(x))).map((x) => x.id);
         return { kop: o ? +o.dataset.kiesopenn : 0, kopTekst: o ? o.querySelector('.hlabel').textContent : '', zicht, nog, buiten, kies: (C.kies || []).length }; });
       expect(r.kies, 'invoer: er zijn keuzes in de cyclus').toBeGreaterThan(0);
-      expect(zien, dag).toBe(r.kop); expect(r.kopTekst).toBe(`Open · ${r.kop}`);
+      expect(zien, dag).toBe(r.kop); expect(r.kopTekst).toBe(`Keuzes · ${r.kop}`); expect(r.zicht).toBeLessThanOrEqual(3);
       expect(r.zicht + r.nog, dag).toBe(r.kop);
       expect(r.buiten, 'elke keuze staat onder Open').toEqual([]);
     }
@@ -191,7 +196,8 @@ test.describe('v551 deel 2 · Grip compact', () => {
   test('D3. de meting schuift nooit onder twee rijen in Open, Je afspraken en de Terugblik; nooit "N: tekst" als enige regel', async ({ page }) => {
     await S.boot(page, { dag: '2026-12-23', kas: false, mis: true });
     const r = await page.evaluate(() => { window._kzMax = { kiesopennog: 0, afspnog: 0, terugnog: 0, ander: 0 }; return ['kiesopennog', 'afspnog', 'terugnog', 'ander'].map(kzZicht); });
-    expect(r).toEqual([2, 2, 2, 1]);
+    /* v558: in de salarisperiode is Kiezen hooguit drie keuzes en schuiven alleen de afspraken; die mogen tot een rij */
+    expect(r).toEqual([2, 1, 2, 1]);
     /* een scherm van 390 x 600: de meting moet schuiven, maar niet onder het minimum */
     await page.setViewportSize({ width: 390, height: 600 });
     await tab(page, 'kiezen');
@@ -200,7 +206,7 @@ test.describe('v551 deel 2 · Grip compact', () => {
       afspN: +document.getElementById('gripAfsprakenPeriode').dataset.afsprakenperiode,
       nogEnig: [...document.querySelectorAll('[data-kznog]')].filter((e) => +e.dataset.kzzicht === 0).length }));
     expect(k.n, 'invoer').toBeGreaterThanOrEqual(2); expect(k.afspN, 'invoer').toBeGreaterThanOrEqual(2);
-    expect(k.open).toBeGreaterThanOrEqual(2); expect(k.afsp).toBeGreaterThanOrEqual(2); expect(k.nogEnig).toBe(0);
+    expect(k.open).toBe(Math.min(3, k.n)); expect(k.afsp).toBeGreaterThanOrEqual(1); expect(k.nogEnig).toBe(0);
   });
 
   test('D4. de vakjes van de Terugblik zijn "Wat bij jou werkt" van main (98cb16c) voor dezelfde stand, en de kop de score van de periode', async ({ browser }) => {
@@ -247,7 +253,7 @@ test.describe('v551 deel 2 · Grip compact', () => {
     }
   });
 
-  test('E2. de afsluitdag (23 dec): de afsluitvraag is EEN compacte rij; de contant-vraag staat niet in de Terugblik maar onder Open en in de bevestiging', async ({ page }) => {
+  test('E2. de afsluitdag (23 dec): de afsluitvraag is EEN compacte rij; de contant-vraag staat niet in de Terugblik maar in Kloppen mijn gegevens en in de bevestiging', async ({ page }) => {
     test.setTimeout(90000);
     await S.boot(page, { dag: '2026-12-23', kas: true, mis: true });
     await tab(page, 'terugblik');
@@ -261,10 +267,11 @@ test.describe('v551 deel 2 · Grip compact', () => {
     expect(r.knoppen).toEqual(['Afsluiten', 'Later']);
     expect(r.tekst).not.toMatch(/Afgesloten staat hij hieronder/); expect(r.uitleg).toMatch(/Afgesloten staat hij hieronder/);
     expect(r.kasT, 'geen contant-kaart in de Terugblik').toBe(false);
-    /* onder Open in Kiezen */
+    /* in Kloppen mijn gegevens */
     await tab(page, 'kiezen');
-    const k = await page.evaluate(() => ({ rij: !!document.querySelector('#gripKiesOpen [data-kiesopen="kieskasmoment"]'), kaart: !!document.querySelector('#gripKiesOpen #kasVraag') }));
-    expect(k.rij).toBe(true); expect(k.kaart, 'de kaart zelf staat in de dichte rij (in de DOM)').toBe(true);
+    /* v558: een vraag over je gegevens: niet op Kiezen, wel precies een keer in Kloppen mijn gegevens (als weekvraag of als vraag over het einde van de periode) */
+    const k = await page.evaluate(() => { const uit = { opK: !!document.querySelector('#gripKiezenKaart #kasVraag, #gripKiezenKaart [data-weekkas]'), G: gegevensTelling(gripCyc()).G.filter((x) => /^adm:(kas|contant|kasmoment)$/.test(x.id)).map((x) => x.naam) }; openKiesKaart('kieskasmoment'); uit.kaart = !!document.querySelector('#kiesKaart #kasVraag'); closeSheet(); return uit; });
+    expect(k.opK).toBe(false); expect(k.G).toEqual(['Hoeveel contant heb je nog?']); expect(k.kaart).toBe(true);
     /* Afsluiten: de bevestiging draagt de contant-vraag als stap */
     await tab(page, 'terugblik');
     await page.click('[data-terugafsluit="ja"]');
@@ -279,9 +286,11 @@ test.describe('v551 deel 2 · Grip compact', () => {
 
   test('E3. "open sinds <dag>" staat in de rij van die keuze, niet als losse regel onder Open', async ({ page }) => {
     await S.boot(page, { dag: '2026-12-22', kas: true, mis: true });
+    /* v558 (gemigreerd): een potje met een lopende afspraak heeft geen eigen keuze; de stand draagt het patroon op uit eten, dus zonder die afspraak */
+    await page.evaluate(() => { SET.afspraken = SET.afspraken.filter((a) => a.cat !== 'uiteten'); save(); render(); });
     await tab(page, 'kiezen');
     const r = await page.evaluate(() => { const l = [...document.querySelectorAll('[data-stapligt]')];
-      return { n: l.length, inRij: l.filter((e) => e.closest('#gripKiesOpen [data-kiesopen] [data-kies]')).length, tekst: l.map((e) => e.textContent),
+      return { n: l.length, inRij: l.filter((e) => { const k = e.closest('#gripKiesOpen [data-kieskeuze]'); return k && /pat:/.test(k.dataset.kiessrc); }).length, tekst: l.map((e) => e.textContent),
         los: [...document.querySelectorAll('#gripKiesOpen > div.small')].map((e) => e.textContent).filter((t) => /staat sinds/.test(t)).length, oud: /staat sinds .* open/.test(document.getElementById('s-maand').textContent) }; });
     expect(r.n, 'invoer: er ligt een stap open').toBe(1);
     expect(r.inRij).toBe(1); expect(r.los).toBe(0); expect(r.oud).toBe(false);
@@ -289,9 +298,9 @@ test.describe('v551 deel 2 · Grip compact', () => {
   });
 
   /* v551 (ronde 3): op deze stand past alles op 844 px al zonder te schuiven; de meting (gripTabPas) moet het werk doen op een lager scherm. Op
-     390 x 800 op de afsluitdag (met de contant-vraag) past Kiezen alleen doordat de meting rijen naar "nog N" schuift (niet onder het minimum). */
-  test('F1. de meting schuift rijen tot Kiezen past (390 x 800, 23 dec met contant)', async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 800 });
+     390 x 680 (v558: tot die ronde 800, nu past Kiezen daar zonder schuiven) op de afsluitdag past Kiezen alleen doordat de meting rijen naar "nog N" schuift (niet onder het minimum). */
+  test('F1. de meting schuift rijen tot Kiezen past (390 x 680, 23 dec met contant)', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 680 });
     await S.boot(page, { dag: '2026-12-23', kas: true, mis: true });
     await tab(page, 'kiezen'); await page.waitForTimeout(150);
     const f = await fit(page);

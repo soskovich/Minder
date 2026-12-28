@@ -111,7 +111,7 @@ test('B3: een dubbel aangeleverde opname: zonder antwoord tellen beide (gelijk a
   await S.boot(page, { dubbel: true });
   const stand = () => page.evaluate(() => { window._rekV = null; try { runMemoVergeten(); } catch (_) {} const P = periodeVan(vandaagYMD()), U = uitgegevenStand({ start: P.start, eind: vandaagYMD() }), T = periodeTegelData();
     const K = opnDubbelKandidaten(); return { pot: T.potUit, U: U.r.potjes, n: K.length, keuze: K[0] && K[0].keuze, weg: TX.filter((t) => dubbelWeg(t)).length, tx: K[0] ? TX.filter((t) => t.id === K[0].a.id || t.id === K[0].b.id).length : 0 }; });
-  const kies = () => page.evaluate(() => { go('maand'); gripKiesTab('kiezen'); return (document.getElementById('gripOpnDubbel') || {}).innerText || ''; });
+  const kies = () => page.evaluate(() => { go('maand'); gripKiesTab('kiezen'); if (document.querySelector('#gripInhoud #gripOpnDubbel')) throw new Error('v558: administratie staat niet op Kiezen'); openKiesKaart('kiesopndub'); return (document.querySelector('#kiesKaart #gripOpnDubbel') || {}).innerText || ''; });
   const s0 = await stand();
   expect(s0.n).toBe(1); expect(s0.keuze).toBe(null); expect(s0.pot).toBe(s0.U); expect(s0.weg).toBe(0);
   expect(await kies()).toMatch(/Is dit dezelfde opname/i);
@@ -124,7 +124,7 @@ test('B3: een dubbel aangeleverde opname: zonder antwoord tellen beide (gelijk a
   await page.click('#setOpnDubbel [data-opnterug]');
   const s2 = await stand();
   expect(s2.pot).toBe(s0.pot); expect(s2.keuze).toBe(null);
-  await kies(); await page.click('#gripInhoud [data-opnnee]');
+  await kies(); await page.click('#kiesKaart [data-opnnee]');
   const s3 = await stand();
   expect(s3.pot).toBe(s0.pot); expect(s3.weg).toBe(0); expect(s3.keuze && s3.keuze.weg).toBe('');
 });

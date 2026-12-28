@@ -1,0 +1,113 @@
+{
+ "specs": [
+  "tests/v558.spec.js"
+ ],
+ "timeout": 300,
+ "sabotages": [
+  {
+   "naam": "T1 sorteer op ouderdom (volgorde van binnenkomst, oudste eerst)",
+   "zoek": ".sort((a,b)=>b.eur-a.eur || String(a.titel).localeCompare(String(b.titel))); }",
+   "vervang": ".reverse(); }"
+  },
+  {
+   "naam": "T1 laten lopen staat vooraan",
+   "zoek": "function kiesMaak(o){ o.eur=",
+   "vervang": "function kiesMaak(o){ o.opties.unshift(o.opties.pop()); o.eur="
+  },
+  {
+   "naam": "T1 vier keuzes in beeld",
+   "zoek": "const KIES_MAX=3,",
+   "vervang": "const KIES_MAX=4,"
+  },
+  {
+   "naam": "T1b laten lopen komt nooit terug",
+   "zoek": "return !(l && x.eur<=Math.max((+l.eur||0)*KIES_TERUG_FACTOR, 1)); })",
+   "vervang": "return !l; })"
+  },
+  {
+   "naam": "T2 de keuze maakt een eigen som",
+   "zoek": "tek=-x.laagst;",
+   "vervang": "tek=P.betalingen.reduce((a,b)=>a+b.bedrag,0)-x.saldo;"
+  },
+  {
+   "naam": "T3 de opnamevraag staat weer in Kiezen",
+   "zoek": "for(const [k, f, type] of [['kiesover', watOverKaart, 'overboeking'],",
+   "vervang": "for(const [k, f, type] of [['kiesopnbron', opnameBronVraagKaart, 'bijstellen'], ['kiesover', watOverKaart, 'overboeking'],"
+  },
+  {
+   "naam": "T3 de administratie telt niet mee in Kloppen mijn gegevens",
+   "zoek": "const G=((C&&C.gegevens)||[]).concat(gripAdminItems(C));",
+   "vervang": "const G=((C&&C.gegevens)||[]);"
+  },
+  {
+   "naam": "T4 de oudere wordt verwijderd zonder logboek",
+   "zoek": "{ a.herzien={op:vandaagYMD(), hoe:hoe||'samengevoegd', met:b.a.id, naam:b.a.titel||b.a.wat||''}; n++; }",
+   "vervang": "{ SET.afspraken=afsprakenLijst().filter(z=>z!==a); n++; }"
+  },
+  {
+   "naam": "T4 de vorige periode verliest de meting van de oudere",
+   "zoek": "return H && ['samengevoegd','vervangen'].includes(H.hoe) && eind && String(eind)<String(H.op) ? null : H; }",
+   "vervang": "return H; }"
+  },
+  {
+   "naam": "T5 ook even sterke of zwakkere items",
+   "zoek": "L=L.filter(i=>AFSP_STERKTE[i.sterkte]>r); }",
+   "vervang": "r; }"
+  },
+  {
+   "naam": "T5 de winkeltelling negeert de winkel",
+   "zoek": "n=u=>afspTx(a.cat, u.start, u.eind<vd?u.eind:vd).filter(t=>afspIsWinkel(t, w)).length",
+   "vervang": "n=u=>afspTx(a.cat, u.start, u.eind<vd?u.eind:vd).length"
+  },
+  {
+   "naam": "T5b de oude afspraak blijft lopen",
+   "zoek": "  afsprakenSamenvoegen('vervangen', a.id); window._cat=null;",
+   "vervang": "  window._cat=null;"
+  },
+  {
+   "naam": "T6 het zwakke item is kiesbaar",
+   "zoek": "const rij=i=>{ const zwak=i.sterkte==='zwak',",
+   "vervang": "const rij=i=>{ const zwak=false,"
+  },
+  {
+   "naam": "T6 een zwak item is vast te leggen",
+   "zoek": "if(I.sterkte==='zwak') return `Niet kiesbaar",
+   "vervang": "if(false) return `Niet kiesbaar"
+  },
+  {
+   "naam": "T6 de winkelgrens al bij 25%",
+   "zoek": "AFSP_WINKEL_DEEL=0.40",
+   "vervang": "AFSP_WINKEL_DEEL=0.25"
+  },
+  {
+   "naam": "T6 het bedrag rondt naar boven",
+   "zoek": "Math.max(Math.floor(gem/10+1e-9)*10, 10)",
+   "vervang": "Math.max(Math.ceil(gem/10)*10, 10)"
+  },
+  {
+   "naam": "T7 geen stap voor een bankhandeling",
+   "zoek": "I.stap?{soort:'jij', vraag:I.stap}:null",
+   "vervang": "null"
+  },
+  {
+   "naam": "T7 de herinnering na vijf dagen",
+   "zoek": "AFSP_HERINNER_DAGEN=2",
+   "vervang": "AFSP_HERINNER_DAGEN=5"
+  },
+  {
+   "naam": "T7 de agenda op vandaag in plaats van de gekozen dag",
+   "zoek": "new Blob([afspIcs(a, d)]",
+   "vervang": "new Blob([afspIcs(a, vandaagYMD())]"
+  },
+  {
+   "naam": "T7c de meting begint op de periodestart",
+   "zoek": "van=m.start||a.op, eind=a.eind",
+   "vervang": "van=m.start||eraEenheidNu().start, eind=a.eind"
+  },
+  {
+   "naam": "pasvorm: de titel mag breken en er wordt niets kleiner",
+   "zoek": "for(const c of ['kiezen-krap','kiezen-mini']) if(!past()) g.classList.add(c);",
+   "vervang": ""
+  }
+ ]
+}

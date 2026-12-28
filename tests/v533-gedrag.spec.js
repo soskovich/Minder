@@ -47,23 +47,23 @@ test.describe('opname zonder bron (v533b item 2, v533-aanvulling 2a/2b)', () => 
     expect(r.opentBron).toBe(true);
   });
 
-  test('een eigen Kiezen-kaart "Waar kwam deze opname uit?"; een doel kiezen haalt hem van Beschermen af en de kaart verdwijnt', async ({ page }) => {
+  test('een eigen kaart "Waar kwam deze opname uit?"; een doel kiezen haalt hem van Beschermen af en de kaart verdwijnt', async ({ page }) => {
     test.setTimeout(90000);
     await boot(page);
     const r = await page.evaluate(() => {
-      go('maand'); window._gripTab = 'kiezen'; renderMaand();
-      const card = document.getElementById('gripOpnameBron');
+      go('maand'); window._gripTab = 'kiezen'; renderMaand(); const opK = !!document.getElementById('gripOpnameBron'), inG = () => gegevensTelling(gripCyc()).G.some((x) => x.id === 'adm:kiesopnbron'), voor = inG(); openKiesKaart('kiesopnbron');   // v558: administratie, de kaart staat achter Kloppen mijn gegevens
+      const card = document.querySelector('#kiesKaart #gripOpnameBron');
       const ids = card ? [...card.querySelectorAll('[data-opnbronvraag]')].map((e) => e.getAttribute('data-opnbronvraag')) : [];
       const kop = card ? (card.querySelector('.hlabel') || {}).textContent.trim() : null;   // textContent: de hlabel zet hoofdletters met CSS
       const id = lagenOpnamesVan(lagenGestort(), 'beschermen').opnames[0].id;
-      const uit = { kop, ids, id, totaal: card ? +card.getAttribute('data-opnbrontotaal') : null };
+      const uit = { opK, voor, kop, ids, id, totaal: card ? +card.getAttribute('data-opnbrontotaal') : null };
       setOpnameBron(id, 'iw'); vers();
       const G = lagenGestort(), O = lagenOpnamesVan(G, 'beschermen');
       go('maand'); window._gripTab = 'kiezen'; renderMaand();
-      Object.assign(uit, { naEruit: G.eruitBesch, naN: O.n, naZb: O.zonderBron, naDoelen: lagenOpnamesVan(G, 'doelen').eruit, kaartNa: !!document.getElementById('gripOpnameBron') });
+      Object.assign(uit, { naEruit: G.eruitBesch, naN: O.n, naZb: O.zonderBron, naDoelen: lagenOpnamesVan(G, 'doelen').eruit, kaartNa: !!document.getElementById('gripOpnameBron') || inG() });
       return uit;
     });
-    expect(r.kop).toBe('Waar kwam deze opname uit?');
+    expect([r.opK, r.voor]).toEqual([false, true]); expect(r.kop).toBe('Waar kwam deze opname uit?');
     expect(r.ids).toEqual([r.id]);
     expect(r.totaal).toBe(480);
     expect(r.naEruit, 'na een doel als bron telt hij niet meer in Beschermen').toBeCloseTo(0, 2);

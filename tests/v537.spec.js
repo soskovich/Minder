@@ -170,11 +170,11 @@ test('f · de rentegrens in Instellingen: met 11% is de lease niet duur', async 
   expect(await page.evaluate(() => dureSchulden().map((d) => d.id))).toEqual(['lease']);
 });
 
-const kop = (page) => page.evaluate(() => { go('maand'); window._gripTab = 'kiezen'; renderMaand(); const r = document.querySelector('[data-afspperiode="af10m"]'); if (!r) return null;
+const kop = (page) => page.evaluate(() => { go('maand'); window._gripTab = 'kiezen'; renderMaand(); const r = document.querySelector('[data-afspperiode="af10m"]'); if (!r) return null; closeSheet(); openWeekmSheet(); const w = document.querySelector('#weekmSheet [data-weekmsheetafspraak="af10m"]') || document.createElement('div');   // v558: de weekvragen staan in het sheet
   const k = r.querySelector('[data-afspkoers]'), A = gripAfsprakenPeriode(), S = afspStatus(A, A.afspraken.find((x) => x.a.id === 'af10m'));   // v551 (deel 2): de status
   return { week: +k.getAttribute('data-afspkopweek'), koers: k.getAttribute('data-afspkoers'), t: k.innerText, st: S.st, stTekst: S.tekst,
     antw: [...r.querySelectorAll('[data-weekantwoord]')].map((e) => [+e.getAttribute('data-weekantwoord'), e.getAttribute('data-weekstand'), e.innerText]),
-    vr: [...r.querySelectorAll('[data-weekvraag]')].map((e) => +e.getAttribute('data-weekvraag')) }; });
+    vr: [...w.querySelectorAll('[data-weekvraag]')].map((e) => +e.getAttribute('data-weekvraag')) }; });
 
 test('g · deel 3a: de kop toont de laatste afgeronde week, niet de lopende', async ({ page }) => {
   test.setTimeout(120000);

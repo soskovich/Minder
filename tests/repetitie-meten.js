@@ -4,7 +4,7 @@
    in een vorm die op v511 en op werk/v512 bestaat, zodat dezelfde functie beide versies meet. Per "Bekijk als" (voorbeeldStart, met
    salaris en verdeling aan):
    pb      periodebudget vast / potjes / contant / totaal (periodeBudget(), de bron van de rijen in Hoe sta je ervoor)
-   over    het bedrag over op Grip (Kiezen, "Bestemming voor wat over is", [data-watoverregel])
+   over    het bedrag over op Grip (Kiezen, "Bestemming voor wat over is", [data-watoverregel]; sinds v558 de kaart achter die keuze)
    opzij   de opzij-keuze: het advies in "Zo verdeel je je salaris" (rekVoorstel().opzij) en het doel van de periode (opzijPeriode().doel)
    terug   de Terugblik op de laatst afgesloten eenheid: status (✓ ½ ✗ ·) en de bedragen in de spaardoelregel (gestort, eruit, netto, van)
    hoe     Hoe sta je ervoor: vast, potjes en het totaal (in de periode de rijen uit periodeBudget op Zien, ervoor de tabel) */
@@ -19,8 +19,11 @@ const METEN = () => {
   o.pb = pb ? { vast: r(tot(pb.vast)), potjes: r(tot(pb.potjes)), contant: r(pb.contant), totaal: r(pb.totaal) } : null;
   go('maand');
   gripKiesTab('kiezen');
+  /* v558: de kaart staat achter de keuze, in een sheet; in een oudere versie op Kiezen zelf */
+  if (!document.querySelector('[data-watoverregel]') && typeof openKiesKaart === 'function') openKiesKaart('kiesover');
   const w = document.querySelector('[data-watoverregel]');
   o.over = w ? eur(w.innerText)[0] || null : null;
+  if (typeof openKiesKaart === 'function') closeSheet();
   let rv = null; try { rv = rekVoorstel(); } catch (_) {}
   let op = null; try { op = opzijPeriode(); } catch (_) {}
   o.opzij = { advies: rv && rv.ok !== false ? r(rv.opzij) : null, doel: op ? r(op.doel) : null };

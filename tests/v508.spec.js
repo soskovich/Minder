@@ -54,7 +54,7 @@ test('v508 b: op 15 nov lezen Zien, opzij, de Doelen-tegel en de Terugblik hetze
 
 test('v508 b2: "wat over is" is een stand op de dag voor je salaris, geen venster', async ({ page }) => {
   await S.boot(page, '2026-12-23');
-  const r = await page.evaluate(() => { go('maand'); gripKiesTab('kiezen'); const e = document.querySelector('#gripWatOver [data-watoverregel]'); return e ? { t: e.innerText, stand: e.dataset.watstand } : null; });
+  const r = await page.evaluate(() => { go('maand'); gripKiesTab('kiezen'); openKiesKaart('kiesover'); /* v558: de kaart staat achter de keuze */ const e = document.querySelector('#sheet #gripWatOver [data-watoverregel]'); return e ? { t: e.innerText, stand: e.dataset.watstand } : null; });
   expect(r, 'invoer: op 23 dec is er wat over').not.toBeNull();
   expect(r.t).toMatch(/^€[\d.]+ over op 23 dec · eindsaldo boven je buffer/);
   expect(r.t).not.toMatch(/periode \(|t\/m/);

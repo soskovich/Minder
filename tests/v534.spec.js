@@ -10,7 +10,7 @@ const planKaart = (page) => page.evaluate(() => { go('vooruit'); render(); const
 const kiezen = (page) => page.evaluate(() => { go('maand'); gripKiesTab('kiezen'); return document.getElementById('gripInhoud').innerText; });
 const r2 = (v) => Math.round(v * 100) / 100;
 
-test('a: voor het herstel sluit de slotregel met vrij EUR 1.740 zichtbaar, en Kiezen stelt twee dubbel-vragen', async ({ page }) => {
+test('a: voor het herstel sluit de slotregel met vrij EUR 1.740 zichtbaar, en Kloppen mijn gegevens stelt twee dubbel-vragen', async ({ page }) => {
   await S.boot(page);
   const s = await slot(page);
   expect(s.sluit).toBe(true);
@@ -26,7 +26,10 @@ test('a: voor het herstel sluit de slotregel met vrij EUR 1.740 zichtbaar, en Ki
   const lab = await page.evaluate(() => { const T = lagenTegelData(); const b = T.lagen.find((l) => l.k === 'beschermen'); return { label: lagenKpi('beschermen').label, gestort: b.gestort, plan: b.plan }; });
   expect(lab.gestort).toBeLessThan(lab.plan);
   expect(lab.label).not.toBe('op plan');
-  const K = await kiezen(page);
+  /* v558: de dubbel-vraag is administratie; de kaart staat achter Kloppen mijn gegevens */
+  await kiezen(page);
+  expect(await page.evaluate(() => [document.querySelectorAll('#gripInhoud [data-opndubbeldoel]').length, gegevensTelling(gripCyc()).G.filter((x) => x.id === 'adm:kiesopndub2').length])).toEqual([0, 1]);
+  const K = await page.evaluate(() => { openKiesKaart('kiesopndub2'); return document.getElementById('kiesKaart').innerText; });
   const vr = await page.evaluate(() => [...document.querySelectorAll('[data-opndubbeldoel]')].map((e) => [+e.dataset.opndubbelbedrag, +e.dataset.opndubbelsom]));
   expect(vr).toEqual([[826.12, 739.65], [1000, 1000]]);
   expect(K).toMatch(/€826 van je spaarrekening \(30 nov\), en €740 ging naar 3 bestedingen uit Inrichting\. Dit telt nu dubbel\. Kwam deze opname uit Inrichting\?/);
@@ -165,13 +168,16 @@ test('g: een categorie zonder potje staat een keer op Kiezen: blok 1 neemt hem o
     delete SET.budgets.zorg; save(); buildAccMeta(); window._rekV = null; runMemoVergeten(); render();
     const V = maandVooruit(), rij = gripBudgetZonderRij(V), C = gripCyclusLees();
     go('maand'); gripKiesTab('kiezen');
-    const blok1 = (document.getElementById('gripBudgetKloppen') || {}).innerText || '', te = [...document.querySelectorAll('#gripInhoud [data-kiesid], #gripInhoud .row')].map((e) => e.innerText).join('\n');
+    /* v558: een correctie is een keuze (corr:zonder); de kaart staat erachter. Zorg staat in precies een keuze */
+    const kz = kiesKeuzes(gripCyc()).filter((x) => /Zorg & apotheek/.test(x.titel)).map((x) => x.id); openKiesKaart('kiesbudget');
+    const blok1 = (document.querySelector('#kiesKaart #gripBudgetKloppen') || {}).innerText || '', te = [...document.querySelectorAll('#gripInhoud [data-kiesid], #gripInhoud .row')].map((e) => e.innerText).join('\n');
     const t = document.getElementById('gripInhoud').innerText, na = t.slice(t.indexOf('TE KIEZEN'));
-    return { rij: rij && rij.k, blok1Zorg: /Zorg & apotheek/.test(blok1), teKiezenZorg: [...document.querySelectorAll('#gripInhoud [data-kies]')].filter((e) => /Zorg & apotheek/.test(e.innerText)).length, kies: C.kies.filter((x) => gripKiesCat(x) === 'zorg' && !gripKiesEigen(x)).map((x) => x.naam), eigen: C.kies.filter((x) => gripKiesCat(x) === 'zorg' && gripKiesEigen(x)).length };
+    closeSheet();
+    return { kz, rij: rij && rij.k, blok1Zorg: /Zorg & apotheek/.test(blok1), teKiezenZorg: [...document.querySelectorAll('#gripInhoud [data-kies]')].filter((e) => /Zorg & apotheek/.test(e.innerText)).length, kies: C.kies.filter((x) => gripKiesCat(x) === 'zorg' && !gripKiesEigen(x)).map((x) => x.naam), eigen: C.kies.filter((x) => gripKiesCat(x) === 'zorg' && gripKiesEigen(x)).length };
   }, { BET: S.BET });
   expect(r.rij).toBe('zorg'); expect(r.blok1Zorg).toBe(true);
   /* nazorg: de lek-ingang (de enige route naar het gesprek) en "eenmalig · categorie klopt?" vragen iets anders en blijven; de rest gaat op in blok 1 */
-  expect(r.kies).toEqual([]); expect(r.teKiezenZorg).toBe(r.eigen);
+  expect(r.kies).toEqual([]); expect(r.teKiezenZorg).toBe(0); expect(r.kz.length, r.kz.join()).toBe(1);
 });
 
 test('C7: een opname met bron Inrichting telt niet in "uit je spaargeld", met bron aanvulling of zonder bron wel', async ({ page }) => {

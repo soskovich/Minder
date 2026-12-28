@@ -36,14 +36,15 @@ for (const w of [360, 390]) {
 
 test('G2. Je gedrag daarna: met een gedragskeuze de categorie, zonder "geen open gedragskeuze", leeg geen regel', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  const lees = () => page.evaluate(() => { go('maand'); window._gripTab = 'kiezen'; renderMaand(); const e = document.querySelector('[data-kiesgedrag] summary');
-    return { regel: e ? e.innerText.replace(/\s*▾\s*$/, '').split('\n').map((t) => t.trim()).filter(Boolean)[1] || '' : null, n: (gripCyc().gedrag || []).length, alles: document.getElementById('s-maand').textContent }; });
+  /* v558 (gemigreerd): Je gedrag daarna staat in Terugblik (Eerdere keuzes) en niet meer op Kiezen */
+  const lees = () => page.evaluate(() => { go('maand'); window._gripTab = 'kiezen'; renderMaand(); if (document.querySelector('#gripGedrag')) throw new Error('v558: Je gedrag daarna staat niet op Kiezen'); window._gripTab = 'terugblik'; renderMaand(); const e = document.querySelector('[data-terugeerder] #gripGedrag'), g = e && e.querySelector('[data-gedrag]');
+    return { regel: e ? (g ? g.textContent.replace(/\s+/g, ' ').trim() : '') : null, bijstel: !!(e && e.querySelector('[data-bijstel]')), n: (gripCyc().gedrag || []).length, alles: document.getElementById('s-maand').textContent }; });
   await S.boot(page, { dag: '2026-12-07', mis: true });
   let r = await lees(); expect(r.n, 'invoer: er is een gedragskeuze').toBeGreaterThan(0);
-  expect(r.regel).toMatch(/^Uit eten & café \+€\d+ · oorzaak: /);
+  expect(r.regel).toMatch(/^Uit eten & café · \+€\d+ .*· oorzaak: /);
   await S.boot(page, { dag: '2026-12-22', kas: true, mis: true });
   r = await lees(); expect(r.n, 'invoer: geen gedragskeuze, wel inhoud (bijstelmoment of wacht)').toBe(0);
-  expect(r.regel).toBe('geen open gedragskeuze');
+  expect(r.regel, 'geen gedragskeuze, wel de kaart').toBe(''); expect(r.bijstel).toBe(true);
   await S.boot(page, { dag: '2026-12-07' });
   r = await lees(); expect(r.n).toBe(0); expect(r.regel).toBeNull();
   expect(r.alles).not.toContain('een keuze over je gedrag');

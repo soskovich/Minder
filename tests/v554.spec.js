@@ -5,21 +5,21 @@ const S = require('./v554-stand');
 /* alle vier de schermen (Grip met al zijn tabs) en de twee sheets, als zichtbare tekst */
 const lees = (page) => page.evaluate(() => {
   const uit = {}; closeSheet();
-  /* v555 heeft Wat nu opvalt en Kloppen mijn gegevens op Grip bewust veranderd; die twee blokken gaan er aan beide kanten uit (ze staan in tests/v555.spec.js).
-     Ook de krappe stand: hoe krap Zien staat hangt af van de hoogte van die blokken, en hij verbergt een woord in de kop van "Salaris binnen". */
-  const weg = () => { for (const q of ['#gripOpvalt', '#gripGegevens']) for (const e of document.querySelectorAll('#s-maand ' + q)) e.remove(); document.getElementById('gripInhoud').classList.remove('zien-krap'); };
-  /* v556: de lijst "Niet afgesloten" in het Logboek-vak van de Terugblik is nieuw en staat in tests/v556.spec.js */
-  const tekst = (id) => { if (id === 's-maand') { weg(); for (const e of document.querySelectorAll('[data-terugnietafblok]')) e.remove(); } return document.getElementById(id).innerText; };
-  /* v557 heeft de laag Reserveren op Plan (het oordeel in plaats van de opsomming en de dekkingsgraad) en "Kan ik dit betalen?" bewust veranderd: de
-     laag gaat er aan beide kanten uit en het sheet wordt hier niet meer vergeleken; beide staan in tests/v557.spec.js. */
-  const plan = () => { for (const e of document.querySelectorAll('#s-vooruit [data-laag="reserveren"]')) e.remove(); };
-  for (const s of ['dash', 'ins', 'vooruit', 'maand']) { go(s); if (s === 'vooruit') plan(); uit[s] = tekst('s-' + s); closeSheet(); }
-  for (const t of ['begrijpen', 'kiezen', 'terugblik', 'zien']) { gripKiesTab(t); uit['maand-' + t] = tekst('s-maand') + '\n#\n' + document.getElementById('s-maand').textContent; }
+  /* v558: de vergelijking loopt tegen main 8dc6852, waar v555 t/m v557 in zitten, dus hun blokken doen weer mee. Wat v558 bewust veranderde gaat er aan beide
+     kanten uit en staat in tests/v558.spec.js: de inhoud van Kiezen, het getal op die tab en op Zien, Kloppen mijn gegevens (met de administratie erbij) en
+     in Terugblik de rij Eerdere keuzes. */
+  const weg = (kiezen) => { for (const q of ['#gripGegevens', '[data-keuzesopen]', '[data-tabkeuzes]', '[data-terugeerder]']) for (const e of document.querySelectorAll('#s-maand ' + q)) e.remove();
+    const tab = [...document.querySelectorAll('#gripTabs *')].filter((e) => !e.children.length || /^Kiezen/.test(e.textContent.trim())).find((e) => /^Kiezen/.test(e.textContent.trim())); if (tab) tab.textContent = 'Kiezen';
+    if (kiezen) document.getElementById('gripInhoud').innerHTML = ''; document.getElementById('gripInhoud').classList.remove('zien-krap'); };
+  const tekst = (id, kiezen) => { if (id === 's-maand') weg(kiezen); return document.getElementById(id).innerText; };
+  for (const s of ['dash', 'ins', 'vooruit', 'maand']) { go(s); uit[s] = tekst('s-' + s); closeSheet(); }
+  for (const t of ['begrijpen', 'kiezen', 'terugblik', 'zien']) { gripKiesTab(t); uit['maand-' + t] = tekst('s-maand', t === 'kiezen') + '\n#\n' + document.getElementById('s-maand').textContent; }
   openPeriodeStart(); uit.periode = tekst('sheet'); closeSheet();
+  openKanIkBetalen(); uit.betalen = tekst('sheet'); closeSheet();
   return uit;
 });
 
-test.describe('T6 · elk scherm en elke sheet is byte voor byte gelijk aan main ' + S.REF + ' (zonder de twee blokken van v555 en de laag van v557)', () => {
+test.describe('T6 · elk scherm en elke sheet is byte voor byte gelijk aan main ' + S.REF + ' (zonder wat v558 veranderde)', () => {
   for (const dag of S.DAGEN) test(dag, async ({ page }) => {
     test.setTimeout(120000);
     await page.setViewportSize({ width: 390, height: 844 });

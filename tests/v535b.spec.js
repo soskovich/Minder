@@ -16,9 +16,12 @@ require('./grip-open').alles(test);   // v551 (deel 2): Grip staat in dichte rij
 const S = require('./v535-stand');
 
 const kiezen = (page) => page.evaluate(() => { go('maand'); closeSheet(); gripKiesTab('kiezen'); const I = document.getElementById('gripInhoud');
-  return { ids: [...I.querySelectorAll('.card')].map((k) => k.id || '(zonder id)'), kies: [...I.querySelectorAll('[data-kies]')].map((e) => e.dataset.kies),
-    rijen: [...I.querySelectorAll('#gripBudgetKloppen [data-budkloprij]')].map((e) => ({ id: e.dataset.budkloprij, staaf: e.dataset.staaf || null, kies: e.hasAttribute('data-kies') })),
-    ook: I.querySelectorAll('[data-budklopook]').length, t: I.innerText }; });
+  /* v558 (gemigreerd): wat op Kiezen staat zijn de keuzes (met de ids die erin opgingen, ook achter "nog N"); de correcties staan in de kaart achter hun keuze */
+  const lijst = kiesKeuzes(gripCyc()), ids = [...I.querySelectorAll('.card')].map((k) => k.id || '(zonder id)'), t = I.innerText, kies = [...I.querySelectorAll('[data-kies]')].map((e) => e.dataset.kies).concat(lijst.flatMap((x) => [x.id].concat(x.src)));
+  openKiesKaart('kiesbudget'); const B = document.getElementById('sheet'); const corr = lijst.map((x) => x.id).filter((x) => x.startsWith('corr:')).map((x) => x.slice(5));
+  return { ids, kies, corr, kaart: !!B.querySelector('#kiesKaart #gripBudgetKloppen'),
+    rijen: [...B.querySelectorAll('#gripBudgetKloppen [data-budkloprij]')].map((e) => ({ id: e.dataset.budkloprij, staaf: e.dataset.staaf || null, kies: e.hasAttribute('data-kies') })),
+    ook: document.querySelectorAll('[data-budklopook]').length, t }; });
 
 for (const dag of ['2026-11-29', '2026-12-02']) test(`l (${dag}): blok 1 is alleen correcties; geen item uit punt 1 staat nog op Kiezen`, async ({ page }) => {
   await S.boot(page, { dag });
@@ -27,13 +30,13 @@ for (const dag of ['2026-11-29', '2026-12-02']) test(`l (${dag}): blok 1 is alle
   expect(K.ook).toBe(0); expect(K.t).not.toMatch(/Ook aan je budget/);
   expect(K.rijen.map((r) => r.id)).toEqual(G);   // precies de correcties, in hun volgorde
   for (const r of K.rijen) { expect(r.staaf, r.id).toBeTruthy(); expect(r.kies, r.id).toBe(false); }
-  expect(K.ids.includes('gripBudgetKloppen')).toBe(G.length > 0);
+  expect(K.kaart).toBe(G.length > 0); expect(K.corr.slice().sort()).toEqual(G.slice().sort()); expect(K.ids).not.toContain('gripBudgetKloppen');
   /* de items van punt 1 (de ids zoals gripCyclus ze maakt): nergens op Kiezen */
   const punt1 = /^(herz:|lo:zonderpot:|lo:lekcat:|lo:uit:|lo:str:|pat:spaargeld$|pat:beleggen$|fundament:|beleg:|vastpost:|vast:gestegen$|inkomen:|salm2:herzien$)/;
   expect(K.kies.filter((id) => punt1.test(id))).toEqual([]);
   /* v551 (deel 2): de kaarten staan in een kaart voor de hele tab (gripKiezenKaart), elk in een dichte rij */
-  /* en de kaarten op Kiezen: blok 1 (alleen met een correctie), blok 2, blok 3, Al gekozen; geen Te kiezen, geen Wacht op oorzaak */
-  for (const id of K.ids) expect(['gripKiezenKaart', 'gripBudgetKloppen', 'gripGedrag', 'gripAfsprakenPeriode', 'gripAlGekozen', 'gripSalVerdeelKies', 'gripOpnDubbel', 'gripOpnDubbelDoel', 'gripStortingBestemming', 'gripSalarisSoort']).toContain(id);
+  /* v558: en verder geen kaart; de keuzes en je afspraken staan in die ene kaart, administratie en Al gekozen elders */
+  expect(K.ids).toEqual(['gripKiezenKaart']);
 });
 
 test('m: elk item uit punt 1 op zijn eigen plek', async ({ page }) => {
@@ -43,9 +46,10 @@ test('m: elk item uit punt 1 op zijn eigen plek', async ({ page }) => {
     gripKiesTab('begrijpen'); const vast = document.getElementById('gripBegWaarom') || document.createElement('div');
     gripKiesTab('terugblik'); const terug = { na: !!document.querySelector('#gripTerugSalaris [data-terugnasalaris]') };
     const lagen = document.createElement('div'); lagen.innerHTML = lagenSpaargeldRegel();
-    return { plek: C.plek, geg, gegC: C.gegevens.map((x) => x.id), vast: !!vast.querySelector('[data-begvastgestegen]'), G3: !!(C.G3 && C.G3.stijg.length), terug, inkNa: C.sym.some((s) => s.id === 'inkomen:na'),
+    return { plek: C.plek, geg, gegC: gegevensTelling(C).G.map((x) => x.id) /* v558: met de administratie */, geg0: C.gegevens.map((x) => x.id), vast: !!vast.querySelector('[data-begvastgestegen]'), G3: !!(C.G3 && C.G3.stijg.length), terug, inkNa: C.sym.some((s) => s.id === 'inkomen:na'),
       lagen: lagen.textContent, pat: (gripPatronen().find((p) => p.id === 'spaargeld') || {}).naam || null }; });
   expect(r.geg.sort()).toEqual(r.gegC.sort());
+  for (const id of r.geg0) expect(r.geg).toContain(id);
   expect(r.geg.length).toBeGreaterThan(3);
   expect(r.plek['lo:uit:']).toBe('gegevens');
   expect(r.vast).toBe(r.G3);

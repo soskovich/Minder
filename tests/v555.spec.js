@@ -152,7 +152,7 @@ test('T4 · de huur zelf: het sheet noemt de partij en het bedrag, en Gestopt op
 });
 
 /* de meldingen in de stand komen uit gestopte posten; voor deel 4 telt alleen wat gegevensTelling() geeft, dus de vragen en meldingen worden daar gezet */
-const alleen = (page, Q, G) => page.evaluate(({ Q, G }) => { if (!Q) gegevensOpen = () => []; const C = gripCyclus; gripCyclus = function () { const c = C.apply(this, arguments); c.gegevens = c.gegevens.filter((x) => G && x.id.startsWith('actie:')); return c; }; }, { Q, G });
+const alleen = (page, Q, G) => page.evaluate(({ Q, G }) => { if (!Q) gegevensOpen = () => []; const C = gripCyclus; gripCyclus = function () { if (!C.x) { C.x = 1; gripAdminItems = () => []; /* v558: ook de administratie telt mee */ } const c = C.apply(this, arguments); c.gegevens = c.gegevens.filter((x) => G && x.id.startsWith('actie:')); return c; }; }, { Q, G });
 test('T5 · 0 vragen en 1 melding: "alle vragen" opent een sheet met die melding, en een tik daarop zegt wat je doet', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 }); await S.boot(page, '2026-12-30', { actie: 1 }); await alleen(page, false, true); await S.zien(page);
   const n = await page.evaluate(() => +document.querySelector('[data-gegevensaantal]').dataset.gegevensaantal); expect(n).toBe(1);

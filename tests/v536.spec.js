@@ -15,17 +15,22 @@ const { test, expect } = require('./klok');
 require('./grip-open').alles(test);   // v551 (deel 2): Grip staat in dichte rijen; eerst openen, bewering gelijk
 const S = require('./v536-stand');
 
-const kiezen = (page) => page.evaluate(() => { go('maand'); window._gripTab = 'kiezen'; renderMaand(); });
+/* v558 (gemigreerd): de weekvragen zijn administratie: ze staan niet meer in de afspraakkaart op Kiezen maar in het sheet Weekmeting, bereikbaar
+   vanuit Kloppen mijn gegevens. De kaart houdt de stipjes en de antwoorden. */
+const kiezen = (page) => page.evaluate(() => { go('maand'); window._gripTab = 'kiezen'; renderMaand(); openWeekmSheet(); });
 /* klikken via de DOM: de stand opent een krap-pop-up die een echte klik onderschept */
 const klik = (page, sel) => page.evaluate((sel) => { try { closeSheet(); } catch (_) {} const e = document.querySelector(sel); if (!e) throw new Error('niet gevonden: ' + sel); e.click(); }, sel);
 const zien = (page) => page.evaluate(() => { go('maand'); window._gripTab = 'zien'; renderMaand(); });
 /* de weekvraag van een afspraak in blok 3: welke week, de knoppen en hun klassen */
 const vraag = (page, id) => page.evaluate((id) => {
-  const r = document.querySelector(`[data-afspperiode="${id}"]`); if (!r) return null;
-  const vr = [...r.querySelectorAll('[data-weekvraag]')].map((e) => ({ week: +e.getAttribute('data-weekvraag'),
+  const r = document.querySelector(`#gripInhoud [data-afspperiode="${id}"]`); if (!r) return null;
+  if (document.querySelector('#gripInhoud [data-weekvraag]')) throw new Error('v558: een weekvraag staat niet op Kiezen');
+  closeSheet(); openWeekmSheet(); const w = (document.getElementById('sheetBg').classList.contains('show') && document.querySelector(`#weekmSheet [data-weekmsheetafspraak="${id}"]`)) || document.createElement('div');
+  const inG = gegevensTelling(gripCyc()).G.filter((x) => x.id.startsWith('adm:week:' + id + ':')).length; if (inG !== w.querySelectorAll('[data-weekvraag]').length) throw new Error('v558: de telling van Kloppen mijn gegevens en het sheet verschillen');
+  const vr = [...w.querySelectorAll('[data-weekvraag]')].map((e) => ({ week: +e.getAttribute('data-weekvraag'),
     knoppen: [...e.querySelectorAll('[data-weekantw]')].map((b) => ({ k: b.getAttribute('data-weekantw'), cls: b.className, pressed: b.getAttribute('aria-pressed') })), tekst: e.innerText }));
   const antw = [...r.querySelectorAll('[data-weekantwoord]')].map((e) => ({ week: +e.getAttribute('data-weekantwoord'), stand: e.getAttribute('data-weekstand') }));
-  return { vr, antw, door: r.querySelectorAll('[data-doorvraag]').length, doorTekst: [...r.querySelectorAll('[data-doorvraag]')].map((e) => e.innerText).join('|'),
+  return { vr, antw, door: w.querySelectorAll('[data-doorvraag]').length, doorTekst: [...w.querySelectorAll('[data-doorvraag]')].map((e) => e.innerText).join('|'),
     stips: [...r.querySelectorAll('[data-afspstip]')].map((e) => e.getAttribute('data-afspstip')) };
 }, id);
 const geenSelectie = (v) => {
@@ -60,7 +65,7 @@ test('a · ma 30 nov de vraag zonder selectie; di 1 dec staat hij er nog; ma 7 d
   expect(r, 'de stand van week 1 is "niet beantwoord"').toEqual({ stand: 'nietbeantwoord' });
 
   // een antwoord staat in SET.weekMeting[periode][afspraak][week] en in de log
-  await klik(page, '[data-afspperiode="af10m"] [data-weekvraag="2"] [data-weekantw="ja"]');
+  await klik(page, '[data-weekmsheetafspraak="af10m"] [data-weekvraag="2"] [data-weekantw="ja"]');
   const L = await page.evaluate(() => ({ M: SET.weekMeting['2026-11-24'].af10m['2'], log: (SET.weekMetingLog || []).map((x) => [x.soort, x.afspraak, x.week, x.antwoord]) }));
   expect(L.M.antwoord).toBe('ja');
   expect(L.log).toEqual([['week', 'af10m', 2, 'ja']]);
@@ -84,7 +89,7 @@ test('c · "niet nodig" met een week boven de meetlat geeft precies een doorvraa
   test.setTimeout(120000);
   await S.boot(page, { dag: '2026-12-07', kas: false, mis: true });
   await kiezen(page);
-  await klik(page, '[data-afspperiode="af10m"] [data-weekvraag="2"] [data-weekantw="nietnodig"]');
+  await klik(page, '[data-weekmsheetafspraak="af10m"] [data-weekvraag="2"] [data-weekantw="nietnodig"]');
   let v = await vraag(page, 'af10m');
   expect(v.door, 'precies een doorvraag').toBe(1);
   expect(v.doorTekst).toMatch(/Er ging €40 naar Uit eten & café\. Was er geen spanning\?/);
@@ -99,7 +104,7 @@ test('c · "niet nodig" met een week boven de meetlat geeft precies een doorvraa
   // onder de meetlat: geen doorvraag
   await S.boot(page, { dag: '2026-12-07', kas: false });
   await kiezen(page);
-  await klik(page, '[data-afspperiode="af10m"] [data-weekvraag="2"] [data-weekantw="nietnodig"]');
+  await klik(page, '[data-weekmsheetafspraak="af10m"] [data-weekvraag="2"] [data-weekantw="nietnodig"]');
   v = await vraag(page, 'af10m');
   expect(v.door, 'onder de meetlat geen doorvraag').toBe(0);
 });
@@ -109,7 +114,8 @@ test('d · het bijstelmoment: wk 1 en wk 2 mis op 7 dec; een week mis niet; na e
   const meet = () => page.evaluate(() => {
     go('maand'); window._gripTab = 'zien'; renderMaand();
     const op = [...document.querySelectorAll('#gripOpvalt [data-opvaltsoort]')].map((e) => [e.getAttribute('data-opvaltsoort'), e.innerText]);
-    window._gripTab = 'kiezen'; renderMaand();
+    window._gripTab = 'kiezen'; renderMaand(); if (document.querySelector('#gripInhoud [data-bijstel]')) throw new Error('v558: het bijstelmoment staat niet op Kiezen');
+    window._gripTab = 'terugblik'; renderMaand();   // v558: Je gedrag daarna, met het bijstelmoment, staat in Terugblik
     const b2 = [...document.querySelectorAll('#gripGedrag [data-bijstel]')].map((e) => ({ id: e.getAttribute('data-bijstel'), vorm: e.getAttribute('data-bijstelvorm'), knoppen: [...e.querySelectorAll('[data-bijstelkies]')].map((b) => b.className) }));
     return { op, b2 };
   });
@@ -218,14 +224,14 @@ test('g · contant: op maandag een vraag zonder selectie; het antwoord wordt een
   await S.boot(page, { dag: '2026-12-07' });
   await kiezen(page);
   const r = await page.evaluate(() => { const e = [...document.querySelectorAll('[data-weekkas]')]; const i = document.getElementById('weekKasInput');
-    return { n: e.length, tekst: e.map((x) => x.innerText).join('|'), waarde: i ? i.value : null, oud: document.querySelectorAll('[data-kiescontant]:not([data-weekkas])').length }; });
-  expect(r.n, 'een contant-vraag').toBe(1);
+    return { n: e.length, tekst: e.map((x) => x.innerText).join('|'), waarde: i ? i.value : null, oud: document.querySelectorAll('[data-kiescontant]:not([data-weekkas])').length, opK: document.querySelectorAll('#gripInhoud [data-weekkas]').length }; });
+  expect(r.n, 'een contant-vraag').toBe(1); expect(r.opK, 'v558: in het sheet, niet op Kiezen').toBe(0);
   expect(r.tekst).toMatch(/Hoeveel contant heb je nog\?/);
   expect(r.waarde, 'het veld is leeg (niets voorgekozen)').toBe('');
   expect(r.oud, 'de losse regel "tel wat je in je zak hebt" staat er niet naast').toBe(0);
   await page.evaluate(() => { document.getElementById('weekKasInput').value = '120'; });
   await klik(page, '[data-weekkasbewaar]');
-  const n = await page.evaluate(() => ({ T: contantTelling(), n: document.querySelectorAll('[data-weekkas]').length, log: SET.weekMetingLog.filter((x) => x.soort === 'kas').map((x) => x.antwoord), M: SET.weekMeting['2026-11-24'].__kas }));
+  const n = await page.evaluate(() => ({ T: contantTelling(), n: gegevensTelling(gripCyc()).G.filter((x) => x.id === 'adm:kas').length + (document.getElementById('sheetBg').classList.contains('show') ? document.querySelectorAll('[data-weekkas]').length : 0), log: SET.weekMetingLog.filter((x) => x.soort === 'kas').map((x) => x.antwoord), M: SET.weekMeting['2026-11-24'].__kas }));
   expect(n.T, 'een kastelling van vandaag').toEqual(expect.objectContaining({ datum: '2026-12-07', stand: 120 }));
   expect(n.n, 'de vraag is weg').toBe(0);
   expect(n.log).toEqual([120]);

@@ -198,7 +198,11 @@ for (const dag of ['2026-11-26', '2026-12-01']) {
       await S.boot(page, dag); await lek(page, dag);
       const r = await page.evaluate(() => { go('maand'); gripKiesTab('kiezen'); const soorten = [...new Set([...document.querySelectorAll('#gripInhoud [data-letop]')].map((e) => e.dataset.letop.replace(/:\d+$/, '').replace(/^\d+$/, '')))];
         const L = gripLetOpItems ? gripLetOpItems() : []; go('ins'); const ins = document.getElementById('s-ins').innerHTML;
-        return { n: document.querySelectorAll('#gripInhoud [data-letop]').length, soorten: [...new Set(L.map((x) => x.soort))], insLetop: ins.includes('data-letop') };
+        /* v558 (gemigreerd): in de salarisperiode is een signaal een keuze (data-kiessrc draagt zijn id) of een vraag in Kloppen mijn gegevens */
+        const C = gripCyc(), lo = (C ? C.kies.concat(C.gegevens) : []).filter((x) => x.bron === 'letop').map((x) => x.id), era = !!eraEenheidNu(); let n = 0;
+        if (era) { go('maand'); gripKiesTab('kiezen'); const src = kiesKeuzes(gripCyc()).flatMap((x) => x.src), geg = gegevensTelling().G.map((x) => x.id); n = lo.filter((id) => src.includes(id) || geg.includes(id)).length; go('ins'); }
+        else { go('maand'); gripKiesTab('kiezen'); n = document.querySelectorAll('#gripInhoud [data-letop]').length; go('ins'); }
+        return { n, soorten: [...new Set(L.map((x) => x.soort))], insLetop: ins.includes('data-letop') };
       });
       expect(r.n).toBeGreaterThan(0);
       expect(r.soorten.length).toBeGreaterThan(0);

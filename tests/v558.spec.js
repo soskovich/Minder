@@ -1,0 +1,147 @@
+/* v558: KIEZEN IS HOOGUIT DRIE KEUZES MET EEN EFFECT IN EURO'S, EEN AFSPRAAK PER GEDRAG, EN EEN CATALOGUS MET STERKTE.
+   Sabotages: tools/v558-sab.json. */
+const { test, expect } = require('./klok');
+const fs = require('fs');
+const { pinDatum } = require('./vaste-dag');
+const S = require('./v558-stand'), S7 = require('./v557-stand'), H = require('./v549-helpers');
+const eur = (t) => +String(t).replace(/[^\d]/g, '');
+
+test.describe('deel 1: Kiezen', () => {
+  test('T1 hooguit drie keuzes, op effect in euro\'s, met soort, effect en laten lopen als laatste', async ({ page }) => {
+    await S.boot(page); await S.tab(page, 'kiezen');
+    const r = await page.evaluate(() => { const lees = (root, sel) => [...root.querySelectorAll(sel)].map((e) => ({ id: e.dataset.kieskeuze, eur: +e.dataset.kieseur, titel: e.querySelector('[data-kiestitel]').textContent, door: (e.querySelector('[data-kieswaardoor]') || {}).textContent, open: e.open,
+        opties: [...e.querySelectorAll('[data-kiesoptie]')].map((b) => ({ type: b.dataset.kiesoptie, chip: b.querySelector('[data-kieschip]').textContent, effect: b.querySelector('[data-kieseffect]').textContent.trim(), eur: b.dataset.kieseur == null ? null : +b.dataset.kieseur, tekst: b.querySelector('.kz-optt').textContent.trim(), klas: b.className })) }));
+      const zicht = lees(document, '#gripKiesOpen > [data-kieskeuze]'), nog = document.querySelector('[data-kiesnog]'), tabN = (document.querySelector('[data-tabkeuzes]') || {}).dataset;
+      openKiesNog(); const rest = lees(document.getElementById('sheet'), '[data-kieskeuze]'); closeSheet();
+      return { zicht, nog: nog ? +nog.dataset.kiesnog : 0, rest, tabN: tabN ? +tabN.tabkeuzes : 0, L: kiesKeuzes(gripCyc()).map((x) => x.id), marge: Math.round(margeData().marge) }; });
+    const alle = r.zicht.concat(r.rest);
+    expect(alle.length).toBeGreaterThanOrEqual(5);
+    expect(r.zicht).toHaveLength(3); expect(r.nog).toBe(alle.length - 3); expect(alle.map((x) => x.id)).toEqual(r.L); expect(r.tabN).toBe(alle.length);
+    /* de volgorde uit de opties zelf: het grootste effect zonder laten lopen */
+    const eff = alle.map((x) => Math.max(0, ...x.opties.filter((o) => o.type !== 'laten').map((o) => Math.abs(o.eur || 0))));
+    expect(eff).toEqual(alle.map((x) => x.eur)); expect(eff).toEqual(eff.slice().sort((a, b) => b - a)); expect(new Set(eff).size).toBeGreaterThan(2);
+    for (const x of alle) { expect(x.titel.trim(), x.id).not.toBe(''); expect(x.opties.length, x.id).toBeGreaterThanOrEqual(2); expect(x.opties.length, x.id).toBeLessThanOrEqual(4);
+      for (const o of x.opties) { expect(['overboeking', 'grens', 'gedrag', 'bijstellen', 'niets doen']).toContain(o.chip); expect(o.effect, x.id).not.toBe(''); expect(o.tekst).not.toBe(''); expect(o.klas).toContain('sec'); }
+      expect(x.opties.filter((o) => o.type === 'laten')).toHaveLength(1); expect(x.opties[x.opties.length - 1].tekst).toBe('Laten lopen'); }
+    /* een grens: de Marge nu en na, uit dezelfde margeData() */
+    const g = alle.flatMap((x) => x.opties).find((o) => o.type === 'grens'); expect(g.effect.replace(/−/g, '-')).toContain((r.marge < 0 ? '-€' : '€') + Math.abs(r.marge).toLocaleString('nl-NL')); expect(eur(g.effect.split('→')[1])).toBe(Math.abs(r.marge + g.eur));
+  });
+  test('T1b laten lopen haalt de keuze weg tot het effect groeit, met ongedaan maken, en staat in Terugblik', async ({ page }) => {
+    await S.boot(page); await S.tab(page, 'kiezen');
+    const r = await page.evaluate(() => { const L = () => kiesKeuzes(gripCyc()), x = L().find((k) => k.id.startsWith('pot:')), n = L().length; kiesLaat(x.id); const na = L().length, weg = !L().some((k) => k.id === x.id); gripKiesTab('terugblik'); const t = !!document.querySelector(`[data-kieslatenrij="${x.id}"]`);
+      const P = eraEenheidNu().start; SET.kiesLaten[P][x.id].eur = x.eur / 2; save(); renderMaand(); const terug = L().some((k) => k.id === x.id); SET.kiesLaten[P][x.id].eur = x.eur; save(); renderMaand(); keuzeOngedaan(); return { n, na, weg, t, terug, eind: L().length }; });
+    expect(r).toEqual({ n: r.n, na: r.n - 1, weg: true, t: true, terug: true, eind: r.n });
+  });
+  test('T2 de krap-keuze is reserverenOordeel(): dezelfde rekening, hetzelfde bedrag, dezelfde bronnen', async ({ page }) => {
+    await S7.boot(page, { over: { [S7.BET]: -200, [S7.LEEF]: 300, [S7.MAIN]: 0 } }); await S.tab(page, 'kiezen');
+    const r = await page.evaluate(() => { const O = reserverenOordeel(), e = document.querySelector('[data-kiessoort="krap"]'), o = e.querySelector('[data-kiesoptie="overboeking"]'); return { O: { stand: O.stand, naam: O.krap.naam, bedrag: euro0(-O.krap.laagst), dag: liqDag(O.krap.dag), delen: O.stap.delen.map((d) => `${euro0(d.bedrag)} van ${d.naam}`), voor: liqDag(O.stap.voor) }, titel: e.querySelector('[data-kiestitel]').textContent, tekst: o.querySelector('.kz-optt').textContent, effect: o.querySelector('[data-kieseffect]').textContent, laten: e.querySelector('[data-kiesoptie="laten"] [data-kieseffect]').textContent }; });
+    expect(r.O.stand).toBe('krap'); expect(r.titel).toBe(`${r.O.naam} komt ${r.O.bedrag} tekort op ${r.O.dag}`);
+    expect(r.tekst).toBe(`Aanvullen vóór ${r.O.voor} · ${r.O.delen.join(' · ')}`); expect(r.effect).toBe('€0 tekort'); expect(r.laten).toBe(`${r.O.naam} −${r.O.bedrag} op ${r.O.dag}`);
+    await page.evaluate(() => document.querySelector('[data-kiessoort="krap"] [data-kiesoptie="overboeking"]').click()); expect(await page.locator('#kanIkBetalen').count()).toBe(1); expect(await page.evaluate(() => !!SET.betaalPlan)).toBe(false);
+  });
+  test('T3 administratie staat in Kloppen mijn gegevens, Al gekozen in Terugblik', async ({ page }) => {
+    await S.boot(page, { opname: true, vices: true });
+    await page.evaluate(() => { const P = eraEenheidNu(); SET.afspraken.push({ id: 'afr', ts: 30, op: '2026-12-24', sinds: '2026-12', soort: 'gedrag', oorzaak: 'gevoel', cat: 'uiteten', titel: 'Uit eten: eerst 10 minuten', wat: 'Wacht 10 minuten.', van: '2026-12', tot: '2027-01' }); save(); });
+    await S.tab(page, 'kiezen');
+    const r = await page.evaluate(() => { const K = document.getElementById('gripKiezenKaart').textContent, W = weekmOpen().length, G = gegevensTelling(gripCyc()); openGegevensVragen(); const sh = document.getElementById('sheet').textContent, rijen = document.querySelectorAll('#sheet [data-gegevenskies]').length; closeSheet();
+      gripKiesTab('terugblik'); const T = document.querySelector('[data-terugeerder]').textContent; return { K, W, n: G.n, ids: G.G.map((x) => x.id), sh, rijen, gn: G.G.length, T, voet: K.match(/Kloppen mijn gegevens · (\d+) vragen/) }; });
+    expect(r.W).toBeGreaterThanOrEqual(1); expect(r.ids).toContain('adm:kiesopnbron'); expect(r.ids.filter((x) => x.startsWith('adm:week:') || x === 'adm:kas')).toHaveLength(r.W); expect(r.ids).toContain('adm:kas');
+    expect(+r.voet[1]).toBe(r.n); expect(r.rijen).toBe(r.gn);
+    for (const t of ['Waar kwam deze opname uit', 'Hoeveel contant heb je nog']) { expect(r.K).not.toContain(t); expect(r.sh).toContain(t); }
+    for (const t of ['Al gekozen', 'Je gedrag daarna', 'Weekmeting']) expect(r.K).not.toContain(t);
+    expect(r.K).toContain('Eerdere keuzes en wat ze deden › Terugblik'); expect(r.T).toContain('Al gekozen');
+    /* de vragen doen het vanuit het sheet */
+    await page.evaluate(() => openWeekmSheet()); await page.fill('#weekKasInput', '35'); await page.click('[data-weekkasbewaar]'); expect(await page.evaluate(() => gegevensTelling(gripCyc()).G.some((x) => x.id === 'adm:kas'))).toBe(false);
+    await page.evaluate(() => openKiesKaart('kiesopnbron')); await expect(page.locator('#kiesKaart')).toContainText('opname');
+  });
+});
+
+test.describe('deel 2: afspraken', () => {
+  test('T4 twee afspraken op een categorie worden een; de oudere staat in het logboek en geen meting gaat verloren', async ({ page }) => {
+    await S.boot(page, { vices: true });
+    const voor = await page.evaluate(() => ({ wm: JSON.stringify(SET.weekMeting), log: JSON.stringify(SET.weekMetingLog), n: SET.afspraken.length }));
+    await S.herlaad(page); await S.tab(page, 'kiezen');
+    const r = await page.evaluate(() => { const A = Object.fromEntries(SET.afspraken.map((a) => [a.id, a])), rij = [...document.querySelectorAll('[data-afsprij]')].map((e) => e.dataset.afsprij); const vorige = gripAfsprakenPeriode(periodeVan('2026-12-20')).afspraken.map((x) => x.a.id); go('logboek'); const L = document.querySelector('[data-logafspraak="afoud"]');
+      return { n: SET.afspraken.length, wm: JSON.stringify(SET.weekMeting), log: JSON.stringify(SET.weekMetingLog), oud: A.afoud && A.afoud.herzien, nieuw: A.afnieuw.herzien || null, rij, vorige, L: L ? L.textContent.replace(/\s+/g, ' ') : null }; });
+    expect(r.n).toBe(voor.n); expect(r.wm).toBe(voor.wm); expect(r.log).toBe(voor.log);
+    expect(r.nieuw).toBe(null); expect(r.oud).toMatchObject({ hoe: 'samengevoegd', met: 'afnieuw' }); expect(r.rij).toEqual(['afnieuw']);
+    expect(r.L).toContain('samengevoegd met Vices: een afspraak voor Kiosk Voorbeeld'); expect(r.vorige.sort()).toEqual(['afnieuw', 'afoud']);   // de vorige periode houdt de meting van beide
+  });
+  test('T5 mis: een zin over wat werkt, drie keuzes, en sterker maken toont alleen sterkere items', async ({ page }) => {
+    await S.boot(page, { vices: true }); await S.herlaad(page); await S.tab(page, 'kiezen');
+    const r = await page.evaluate(() => { const e = document.querySelector('[data-afsprij="afnieuw"]'); return { st: e.dataset.afspstatus, zin: e.querySelector('[data-afspmiszin]').textContent, k: [...e.querySelectorAll('[data-afspmiskeuze]')].map((b) => b.textContent.split('›')[0].trim()), tel: e.querySelector('[data-afspwinkeltel]').textContent, stips: e.querySelectorAll('[data-afspstip]').length }; });
+    expect(r.st).toBe('mis'); expect(r.zin).toBe('De winkelgrens werkt, het bedrag nog niet.'); expect(r.k).toEqual(['sterker maken', 'bijstellen', 'stoppen']); expect(r.tel).toContain('deze periode 0×, vorige periode 4×, daarvoor 12×'); expect(r.stips).toBe(5);
+    const cat = (id, mech) => page.evaluate(([id, mech]) => { const a = SET.afspraken.find((x) => x.id === id); if (mech) a.mech = mech; save(); openCatalogus(a.cat, id); const rang = { zwak: 0, gemiddeld: 1, sterk: 2 }; const I = [...document.querySelectorAll('[data-catitem]')].map((e) => rang[e.dataset.catsterkte]); return { nu: rang[afspSterkte(a)], I, alle: afspItems(a.cat).map((i) => rang[i.sterkte]), geen: !!document.querySelector('[data-catgeensterker]') }; }, [id, mech]);
+    const zwak = await cat('afnieuw', 'wilskracht'); expect(zwak.nu).toBe(0); expect(zwak.I.length).toBeGreaterThan(1); expect(zwak.I.every((x) => x > 0)).toBe(true); expect(zwak.alle.filter((x) => x === 0).length).toBeGreaterThan(0);
+    const mid = await cat('afnieuw', 'vervangen'); expect(mid.nu).toBe(1); expect(mid.I.length).toBeGreaterThan(1); expect(mid.I.every((x) => x === 2)).toBe(true);
+    const sterk = await cat('afnieuw', 'winkelgrens'); expect(sterk.I).toEqual([]); expect(sterk.geen).toBe(true);
+    /* bijstellen en stoppen, elk met zijn reden */
+    await page.evaluate(() => openAfspBijstel('afnieuw')); expect(await page.locator('[data-afspbijzet]').isDisabled()).toBe(true); await page.fill('#afspBijVeld', '75'); await page.click('[data-afspbijzet]'); expect(await page.evaluate(() => { const a = SET.afspraken.find((x) => x.id === 'afnieuw'); return [afspraakMeetlat(a), a.bijgesteld.length]; })).toEqual([75, 1]);
+    await page.evaluate(() => openAfspStop('afnieuw')); expect(await page.locator('[data-afspstopzet]').isDisabled()).toBe(true); await page.click('[data-afspreden="te streng"]'); await page.click('[data-afspstopzet]');
+    expect(await page.evaluate(() => { go('logboek'); return document.querySelector('[data-logafspraak="afnieuw"]').textContent; })).toContain('te streng');
+  });
+  test('T5b sterker vastleggen vervangt de oude afspraak: er blijft er een', async ({ page }) => {
+    await S.boot(page, { vices: true }); await S.herlaad(page);
+    const r = await page.evaluate(() => { const a = SET.afspraken.find((x) => x.id === 'afnieuw'); a.mech = 'wilskracht'; save(); openCatalogus('vices', 'afnieuw'); catKies('space'); catVast(); const L = SET.afspraken.filter((x) => x.cat === 'vices' && !afspraakHerzienVan(x)); return { n: L.length, mech: L[0].mech, oud: a.herzien.hoe, wk: L[0].eind }; });
+    expect(r).toEqual({ n: 1, mech: 'apart geld', oud: 'vervangen', wk: '2027-01-31' });
+  });
+});
+
+test.describe('deel 3: de catalogus', () => {
+  const lees = (page, k) => page.evaluate((k) => { openCatalogus(k); const Z = document.querySelector('[data-catziet]'); return { n: Z.dataset.catn, ziet: Z.textContent, items: [...document.querySelectorAll('[data-catitem]')].map((e) => ({ id: e.dataset.catitem, st: e.dataset.catsterkte, mech: e.dataset.catmech, tekst: e.textContent.replace(/\s+/g, ' '), rand: getComputedStyle(e).borderTopStyle, kies: !!e.getAttribute('onclick') })) }; }, k);
+  test('T6 uit eten: bedragen, aantallen, winkelgrens bij 44%, en wilskracht is niet kiesbaar', async ({ page }) => {
+    await S.boot(page); const r = await lees(page, 'uiteten'), it = (id) => r.items.find((x) => x.id === id);
+    expect(r.n).toBe('14|9|4'); expect(r.ziet).toContain('Burger Voorbeeld 12×');
+    /* (14+9+4) x 12,50 / 3 = 112,50 -> 110; gemiddeld 9 keer -> 8; de winkel 12 / 3 = 4 -> 3 */
+    expect(it('space').tekst).toContain('Eigen Space met €110 per periode'); expect(it('space').tekst).toContain('≤ €110'); expect(it('plannen').tekst).toContain('8× per periode, vooraf gepland'); expect(it('plannen').tekst).toContain('Minder doet het'); expect(it('winkel').tekst).toContain('Hooguit 3× per periode bij Burger Voorbeeld'); expect(it('bezorg').st).toBe('sterk'); expect(it('kantoor').st).toBe('gemiddeld');
+    expect(it('plannen').tekst).toContain('−€13 per periode · schatting');   // (9 - 8) x 12,50
+    const Z = r.items.filter((x) => x.st === 'zwak'); expect(Z.map((x) => x.id)).toEqual(['wachten']); expect(r.items[r.items.length - 1].id).toBe('wachten'); expect(Z[0].rand).toBe('dashed'); expect(Z[0].tekst).toContain('leunt op wilskracht'); expect(Z[0].kies).toBe(false);
+    expect(await page.evaluate(() => { catKies('wachten'); const n = SET.afspraken ? SET.afspraken.length : 0; window._cat.item = 'wachten'; renderCatalogus(); const uit = document.querySelector('[data-catvast]').disabled; catVast(); return [uit, (SET.afspraken || []).length - n]; })).toEqual([true, 0]);
+  });
+  test('T6b bij 30% is er geen winkelgrens; vices en een ander potje hebben hun eigen set', async ({ page }) => {
+    await S.boot(page, { dertig: true }); const u = await lees(page, 'uiteten'); expect(u.n).toBe('14|9|4'); expect(u.ziet).toContain('Burger Voorbeeld 8×'); expect(u.items.map((x) => x.id)).not.toContain('winkel');
+    const v = await lees(page, 'vices'); expect(v.items.map((x) => x.id)).toEqual(expect.arrayContaining(['space', 'winkel', 'pas'])); expect(v.items.find((x) => x.id === 'pas').mech).toBe('frictie');
+    const b = await lees(page, 'boodschappen'); expect(b.items.map((x) => x.id)).toEqual(expect.arrayContaining(['space', 'plannen', 'wachten', 'bewuster'])); expect(b.items.filter((x) => x.st === 'zwak').every((x) => !x.kies)).toBe(true);
+  });
+  test('T7 vooraf plannen: een .ics per gekozen avond, een stap in Jouw stappen en een melding de dag ervoor', async ({ page }) => {
+    await S.boot(page);
+    await page.evaluate(() => { openCatalogus('uiteten'); catKies('plannen'); }); expect(await page.locator('[data-catvast]').isDisabled()).toBe(true); expect(await page.locator('[data-catavondveld]').inputValue()).toBe('');
+    for (const d of ['2027-01-15', '2027-01-02']) { await page.fill('[data-catavondveld]', d); await page.waitForTimeout(50); }
+    await page.click('[data-catvast]'); await expect(page.locator('#afspStap')).toBeVisible();
+    const [dl] = await Promise.all([page.waitForEvent('download'), page.click('[data-afspics="2027-01-15"]')]); expect(dl.suggestedFilename()).toBe('minder-2027-01-15.ics');
+    const ics = fs.readFileSync(await dl.path(), 'utf8'); expect(ics).toContain('DTSTART:20270115T190000\r\n'); expect(ics.match(/BEGIN:VEVENT/g)).toHaveLength(1); expect(ics.startsWith('BEGIN:VCALENDAR\r\n')).toBe(true);
+    expect(await page.locator('[data-afspgoogle="2027-01-02"]').getAttribute('href')).toContain('dates=20270102T190000/20270102T210000');
+    const st = await page.evaluate(() => { openKanIkBetalen(); return [...document.querySelectorAll('[data-liqstap^="afsp:"]')].map((e) => e.dataset.liqstap.split(':').pop()); }); expect(st).toEqual(['2027-01-02', '2027-01-15']);
+    const meld = () => page.evaluate(() => { closeSheet(); return gripZienOpvaltItems(gripCyc()).filter((x) => x.soort === 'afspstap').map((x) => x.naam); });
+    expect(await meld()).toEqual([]); await pinDatum(page, '2027-01-01'); expect(await meld()).toEqual(['Morgen: Uit eten &amp; café, gepland']);
+  });
+  test('T7b een handeling bij de bank is een stap met Gedaan en Nog niet; na Nog niet een herinnering na 2 dagen', async ({ page }) => {
+    await S.boot(page); await page.evaluate(() => { openCatalogus('uiteten'); catKies('space'); }); await page.click('[data-catvast]');
+    await expect(page.locator('#afspStap')).toContainText("Heb je de Space 'Uit eten' met €110 aangemaakt?");
+    const stap = () => page.evaluate(() => { openKanIkBetalen(); const e = document.querySelector('[data-liqstap^="afsp:"]'), r = e ? { t: e.textContent, stand: e.dataset.liqstapstand, k: e.querySelectorAll('[data-afspstapja],[data-afspstapnee]').length } : null; closeSheet(); return r; });
+    const s1 = await stap(); expect(s1).not.toBe(null); expect(s1.t).toContain('Heb je de Space'); expect(s1.k).toBe(2); expect(s1.stand).toBe('nog');
+    await page.evaluate(() => openAfspStap(SET.afspraken[SET.afspraken.length - 1].id)); await page.click('[data-afspstapnee]');
+    const meld = () => page.evaluate(() => gripZienOpvaltItems(gripCyc()).filter((x) => x.soort === 'afspstap').length);
+    expect(await meld()).toBe(0); await pinDatum(page, '2026-12-29'); expect(await meld()).toBe(0); await pinDatum(page, '2026-12-30'); expect(await meld()).toBe(1);
+    await page.evaluate(() => { openAfspStap(SET.afspraken[SET.afspraken.length - 1].id); }); await page.click('[data-afspstapja]'); expect(await meld()).toBe(0); expect((await stap()).stand).toBe('klaar');
+  });
+  test('T7c de meting loopt vanaf de dag van vastleggen, vijf weken, op de meetregel', async ({ page }) => {
+    await S.boot(page, { tempo2: true });
+    const r = await page.evaluate((LEEF) => { const doe = (id) => { SET.afspraken = []; openCatalogus('uiteten'); catKies(id); if (id === 'kantoor') { catDag(1); catDag(2); } catVast(); return SET.afspraken[0]; }, add = (d, naam) => { const t = { id: 'm' + d + naam, date: d, amount: -10, acc: LEEF, name: naam, desc: 'BEA, Betaalpas ' + naam, src: 'csv', refNums: [] }; categorize(t); TX.push(t); OVR[t.id] = 'uiteten'; };
+      add('2026-12-27', 'Burger Voorbeeld'); add('2026-12-28', 'Burger Voorbeeld'); add('2026-12-28', 'Eetplek A Voorbeeld'); save(); const uit = {}; for (const id of ['space', 'winkel', 'kantoor']) { const M = afspMeting(doe(id)); uit[id] = [M.nu, M.weken, M.dagen, M.lim]; } return uit; }, S.LEEF);
+    /* 28 dec is een maandag; de boeking van 27 dec en de Bistro van 26 dec tellen niet. 35 dagen: 110 x 35 / 30,4 = 127; 3 x 35 / 30,4 = 3,45 -> 3 */
+    expect(r.space).toEqual([20, 5, 35, 127]); expect(r.winkel).toEqual([1, 5, 35, 3]); expect(r.kantoor[0]).toBe(2);
+  });
+});
+
+for (const [w, h] of [[393, 740], [390, 844], [360, 700]]) test(`pasvorm ${w}x${h}`, async ({ page }) => {
+  const E = []; page.on('pageerror', (e) => E.push(e.message)); await page.setViewportSize({ width: w, height: h }); await S.boot(page, { vices: true, opname: true }); await S.herlaad(page); await S.tab(page, 'kiezen'); await page.waitForTimeout(200);
+  const P = await H.pas(page, 'maand'); expect(P.bodem).toBeLessThanOrEqual(P.grens); expect(P.scrollH).toBeLessThanOrEqual(P.clientH); expect(await page.locator('#gripKiesOpen > [data-kieskeuze]').count()).toBe(3); expect(await page.locator('#gripAfsprakenPeriode [data-afsprij]').count()).toBe(1);
+  const breed = () => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth); const nul = async () => { expect(await breed()).toBeLessThanOrEqual(0); expect(await H.breuken(page, 'maand')).toEqual([]); }; await nul();
+  await page.evaluate(() => { for (const e of document.querySelectorAll('#gripKiezenKaart details')) e.open = true; }); await nul();   // elke keuze en de afspraakkaart open
+  const sheet = async () => { const r = await page.evaluate(() => { const s = document.getElementById('sheet'), R = s.getBoundingClientRect(); return { over: s.scrollWidth - s.clientWidth, uit: [...s.querySelectorAll('*')].filter((e) => { const b = e.getBoundingClientRect(); return b.width > 0 && (b.right > R.right + 0.5 || b.left < R.left - 0.5) && !e.classList.contains('sheet-voet') && !(e.parentElement && e.parentElement.closest('.kz-een')); }).map((e) => e.outerHTML.slice(0, 90)) }; }); expect(r).toEqual({ over: 0, uit: [] }); expect(await H.breuken(page, 'sheet')).toEqual([]); };
+  for (const f of ["openCatalogus('uiteten');catKies('plannen');catAvond('2027-01-15');catAvond('2027-01-02')", "openCatalogus('uiteten');catKies('kantoor')", "openCatalogus('vices','afnieuw')", 'openKiesNog()', "openKiesGrens('boodschappen')", "openAfspBijstel('afnieuw')", "openAfspStop('afnieuw','te streng')", 'openWeekmSheet()', "openKiesKaart('kiesopnbron')", "openCatalogus('uiteten');catKies('space');catVast()"]) { await page.evaluate((f) => { closeSheet(); eval(f); }, f); await page.waitForTimeout(60); expect(await page.evaluate(() => document.getElementById('sheetBg').classList.contains('show')), f).toBe(true); await sheet(); }
+  expect(E).toEqual([]);
+});
+
+test('buiten de salarisperiode houdt Kiezen zijn oude vorm', async ({ page }) => { await require('./v555-stand').boot(page, '2026-12-28', {}); await pinDatum(page, '2026-10-31'); await S.tab(page, 'kiezen'); expect(await page.evaluate(() => [!!eraEenheidNu(), !!document.querySelector('[data-kiezenera]'), kiesKeuzes(gripCyc()).length])).toEqual([false, false, 0]); });
