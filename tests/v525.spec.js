@@ -153,7 +153,7 @@ test.describe('v525', () => {
         out[dag] = await page.evaluate(() => { const P = rekVoorstel(), SP = salPeriode();
           return { P: P.ok ? { start: P.start, eind: P.eind, salaris: P.salaris, opzij: P.opzij, res: P.reserveringen, rek: P.rek.map((r) => [r.acc, Math.round(r.laten), Math.round(r.buffer), Math.round(r.verwacht)]) } : null,
             N: (() => { const N = salVoorstelNu(); return N ? [N.opzij, N.bed] : null; })(), ov: overboekVerwacht().map((o) => [o.naar, o.bedrag, o.binnen, Math.round(o.nog * 100), o.dag, o.laat]),
-            krap: salTekortData().map((x) => JSON.stringify(x).replace(/"[a-z]*[Hh]tml?":"[^"]*"/g, '')), opzij: opzijPeriode().netto, cur: [SP.cur.start, SP.cur.eind, SP.cur.werkelijk] }; });
+            krapNu: salTekortData().map((x) => [x.acc, x.tekort, x.datum]), perRek: typeof rekLaagstePerRek !== 'function' ? null : !salTekortActief() ? [] : rekLaagstePerRek().filter((x) => Math.round(x.laagst) < 0).map((x) => [x.acc, Math.round(-x.laagst), x.dag]), opzij: opzijPeriode().netto, cur: [SP.cur.start, SP.cur.eind, SP.cur.werkelijk] }; });
         /* v547: de melding "Kan ik dit betalen?" in de laag Reserveren (data-liqmelding) is nieuw en draagt eigen bedragen; ze staan in v547.spec h. */
         /* v525b: de rekensom in de Terugblik (data-rekuitleg) rekent voor de storting met het verwachte saldo; die bedragen staan in v525b.spec
            g, hier tellen ze niet mee. Wel: nodig, saldo nu en je afspraak per rekening zijn gelijk. */
@@ -163,6 +163,11 @@ test.describe('v525', () => {
       await page.close(); return out;
     };
     const oud = await lees(MAIN_HTML), nu = await lees(null);
+    /* v557 ronde 2 (c): de krap-melding heeft geen eigen som meer en leest de laagste stand per rekening. Hij is dus bewust anders dan op 6a01b7f;
+       de eis is nu dat hij per rekening hetzelfde bedrag en dezelfde dag noemt als de projectie. Zonder akkoord op de verdeling van deze periode zwijgt hij (v436, hier 22 dec). */
+    for (const dag of Object.keys(nu)) { expect(nu[dag].krapNu, `${dag} krap`).toEqual(nu[dag].perRek); console.log('v557 krap', dag, 'oud', JSON.stringify(oud[dag].krapNu), 'nu', JSON.stringify(nu[dag].krapNu)); }
+    expect(Object.values(nu).some((x) => x.krapNu.length)).toBe(true);
+    for (const X of [oud, nu]) for (const dag of Object.keys(X)) { delete X[dag].krapNu; delete X[dag].perRek; }
     /* onderhoud3: Plan noemt elk getal een keer. De legenda draagt geen bedrag meer en de doelenlijst staat in de sheet van de laag
        Doelen, dus op Plan VALLEN bedragen weg. De eis daar: wat er staat is een deelreeks van 6a01b7f (geen bedrag gewijzigd of erbij),
        en wat wegviel staat in de oude legenda of de oude lijst. Elk ander scherm blijft gelijk. */
