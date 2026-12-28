@@ -31,10 +31,10 @@ const PUNT1 = /^(herz:|lo:zonderpot:|lo:lekcat:|lo:uit:|lo:str:|pat:spaargeld$|p
 for (const dag of ['2026-11-29', '2026-12-02']) test(`a (${dag}): blok 1 alleen correcties, geen item uit punt 1 op Kiezen`, async ({ page }) => {
   test.setTimeout(120000);
   if (!(await laad(page, dag))) { test.skip(); return; }
-  const r = await page.evaluate(() => { go('maand'); closeSheet(); gripKiesTab('kiezen'); const I = document.getElementById('gripInhoud');
+  const r = await page.evaluate(() => { go('maand'); closeSheet(); gripKiesTab('kiezen'); const I = document.getElementById('gripInhoud'), L = kiesKeuzes(gripCyc()); openKiesKaart('kiesbudget'); const B = document.getElementById('sheet');   // v558: de correcties staan in de kaart achter hun keuze
     const G = (gripBudgetCorrecties() || { correcties: [] }).correcties;
-    return { G: G.map((c) => [c.id, c.staaf, c.delta, c.naam]), rijen: [...I.querySelectorAll('[data-budkloprij]')].map((e) => [e.dataset.budkloprij, e.dataset.staaf || null, e.hasAttribute('data-kies')]),
-      blok: !!document.getElementById('gripBudgetKloppen'), ook: I.querySelectorAll('[data-budklopook]').length, kies: [...I.querySelectorAll('[data-kies]')].map((e) => e.dataset.kies),
+    return { G: G.map((c) => [c.id, c.staaf, c.delta, c.naam]), rijen: [...B.querySelectorAll('#kiesKaart [data-budkloprij]')].map((e) => [e.dataset.budkloprij, e.dataset.staaf || null, e.hasAttribute('data-kies')]),
+      blok: !!B.querySelector('#kiesKaart #gripBudgetKloppen'), ook: document.querySelectorAll('[data-budklopook]').length, kies: [...I.querySelectorAll('[data-kies]')].map((e) => e.dataset.kies).concat(L.flatMap((x) => [x.id].concat(x.src))),
       ids: [...I.querySelectorAll('.card')].map((k) => k.id || '(zonder id)'), plek: gripCyc().plek, t: I.innerText }; });
   console.log(dag, 'CORRECTIES', JSON.stringify(r.G)); console.log(dag, 'PLEK', JSON.stringify(r.plek)); console.log(dag, 'KAARTEN', JSON.stringify(r.ids));
   expect(r.ook).toBe(0); expect(r.t).not.toMatch(/Ook aan je budget/);

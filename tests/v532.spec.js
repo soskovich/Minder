@@ -33,8 +33,8 @@ test('a · blok 1 "Laat je budget kloppen": vier correcties en het effect (perio
   const r = await page.evaluate(() => {
     const clean = s => String(s == null ? '' : s).replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
     const R = n => Math.round(+n || 0);
-    go('maand'); window._gripTab = 'kiezen'; renderMaand();
-    const inh = document.getElementById('gripInhoud');
+    go('maand'); window._gripTab = 'kiezen'; renderMaand(); openKiesKaart('kiesbudget');   // v558: de kaart staat achter zijn keuze, in een sheet
+    const inh = document.getElementById('kiesKaart');
     const blok = inh.querySelector('#gripBudgetKloppen');
     const rijen = [...inh.querySelectorAll('[data-budkloprij]')].map(e => ({ id: e.getAttribute('data-budkloprij'), staaf: e.getAttribute('data-staaf'), delta: +e.getAttribute('data-delta') }));
     const eff = inh.querySelector('[data-budklopeffect]'), ook = inh.querySelectorAll('[data-budklopook], #gripBudgetKloppen [data-kies]').length;
@@ -153,8 +153,8 @@ test('d · elke afspraak heeft een soort; de €35-afspraak vraagt zonder voorse
     const salverdeling = afsprakenLopend().filter(a => a.soort === 'gedrag' && a.oorzaak === 'salverdeling').every(a => afspraakKlasse(a) === 'vanzelf');
     const gevoel = afsprakenLopend().filter(a => a.soort === 'gedrag' && (a.oorzaak === 'gevoel' || a.oorzaak === 'gelegenheid')).every(a => afspraakKlasse(a) === 'regel');
     // de €35-vraag
-    go('maand'); window._gripTab = 'kiezen'; renderMaand();
-    const inh = document.getElementById('gripInhoud');
+    go('maand'); window._gripTab = 'kiezen'; renderMaand(); openKiesKaart('kiessalsoort');   // v558: administratie, achter Kloppen mijn gegevens
+    const inh = document.getElementById('kiesKaart') || document.createElement('div');
     const vraag = inh.querySelector('[data-salarissoortvraag]');
     const opties = vraag ? [...vraag.querySelectorAll('[data-salarissoort]')].map(b => ({ v: b.getAttribute('data-salarissoort'), selected: /outline|data-selected/.test(b.getAttribute('style') || '') || b.hasAttribute('data-selected') })) : [];
     const s35 = afsprakenLopend().find(a => a.soort === 'gedrag' && a.oorzaak === 'salaris');

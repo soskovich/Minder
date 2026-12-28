@@ -22,7 +22,7 @@ async function laad(page, d, pin) {
    terugcheck-rij (data-terugcheck → C.TC.k), Wacht via de titel van de wacht-rij (data-wachttitel). */
 async function meetBlok2(page) {
   return await page.evaluate(() => {
-    go('maand'); window._gripTab = 'kiezen'; renderMaand();
+    go('maand'); window._gripTab = 'terugblik'; renderMaand();   // v558: Je gedrag daarna staat in Terugblik (Eerdere keuzes)
     const C = gripCyc();
     const b2k = [...(C.absorbK || [])];                       // de categorieën die in blok 2 staan
     const naam = k => (CATS[k] && CATS[k].name) || k;

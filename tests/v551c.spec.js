@@ -41,7 +41,7 @@ test('G2. Je gedrag daarna: met een gedragskeuze de categorie, zonder "geen open
     return { regel: e ? (g ? g.textContent.replace(/\s+/g, ' ').trim() : '') : null, bijstel: !!(e && e.querySelector('[data-bijstel]')), n: (gripCyc().gedrag || []).length, alles: document.getElementById('s-maand').textContent }; });
   await S.boot(page, { dag: '2026-12-07', mis: true });
   let r = await lees(); expect(r.n, 'invoer: er is een gedragskeuze').toBeGreaterThan(0);
-  expect(r.regel).toMatch(/^Uit eten & café · \+€\d+ .*· oorzaak: /);
+  expect(r.regel).toMatch(/^Uit eten & café · \+€\d+.*· oorzaak: /);
   await S.boot(page, { dag: '2026-12-22', kas: true, mis: true });
   r = await lees(); expect(r.n, 'invoer: geen gedragskeuze, wel inhoud (bijstelmoment of wacht)').toBe(0);
   expect(r.regel, 'geen gedragskeuze, wel de kaart').toBe(''); expect(r.bijstel).toBe(true);

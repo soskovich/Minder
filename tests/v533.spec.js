@@ -35,7 +35,7 @@ test('c · blok 2 "Je gedrag daarna": Uit eten (oorzaak, opties, budget naar €
   await laad(page, d);
   const r = await page.evaluate(() => {
     const clean = s => String(s == null ? '' : s).replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
-    go('maand'); window._gripTab = 'kiezen'; renderMaand();
+    go('maand'); window._gripTab = 'terugblik'; renderMaand();   // v558: Je gedrag daarna staat in Terugblik (Eerdere keuzes)
     const inh = document.getElementById('gripInhoud');
     const b2 = document.getElementById('gripGedrag');
     const kaarten = b2 ? [...b2.querySelectorAll('[data-gedrag]')].map(e => ({ k: e.getAttribute('data-gedrag'), cause: e.getAttribute('data-gedragcause'), opties: [...e.querySelectorAll('[data-gedragoptie]')].map(o => o.getAttribute('data-gedragoptie')), tekst: clean(e.innerText) })) : null;

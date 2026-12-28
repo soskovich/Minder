@@ -30,8 +30,9 @@ test('i · 7 dec op je back-up: de weekvraag en de stipjes voor "eerst 10 minute
     go('maand'); window._gripTab = 'kiezen'; renderMaand();
     const rij = [...document.querySelectorAll('#gripAfsprakenPeriode [data-afspperiode]')].find((e) => /10 minuten/.test(e.innerText));
     if (!rij) return null;
+    openWeekmSheet(); const w = document.querySelector(`#weekmSheet [data-weekmsheetafspraak="${rij.getAttribute('data-afspperiode')}"]`) || document.createElement('div');   // v558: de weekvragen staan in het sheet
     return { stips: [...rij.querySelectorAll('[data-afspstip]')].map((e) => e.getAttribute('data-afspstip')),
-      vragen: [...rij.querySelectorAll('[data-weekvraag]')].map((e) => ({ week: +e.getAttribute('data-weekvraag'), cls: [...e.querySelectorAll('[data-weekantw]')].map((b) => b.className) })),
+      vragen: [...w.querySelectorAll('[data-weekvraag]')].map((e) => ({ week: +e.getAttribute('data-weekvraag'), cls: [...e.querySelectorAll('[data-weekantw]')].map((b) => b.className) })),
       antw: [...rij.querySelectorAll('[data-weekantwoord]')].map((e) => [+e.getAttribute('data-weekantwoord'), e.getAttribute('data-weekstand')]) };
   });
   expect(r, '"eerst 10 minuten" staat in blok 3').not.toBeNull();

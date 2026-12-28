@@ -32,8 +32,8 @@ test('a · de "Wat klopt?"-kaart leest de lopende periode, dus hij blijft staan 
     out.conflictPeriode = !!terugzetBronConflict(out.periodeYm);
     const K = terugzetBronConflict();
     out.ym = K ? K.ym : null;
-    go('maand'); window._gripTab = 'kiezen'; renderMaand();
-    const el = document.getElementById('gripTerugzetBron');
+    go('maand'); window._gripTab = 'kiezen'; renderMaand(); openKiesKaart('kiestzb');   // v558: administratie, achter Kloppen mijn gegevens
+    const el = document.querySelector('#kiesKaart #gripTerugzetBron');
     out.kaart = !!el;
     out.tekst = el ? el.innerText.replace(/\s+/g, ' ').trim() : '';
     return out;
@@ -67,8 +67,8 @@ test('b · een spaaropname zonder gekozen bron stelt ook de vraag (zonderBron), 
     const K = terugzetBronConflict('2026-11');
     out.conflict = !!K;
     out.zonderBron = K ? !!K.zonderBron : null;
-    go('maand'); window._gripTab = 'kiezen'; renderMaand();
-    const el = document.getElementById('gripTerugzetBron');
+    go('maand'); window._gripTab = 'kiezen'; renderMaand(); openKiesKaart('kiestzb');   // v558: administratie, achter Kloppen mijn gegevens
+    const el = document.querySelector('#kiesKaart #gripTerugzetBron');
     out.kaart = !!el;
     out.kies = el ? !!el.querySelector('[data-tzbronkies]') : false;
     out.tekst = el ? el.innerText.replace(/\s+/g, ' ').trim() : '';

@@ -29,7 +29,7 @@ test('a: 2 dec voor het herstel: vrij EUR 1.739,55 zichtbaar, de som sluit, twee
   expect(P).toMatch(/€1\.740 vrij · niet aan een laag toegewezen/);
   expect(P).not.toMatch(/op plan Noodfonds/);
   if (SHOT) { await page.setViewportSize({ width: 390, height: 844 }); await page.evaluate(() => document.getElementById('planLagenKaart').scrollIntoView()); await page.waitForTimeout(800); await page.screenshot({ path: SHOT + '/plan-voor.png' }); }
-  const K = await page.evaluate(() => { go('maand'); gripKiesTab('kiezen'); return { v: [...document.querySelectorAll('[data-opndubbeldoel]')].map((e) => [e.dataset.opndubbeldoel, +e.dataset.opndubbelbedrag, +e.dataset.opndubbelsom]), t: (document.getElementById('gripOpnDubbelDoel') || {}).innerText || '' }; });
+  const K = await page.evaluate(() => { go('maand'); gripKiesTab('kiezen'); openKiesKaart('kiesopndub2'); /* v558: administratie */ return { v: [...document.querySelectorAll('#kiesKaart [data-opndubbeldoel]')].map((e) => [e.dataset.opndubbeldoel, +e.dataset.opndubbelbedrag, +e.dataset.opndubbelsom]), t: (document.getElementById('gripOpnDubbelDoel') || {}).innerText || '' }; });
   expect(K.v).toEqual([[OPN.a, 826.12, 739.65], [OPN.b, 1000, 1000]]);
   expect(K.t).toMatch(/€826 van je spaarrekening \(30 nov\), en €740 ging naar 3 bestedingen uit Inrichting woning\. Dit telt nu dubbel\./);
   if (SHOT) { await page.evaluate(() => document.getElementById('gripOpnDubbelDoel').scrollIntoView()); await page.waitForTimeout(800); await page.screenshot({ path: SHOT + '/kiezen-dubbel.png' }); }
@@ -102,7 +102,7 @@ test('g: Verzorging (of de categorie zonder potje van blok 1) staat een keer op 
 });
 
 /* ===== C4/C6: een keuze in blok 2 blijft zichtbaar (ingeklapt) en staat onder "Al gekozen deze periode" ===== */
-const blok2 = (page) => page.evaluate(() => { go('maand'); gripKiesTab('kiezen'); const k = document.querySelector('#gripGedrag [data-gedrag="uiteten"]'), al = document.getElementById('gripAlGekozen');
+const blok2 = (page) => page.evaluate(() => { go('maand'); gripKiesTab('terugblik'); /* v558: Je gedrag daarna en Al gekozen staan in Terugblik */ const k = document.querySelector('#gripGedrag [data-gedrag="uiteten"]'), al = document.getElementById('gripAlGekozen');
   return { kaart: k ? k.innerText : null, gekozen: k ? k.dataset.gedraggekozen || null : null, knoppen: k ? k.querySelectorAll('[data-gedragoptie]').length : -1, al: al ? al.innerText : '' }; });
 test('C6: de keuze van 2 dec (budget naar EUR 171) is opgeslagen en staat ingeklapt in blok 2 en onder Al gekozen', async ({ page }) => {
   const raw = lees(); if (!raw) test.skip();
@@ -153,7 +153,7 @@ test('C5: op 2 dec staan Mee, de beantwoorde opname-vragen en Verhouding niet op
   expect(r.T.regel).toMatch(/^Mee uit vorige periode: /);
   expect(r.lb).toBe(true); expect(r.inst).toBe(7);
   /* een NIEUWE onbeantwoorde vraag blijft op Kiezen */
-  const n = await page.evaluate(() => { const K = opnDubbelKandidaten().find((x) => x.keuze); opnDubbelTerug(K.sleutel); go('maand'); gripKiesTab('kiezen'); return document.querySelectorAll('#gripInhoud #gripOpnDubbel [data-opnpaar]').length; });
+  const n = await page.evaluate(() => { const K = opnDubbelKandidaten().find((x) => x.keuze); opnDubbelTerug(K.sleutel); go('maand'); gripKiesTab('kiezen'); openKiesKaart('kiesopndub'); /* v558 */ return document.querySelectorAll('#kiesKaart #gripOpnDubbel [data-opnpaar]').length; });
   expect(n).toBe(1);
 });
 
