@@ -7,8 +7,12 @@ const fs = require('fs');
 const { test, expect } = require('./klok');
 const { pinDatum } = require('./vaste-dag');
 const lees = () => { const p = process.env.MINDER_EXPORT_11DEC1; return p ? JSON.parse(fs.readFileSync(p, 'utf8')) : null; };
+/* v557: de reeks zonder de stappen die v557 voor je eerste salaris toevoegde (je beleggingsinleg op zijn dag, een verwachte overboeking) */
+const ZONDER = `window.zonderV557 = (L) => { const s1 = L.sal[0], af = L.stappen.filter((x) => x.d < s1 && (x.soort === 'groeien' || x.soort === 'verdeling'));
+  return Object.assign({}, L, { dagen: L.dagen.map((x) => Object.assign({}, x, { betaal: Math.round((x.betaal - af.filter((y) => y.d <= x.d).reduce((a, y) => a + y.betaal, 0)) * 100) / 100,
+    totaal: Math.round((x.totaal - af.filter((y) => y.d <= x.d).reduce((a, y) => a + y.betaal + y.spaar, 0)) * 100) / 100 })) }); };`;
 async function laad(page, d, dag, w) {
-  await page.route('**/sw.js', (r) => r.abort());
+  await page.route('**/sw.js', (r) => r.abort()); await page.addInitScript(ZONDER);
   const ls = { minder_tx: JSON.stringify(d.tx || []), minder_ovr: JSON.stringify(d.ovr || {}), minder_own: JSON.stringify(d.own || []),
     minder_accmeta: JSON.stringify(d.accmeta || {}), minder_plan: JSON.stringify(d.plan || {}), minder_set: JSON.stringify(d.set || {}) };
   await page.addInitScript((o) => { if (!sessionStorage.getItem('rep')) { for (const k in o) localStorage.setItem(k, o[k]); sessionStorage.setItem('rep', '1'); } }, ls);
@@ -43,18 +47,19 @@ test('v547 · liqVooruit op 14 dec: begin EUR 1.245,33 op betaal, salaris 21 dec
   expect(Math.round((B.krap.betaal - A.krap.betaal) * 100) / 100).toBe(1630);
 });
 
-test('v547 · de melding staat bij Reserveren en verdwijnt als Reserveren de reserveringen draagt', async ({ page }) => {
+/* v557 (gemigreerd): de opsomming met "Bekijk je opties" is het oordeel van reserverenOordeel() geworden */
+test('v547 · de kaart Reserveren zegt of je de betalingen kunt betalen; draagt Reserveren ze, dan kan het', async ({ page }) => {
   const d = lees(); if (!d) { test.skip(); return; }
   test.setTimeout(240000);
   await laad(page, d);
-  const r = await page.evaluate(() => { go('vooruit'); render(); const m = document.querySelector('#planLagenKaart [data-laag="reserveren"] [data-liqmelding]');
-    const t0 = m ? m.textContent.replace(/\s+/g, ' ').trim() : null; const ra = resAccId();
+  const r = await page.evaluate(() => { go('vooruit'); render(); const m = document.querySelector('#planLagenKaart [data-laag="reserveren"] [data-reszin]');
+    const t0 = m ? m.textContent.replace(/\s+/g, ' ').trim() : null, stand = reserverenOordeel().stand; const ra = resAccId();
     /* Reserveren genoeg: het saldo van die rekening (gekoppeld) op de som van de reserveringen */
     ACCMETA[ra].balance = 3000; try { runMemoVergeten(); } catch (_) {} render();
-    return { t0, m1: !!document.querySelector('[data-liqmelding]') }; });
+    return { t0, stand, t1: document.querySelector('[data-reszin]').textContent, oud: /Bekijk je opties|% gedekt/.test(document.querySelector('#planLagenKaart [data-laag="reserveren"]').textContent) }; });
   console.log('V547 melding ' + r.t0);
-  expect(r.t0).toMatch(/^● Over 7 dagen €1\.500 \(en nog €1\.500 op 24 jan\), Reserveren heeft €42\. Je kunt het betalen; op je betaalrekeningen wordt het krap rond /);
-  expect(r.m1).toBe(false);
+  expect(r.t0).toMatch(r.stand === 'achter' ? /^Je komt €[\d.]+ tekort voor .+ op \d+ \w+\.$/ : /^Je kunt de .+ betalen\.$/);
+  expect(r.t1).toMatch(/^Je kunt de .+ betalen\.$/); expect(r.oud).toBe(false);
 });
 
 /* v548 (gemigreerd): drie vakken (een per stuk tussen salarissen) in plaats van twee; Beschermen en Groeien zijn geen optie meer maar staan in
@@ -129,17 +134,19 @@ test('v547 aanpassing 1 · het salaris in liqVooruit() bevat geen correctie: sal
   expect(r.aann).toContain('salaris €5.503 (je laatste netto salaris met €287 vaste vergoedingen)');
 });
 
-/* v548 (gemigreerd): drie vakken; "Tot 21 dec" komt op 19 dec onder nul (krapste dag 20 dec), dus de melding noemt nu 20 dec, de vroegste
+/* v557 (gemigreerd): voor je salaris telt nu ook je beleggingsinleg op zijn eigen dag en een overboeking die nog verwacht wordt; de vakken worden
+   daarom vergeleken zonder die stappen. v548 (gemigreerd): drie vakken; "Tot 21 dec" komt op 19 dec onder nul (krapste dag 20 dec), dus de melding noemt nu 20 dec, de vroegste
    krappe dag (v547 aanpassing 2 noemde 20 jan: het eerste vak liep toen van vandaag tot 20 jan) */
-test('v547 aanpassing 2 · drie vakken (tot 21 dec, tot 21 jan, daarna), de melding noemt de vroegste krappe dag', async ({ page }) => {
+test('v547 aanpassing 2 · drie vakken (tot 21 dec, tot 21 jan, daarna), de kaart Reserveren noemt de krappe rekening', async ({ page }) => {
   const d = lees(); if (!d) { test.skip(); return; }
   test.setTimeout(240000);
   await laad(page, d);
-  const r = await page.evaluate(() => { const L = liqVooruit({}), KD = liqVakken(L); openKanIkBetalen(); const sh = document.querySelector('#kanIkBetalen');
+  const r = await page.evaluate(() => { const L = liqVooruit({}), KD = liqVakken(zonderV557(L)); openKanIkBetalen(); const sh = document.querySelector('#kanIkBetalen');
     go('vooruit'); render(); const m = document.querySelector('[data-liqmelding]');
-    return { KD: KD.map((x) => [liqVakKop(x), x.krap.d, x.onder && x.onder.d]), aann: sh.querySelector('[data-liqaannames]').textContent, melding: m.textContent, mKrap: m.dataset.liqkrap }; });
+    return { KD: KD.map((x) => [liqVakKop(x), x.krap.d, x.onder && x.onder.d]), aann: sh.querySelector('[data-liqaannames]').textContent, mKrap: m.dataset.reskrap, krap: (reserverenOordeel().krap || {}).acc || '' }; });
   console.log('V547 vakken ' + JSON.stringify(r.KD));
   expect(r.KD).toEqual([['Tot 21 dec', '2026-12-20', '2026-12-19'], ['Tot 21 jan', '2027-01-20', '2026-12-30'], ['Daarna', '2027-01-27', '2027-01-24']]);
   expect(r.aann).toContain('inleg op de salarisdag naar je spaarrekening');
-  expect(r.mKrap).toBe('2026-12-20'); expect(r.melding).toContain('wordt het krap rond 20 dec');
+  /* v557: de kaart noemt de krapste rekening tot je salaris in plaats van de vroegste krappe dag van alle rekeningen samen */
+  expect(r.mKrap).toBe(r.krap);
 });

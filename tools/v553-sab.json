@@ -6,8 +6,8 @@
  "sabotages": [
   {
    "naam": "verkeerde volgorde (buffer voor overschot)",
-   "zoek": "for(const s of ['overschot','salrest','buffer','spaar'])",
-   "vervang": "for(const s of ['buffer','overschot','salrest','spaar'])"
+   "zoek": "for(const s of ['overschot','salrest','buffer','spaar','reserveren'])",
+   "vervang": "for(const s of ['buffer','overschot','salrest','spaar','reserveren'])"
   },
   {
    "naam": "een bron twee keer gebruikt",
@@ -21,8 +21,8 @@
   },
   {
    "naam": "geraden rekening genegeerd",
-   "zoek": "  for(const p of sl){ const L0=TX.filter(",
-   "vervang": "  for(const p of []){ const L0=TX.filter("
+   "zoek": "  for(const p of sl){ const L0=bpTxIndex()",
+   "vervang": "  for(const p of []){ const L0=bpTxIndex()"
   },
   {
    "naam": "stap blijft terwijl bron = afschrijfrekening",
@@ -56,18 +56,18 @@
   },
   {
    "naam": "vakken weer als een pot naast een gedekt plan",
-   "zoek": "O=metPlan?Object.assign({}, O0, {plan:{betalingen:BP.betalingen}}):O0;",
+   "zoek": "O=metPlan?Object.assign({}, O0, {plan:{betalingen:BP.betalingen, aanvul:BP.openA}}):O0;",
    "vervang": "O=O0;"
   },
   {
    "naam": "een geraden rekening telt als bevestigd",
-   "zoek": "const wacht=betalingen.filter(b=>!b.afschrijf || b.afBron==='geschiedenis').map(b=>b.res);",
-   "vervang": "const wacht=betalingen.filter(b=>!b.afschrijf).map(b=>b.res);"
+   "zoek": "const wacht=betalingen.filter(b=>!b.later && (!b.afschrijf || b.afBron==='geschiedenis')).map(b=>b.res);",
+   "vervang": "const wacht=betalingen.filter(b=>!b.later && !b.afschrijf).map(b=>b.res);"
   },
   {
    "naam": "de zin leest weer als een tekort naast een gedekt plan",
-   "zoek": "${metPlan && BP.gedekt?`In Reserveren staat",
-   "vervang": "${false?`In Reserveren staat"
+   "zoek": "return P.gedekt?`In Reserveren staat",
+   "vervang": "return false?`In Reserveren staat"
   }
  ]
 }

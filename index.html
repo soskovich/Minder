@@ -11027,7 +11027,7 @@ function periodeVooruitKern(P, opts){
     let open=x.betOp?voorbij.length:Math.max(voorbij.length-(voorbij.length?betaaldN(x):0),0);   // v527b: de termijnen lopen vanaf de betaling, dus een voorbije termijn erna is nog open
     for(const ds of ds0){ const fut=ds>vandaag && ds<=P.eind, achter=!fut && open>0 && voorbij.includes(ds); if(!fut && !achter) continue; if(achter) open--;
       let telt=true; try{ telt=!x.key || verwachtInMaandVooruit(x.key, ds.slice(0,7), P.start); }catch(_){}   // v546b: een recent verlopen post blijft verwacht · v369/v499: dezelfde lezer van SET.fixDueExcl en opzegTot als de maand-forecast
-      if(telt){ vastNog[c]=(vastNog[c]||0)+bedr; vastNogLijst.push(Object.assign({key:x.key||'', naam:x.naam||'', cat:c, bedrag:bedr, datum:ds, achter}, x.orig && x.orig[ds]?{verw:x.orig[ds]}:null));   // v555: verw = de echte verwachte dag van een termijn die naar het begin van de periode schoof
+      if(telt){ vastNog[c]=(vastNog[c]||0)+bedr; vastNogLijst.push(Object.assign({key:x.key||'', naam:x.naam||'', acc:x.acc||null, cat:c, bedrag:bedr, datum:ds, achter}, x.orig && x.orig[ds]?{verw:x.orig[ds]}:null));   // v555: verw = de echte verwachte dag van een termijn die naar het begin van de periode schoof
         if(!vastIn.includes(x)) vastIn.push(x); } } } }catch(_){}
   vastNogLijst.sort((a,b)=>a.datum<b.datum?-1:a.datum>b.datum?1:(b.bedrag-a.bedrag));
   /* de historie: per eenheid wat er in de snede van piekInScope uitging, omgerekend naar de dagen van deze periode; 'typisch' is het deel
@@ -22453,10 +22453,8 @@ function lagenBeschermenSub(L, TL){
 }
 function lagenReserverenPosten(){ let V=[]; try{ V=verplichtingen(14); }catch(_){}
   const seen=new Set(), uit=[]; for(const x of V){ if(seen.has(x.id)) continue; seen.add(x.id); uit.push(x); if(uit.length>=2) break; } return uit; }
-function lagenReserverenSub(){ const P=lagenReserverenPosten();
-  if(!P.length) return 'Geen komende posten';
-  const d=x=>`${esc(x.naam)} ${euro0(x.bedrag)} (${MNAMES[+x.maand.slice(5,7)-1]}${x.maand.slice(0,4)!==vandaagYMD().slice(0,4)?' '+x.maand.slice(0,4):''})`;
-  return `${P.length} komende post${P.length>1?'en':''}: ${P.map(d).join(' · ')}`; }
+function lagenReserverenSub(){ let n=0; try{ n=new Set(verplichtingen(14).map(x=>x.id)).size; }catch(_){}   // v557: het aantal, geen opsomming; de posten staan in de sheets
+  return n?`${n} komende post${n>1?'en':''}`:'Geen komende posten'; }
 function lagenReserverenFlag(PW){ let nodig=0; try{ nodig=Math.round(resInlegPerMaand().bedrag||0); }catch(_){}
   if(!(nodig>0)) return ''; let ra=null; try{ ra=resAccId(); }catch(_){}
   const gestort=ra?Math.round(lagenGestortOp(ra, PW)):0;
@@ -22555,9 +22553,11 @@ function planLagenKaart(L, TL){
   const van={beschermen:L.beschermenDoel||null, reserveren:null, doelen:DK?DK.gespaard:null, groeien:null};
   const sub={beschermen:()=>lagenBeschermenSub(L, TL), reserveren:()=>lagenReserverenSub(), doelen:()=>lagenDoelenSub(L), groeien:()=>lagenGroeienSub(L, PW)};
   const act={beschermen:'openLaagBeschermen()', reserveren:'openReserveringen()', doelen:'openLaagDoelen()', groeien:'openGroeien()'};
-  const extra={beschermen:()=>ngH('beschermen'), reserveren:()=>liqMeldingHtml()+lagenReserverenFlag(PW), doelen:()=>ngH('doelen'), groeien:()=>''};
-  const CHIP={'op plan':'ok', 'achter':'hi', 'nog niet':''};
-  const rij=k=>{ const l=T&&T.lagen?T.lagen.find(x=>x.k===k):null, st=laagInlegStatus(l), v=+L[k]||0, vv=van[k];
+  const extra={beschermen:()=>ngH('beschermen'), reserveren:()=>OR?reserverenKaartHtml():lagenReserverenFlag(PW), doelen:()=>ngH('doelen'), groeien:()=>''};
+  /* v557 (deel 3c): het label van Reserveren volgt het oordeel over je komende betalingen (reserverenOordeel); zonder komende betalingen de inleg */
+  let OR=null; try{ OR=reserverenOordeel(); }catch(_){}
+  const CHIP={'op plan':'ok', 'achter':'hi', 'krap':'hi', 'nog niet':''};
+  const rij=k=>{ const l=T&&T.lagen?T.lagen.find(x=>x.k===k):null, st=k==='reserveren' && OR?OR.stand:laagInlegStatus(l), v=+L[k]||0, vv=van[k];
     let sb=''; try{ sb=sub[k](); }catch(_){}
     const balk=vv>0?`<div data-laagbalk="${k}" style="height:4px;border-radius:2px;background:var(--bar);margin-top:4px;overflow:hidden"><i style="display:block;height:100%;width:${Math.min(Math.max(v/vv*100,0),100).toFixed(1)}%;background:${LAAG_KLEUR[k]}"></i></div>`:'';
     const bedrag=euro0(v);
@@ -22566,7 +22566,7 @@ function planLagenKaart(L, TL){
       <i class="kb" style="background:${LAAG_KLEUR[k]}"></i>
       <div class="ln">${LAAG_NAAM[k]} <span data-laaglegenda="${k}" data-laagpct="${PCT[k]}" style="font-weight:500;color:var(--mut);font-size:var(--fs-xs)">${PCT[k]}%</span>${st?` <span class="bchip ${CHIP[st]}" data-laagstatus="${esc(st)}"${CHIP[st]?'':' style="background:var(--card2);color:var(--mut)"'}>${esc(st)}</span>`:''}</div>
       <div class="lr row"${k==='doelen'?` data-doelenkop="${L.doelen}"`:''}><div class="lb">${bedrag}</div>${vv!=null?`<div class="lv">${k==='doelen'?'vrij van':'van'} ${euro0(vv)}</div>`:''}</div>
-      <div class="ls" data-laagsub><span class="lst">${sb}</span><span class="lsp">›</span></div>${balk}</div>${extra[k]()}${lagenKpiRegel(k, L, T, PW, st||true, true)}</div>`; };
+      <div class="ls" data-laagsub><span class="lst">${sb}</span><span class="lsp">›</span></div>${balk}</div>${extra[k]()}${lagenKpiRegel(k, L, T, PW, st||true, true, k==='reserveren'&&OR?OR.stand:null)}</div>`; };
   return `<div class="card" id="planLagenKaart" style="padding:4px 14px 6px">
     ${spaarSluitPlanRegel(L)}
     ${LAAG_VOLG.map(rij).join('')}
@@ -22641,8 +22641,8 @@ function lagenKpiKern(k, L, T){
     const D=dekking(12); dek=D.graad; draagt=(b && b.stand==='gehaald') && (D.graad!=null && D.graad>=100); }catch(_){}
   return {k, label, tekst:`fundament draagt de inleg: ${draagt?'ja':'nee'}`, deze:{gestort:deze.gestort, plan:Math.round(plan)}, draagt, besch, dek};
 }
-function lagenKpiRegel(k, L, T, PW, geenLabel, kort){
-  let K=null; try{ K=lagenKpi(k, L, T); }catch(_){ return ''; } if(!K) return '';
+function lagenKpiRegel(k, L, T, PW, geenLabel, kort, oordeel){
+  let K=null; try{ K=lagenKpi(k, L, T); }catch(_){ return ''; } if(!K) return ''; if(oordeel) K=Object.assign({}, K, {label:oordeel});
   const kleur=LAGENKPI_KLEUR[K.label]||'var(--mut2)';
   /* v535 (deel 4b): bij Doelen noemt "achter" welk doel achter ligt ("Kosten Koper achter"), zodat het label niet zonder naam boven
      "besteed uit Inrichting ... geen tekort" staat. */
@@ -22665,7 +22665,8 @@ function lagenKpiRegel(k, L, T, PW, geenLabel, kort){
       ...(K.besteed||[]).map(b=>`<${tg} class="small" data-lagenbesteed="${esc(b.id)}" data-lagenbesteedbedrag="${b.bedrag}" style="color:var(--mut)${st2}">besteed uit ${esc(b.naam)} ${euro0(b.bedrag)} · deze periode, geen tekort</${tg}>`)].join(sep);   // v534 (deel C2)
   } else {
     const pre=k==='beschermen'?'Noodfonds · ':'';   // v530b: de maat staat alleen hier, met de laag ervoor
-    body=kort?`<span data-lagenkpitekst>${pre}${esc(K.tekst)}</span><span data-lagenkpideze="${K.deze.gestort}" data-lagenkpiplan="${K.deze.plan}"> · deze periode ${euro0(K.deze.gestort)} van ${euro0(K.deze.plan)}</span>`
+    /* v557 (deel 3c): "29% gedekt · EUR 711 tegen EUR 2.469 nodig nu" staat niet meer op de kaart Reserveren maar in het sheet erachter (openLagenKpi) */
+    body=kort?`${k==='reserveren'?'':`<span data-lagenkpitekst>${pre}${esc(K.tekst)}</span>`}<span data-lagenkpideze="${K.deze.gestort}" data-lagenkpiplan="${K.deze.plan}">${k==='reserveren'?'':' · '}deze periode ${euro0(K.deze.gestort)} van ${euro0(K.deze.plan)}</span>`
       :`<span data-lagenkpitekst>${pre}${esc(K.tekst)}</span><div class="small" data-lagenkpideze="${K.deze.gestort}" data-lagenkpiplan="${K.deze.plan}" style="color:var(--mut);margin-top:1px">deze periode ${euro0(K.deze.gestort)} van ${euro0(K.deze.plan)}</div>`;
   }
   if(labTekst==null && !body) return '';
@@ -31817,6 +31818,10 @@ function liqSalarissen(vd, tot){ const P=periodeVan(vd); if(!P) return []; let y
     const al=dagen.some(x=>x>=rekDag(d,-LIQ_SAL_VROEG) && x<=vd);
     if(d>vd && !al) uit.push(d); ym=nextYM(ym); }
   return uit; }
+/* v557: het einde van de projectie: LIQ_NA_DAGEN na de laatste reservering, en minstens tot en met de dag voor je eerstvolgende salaris (de
+   laagste stand per rekening gaat tot die dag). Zonder reserveringen LIQ_RES_DAGEN. */
+function liqTot(vd, R){ if(!R.length) return rekDag(vd, LIQ_RES_DAGEN); const na=rekDag(R[R.length-1].datum, LIQ_NA_DAGEN); let s=null; try{ s=liqSalarissen(vd, rekDag(vd,45))[0]||null; }catch(_){}
+  const voor=s?rekDag(s,-1):null; return voor && voor>na?voor:na; }
 /* de periode waar de keuze bij hoort: die van het salaris. Een salaris dat vlak voor het einde van een periode valt (v523c, vroeg) hoort bij de
    periode erna. */
 function liqKeuzeStart(s){ const P=periodeVan(s); if(!P) return null; if(P.soort==='periode' && salDagenTussen(s, P.eind)<7){ const Q=periodeVan(rekDag(P.eind,1)); return Q?Q.start:P.start; } return P.start; }
@@ -31845,10 +31850,25 @@ function liqInleg(s){ let G=null; try{ G=lagenGestort(); }catch(_){}
 function liqSpaarDoelen(){ let L=null; try{ L=lagenData(); }catch(_){} if(!L) return [];
   return (L.P||[]).filter(p=>p.type==='goal').map(p=>({id:p.id, naam:p.naam||'Doel', stand:Math.round(Math.max(+((L.SE&&L.SE.per[p.id])||{}).geld||0,0)*100)/100})).filter(x=>x.stand>0.5); }
 function liqVooruit(opties){ const O=opties||{}, vd=vandaagYMD(), R=liqResKomend(vd);
-  const tot=R.length?rekDag(R[R.length-1].datum, LIQ_NA_DAGEN):rekDag(vd, LIQ_RES_DAGEN);
-  const K=liqRekeningen(), stappen=[], r2=x=>Math.round((+x||0)*100)/100;
-  const stap=(d, soort, naam, betaal, spaar, extra)=>{ if(Math.abs(betaal)<0.005 && Math.abs(spaar)<0.005) return; stappen.push(Object.assign({d, soort, naam, betaal:r2(betaal), spaar:r2(spaar)}, extra||{})); };
+  const tot=liqTot(vd, R);
+  const K=liqRekeningen(), stappen=[], r2=x=>Math.round((+x||0)*100)/100; let af0=null;
+  const stap=(d, soort, naam, betaal, spaar, extra)=>{ let rek={}; if(extra && extra.rek) for(const a in extra.rek){ const k=bekend.has(a)?a:af0; if(k) rek[k]=(rek[k]||0)+extra.rek[a]; } else if(Math.abs(betaal)>=0.005 && af0) rek[af0]=betaal;
+    const ks=Object.keys(rek); if(ks.length){ let t=0; for(const k of ks){ rek[k]=r2(rek[k]); t+=rek[k]; } rek[ks[0]]=r2(rek[ks[0]]+r2(betaal)-t); }   // in centen precies `betaal`
+    if(Math.abs(betaal)<0.005 && Math.abs(spaar)<0.005 && !Object.values(rek).some(v=>Math.abs(v)>=0.005)) return; stappen.push(Object.assign({d, soort, naam, betaal:r2(betaal), spaar:r2(spaar)}, extra||{}, {rek})); };
   const morgen=rekDag(vd,1), P=periodeVan(vd);
+  /* de reeks per dag uit de stappen: alle betaalrekeningen samen, alles samen, en per betaalrekening; een stap zonder (bekende) rekening
+     valt op af0, dus de rekeningen tellen elke dag op tot `betaal` */
+  function liqReeks(){ let b=K.betaal.reduce((a,x)=>a+x.saldo,0), s=K.spaar.reduce((a,x)=>a+x.saldo,0); const per={}, opDag={}, D=[]; for(const x of K.betaal) per[x.acc]=x.saldo;
+    for(const x of stappen) (opDag[x.d]=opDag[x.d]||[]).push(x);
+    const kopie=()=>{ const o={}; for(const a in per) o[a]=r2(per[a])+0; return o; }; D.push({d:vd, betaal:r2(b), totaal:r2(b+s), per:kopie()});
+    for(let d=morgen; d<=tot; d=rekDag(d,1)){ for(const x of (opDag[d]||[])){ b+=x.betaal; s+=x.spaar; for(const a in x.rek) if(a in per) per[a]+=x.rek[a]; }
+      D.push({d, betaal:r2(b), totaal:r2(b+s), per:kopie()}); }
+    return D; }
+  /* v557: ELKE STAP DRAAGT DE REKENING WAAR HIJ OP VALT (rek: {rekening: bedrag}, samen precies `betaal`), zodat de reeks per betaalrekening
+     (dagen[].per) en die van alle betaalrekeningen samen uit dezelfde stappen komen. Zonder eigen rekening (het salaris, de inleg op de
+     salarisdag, eenmalig inkomen) is dat je salarisrekening. */
+  const betaalSet=new Set(rekBetaal()), bekend=new Set(K.betaal.map(x=>x.acc)); try{ af0=salBron().acc; }catch(_){}
+  if(!bekend.has(af0)) af0=(K.betaal.slice().sort((a,b)=>b.saldo-a.saldo)[0]||{}).acc||null;
   /* salaris, en de inleg op die dag */
   const SB=liqSalarisBedrag(), sal=liqSalarissen(vd, tot), inleg=[];
   sal.forEach((s,i)=>{ stap(s, 'salaris', 'Salaris', SB.bedrag, 0, {bron:SB.bron});
@@ -31861,15 +31881,21 @@ function liqVooruit(opties){ const O=opties||{}, vd=vandaagYMD(), R=liqResKomend
     inleg.push({s, keuzeStart:ks, I, b, g:gr, kB, kG, skipB:b<I.beschermen-0.004, skipG:gr<I.groeien-0.004});
     stap(s, 'inleg', 'Inleg Beschermen', -b, b); stap(s, 'inleg', 'Inleg Doelen', -I.doelen, I.doelen); stap(s, 'inleg', 'Inleg Reserveren', -I.reserveren, I.reserveren);
     stap(s, 'groeien', 'Inleg Groeien', -gr, 0, {namen:I.groeienNamen}); });
+  /* v557: tot het eerste salaris de overboekingen van je salarisverdeling die Minder nog verwacht (overboekVerwacht), en je beleggingsinleg op
+     zijn eigen dag en rekening (rekBelegInleg); de inleg vanaf het salaris staat hierboven */
+  const voorSal=sal[0]?rekDag(sal[0],-1):tot;
+  try{ if(salTekortActief()) for(const o of overboekVerwacht()){ if(!o.telDag || o.telDag>voorSal || !betaalSet.has(o.van) || !(o.nog>0)) continue; const inB=betaalSet.has(o.naar);
+      stap(o.telDag, 'verdeling', 'Salarisverdeling naar '+rekNaam(o.naar), inB?0:-o.nog, inB?0:o.nog, {rek:inB?{[o.van]:-o.nog, [o.naar]:o.nog}:{[o.van]:-o.nog}}); } }catch(_){}
+  try{ for(const x of rekBelegInleg(morgen, voorSal, betaalSet, af0)) for(const d of x.data) stap(d, 'groeien', 'Inleg Groeien', -x.bedrag, 0, {namen:[x.naam], rek:{[x.acc]:-x.bedrag}}); }catch(_){}
   /* verwacht eenmalig inkomen, nog niet binnen; een post die te laat is (voor zijn grens) valt morgen, daarna niet meer */
-  const irr=[]; for(const v of irrGeldig()){ if(irrBinnen(v)) continue; let d=irrDatum(v); if(!d) continue;
+  const irr=[]; for(const v of O.zonderEenmalig?[]:irrGeldig()){ if(irrBinnen(v)) continue; let d=irrDatum(v); if(!d) continue;
     if(d<=vd){ let grens=null; try{ grens=werkdagPlus(d, IRR_LAAT_WERKDAGEN); }catch(_){} if(!(+v.dag>0) || (grens && vd>grens)) continue; d=morgen; }
     if(d>tot) continue; irr.push({v, d}); stap(d, 'eenmalig', v.naam||'Eenmalig inkomen', +v.amount, 0, {schatting:true}); }
   /* vaste lasten: de rest van deze periode, dan per periode tot tot */
-  const vast=[]; try{ const S=periodeStandEind(); for(const x of ((S&&S.T&&S.T.V&&S.T.V.vastNogLijst)||[])) vast.push({d:x.datum, naam:x.naam, bedrag:+x.bedrag||0, laat:x.datum<=vd}); }catch(_){}
+  const vast=[]; try{ const S=periodeStandEind(); for(const x of ((S&&S.T&&S.T.V&&S.T.V.vastNogLijst)||[])) vast.push({d:x.datum, naam:x.naam, acc:x.acc, bedrag:+x.bedrag||0, laat:x.datum<=vd}); }catch(_){}
   if(P && P.soort==='periode'){ let Q=periodeVan(rekDag(P.eind,1)), g=0; while(Q && Q.start<=tot && g++<6){ let V=null; try{ V=periodeVooruitKern(Q); }catch(_){}
-      for(const x of ((V&&V.vastNogLijst)||[])) vast.push({d:x.datum, naam:x.naam, bedrag:+x.bedrag||0, laat:false}); Q=periodeVan(rekDag(Q.eind,1)); } }
-  for(const x of vast){ const d=x.d<=vd?morgen:x.d; if(d>tot) continue; stap(d, 'vast', x.naam, -x.bedrag, 0, {laat:x.laat, verwacht:x.d}); }
+      for(const x of ((V&&V.vastNogLijst)||[])) vast.push({d:x.datum, naam:x.naam, acc:x.acc, bedrag:+x.bedrag||0, laat:false}); Q=periodeVan(rekDag(Q.eind,1)); } }
+  for(const x of vast){ const d=x.d<=vd?morgen:x.d; if(d>tot) continue; stap(d, 'vast', x.naam, -x.bedrag, 0, Object.assign({laat:x.laat, verwacht:x.d}, x.acc?{rek:{[x.acc]:-x.bedrag}}:null)); }
   /* potjes */
   const pot=[]; let Tp=null; try{ Tp=periodeTegelData(); }catch(_){}
   if(P && P.soort==='periode'){ const nDag=Math.max(salDagenTussen(vd, P.eind),0);
@@ -31883,35 +31909,54 @@ function liqVooruit(opties){ const O=opties||{}, vd=vandaagYMD(), R=liqResKomend
       pot.push({start:Q.start, eind:Q.eind, perDag:(totB-min10)/Math.max(+Q.dagen||1,1), budget:totB, keer, min10, deze:false}); eerste=false; Q=periodeVan(rekDag(Q.eind,1)); } }
   /* contant gebruiken: het contant dat je hebt vervangt een deel van de potjes van de volgende periode, gelijk over die dagen */
   let kas=null; if(O.kas){ const C=contantKeuzeBedrag(pot, tot); if(C) kas=C; }
+  const PA=liqPotAandeel(af0), potRek=v=>{ const o={}; for(const a of Object.keys(PA)) o[a]=-v*PA[a]; return o; };
   for(const p of pot){ for(let d=rekDag(p.deze?vd:p.start, p.deze?1:0); d<=p.eind && d<=tot; d=rekDag(d,1)){ if(d<=vd) continue;
-      let v=p.perDag; if(kas && !p.deze && p.start===kas.start) v=Math.max(v-kas.perDag,0); stap(d, 'potjes', p.deze?'Potjes deze periode':'Potjes volgende periode', -v, 0, {periode:p.start}); } }
-  /* vrij geld uit een doel: van spaar naar betaal, op de eerste salarisdag (v548; v547: morgen) */
-  const doelDag=sal[0]||morgen;
-  const doelOpt=(O.doel&&typeof O.doel==='object')?O.doel:{}; for(const id of Object.keys(doelOpt)){ const x=liqSpaarDoelen().find(g=>g.id===id); if(!x) continue;
-    const b=Math.min(+doelOpt[id]||x.stand, x.stand); stap(doelDag, 'doel', 'Uit '+x.naam, b, -b, {doel:id}); }
-  /* v548: terug van je spaarrekening (die met het hoogste saldo, liqSpaarDoelRek): van spaar naar betaal op de gekozen dag, het totaal blijft gelijk */
-  let terug=null; if(O.terug && +O.terug.bedrag>0 && O.terug.dag && O.terug.dag>vd && O.terug.dag<=tot){ const ra=liqSpaarDoelRek(), sp=ra?(+accBalance(ra)||0):0, b=Math.min(+O.terug.bedrag, Math.max(sp,0));
-    if(b>0){ terug={bedrag:r2(b), dag:O.terug.dag, rek:ra}; stap(O.terug.dag, 'terug', 'Terug van '+(ra?rekNaam(ra):'je spaarrekening'), b, -b, {rek:ra}); } }
+      let v=p.perDag; if(kas && !p.deze && p.start===kas.start) v=Math.max(v-kas.perDag,0); stap(d, 'potjes', p.deze?'Potjes deze periode':'Potjes volgende periode', -v, 0, {periode:p.start, rek:potRek(v)}); } }
   /* reserveringen op hun vervaldag */
   /* v553: met een betaalplan (O.plan, betaalPlan()) volgt de reeks het plan: een betaling die van je reserverings- of spaarrekening afgaat,
      gaat daar af en niet van je betaalrekeningen, en een bron aan de andere kant van die grens (een doel of spaargeld naar een betaalrekening,
      of een betaalrekening naar je reserveringsrekening) is een overboeking op de dag van de betaling. Overboekingen tussen twee
      betaalrekeningen veranderen de som niet. Zo noemen de vakken en de laagste stand van het plan hetzelfde punt (een projectie). */
-  const betaalSet=new Set(rekBetaal()), PL=O.plan&&Array.isArray(O.plan.betalingen)?O.plan.betalingen:null;
-  for(const r of R){ const b=PL?PL.find(x=>x.res===r.id && x.datum===r.datum):null;
+  const PL=O.plan&&Array.isArray(O.plan.betalingen)?O.plan.betalingen:null;
+  if(!O.zonderRes) for(const r of R){ const b=PL?PL.find(x=>x.res===r.id && x.datum===r.datum && !x.later):null;
     if(!b){ stap(r.datum, 'reservering', r.naam, -r.bedrag, 0, {res:r.id, dagBron:r.dagBron}); continue; }
-    const afB=!b.afschrijf || betaalSet.has(b.afschrijf);
-    stap(r.datum, 'reservering', r.naam, afB?-r.bedrag:0, afB?0:-r.bedrag, {res:r.id, dagBron:r.dagBron, plan:true});
-    for(const x of (b.bronnen||[])){ const bronB=x.soort==='salaris' || betaalSet.has(x.acc); if(bronB===afB) continue;
-      stap(r.datum, 'plan', `${bpBronKort(x)} voor ${r.naam}`, afB?x.bedrag:-x.bedrag, afB?-x.bedrag:x.bedrag, {res:r.id}); } }
+    const af=b.afschrijf||af0, afB=!b.afschrijf || betaalSet.has(b.afschrijf);
+    stap(r.datum, 'reservering', r.naam, afB?-r.bedrag:0, afB?0:-r.bedrag, {res:r.id, dagBron:r.dagBron, plan:true, rek:afB?{[af]:-r.bedrag}:{}});
+    for(const x of (b.bronnen||[])){ const van=x.acc||af0, bronB=x.soort==='salaris' || betaalSet.has(x.acc), nm=`${bpBronKort(x)} voor ${r.naam}`;
+      if(bronB===afB){ if(afB && van!==af) stap(r.datum, 'plan', nm, 0, 0, {res:r.id, rek:{[van]:-x.bedrag, [af]:x.bedrag}}); continue; }   // v557: tussen twee betaalrekeningen: de som blijft, de rekeningen niet
+      stap(r.datum, 'plan', nm, afB?x.bedrag:-x.bedrag, afB?-x.bedrag:x.bedrag, {res:r.id, rek:afB?{[af]:x.bedrag}:{[van]:-x.bedrag}}); } }
+  /* v557: de aanvullingen van je betaalplan (O.plan.aanvul: van, naar, bedrag, voor), op de dag ervoor waarop je ze doet */
+  for(const o of ((O.plan&&O.plan.aanvul)||[])){ const d=o.voor<morgen?morgen:o.voor, vB=betaalSet.has(o.van), nB=betaalSet.has(o.naar), n=(nB?o.bedrag:0)-(vB?o.bedrag:0);
+    stap(d, 'aanvulling', 'Aanvulling '+rekNaam(o.naar), n, -n, {rek:Object.assign({}, vB?{[o.van]:-o.bedrag}:null, nB?{[o.naar]:o.bedrag}:null)}); }
+  /* vrij geld uit een doel: van spaar naar betaal, op de eerste salarisdag (v548; v547: morgen) */
+  const doelDag=sal[0]||morgen;
+  const naarKrap=()=>{ const R0=rekLaagstePerRek({stappen, vd, tot, sal, K, dagen:liqReeks()}); return R0.length?R0[0].acc:af0; };   // v557: naar de krapste betaalrekening
+  const doelOpt=(O.doel&&typeof O.doel==='object')?O.doel:{}; for(const id of Object.keys(doelOpt)){ const x=liqSpaarDoelen().find(g=>g.id===id); if(!x) continue;
+    const b=Math.min(+doelOpt[id]||x.stand, x.stand); stap(doelDag, 'doel', 'Uit '+x.naam, b, -b, {doel:id, rek:{[naarKrap()]:b}}); }
+  /* v548: terug van je spaarrekening (die met het hoogste saldo, liqSpaarDoelRek): van spaar naar betaal op de gekozen dag, het totaal blijft gelijk */
+  let terug=null; if(O.terug && +O.terug.bedrag>0 && O.terug.dag && O.terug.dag>vd && O.terug.dag<=tot){ const ra=liqSpaarDoelRek(), sp=ra?(+accBalance(ra)||0):0, b=Math.min(+O.terug.bedrag, Math.max(sp,0));
+    if(b>0){ terug={bedrag:r2(b), dag:O.terug.dag, rek:ra}; stap(O.terug.dag, 'terug', 'Terug van '+(ra?rekNaam(ra):'je spaarrekening'), b, -b, {van:ra, rek:{[naarKrap()]:b}}); } }
   /* de reeks */
-  const b0=K.betaal.reduce((a,x)=>a+x.saldo,0), s0=K.spaar.reduce((a,x)=>a+x.saldo,0), dagen=[]; let b=b0, s=s0;
-  dagen.push({d:vd, betaal:r2(b), totaal:r2(b+s)});
-  for(let d=morgen; d<=tot; d=rekDag(d,1)){ for(const x of stappen) if(x.d===d){ b+=x.betaal; s+=x.spaar; } dagen.push({d, betaal:r2(b), totaal:r2(b+s)}); }
+  const b0=K.betaal.reduce((a,x)=>a+x.saldo,0), s0=K.spaar.reduce((a,x)=>a+x.saldo,0), dagen=liqReeks();
   let krap=dagen[0]; for(const x of dagen) if(x.betaal<krap.betaal) krap=x;
   let laagT=dagen[0]; for(const x of dagen) if(x.totaal<laagT.totaal) laagT=x;
   const eerstOnder=dagen.find(x=>x.betaal<0)||null, laatste=dagen[dagen.length-1];
   return {vd, tot, R, K, begin:{betaal:r2(b0), spaar:r2(s0), totaal:r2(b0+s0)}, SB, sal, inleg, irr, vast, pot, kas, terug, doelDag, stappen, dagen, krap, laagT, eerstOnder, laatste, opties:O}; }
+/* v557: welk deel van je potjes via welke betaalrekening loopt: wat de salarisverdeling (rekVoorstel) er tot je salaris per rekening nog aan
+   potjes en contant verwacht, naar rato. Zonder verwachting per rekening je salarisrekening. */
+function liqPotAandeel(af0){ const w={}; let P=null; try{ P=rekVoorstel(); }catch(_){} if(P && P.ok){ const eind=P.SP.cur.eind, morgen=rekDag(vandaagYMD(),1);
+    for(const r of P.rekAlle){ if(accBalance(r.acc)==null) continue; let v=0; for(let d=morgen; d<=eind; d=rekDag(d,1)){ const u=r.uitDagDelen(d); v+=u.pot+u.kas; } if(v>0.005) w[r.acc]=v; }
+    if(!Object.keys(w).length) for(const r of P.rekAlle) if(accBalance(r.acc)!=null && r.potS+r.kasS>0.005) w[r.acc]=r.potS+r.kasS; }
+  const som=Object.values(w).reduce((a,v)=>a+v,0); if(!(som>0)) return af0?{[af0]:1}:{}; for(const a in w) w[a]/=som; return w; }
+/* v557 (foutenlijst 96): DE LAAGSTE STAND PER BETAALREKENING, tot en met de dag voor je eerstvolgende salaris (zonder salaris in het venster
+   tot het einde ervan). DE ENE FUNCTIE, op de projectie van liqVooruit(). Lezers: de kop van "Kan ik dit betalen?", de stand en "Na het plan"
+   van het betaalplan, de bronnen van het betaalplan (bpRekeningen), het oordeel op de kaart Reserveren (reserverenOordeel) en de melding van
+   een stap in Wat nu opvalt (bpMeldingen). Per rekening: laagst, dag, nul (de eerste dag onder nul) en eind; de krapste eerst. */
+const REK_NUL=-0.5;   // onder nul vanaf een halve euro: het scherm toont hele euro's
+function rekLaagstePerRek(L, tot){ if(!L || !L.dagen || !L.dagen.length) return []; const s1=(L.sal||[]).find(s=>s>L.vd), eind=tot||(s1?rekDag(s1,-1):L.tot), D=L.dagen.filter(x=>x.d<=eind);
+  return L.K.betaal.map(r=>{ let l=D[0], nul=null; for(const x of D){ if(x.per[r.acc]<l.per[r.acc]) l=x; if(nul==null && x.per[r.acc]<=REK_NUL) nul=x.d; }
+    return {acc:r.acc, naam:r.naam, saldo:r.saldo, laagst:l.per[r.acc], dag:l.d, nul, tot:eind, stil:nul==null && !L.stappen.some(x=>x.d<=eind && Math.abs(+(x.rek||{})[r.acc]||0)>=0.005)}; })
+    .sort((a,b)=>(a.stil?1:0)-(b.stil?1:0) || a.laagst-b.laagst); }   // een rekening waar tot je salaris niets op of af gaat is nooit de krapste (een lege Space staat altijd op nul)
 /* v548 (punt 85): EEN VAK PER STUK TUSSEN TWEE SALARISSEN. "Tot <s1>" (van vandaag tot de dag voor het eerste salaris), "Tot <s2>" (van s1 tot
    de dag voor s2), ..., "Daarna" (van het laatste salaris tot het einde van het venster). Per vak de krapste dag op je betaalrekeningen, en de
    eerste dag onder nul in dat stuk. De opbouw (liqVakOpbouw) leest de stappen van liqVooruit(): van het begin van het stuk tot de krapste dag,
@@ -31924,9 +31969,10 @@ function liqVakken(L){ const D=L.dagen, sal=(L.sal||[]).filter(s=>s>L.vd && s<=L
     const krap=min(ds), onder=ds.find(x=>x.betaal<0)||null;
     uit.push({i:uit.length, van, tot:einde, sal:i+1<grenzen.length?grenzen[i+1]:null, daarna:i+1>=grenzen.length && grenzen.length>1, krap, onder}); }
   return uit; }
-function liqVakKop(v){ return v.sal?`Tot ${liqDag(v.sal)}`:(v.daarna?'Daarna':`Tot ${liqDag(v.tot)}`); }
+function liqVakKop(v){ if(v.sal) return `Tot ${liqDag(v.sal)}`; if(v.daarna) return 'Daarna';
+  const na=rekDag(v.tot,1); let s=null; try{ s=liqSalarissen(vandaagYMD(), na).find(x=>x===na)||null; }catch(_){} return `Tot ${liqDag(s||v.tot)}`; }   // v557: eindigt het venster op de dag voor je salaris, dan heet het vak naar je salaris
 /* de opbouw van een vak: het saldo op je betaalrekeningen aan het begin van het stuk, dan per soort de stappen tot en met de krapste dag */
-const LIQ_OPBOUW=[['salaris','Salaris'],['plan','Volgens je betaalplan'],['eenmalig','Eenmalig inkomen'],['terug','Terug van je spaarrekening'],['doel','Uit een doel'],['reservering','Reserveringen'],
+const LIQ_OPBOUW=[['salaris','Salaris'],['verdeling','Salarisverdeling'],['aanvulling','Aanvullingen'],['plan','Volgens je betaalplan'],['eenmalig','Eenmalig inkomen'],['terug','Terug van je spaarrekening'],['doel','Uit een doel'],['reservering','Reserveringen'],
   ['inleg','Inleg naar spaar'],['groeien','Inleg Groeien'],['vast','Vaste lasten'],['potjes','Potjes']];
 function liqVakOpbouw(L, v){ const D=L.dagen, r2=x=>Math.round((+x||0)*100)/100;
   const vorige=v.van===L.vd?null:D.filter(x=>x.d<v.van).pop(), begin=vorige?vorige.betaal:L.begin.betaal, vanaf=v.van===L.vd?rekDag(L.vd,1):v.van;
@@ -31935,28 +31981,22 @@ function liqVakOpbouw(L, v){ const D=L.dagen, r2=x=>Math.round((+x||0)*100)/100;
     const namen=k==='vast'?[...new Set(xs.map(x=>x.naam))]:(k==='reservering'||k==='eenmalig'||k==='doel')?[...new Set(xs.map(x=>x.naam))]:[];
     rijen.push({k, t, som, namen}); }
   return {begin:r2(begin), beginDag:vorige?vorige.d:L.vd, rijen, eind:v.krap.betaal, eindDag:v.krap.d}; }
-function liqVroegsteKrap(L){ const v=liqVakken(L).find(x=>x.krap && x.krap.betaal<0); return v?v.krap:null; }
+/* v557: de opbouw van de laagste stand van een rekening: haar saldo nu en per soort haar deel van de stappen tot die dag */
+function liqRekOpbouw(L, x){ const r2=v=>Math.round((+v||0)*100)/100, rijen=[], st=L.stappen.filter(y=>y.d<=x.dag).map(y=>({y, v:+(y.rek||{})[x.acc]||0}));
+  for(const [k,t] of LIQ_OPBOUW){ const xs=st.filter(o=>o.y.soort===k && o.v), v=r2(xs.reduce((a,o)=>a+o.v,0)); if(Math.abs(v)>=0.005) rijen.push({k, t, som:v}); }
+  return {begin:x.saldo, rijen, eind:x.laagst}; }
 function contantKeuzeBedrag(pot, tot){ let C=null; try{ C=contantRegelData(); }catch(_){} if(!C || !C.S || !(+C.S.telling>=0) || !(+C.bedrag>0.5)) return null;
   const p=(pot||[]).find(x=>!x.deze); if(!p) return null; let n=0; for(let d=p.start; d<=p.eind && d<=tot; d=rekDag(d,1)) n++; if(!n) return null;
   const bedrag=Math.min(+C.bedrag, p.perDag*n); return {start:p.start, bedrag:Math.round(bedrag*100)/100, perDag:bedrag/n, n, stand:+C.bedrag}; }
 /* ===== v547 (punt 4 tot en met 7): DE MELDING, HET SHEET, DE OPTIES EN JOUW STAPPEN =====
-   De melding staat op Plan in de laag Reserveren, onder de komende posten, als er binnen LIQ_RES_DAGEN een reservering valt en Reserveren
-   daarvoor te laag is. Het sheet "Kan ik dit betalen?" leest liqVooruit() met de opties die je aanvinkt; een vinkje IS je keuze voor de
+   Op Plan staat in de laag Reserveren het oordeel over je komende betalingen (v557, reserverenKaartHtml). Het sheet "Kan ik dit betalen?" leest liqVooruit() met de opties die je aanvinkt; een vinkje IS je keuze voor de
    periode van het eerstvolgende salaris (SET.periodeKeuze[start] = {opties, op}) en niets staat voorgekozen (MECHANISM_SPEC.defaultEffect).
    Wat je kiest doe je zelf buiten Minder; Minder past het plan aan (lagenGestort(): de inleg van die laag op EUR 0, en dus de marge;
    salKaartData(): opzij volgens je afspraak min Beschermen) en kijkt in je boekingen of het gebeurd is (liqStapStand()). */
 const MAAND_VOL=['januari','februari','maart','april','mei','juni','juli','augustus','september','oktober','november','december'];
 function liqResSaldo(){ let s=null; try{ s=resSaldo(); }catch(_){} return s==null?null:+s; }
-function liqMeldingData(){ const R=liqResKomend(); if(!R.length) return null; const Y=liqResSaldo(); if(Y==null) return null;
-  const som=R.reduce((a,x)=>a+x.bedrag,0); if(Y>=som) return null;
-  const K=liqKeuzeHuidig(), L=liqVooruit(K.opties), V=liqVroegsteKrap(L); return {R, Y, som, L, past:L.laagT.totaal>=0, krap:!!V, krapDag:V?V.d:null, keuzeStart:K.start}; }
-function liqMeldingHtml(){ let M=null; try{ M=liqMeldingData(); }catch(_){} if(!M) return '';
-  const r0=M.R[0], n=Math.max(salDagenTussen(vandaagYMD(), r0.datum),0), rest=M.R.slice(1);
-  const nog=rest.length?` (en nog ${rest.map(x=>`${euro0(x.bedrag)} op ${liqDag(x.datum)}`).join(', ')})`:'';
-  const zin=`Over ${n} ${n===1?'dag':'dagen'} ${euro0(r0.bedrag)}${nog}, Reserveren heeft ${euro0(M.Y)}. ${M.past?'Je kunt het betalen':'Het past niet'}; ${M.krap?`op je betaalrekeningen wordt het krap rond ${liqDag(M.krapDag)}`:'je betaalrekeningen blijven boven nul'}.`;
-  return `<div class="small" data-liqmelding="${M.past?'past':'pastniet'}" data-liqkrap="${M.krap?esc(M.krapDag):''}" role="button" onclick="event.stopPropagation();openKanIkBetalen()" style="margin:6px 0 2px;padding:8px 10px;border-radius:10px;background:color-mix(in srgb,var(--amber) 14%,transparent);color:var(--txt);line-height:1.45;cursor:pointer"><span style="color:var(--amber);font-weight:700">●</span> ${esc(zin)} <span style="color:var(--teal);font-weight:700;white-space:nowrap">Bekijk je opties ›</span></div>`; }
 /* de keuze die nu geldt: die van de periode van het eerstvolgende salaris in het venster */
-function liqKeuzeHuidig(){ const vd=vandaagYMD(), R=liqResKomend(vd), tot=R.length?rekDag(R[R.length-1].datum, LIQ_NA_DAGEN):rekDag(vd, LIQ_RES_DAGEN);
+function liqKeuzeHuidig(){ const vd=vandaagYMD(), R=liqResKomend(vd), tot=liqTot(vd, R);
   let s1=null; try{ s1=liqSalarissen(vd, tot)[0]||null; }catch(_){}
   let start=s1?liqKeuzeStart(s1):null; if(!start){ try{ start=periodeVan(vd).start; }catch(_){} }
   const K=start?periodeKeuze(start):null; return {start, s1, opties:K?JSON.parse(JSON.stringify(K.opties)):{}, K}; }
@@ -32020,7 +32060,7 @@ function liqPotjesTerug(start){ const K=(SET.periodeKeuze||{})[start]; if(!K || 
    en de salarisverdeling van DIE periode (lagenGestort, salKaartData). */
 const LIQ_INLEG_STAPPEN={beschermen:[300,750,1000], groeien:[100]};
 const LIQ_LAAG_NAAM={beschermen:'Beschermen', groeien:'Groeien'};
-function liqInlegPlan(start, laag){ const vd=vandaagYMD(), R=liqResKomend(vd), tot=R.length?rekDag(R[R.length-1].datum, LIQ_NA_DAGEN):rekDag(vd, LIQ_RES_DAGEN);
+function liqInlegPlan(start, laag){ const vd=vandaagYMD(), R=liqResKomend(vd), tot=liqTot(vd, R);
   for(const s of liqSalarissen(vd, tot)) if(liqKeuzeStart(s)===start) return +liqInleg(s)[laag]||0; return null; }
 /* bewaart het bedrag van een laag in een periode; het plan (of meer) bewaar je niet: dan geldt het plan. Ongeldig = niets bewaard, met de reden */
 function liqInlegZet(start, laag, waarde){ const plan=liqInlegPlan(start, laag); if(plan==null || !LIQ_INLEG_LAGEN.includes(laag)) return 'Geen salaris in dit venster.';
@@ -32096,17 +32136,21 @@ function liqGrafiek(L, V){ const D=L.dagen, W=320, H=108, pl=4, pr=6, pt=8, pb=1
 function renderKanIkBetalen(){ rekenIn(); try{ const K=liqKeuzeHuidig(), O0=K.opties||{}; let BP=null; try{ BP=betaalPlan(O0); }catch(_){}
   /* v553 ronde 2: een projectie. Met een betaalplan volgen de vakken, de grafiek en de krapste dag het plan (liqVooruit met O.plan), net als
      de laagste stand in het plan; zonder plan staat ernaast als het verschilt */
-  const metPlan=!!(BP && BP.betalingen.length), O=metPlan?Object.assign({}, O0, {plan:{betalingen:BP.betalingen}}):O0;
-  const L=liqVooruit(O), L0=O.terug?liqVooruit(Object.assign({}, O, {terug:null})):L, Y=liqResSaldo(), som=L.R.reduce((a,x)=>a+x.bedrag,0), Z=Math.max(som-(Y||0),0);
+  const metPlan=!!(BP && BP.betalingen.length), O=metPlan?Object.assign({}, O0, {plan:{betalingen:BP.betalingen, aanvul:BP.openA}}):O0;
+  const L=liqVooruit(O), L0=O.terug?liqVooruit(Object.assign({}, O, {terug:null})):L, PR=rekLaagstePerRek(L);
   const sh0=document.querySelector('#sheet'), scroll0=sh0&&sh0.querySelector('#kanIkBetalen')?sh0.scrollTop:0;
   const open=window._liqOpen||{inleg:true}, bedr=v=>`<span style="white-space:nowrap">${v<0?'−':''}${euro0(Math.abs(v))}</span>`;
   const sectie=(k, kop, status, inhoud, badge)=>`<div data-liqsectie="${k}" data-open="${open[k]?1:0}" style="margin-top:12px;border-top:1px solid var(--line)"><div class="row" role="button" data-liqsectiekop="${k}" onclick="liqSectie('${k}')" style="gap:8px;padding:9px 0 4px;cursor:pointer"><span class="hlabel" style="margin:0;flex:1;min-width:0">${kop}${badge?` <span data-liqbadge="${badge}" style="display:inline-block;min-width:18px;padding:0 6px;border-radius:9px;background:var(--teal);color:var(--bg);font-size:var(--fs-xs);text-align:center">${badge}</span>`:''}</span><span class="small" data-liqsectiestatus style="color:var(--mut);white-space:nowrap">${status}</span><span style="color:var(--mut)">${open[k]?'▴':'▾'}</span></div><div data-liqsectiebody="${k}" style="${open[k]?'':'display:none'}">${inhoud}</div></div>`;
   /* de vakken, sticky bovenaan */
   const VK=liqVakken(L), sel=window._liqVak!=null?VK.find(v=>v.i===window._liqVak)||null:null;
-  const vakHtml=v=>{ const neg=v.krap.betaal<0, sub=v.onder?`onder nul vanaf ${liqDag(v.onder.d)}`:`laagst ${liqDag(v.krap.d)}`;
+  /* v557 (deel 1): het vak tot je salaris noemt de krapste betaalrekening met haar naam; alle betaalrekeningen samen staan eronder */
+  const KR=PR[0]||null, inEerste=v=>!!(KR && v.i===0);
+  const vakHtml=v=>{ if(inEerste(v)) return `<div data-liqvak="${v.i}" data-van="${esc(v.van)}" data-tot="${esc(v.tot)}" data-krapdag="${esc(v.krap.d)}" data-krapbetaal="${v.krap.betaal}" data-onder="${v.onder?esc(v.onder.d):''}" data-rek="${esc(KR.acc)}" data-reklaagst="${KR.laagst}" data-rekdag="${esc(KR.dag)}" role="button" onclick="liqVakKies(${v.i})" style="flex:1.5;min-width:0;padding:7px 8px;border-radius:10px;background:var(--card2);cursor:pointer;border:1.5px solid ${sel&&sel.i===v.i?'var(--teal)':'transparent'}"><div class="small" style="color:var(--mut)">${esc(liqVakKop(v))}</div><div data-liqvakrek style="font-weight:800;font-size:var(--fs-md);line-height:1.25;overflow-wrap:anywhere;color:${KR.nul?'var(--red)':'var(--txt)'}">${esc(KR.naam)} ${bedr(KR.laagst)}</div><div class="small" style="color:var(--mut);line-height:1.3">op ${esc(liqDag(KR.dag))}</div>${PR.length>1?`<div class="small" data-liqvaksamen="${v.krap.betaal}" style="color:var(--mut);line-height:1.3;margin-top:2px">samen ${bedr(v.krap.betaal)} op ${esc(liqDag(v.krap.d))}</div>`:''}</div>`;
+    const neg=v.krap.betaal<0, sub=v.onder?`onder nul vanaf ${liqDag(v.onder.d)}`:`laagst ${liqDag(v.krap.d)}`;
     return `<div data-liqvak="${v.i}" data-van="${esc(v.van)}" data-tot="${esc(v.tot)}" data-krapdag="${esc(v.krap.d)}" data-krapbetaal="${v.krap.betaal}" data-onder="${v.onder?esc(v.onder.d):''}" role="button" onclick="liqVakKies(${v.i})" style="flex:1;min-width:0;padding:7px 8px;border-radius:10px;background:var(--card2);cursor:pointer;border:1.5px solid ${sel&&sel.i===v.i?'var(--teal)':'transparent'}"><div class="small" style="color:var(--mut)">${esc(liqVakKop(v))}</div><div style="font-weight:800;font-size:var(--fs-md);color:${neg?'var(--red)':'var(--txt)'}">${bedr(v.krap.betaal)}</div><div class="small" style="color:var(--mut);line-height:1.3">${esc(sub)}</div></div>`; };
-  let opbouw=''; if(sel){ const B=liqVakOpbouw(L, sel), rij=(t, v, attr, vet)=>`<div class="row" ${attr} style="gap:8px;justify-content:space-between${vet?';font-weight:700;border-top:1px solid var(--line);margin-top:3px;padding-top:3px':''}"><span style="min-width:0">${t}</span>${bedr(v)}</div>`;
-    opbouw=`<div class="small" data-liqopbouw="${sel.i}" style="margin-top:8px;padding:9px 11px;border-radius:10px;background:var(--card2);line-height:1.55">${rij(`Begin (${esc(liqDag(B.beginDag))})`, B.begin, `data-liqopbouwrij="begin" data-bedrag="${B.begin}"`)}${B.rijen.map(r=>rij(esc(r.t)+(r.namen.length?` <span style="color:var(--mut)">(${esc(r.namen.join(', '))})</span>`:''), r.som, `data-liqopbouwrij="${r.k}" data-bedrag="${r.som}"`)).join('')}${rij(`${esc(liqDag(B.eindDag))}, krapste dag`, B.eind, `data-liqopbouweind data-bedrag="${B.eind}"`, 1)}</div>`; }
+  let opbouw=''; if(sel){ let rekB=''; const B=liqVakOpbouw(L, sel), rij=(t, v, attr, vet)=>`<div class="row" ${attr} style="gap:8px;justify-content:space-between${vet?';font-weight:700;border-top:1px solid var(--line);margin-top:3px;padding-top:3px':''}"><span style="min-width:0">${t}</span>${bedr(v)}</div>`;
+    if(inEerste(sel)){ const Q=liqRekOpbouw(L, KR); rekB=`<div class="small" data-liqrekopbouw="${esc(KR.acc)}" style="margin-top:8px;padding:9px 11px;border-radius:10px;background:var(--card2);line-height:1.55"><div style="font-weight:700">${esc(KR.naam)}</div>${rij('Saldo nu', Q.begin, `data-liqrekrij="begin" data-bedrag="${Q.begin}"`)}${Q.rijen.map(r=>rij(esc(r.t), r.som, `data-liqrekrij="${r.k}" data-bedrag="${r.som}"`)).join('')}${rij(`${esc(liqDag(KR.dag))}, laagste stand`, Q.eind, `data-liqrekeind data-bedrag="${Q.eind}"`, 1)}${PR.slice(1).map(x=>`<div data-liqrekander="${esc(x.acc)}" data-bedrag="${x.laagst}" style="color:var(--mut)">${esc(x.naam)}: laagst ${bedr(x.laagst)} op ${esc(liqDag(x.dag))}</div>`).join('')}</div>`; }
+    opbouw=rekB+`<div class="small" data-liqopbouw="${sel.i}" style="margin-top:8px;padding:9px 11px;border-radius:10px;background:var(--card2);line-height:1.55">${rekB?'<div style="font-weight:700">Alle betaalrekeningen samen</div>':''}${rij(`Begin (${esc(liqDag(B.beginDag))})`, B.begin, `data-liqopbouwrij="begin" data-bedrag="${B.begin}"`)}${B.rijen.map(r=>rij(esc(r.t)+(r.namen.length?` <span style="color:var(--mut)">(${esc(r.namen.join(', '))})</span>`:''), r.som, `data-liqopbouwrij="${r.k}" data-bedrag="${r.som}"`)).join('')}${rij(`${esc(liqDag(B.eindDag))}, krapste dag`, B.eind, `data-liqopbouweind data-bedrag="${B.eind}"`, 1)}</div>`; }
   /* je inleg per salaris */
   const C=liqInlegCellen(L), nAanp=C.filter(c=>c.afwijk).length, eigen=window._liqEigen||{}, reden=window._liqInlegReden||{};
   const cel=c=>{ if(!(c.plan>0)) return `<div data-liqcel="${esc(c.start)}|${c.laag}" data-plan="0"${c.stil?' data-liqcelpauze':''} style="color:var(--mut2);text-align:center${c.stil?';font-size:var(--fs-xs);padding-top:7px':''}">${c.stil?'gepauzeerd':'–'}</div>`;
@@ -32126,15 +32170,12 @@ function renderKanIkBetalen(){ rekenIn(); try{ const K=liqKeuzeHuidig(), O0=K.op
   const stapHtml=(x,i)=>`<div data-liqstap="${esc(x.k)}" data-liqstapstand="${x.S.stand}" style="padding:7px 0;border-top:1px solid var(--line)"><div class="small"><b>${i+1}.</b> Jij: ${esc(x.zelf)}</div><div class="small" style="color:var(--mut);line-height:1.4">Minder: ${esc(x.minder)}</div><div class="small" style="color:${x.S.stand==='klaar'?'var(--green)':x.S.stand==='toch'?'var(--amber)':'var(--mut2)'}">${esc(x.S.tekst)}</div>${x.potjes?`<button class="btn sec" data-liqpotjeszet style="margin-top:6px" onclick="liqPotjesZet()">Zet mijn potjes per keer 10% lager</button>`:''}${x.terug?`<div class="small" data-liqterug="${esc(x.k)}" role="button" onclick="${x.terug}" style="color:var(--teal);cursor:pointer;margin-top:3px">Terugdraaien</div>`:''}</div>`;
   const salT=L.sal.length?`salaris ${euro0(L.SB.bedrag)} (je laatste netto salaris${L.SB.verg>0?` met ${euro0(L.SB.verg)} vaste vergoedingen`:''}) op ${L.sal.map(liqDag).join(' en ')}`:'geen salaris in dit venster';
   const irr=L.irr.map(x=>`${x.v.naam||'eenmalig inkomen'} ${euro0(+x.v.amount)} op ${liqDag(x.d)}`).join(', ');
-  const res=L.R.map(r=>`<div class="row small" data-liqres="${esc(r.id)}" data-datum="${esc(r.datum)}" style="gap:8px;padding:4px 0;border-top:1px solid var(--line)"><span style="width:48px;color:var(--mut)">${esc(liqDag(r.datum))}</span><span style="flex:1;min-width:0">${esc(r.naam)}</span><b>${bedr(r.bedrag)}</b></div>`).join('');
   $('#sheet').innerHTML=`<div class="grab"></div><div id="kanIkBetalen" data-liqkrapdag="${esc(L.krap.d)}" data-liqkrapbetaal="${L.krap.betaal}" data-liqeind="${L.laatste.totaal}">
     <div style="font-weight:800;font-size:var(--fs-lg)">Kan ik dit betalen?</div>
     <div data-liqvakken style="position:sticky;top:-18px;z-index:4;background:var(--surface);box-shadow:-16px 0 0 var(--surface),16px 0 0 var(--surface);padding:8px 0 6px"><div class="row" style="gap:6px;align-items:stretch">${VK.map(vakHtml).join('')}</div></div>
-    ${metPlan && BP.zonder && (Math.abs(BP.zonder.bedrag-L.krap.betaal)>=0.5 || BP.zonder.dag!==L.krap.d)?`<div class="small" data-liqzonderplan style="margin-top:4px;line-height:1.4;color:var(--mut)">zonder plan: <span data-liqzonderbedrag="${BP.zonder.bedrag}">${bedr(BP.zonder.bedrag)}</span> op ${esc(liqDag(BP.zonder.dag))} · met jouw plan: laagste <span data-liqmetbedrag="${L.krap.betaal}">${bedr(L.krap.betaal)}</span> op ${esc(liqDag(L.krap.d))}</div>`:''}
+    ${metPlan && BP.zonder && (Math.abs(BP.zonder.bedrag-L.krap.betaal)>=0.5 || BP.zonder.dag!==L.krap.d)?`<div class="small" data-liqzonderplan style="margin-top:4px;line-height:1.4;color:var(--mut)">samen, zonder plan: <span data-liqzonderbedrag="${BP.zonder.bedrag}">${bedr(BP.zonder.bedrag)}</span> op ${esc(liqDag(BP.zonder.dag))} · met jouw plan: laagste <span data-liqmetbedrag="${L.krap.betaal}">${bedr(L.krap.betaal)}</span> op ${esc(liqDag(L.krap.d))}</div>`:''}
     ${opbouw}
     <div style="margin-top:8px">${liqGrafiek(L, sel)}</div>
-    <div class="hlabel" style="margin:12px 0 2px">Reserveringen die eraan komen</div>${res||'<div class="small muted">Geen reservering in de komende zes weken.</div>'}
-    <div class="small" data-liqresuitleg style="margin-top:4px;line-height:1.45">${metPlan && BP.gedekt?`In Reserveren staat ${euro0(Y||0)}; de rest (${euro0(Z)}) dekt je plan hieronder.`:`In Reserveren staat ${euro0(Y||0)}. Er moet dus ${euro0(Z)} uit je salaris, je eenmalig inkomen of je spaargeld komen.`}</div>
     ${metPlan?betaalPlanHtml(BP):''}
     ${sectie('inleg', 'Je inleg per salaris', nAanp?`${nAanp} aangepast`:'volgens plan', raster)}
     ${sectie('opties', 'Andere opties', nOpt?`${nOpt} gekozen`:'niets gekozen', opts.length?opts.map(optHtml).join(''):'<div class="small muted">Er is geen andere optie op je gegevens.</div>')}
@@ -32143,13 +32184,12 @@ function renderKanIkBetalen(){ rekenIn(); try{ const K=liqKeuzeHuidig(), O0=K.op
     ${sheetVoet('<button class="btn sec" onclick="closeSheet()">Sluiten</button>','')}</div>`;
   const sh=document.querySelector('#sheet'); if(sh && scroll0) sh.scrollTop=scroll0; } finally{ rekenUit(); } }
 /* ===== v553 (punt 94): HET BETAALPLAN VOOR KOMENDE BETALINGEN =====
-   In "Kan ik dit betalen?", onder de reserveringen die eraan komen. Tot v553 rekende Minder met al je betaalrekeningen als een pot en zei
+   In "Kan ik dit betalen?" (sinds v557 de enige lijst met komende betalingen). Tot v553 rekende Minder met al je betaalrekeningen als een pot en zei
    niet waar het geld per betaling vandaan komt. betaalPlan() is de ENE bron (het compacte blok, de opengeklapte rij, "Na het plan", de
    stappen en de melding): per komende betaling (de reserveringen tot het volgende salaris, plus de eerste erna) een voorstel uit bronnen in
    een vaste volgorde, tot het bedrag gedekt is:
      a. het doel dat bij de betaling hoort (v.doel, anders een doel waarvan de naam in de naam van de reservering staat), tot het vrije bedrag;
-     b. een overschot op een betaalrekening: wat de rekening op de dag voor je salaris overhoudt (totSalarisData().eind, dezelfde "nodig tot"-
-        bron als de salarisverdeling) min zijn buffer (rekVoorstel().rekAlle[].buffer); de rekening waar hij afgaat eerst;
+     b. een overschot op een betaalrekening: haar laagste stand tot je salaris zonder deze betalingen (rekLaagstePerRek, v557) min zijn buffer (rekVoorstel().rekAlle[].buffer); de rekening waar hij afgaat eerst;
      c. de rest op je salarisrekening boven de buffer;
      d. de buffer op een betaalrekening (alleen als het moet; de rekening waar hij afgaat eerst);
      e. spaargeld buiten een doel (spaarPlanAansl().vrij), als laatste. Je noodfonds (Beschermen) NOOIT.
@@ -32159,13 +32199,14 @@ function renderKanIkBetalen(){ rekenIn(); try{ const K=liqKeuzeHuidig(), O0=K.op
 const BP_MAX_RIJEN=3, BP_HERKEN_DAGEN=7, BP_STAP_DAGEN=3;
 const BP_SOORT={doel:'uit doel', overschot:'overschot', salrest:'rest salarisrekening', buffer:'buffer', spaar:'spaargeld', salaris:'uit salaris'};
 const BP_WAAROM=[['a','het doel dat bij de betaling hoort, tot het vrije bedrag'],['b','een overschot op een betaalrekening: wat die rekening tot je volgende salaris niet nodig heeft, boven zijn buffer'],
-  ['c','de rest op je salarisrekening boven de buffer'],['d','de buffer op een betaalrekening, alleen als het moet'],['e','spaargeld buiten een doel, als laatste'],['','je noodfonds nooit; een post die je uit het salaris van die maand betaalt, krijgt dat salaris op de salarisdag']];
+  ['c','de rest op je salarisrekening boven de buffer'],['d','de buffer op een betaalrekening, alleen als het moet'],['e','spaargeld buiten een doel'],['f','wat er in Reserveren staat, als de rest het niet dekt'],['','je noodfonds nooit; een post die je uit het salaris van die maand betaalt, krijgt dat salaris op de salarisdag']];
 function bpR2(x){ return Math.round((+x||0)*100)/100; }
-/* de komende betalingen: de reserveringen (liqResKomend) tot en met het eerste salaris, plus de eerste erna */
+/* de komende betalingen: elke reservering in het venster (liqResKomend). Het plan dekt die tot en met het eerste salaris, plus de eerste erna;
+   wat daarna komt staat er wel in (v557: de enige lijst), als `later`: dat betaal je na je salaris, dus zonder bron en zonder tekort. */
 function bpBetalingen(vd){ vd=vd||vandaagYMD(); const R=liqResKomend(vd); if(!R.length) return {B:[], s1:null};
   let sal=[]; try{ sal=liqSalarissen(vd, rekDag(R[R.length-1].datum, 40)); }catch(_){} const s1=sal[0]||null, uit=[];
-  let na=false; for(const r of R){ if(s1 && r.datum>s1){ if(na) break; na=true; } const v=resLijst().find(x=>x.id===r.id)||{};
-    uit.push({id:r.id+'|'+r.datum, res:r.id, naam:r.naam, bedrag:r.bedrag, datum:r.datum, uitSalaris:v.uitSalaris===true, partij:v.partij||'', v}); }
+  let na=0; for(const r of R){ const later=!!(s1 && r.datum>s1 && ++na>1), v=resLijst().find(x=>x.id===r.id)||{};
+    uit.push({id:r.id+'|'+r.datum, res:r.id, naam:r.naam, bedrag:r.bedrag, datum:r.datum, later, uitSalaris:v.uitSalaris===true, partij:v.partij||'', v}); }
   return {B:uit, s1, sal}; }
 /* het doel bij een reservering: v.doel, anders een doel waarvan de naam in de naam van de reservering staat (Inrichting woning (Klarna)) */
 function bpDoelVan(v){ const G=(SET.goals||[]).filter(g=>g && g.id); if(v && v.doel){ const g=G.find(x=>x.id===v.doel); if(g) return {g, reden:'gekoppeld'}; }
@@ -32177,6 +32218,10 @@ function bpPartijSleutels(v){ if(v && v.partij){ const p=resPartijNorm(v.partij)
   const n=String(v&&v.naam||''), haak=(n.match(/\(([^)]+)\)/)||[])[1], eerste=s=>{ for(const x of String(s||'').split(/[\s,/&+-]+/)){ const k=resPartijNorm(x); if(k.length>=4) return k; } return ''; };
   const k=(haak&&eerste(haak))||eerste(n.replace(/\([^)]*\)/g,' ')); return k?[k]:[]; }
 function bpTxPartij(t){ try{ return resPartijNorm(isTikkie(t)?tikkiePersoon(t):benoemPartij(t)); }catch(_){ return ''; } }
+/* v557: het oordeel op Plan rekent met de afschrijfrekening van elke betaling, dus de partijnamen van je boekingen worden een keer per
+   datastand genormaliseerd, en elke naam maar een keer (v554) */
+function bpTxIndex(){ return bkMemo('bpTxIndex', ()=>{ const M=new Map(), n=s=>{ const k=String(s||''); let v=M.get(k); if(v===undefined){ v=resPartijNorm(k); M.set(k,v); } return v; };
+  return TX.filter(t=>t && t.amount<0 && !t.pending && t.acc && OWN.includes(t.acc)).map(t=>{ let bp=''; try{ bp=n(isTikkie(t)?tikkiePersoon(t):benoemPartij(t)); }catch(_){} return {t, raw:n(t.name), bp}; }); }); }
 /* "Schrijft af van": jouw keuze voor de post, dan jouw keuze voor de partij, dan de rekening van de meest recente betaling van dezelfde partij
    (of een woord uit de reserveringsnaam). Zonder geschiedenis null: de rij vraagt het. */
 function bpAfschrijf(v){ const K=SET.bpRek||{}, accOk=a=>a && allAccounts().includes(a);
@@ -32184,63 +32229,121 @@ function bpAfschrijf(v){ const K=SET.bpRek||{}, accOk=a=>a && allAccounts().incl
   const sl=bpPartijSleutels(v), KP=SET.bpPartijRek||{}; for(const p of sl) if(accOk(KP[p])) return {acc:KP[p], reden:'jouw keuze', bron:'partij'};
   /* een betaling met precies dezelfde naam gaat voor een naam die de partij alleen bevat (IKEA tegen IKEA BV): anders wint de meest recente
      van twee partijen bij dezelfde winkel */
-  const score=(t,p)=>{ const raw=resPartijNorm(t.name), bp=bpTxPartij(t); return raw===p?3:bp===p?2:(raw.includes(p)||bp.includes(p))?1:0; };
-  for(const p of sl){ const L0=TX.filter(t=>t && t.amount<0 && !t.pending && t.acc && OWN.includes(t.acc) && score(t,p)>0); if(!L0.length) continue;
-    const top=Math.max(...L0.map(t=>score(t,p))), L=L0.filter(t=>score(t,p)===top).sort((a,b)=>String(a.date)<String(b.date)?1:-1);
+  const score=(x,p)=>x.raw===p?3:x.bp===p?2:(x.raw.includes(p)||x.bp.includes(p))?1:0;
+  for(const p of sl){ const L0=bpTxIndex().map(x=>({t:x.t, s:score(x,p)})).filter(x=>x.s>0); if(!L0.length) continue;
+    const top=Math.max(...L0.map(x=>x.s)), L=L0.filter(x=>x.s===top).map(x=>x.t).sort((a,b)=>String(a.date)<String(b.date)?1:-1);
     const t=L[0], naam=String(t.name||'').trim()||benoemPartij(t), alle=L.length>=2 && L.every(x=>x.acc===t.acc);
     return {acc:t.acc, reden:alle?`zoals je vorige ${naam}-betalingen`:`zoals ${naam} op ${dagKort(String(t.date).slice(0,10))}`, bron:'geschiedenis', tx:t.id}; }
   return null; }
-/* de rekeningen met hun stand op de dag voor je salaris (eind), hun buffer en wat ze nodig hebben (saldo − eind) */
-function bpRekeningen(){ let P=null; try{ P=rekVoorstel(); }catch(_){} const salAcc=P&&P.ok?P.salAcc:null, uit=[];
-  for(const a of rekBetaal()){ const s=accBalance(a); if(s==null) continue; let D=null; try{ D=totSalarisData(a); }catch(_){}
-    const r=P&&P.ok?(P.rekAlle||[]).find(x=>x.acc===a):null, buffer=Math.max(Math.round(+(r&&r.buffer)||0),0), eind=D?bpR2(D.eindExact):null;
-    uit.push({acc:a, naam:rekNaam(a), saldo:bpR2(s), eind, nodig:eind==null?null:bpR2(s-eind), buffer, sal:a===salAcc, dag:D?D.eindDag:null}); }
-  return {rek:uit, salAcc}; }
-function bpBronNaam(b){ return b.soort==='doel'?`doel ${b.naam}`:b.soort==='salaris'?`${b.naam}`:b.soort==='spaar'?`spaargeld (${b.naam})`:b.soort==='buffer'?`buffer ${b.naam}`:b.soort==='salrest'?`${b.naam} (rest boven de buffer)`:`${b.naam} (overschot)`; }
+/* de rekeningen met hun buffer en hun laagste stand tot je salaris (eind) ZONDER de komende betalingen; nodig = saldo − eind. v557: uit
+   rekLaagstePerRek, dezelfde projectie als de kop (tot v557 totSalarisData().eind, een tweede som). De opties die geld bijzetten doen niet mee:
+   het plan verdeelt wat er staat, dus ook een verwacht eenmalig inkomen is geen bron voordat het binnen is. */
+function bpRekeningen(opties){ let P=null; try{ P=rekVoorstel(); }catch(_){} const salAcc=P&&P.ok?P.salAcc:null;
+  let R=[]; try{ R=rekLaagstePerRek(liqVooruit(Object.assign({}, opties||{}, {plan:null, doel:null, terug:null, zonderRes:true, zonderEenmalig:true}))); }catch(_){}
+  const per=Object.fromEntries(R.map(x=>[x.acc,x])), rek=rekBetaal().filter(a=>per[a]).map(a=>{ const x=per[a], r=P&&P.ok?(P.rekAlle||[]).find(y=>y.acc===a):null;
+    return {acc:a, naam:x.naam, saldo:bpR2(x.saldo), eind:x.laagst, nodig:bpR2(x.saldo-x.laagst), buffer:Math.max(Math.round(+(r&&r.buffer)||0),0), sal:a===salAcc, dag:x.dag}; });
+  return {rek, salAcc}; }
+/* v557 (deel 3a): DE BRON VOOR EEN AANVULLING van Y euro naar rekening `naar` op dag `voor`: eerst de betaalrekening met de meeste ruimte die na
+   de overboeking tot je salaris op of boven nul blijft (L = de projectie met het plan; wat het plan er op of na je salaris nog af haalt telt
+   mee), dan het vrije deel van Reserveren (het saldo min wat je komende posten nu al vragen), dan spaargeld zonder doel, dan het vrije deel
+   van een doel. Een bron moet het hele bedrag dragen. Je noodfonds nooit: past er niets, dan null. */
+function bpAanvulBron(naar, Y, voor, L, X){ const s1=(L.sal||[])[0]||null, D=L.dagen.filter(d=>d.d>=voor && (!s1 || d.d<s1)), al=k=>X.gebruikt[k]||0; let best=null;
+  if(D.length) for(const r of L.K.betaal){ if(r.acc===naar) continue; const over=Math.min(...D.map(d=>d.per[r.acc]))-(X.naSal[r.acc]||0); if(over>=Y-0.004 && (!best || over>best.over)) best={k:'r:'+r.acc, soort:'rekening', acc:r.acc, naam:r.naam, over}; }
+  if(best) return best;
+  const ra=resAccId(); if(ra && ra!==naar){ const st=liqResSaldo(); let nodig=X.som; try{ nodig=Math.max(nodig, +dekking(12).benodigdeStand||0); }catch(_){} if(st!=null && st-nodig-al('res')>=Y-0.004) return {k:'res', soort:'reserveren', acc:ra, naam:rekNaam(ra)}; }
+  const sp=X.sp, spB=sp?(+accBalance(sp)||0):0; if(!sp || spB<Y) return null;
+  if(X.spaar-al('s')>=Y-0.004) return {k:'s', soort:'spaar', acc:sp, naam:rekNaam(sp)};
+  const g=(SET.goals||[]).filter(g=>g && g.id && (X.doelRest[g.id]||0)-al('d:'+g.id)>=Y-0.004).sort((a,b)=>X.doelRest[b.id]-X.doelRest[a.id])[0];
+  return g?{k:'d:'+g.id, soort:'doel', acc:sp, doel:g.id, naam:`${g.naam||'je doel'} (${rekNaam(sp)})`}:null; }
+function bpAanvulId(o){ return `aanvul|${o.van}|${o.naar}|${o.voor}`; }
+function bpBronNaam(b){ return b.soort==='doel'?`doel ${b.naam}`:b.soort==='salaris'?`${b.naam}`:b.soort==='spaar'?`spaargeld (${b.naam})`:b.soort==='reserveren'?`je reserveringen (${b.naam})`:b.soort==='buffer'?`buffer ${b.naam}`:b.soort==='salrest'?`${b.naam} (rest boven de buffer)`:`${b.naam} (overschot)`; }
 function bpBronKort(b){ return b.soort==='doel'?'uit doel':b.soort==='salaris'?'uit salaris':b.soort==='spaar'?'spaargeld':b.soort==='buffer'?`buffer ${b.naam}`:b.naam; }
 /* DE ENE REKENING. Geeft per betaling de bronnen (elk met soort, rekening, bedrag), de afschrijfrekening met reden, het tekort, de
    overboekingen (bron ≠ afschrijfrekening), de stand na het plan per rekening en de laagste stand. Rekent niets weg: de som van de bronnen
    plus het tekort is precies het bedrag. */
-function betaalPlan(opties){ const vd=vandaagYMD(), BB=bpBetalingen(vd), RK=bpRekeningen(), sp=liqSpaarDoelRek(), spNaam=sp?rekNaam(sp):'je spaarrekening';
+function betaalPlan(opties){ return opties?betaalPlanKern(opties):bkMemo('betaalPlan', ()=>betaalPlanKern(null)); }
+function betaalPlanKern(opties){ const O=opties||(()=>{ try{ return liqKeuzeHuidig().opties||{}; }catch(_){ return {}; } })();
+  const vd=vandaagYMD(), BB=bpBetalingen(vd), RK=bpRekeningen(O), sp=liqSpaarDoelRek(), spNaam=sp?rekNaam(sp):'je spaarrekening';
   const pool=[]; for(const r of RK.rek){ if(r.eind==null) continue; const over=Math.max(r.eind-r.buffer,0), buf=Math.max(Math.min(r.buffer, r.eind),0);
     if(over>0.004) pool.push({k:'o:'+r.acc, soort:r.sal?'salrest':'overschot', acc:r.acc, naam:r.naam, rest:bpR2(over)});
     if(buf>0.004) pool.push({k:'b:'+r.acc, soort:'buffer', acc:r.acc, naam:r.naam, rest:bpR2(buf)}); }
   const doelRest={}; for(const g of (SET.goals||[])){ if(!g || !g.id) continue; let v=null; try{ v=vrijDoel(g.id); }catch(_){} doelRest[g.id]=Math.max(bpR2(v),0); }
   let spaar=0; try{ const A=spaarPlanAansl(); spaar=Math.max(bpR2(A&&A.vrij),0); }catch(_){} if(spaar>0.004 && sp) pool.push({k:'s', soort:'spaar', acc:sp, naam:spNaam, rest:spaar});
+  /* v557: staat er dan nog iets open, dan het geld in Reserveren zelf: het staat daar voor deze betalingen, dus zonder deze bron zou de kaart
+     "tekort" zeggen terwijl het er staat */
+  { const ra=resAccId(), st=liqResSaldo(); if(ra && ra!==sp && st>0.004 && !pool.some(x=>x.acc===ra)) pool.push({k:'res', soort:'reserveren', acc:ra, naam:rekNaam(ra), rest:bpR2(st)}); }
   const sal=BB.sal||[], betalingen=[], taken={}, doelTaken={}, overboekingen=[];
   const neem=(b, x, need, bronnen)=>{ const n=bpR2(Math.min(x.rest, need)); if(!(n>0.004)) return need; x.rest=bpR2(x.rest-n); bronnen.push(Object.assign({bedrag:n}, b)); return bpR2(need-n); };
   for(const p of BB.B){ let need=bpR2(p.bedrag); const bronnen=[], A=bpAfschrijf(p.v), af=A?A.acc:null;
+    if(p.later){ const k=Object.assign({}, p); delete k.v; betalingen.push(Object.assign(k, {afschrijf:af, afReden:A?A.reden:null, afBron:A?A.bron:null, bronnen, tekort:0, doel:null})); continue; }
     if(p.uitSalaris){ const s=sal.find(d=>String(d).slice(0,7)===p.datum.slice(0,7) && d<=p.datum)||sal.filter(d=>d<=p.datum).pop()||sal[0]||null;
       bronnen.push({soort:'salaris', acc:RK.salAcc, naam:s?`salaris ${MNAMES[+s.slice(5,7)-1]}`:'salaris', datum:s||p.datum, bedrag:need}); need=0; }
     const D=bpDoelVan(p.v); if(need>0 && D && doelRest[D.g.id]>0.004){ const x={rest:doelRest[D.g.id]}; need=neem({soort:'doel', acc:sp, naam:D.g.naam, doel:D.g.id, koppel:D.reden}, x, need, bronnen); doelRest[D.g.id]=x.rest; }
     /* binnen een soort: de rekening waar de betaling afgaat eerst (dan is er geen overboeking), dan de grootste; een buffer op je
        salarisrekening als laatste */
     const volg=s=>pool.filter(x=>x.soort===s).sort((x,y)=>(x.acc===af?0:1)-(y.acc===af?0:1) || (x.acc===RK.salAcc?1:0)-(y.acc===RK.salAcc?1:0) || y.rest-x.rest);
-    for(const s of ['overschot','salrest','buffer','spaar']) for(const x of volg(s)){ if(!(need>0.004)) break; need=neem({soort:s, acc:x.acc, naam:x.naam}, x, need, bronnen); }
+    for(const s of ['overschot','salrest','buffer','spaar','reserveren']) for(const x of volg(s)){ if(!(need>0.004)) break; need=neem({soort:s, acc:x.acc, naam:x.naam}, x, need, bronnen); }
     for(const b of bronnen){ if(b.soort==='doel'){ doelTaken[b.doel]=bpR2((doelTaken[b.doel]||0)+b.bedrag); continue; }
       if(b.soort==='salaris') continue;   // het salaris komt nieuw binnen op de salarisrekening; het haalt niets weg van wat er nu staat
       if(b.acc) taken[b.acc]=bpR2((taken[b.acc]||0)+b.bedrag); }
     /* de overboekingen: van elke bron die niet op de afschrijfrekening staat; zonder afschrijfrekening wacht de stap op je keuze */
     for(const b of bronnen){ if(!b.acc || b.acc===af) continue; overboekingen.push({id:`${p.id}|${b.soort}|${b.acc}`, betaling:p.id, van:b.acc, naar:af, bedrag:b.bedrag, voor:p.datum, na:b.soort==='salaris'?b.datum:null, wacht:!af}); }
     const kaal=Object.assign({}, p); delete kaal.v; betalingen.push(Object.assign(kaal, {afschrijf:af, afReden:A?A.reden:null, afBron:A?A.bron:null, bronnen, tekort:bpR2(need), doel:D?{id:D.g.id, naam:D.g.naam, reden:D.reden}:null})); }
+  /* DE LAAGSTE STAND KOMT UIT DEZELFDE PROJECTIE ALS DE VAKKEN (liqVooruit, met de opties van het sheet en dit plan): per betaalrekening
+     (rekLaagstePerRek, v557) en alle betaalrekeningen samen (samen); zonder plan (L0) staat ernaast. */
+  /* v557 (deel 3): de aanvullingen die je al vastlegde en die nog open staan tellen mee in de projectie; een gedane staat al in je saldo, een te
+     late telt niet meer. */
+  const V=bpVast(), vastA=((V&&V.plan.overboekingen)||[]).filter(o=>o.aanvul).map(o=>Object.assign({}, o, {stand:bpStapStand(o, V.op).stand, vast:true})).filter(o=>o.stand!=='laat'), openA=vastA.filter(o=>o.stand!=='klaar');
+  const som=betalingen.filter(b=>!b.later).reduce((a,b)=>a+b.bedrag,0), projectie=A=>liqVooruit(Object.assign({}, O, {plan:{betalingen, aanvul:A}}));
+  let Lp=null, L0=null; try{ Lp=projectie(openA); L0=liqVooruit(O); }catch(_){}
+  const perRek=rekLaagstePerRek(Lp), krap=perRek[0]||null;
+  /* een tekort in de bronnen dat een vastgelegde aanvulling naar die rekening dekt, is geen tekort meer */
+  const tekA=b=>{ if(!(b.tekort>0.004)) return 0; const h=openA.filter(o=>o.naar===(b.afschrijf||RK.salAcc) && o.voor<=b.datum).reduce((a,o)=>a+o.bedrag,0); return bpR2(Math.max(b.tekort-h,0)); };
+  const tekort=bpR2(betalingen.reduce((a,b)=>a+tekA(b),0)), eerste=betalingen.find(b=>tekA(b)>0.004)||null;
+  /* DE VOORGESTELDE AANVULLINGEN: per rekening onder nul het tekort, naar boven op EUR 10, op de dag voor de eerste dag onder nul; en voor een
+     betaling zonder dekking op of na je salaris (buiten het venster) haar tekort op de dag ervoor. Niets is vastgelegd tot "Dit is mijn plan". */
+  const voorstellen=[], onmogelijk=[], X={sp, spaar:(pool.find(x=>x.k==='s')||{rest:0}).rest, doelRest, som, gebruikt:{}, naSal:{}};
+  for(const b of betalingen) if(!b.later && BB.s1 && b.datum>=BB.s1) for(const x of b.bronnen) if(x.acc && x.soort!=='salaris') X.naSal[x.acc]=(X.naSal[x.acc]||0)+x.bedrag;
+  if(Lp && betalingen.length){ let L=Lp; const gehad=new Set(), stel=(naar, naam, bedrag, nul, dag, post)=>{ const Y=Math.ceil((bedrag-0.004)/10)*10, v0=rekDag(nul,-1), voor=v0<vd?vd:v0, B=bpAanvulBron(naar, Y, voor, L, X); gehad.add(naar);
+      if(!B){ onmogelijk.push({naar, naam, bedrag:bpR2(bedrag), dag}); return; }
+      const o={van:B.acc, vanNaam:B.naam, bron:B.soort, doel:B.doel||null, naar, naam, bedrag:Y, voor, aanvul:true, nul, onder:bpR2(-bedrag), dag, post:post||null}; o.id=bpAanvulId(o); voorstellen.push(o);
+      if(B.soort!=='rekening') X.gebruikt[B.k]=(X.gebruikt[B.k]||0)+Y; L=projectie(openA.concat(voorstellen)); };
+    for(let n=0;n<L.K.betaal.length;n++){ const x=rekLaagstePerRek(L).find(y=>y.nul && !gehad.has(y.acc)); if(!x) break; stel(x.acc, x.naam, -x.laagst, x.nul, x.dag); }
+    const naarT=eerste&&(eerste.afschrijf||RK.salAcc); if(eerste && naarT && !gehad.has(naarT)) stel(naarT, rekNaam(naarT), tekA(eerste), eerste.datum, eerste.datum, eerste.naam); }
   /* de stand na het plan, per rekening: saldo − wat eruit gaat als bron (een overboeking naar de afschrijfrekening en de betaling zelf heffen
-     elkaar daar op); de laagste stand is die op de dag voor je salaris (eind − wat eruit gaat) */
-  const na=RK.rek.map(r=>{ const t=taken[r.acc]||0, betaalt=betalingen.filter(b=>b.afschrijf===r.acc).reduce((a,b)=>a+b.bedrag,0); return Object.assign({}, r, {taken:t, betaalt:bpR2(betaalt), naSaldo:bpR2(r.saldo-t), naEind:r.eind==null?null:bpR2(r.eind-t)}); });
-  const tekort=bpR2(betalingen.reduce((a,b)=>a+b.tekort,0)), eerste=betalingen.find(b=>b.tekort>0.004)||null;
-  /* v553 ronde 2: DE LAAGSTE STAND KOMT UIT DEZELFDE PROJECTIE ALS DE VAKKEN (liqVooruit, met de opties van het sheet en dit plan), dus
-     dezelfde salarisdag (liqSalarissen: salTonenDatum met de weekendregel) en hetzelfde laagste punt. Zonder plan (L0) staat ernaast. */
-  const O=opties||(()=>{ try{ return liqKeuzeHuidig().opties||{}; }catch(_){ return {}; } })();
-  let Lp=null, L0=null; try{ Lp=liqVooruit(Object.assign({}, O, {plan:{betalingen}})); L0=liqVooruit(O); }catch(_){}
-  const laag=Lp?{bedrag:Lp.krap.betaal, dag:Lp.krap.d}:null, zonder=L0?{bedrag:L0.krap.betaal, dag:L0.krap.d}:null, onder=Lp?Lp.eerstOnder:null;
+     elkaar daar op), en de laagste stand tot je salaris in de projectie met het plan */
+  const na=RK.rek.map(r=>{ const t=taken[r.acc]||0, x=perRek.find(y=>y.acc===r.acc), betaalt=betalingen.filter(b=>b.afschrijf===r.acc && !b.later).reduce((a,b)=>a+b.bedrag,0); return Object.assign({}, r, {taken:t, betaalt:bpR2(betaalt), naSaldo:bpR2(r.saldo-t), laagst:x?x.laagst:null, laagstDag:x?x.dag:null}); });
+  const samen=Lp?{bedrag:Lp.krap.betaal, dag:Lp.krap.d}:null, laag=krap?{bedrag:krap.laagst, dag:krap.dag, acc:krap.acc, naam:krap.naam}:null, zonder=L0?{bedrag:L0.krap.betaal, dag:L0.krap.d}:null;
   const doelen=Object.keys(doelTaken).map(id=>{ const g=(SET.goals||[]).find(x=>x.id===id)||{}; let v=0; try{ v=+vrijDoel(id)||0; }catch(_){} return {id, naam:g.naam||'Doel', vrij:bpR2(v), taken:doelTaken[id], na:bpR2(v-doelTaken[id])}; });
-  const wacht=betalingen.filter(b=>!b.afschrijf || b.afBron==='geschiedenis').map(b=>b.res);   // een geraden rekening is een voorstel tot jij hem bevestigt
-  return {vd, s1:BB.s1, betalingen, overboekingen, na, laag, zonder, onder, tekort, gedekt:tekort<0.005, nulOk:!laag || laag.bedrag>=-0.004, eersteTekort:eerste, doelen, wacht,
+  const wacht=betalingen.filter(b=>!b.later && (!b.afschrijf || b.afBron==='geschiedenis')).map(b=>b.res);   // een geraden rekening is een voorstel tot jij hem bevestigt
+  return {vd, s1:BB.s1, betalingen, overboekingen, na, perRek, laag, samen, zonder, vastA, openA, voorstellen, onmogelijk, tekort, tekortVan:tekA, gedekt:tekort<0.005, nulOk:!krap || !krap.nul, eersteTekort:eerste, doelen, wacht,
     noodfonds:false, totaal:bpR2(betalingen.reduce((a,b)=>a+b.bedrag,0))}; }
+/* v557 (deel 3): HET OORDEEL OVER JE KOMENDE BETALINGEN, voor de kaart Reserveren op Plan: kun je ze betalen, en zo niet, welke overboeking.
+   Over de betalingen tot en met je salaris (zijn die er niet, dan de eerste erna). op plan = alles gedekt en geen betaalrekening onder nul;
+   krap = gedekt, maar een rekening komt onder nul; achter = een betaling is niet gedekt. Zonder komende betalingen null. */
+function reserverenOordeel(){ let P=null; try{ P=betaalPlan(); }catch(_){} if(!P || !P.betalingen.length) return null;
+  const nu=P.betalingen.filter(b=>!b.later), voorS=nu.filter(b=>!P.s1 || b.datum<=P.s1), B=voorS.length?voorS:nu, tek=B.find(b=>P.tekortVan(b)>0.004)||null, krap=P.perRek.find(x=>x.nul)||null;
+  const naar=tek?(tek.afschrijf||null):krap?krap.acc:null, zoek=L=>L.find(o=>o.naar===naar)||(tek?L[0]:null)||null;
+  return {stand:tek?'achter':krap?'krap':'op plan', n:B.length, som:B.reduce((a,b)=>a+b.bedrag,0), tot:B[B.length-1].datum, tekort:tek?{naam:tek.naam, datum:tek.datum, bedrag:P.tekortVan(tek)}:null, krap,
+    stap:(tek||krap)?zoek(P.voorstellen):null, onmogelijk:(tek||krap)?zoek(P.onmogelijk):null, gepland:P.openA}; }
+function bpAanvulTekst(o){ return `Zet ${euro0(o.bedrag)} van ${o.vanNaam||rekNaam(o.van)} naar ${o.naam||rekNaam(o.naar)} ${o.voor<=vandaagYMD()?'vandaag nog':`vóór ${liqDag(o.voor)}`}`; }
+function liqMin(v){ return `${v<0?'−':''}${euro0(Math.abs(v))}`; }
+function reserverenKaartHtml(){ let O=null; try{ O=reserverenOordeel(); }catch(_){} if(!O) return '';
+  const nw=t=>esc(t).replace(/[−+]?€[\d.]+/g, m=>`<span style="white-space:nowrap">${m}</span>`);
+  const kan=O.n===1?`Je kunt de betaling op ${liqDag(O.tot)} (${euro0(O.som)}) betalen.`:`Je kunt de ${O.n} betalingen tot ${liqDag(O.tot)} (${euro0(O.som)}) betalen.`;
+  const zin=O.tekort?`Je komt ${euro0(O.tekort.bedrag)} tekort voor ${O.tekort.naam} op ${liqDag(O.tekort.datum)}.`:kan, krap=!O.tekort && O.krap?`Krap: ${O.krap.naam} ${liqMin(O.krap.laagst)} op ${liqDag(O.krap.dag)}.`:'';
+  const knop=O.stap?bpAanvulTekst(O.stap):O.onmogelijk?`Niet te dekken zonder je noodfonds: ${euro0(O.onmogelijk.bedrag)} tekort op ${liqDag(O.onmogelijk.dag)}`:'';
+  const gepland=O.stand==='op plan' && O.gepland.length?`<div data-resgepland style="color:var(--mut);margin-top:2px">Met je plan: ${O.gepland.map(o=>nw(bpAanvulTekst(o).replace(/^Zet /,''))).join(' · ')}.</div>`:'';
+  return `<div class="small" data-liqmelding="${O.stand}" data-reskrap="${O.krap?esc(O.krap.acc):''}" onclick="event.stopPropagation();openKanIkBetalen()" style="margin:6px 0 4px 18px;line-height:1.45;cursor:pointer;color:var(--txt)"><span data-reszin>${nw(zin)}</span>${krap?` <span data-reskrapzin style="color:var(--amber);font-weight:700">${nw(krap)}</span>`:''}${gepland}${knop?`<button class="btn sec" data-resknop="${O.stap?'stap':'geen'}" onclick="event.stopPropagation();openBetaalStap()" style="display:block;width:100%;margin-top:7px;padding:9px 12px;font-size:var(--fs-sm);line-height:1.35;white-space:normal;text-align:left">${nw(knop)} ›</button>`:''}</div>`; }
+/* de knop: het betaalplan met de voorgestelde stap in beeld; er wordt niets vastgelegd */
+function openBetaalStap(){ openKanIkBetalen(); const e=document.querySelector('[data-bpaanvul],[data-bponmogelijk]')||document.querySelector('[data-betaalplan]'), sh=document.querySelector('#sheet');
+  if(e && sh){ const kop=sh.querySelector('[data-liqvakken]'); sh.scrollTop+=e.getBoundingClientRect().top-sh.getBoundingClientRect().top-(kop?kop.offsetHeight:0)-12; } }
 /* de vingerafdruk van een plan: wat de gebruiker vastlegt (betaling, datum, bedrag, afschrijfrekening en de bronnen); de stand na het plan
    hoort er niet bij, die beweegt met elke boeking */
-function bpVinger(P){ return JSON.stringify((P.betalingen||[]).map(b=>[b.res, b.datum, Math.round(b.bedrag), b.afschrijf||'', (b.bronnen||[]).map(x=>[x.soort, x.acc||'', x.doel||'', Math.round(x.bedrag)])])); }
+function bpAanvullingen(P){ return P.vastA||P.voorstellen?(P.vastA||[]).concat(P.voorstellen||[]):(P.overboekingen||[]).filter(o=>o.aanvul); }
+function bpVinger(P){ const A=bpAanvullingen(P).map(o=>[o.van, o.naar, o.bedrag, o.voor]), b=JSON.stringify((P.betalingen||[]).filter(b=>!b.later).map(b=>[b.res, b.datum, Math.round(b.bedrag), b.afschrijf||'', (b.bronnen||[]).map(x=>[x.soort, x.acc||'', x.doel||'', Math.round(x.bedrag)])])); return A.length?b+JSON.stringify(A):b; }
 /* wat er anders is tussen het vastgelegde plan en het plan van nu, in woorden */
-function bpVerschil(oud, nu){ const uit=[], O={}, N={}; for(const b of (oud.betalingen||[])) O[b.res]=b; for(const b of (nu.betalingen||[])) N[b.res]=b;
+function bpVerschil(oud, nu){ const uit=[], O={}, N={}; for(const b of (oud.betalingen||[])) if(!b.later) O[b.res]=b; for(const b of (nu.betalingen||[])) if(!b.later) N[b.res]=b;
   const br=b=>(b.bronnen||[]).map(x=>`${bpBronKort(x)} ${euro0(x.bedrag)}`).join(' + ')||'geen bron';
   for(const id of Object.keys(N)){ const a=O[id], b=N[id]; if(!a){ uit.push(`${b.naam}: nieuw in het plan`); continue; }
     if(Math.round(a.bedrag)!==Math.round(b.bedrag)) uit.push(`${b.naam}: ${euro0(a.bedrag)} wordt ${euro0(b.bedrag)}`);
@@ -32248,14 +32351,16 @@ function bpVerschil(oud, nu){ const uit=[], O={}, N={}; for(const b of (oud.beta
     if((a.afschrijf||'')!==(b.afschrijf||'')) uit.push(`${b.naam}: schrijft af van ${b.afschrijf?rekNaam(b.afschrijf):'?'} in plaats van ${a.afschrijf?rekNaam(a.afschrijf):'?'}`);
     else if(br(a)!==br(b)) uit.push(`${b.naam}: ${br(a)} wordt ${br(b)}`); }
   for(const id of Object.keys(O)) if(!N[id]) uit.push(`${O[id].naam}: niet meer in het plan`);
+  const oA=bpAanvullingen(oud), nA=bpAanvullingen(nu); for(const o of nA) if(!oA.some(x=>bpAanvulId(x)===bpAanvulId(o) && x.bedrag===o.bedrag)) uit.push(`${bpAanvulTekst(o)}: nieuw in het plan`);
+  for(const o of oA) if(!nA.some(x=>bpAanvulId(x)===bpAanvulId(o) && x.bedrag===o.bedrag)) uit.push(`${bpAanvulTekst(o)}: niet meer in het plan`);
   return uit; }
 /* het vastgelegde plan (SET.betaalPlan = {op, vinger, plan}); een vastgelegd plan wordt NOOIT stil gewijzigd: verandert het plan van nu, dan
    toont het blok wat er anders is en bevestig jij de nieuwe versie (bpBevestig) */
 function bpVast(){ const V=SET.betaalPlan; return (V && V.plan && V.vinger)?V:null; }
 function bpBevestig(){ const P=betaalPlan(); if(P.wacht.length){ toast('Bevestig eerst van welke rekening elke betaling afgaat'); return; }
-  const kaal=JSON.parse(JSON.stringify({betalingen:P.betalingen, overboekingen:P.overboekingen}));
+  const ov=P.overboekingen.concat(bpAanvullingen(P)), kaal=JSON.parse(JSON.stringify({betalingen:P.betalingen, overboekingen:ov}));
   SET.betaalPlan={op:vandaagYMD(), vinger:bpVinger(P), plan:kaal}; save(); try{ runMemoVergeten(); }catch(_){}
-  toast(`${ICON('check')} Plan vastgelegd · ${P.overboekingen.length} ${P.overboekingen.length===1?'overboeking':'overboekingen'} in Jouw stappen`); try{ renderKanIkBetalen(); }catch(_){} try{ render(); }catch(_){} }
+  toast(`${ICON('check')} Plan vastgelegd · ${ov.length} ${ov.length===1?'overboeking':'overboekingen'} in Jouw stappen`); try{ renderKanIkBetalen(); }catch(_){} try{ render(); }catch(_){} }
 function bpWis(){ delete SET.betaalPlan; save(); try{ renderKanIkBetalen(); }catch(_){} try{ render(); }catch(_){} }
 /* een stap is klaar zodra Minder een passende overboeking tussen je eigen rekeningen ziet: een afschrijving van `van` en een even grote
    bijschrijving op `naar` (binnen BP_STAP_DAGEN dagen), op of na de dag dat je het plan vastlegde */
@@ -32269,10 +32374,14 @@ function bpStapTekst(o){ return `vóór ${liqDag(o.voor)} · ${euro0(o.bedrag)} 
 /* de stappen van het vastgelegde plan voor Jouw stappen */
 function bpStappen(){ const V=bpVast(); if(!V) return []; return (V.plan.overboekingen||[]).map(o=>({k:'bp:'+o.id, zelf:`${liqBank(o.van)} · ${bpStapTekst(o)}`,
   minder:'Minder vinkt de stap af zodra de overboeking tussen je eigen rekeningen in je boekingen staat.', S:bpStapStand(o, V.op), terug:null, bp:o})); }
+/* v557: bij een aanvulling zegt de melding wat er zonder die stap gebeurt, uit dezelfde projectie (rekLaagstePerRek) zonder deze ene stap */
+function bpMeldingSub(o){ if(o.aanvul){ try{ const P=betaalPlan(), L=liqVooruit(Object.assign({}, liqKeuzeHuidig().opties||{}, {plan:{betalingen:P.betalingen, aanvul:P.openA.filter(x=>x.id!==o.id)}})), x=rekLaagstePerRek(L).find(y=>y.acc===o.naar);
+    if(x && x.nul) return `Anders staat ${esc(x.naam)} op ${liqDag(x.dag)} op ${liqMin(x.laagst)}.`; }catch(_){} }
+  return 'Volgens je betaalplan · Minder verplaatst niets.'; }
 /* de melding een dag vooraf (Wat nu opvalt): een stap die nog open staat en morgen of eerder moet */
 function bpMeldingen(){ const V=bpVast(); if(!V) return []; const vd=vandaagYMD(), morgen=rekDag(vd,1), uit=[];
   for(const o of (V.plan.overboekingen||[])){ if(o.voor>morgen) continue; const S=bpStapStand(o, V.op); if(S.stand==='klaar' || S.stand==='wacht') continue;
-    uit.push({soort:'bpstap', k:'bpstap:'+o.id, naam:`${o.voor===morgen?'Morgen':o.voor===vd?'Vandaag':'Te laat'}: ${euro0(o.bedrag)} van ${esc(rekNaam(o.van))} naar ${esc(rekNaam(o.naar))}`, sub:'Volgens je betaalplan · Minder verplaatst niets.', act:'openKanIkBetalen()', chev:'›'}); }
+    uit.push({soort:'bpstap', k:'bpstap:'+o.id, naam:`${o.voor===morgen?'Morgen':o.voor===vd?'Vandaag':'Te laat'}: ${euro0(o.bedrag)} van ${esc(rekNaam(o.van))} naar ${esc(rekNaam(o.naar))}`, sub:bpMeldingSub(o), act:'openKanIkBetalen()', chev:'›'}); }
   return uit; }
 /* ===== het blok ===== */
 function bpOpen(id){ window._bpOpen=window._bpOpen===id?null:id; renderKanIkBetalen(); }
@@ -32282,17 +32391,22 @@ function bpWaaromToggle(){ window._bpWaarom=!window._bpWaarom; renderKanIkBetale
 function bpKiesRek(resId){ window._bpKies=resId; renderKanIkBetalen(); }
 function bpRekZet(resId, acc){ const v=resLijst().find(x=>x.id===resId); if(!v || !acc) return; SET.bpRek=Object.assign({}, SET.bpRek||{}, {[resId]:acc});
   const p=bpPartijSleutels(v)[0]; if(p) SET.bpPartijRek=Object.assign({}, SET.bpPartijRek||{}, {[p]:acc}); window._bpKies=null; save(); try{ runMemoVergeten(); }catch(_){} renderKanIkBetalen(); }
+/* v557 (deel 2): de dekkingszin, onder de kop van Komende betalingen */
+function bpDekkingZin(P){ const Y=liqResSaldo(), Z=Math.max(P.totaal-(Y||0),0); if(Y!=null && Z<0.5) return `In Reserveren staat ${euro0(Y)}, genoeg voor deze betalingen.`;
+  return P.gedekt?`In Reserveren staat ${euro0(Y||0)}; de rest (${euro0(Z)}) dekt je plan hieronder.`:`In Reserveren staat ${euro0(Y||0)}. Er moet dus ${euro0(Z)} uit je salaris, je eenmalig inkomen of je spaargeld komen.`; }
 function betaalPlanHtml(P0){ let P=P0||null; if(!P){ try{ P=betaalPlan(); }catch(_){ return ''; } } if(!P || !P.betalingen.length) return '';
   const q=s=>esc(String(s)).replace(/'/g,"\\'"), V=bpVast(), veranderd=V && V.vinger!==bpVinger(P), verschil=veranderd?bpVerschil(V.plan, P):[];
   /* drie standen, en nooit "✓ gedekt" naast een vak onder nul zonder de reden: een tekort in de bronnen, of betalingen gedekt maar je
      betaalrekeningen komen in dezelfde projectie als de vakken onder nul (door je andere uitgaven) */
-  const lb=P.laag?`<span style="white-space:nowrap" data-bplaag="${P.laag.bedrag}" data-bplaagdag="${esc(P.laag.dag)}">${P.laag.bedrag<0?'−':''}${euro0(Math.abs(P.laag.bedrag))}</span> op ${esc(liqDag(P.laag.dag))}`:'';
+  const lb=P.laag?`<span style="white-space:nowrap" data-bplaag="${P.laag.bedrag}" data-bplaagdag="${esc(P.laag.dag)}" data-bplaagrek="${esc(P.laag.acc)}">${liqMin(P.laag.bedrag)}</span> op ${esc(liqDag(P.laag.dag))}`:'';
+  const naSal=P.gedekt && P.nulOk && P.samen && P.samen.bedrag<=REK_NUL;   // tot je salaris goed, daarna alle betaalrekeningen samen onder nul (het vak erna)
   const kopOk=!P.gedekt?`<span data-bpniet style="color:var(--amber)">niet gedekt: ${euro0(P.tekort)} tekort op ${esc(liqDag(P.eersteTekort.datum))}</span>`
-    :!P.nulOk?`<span data-bponder style="color:var(--amber)">betalingen gedekt, maar je betaalrekeningen komen onder nul: ${lb}</span>`
-    :`<span data-bpgedekt style="color:var(--green)">✓ gedekt zonder je noodfonds</span>${lb?` · laagste stand ${lb}`:''}`;
-  const rij=(b, i)=>{ const open=window._bpOpen===b.id, n=b.bronnen.length, kort=n?bpBronKort(b.bronnen[0])+(n>1?` + ${n-1}`:''):'geen bron', af=b.afschrijf;
+    :!P.nulOk?`<span data-bponder style="color:var(--amber)">gedekt, maar ${esc(P.laag.naam)} onder nul: ${lb}</span>`
+    :naSal?`<span data-bponder="na" style="color:var(--amber)">gedekt, maar na je salaris samen onder nul: <span style="white-space:nowrap">${liqMin(P.samen.bedrag)}</span> op ${esc(liqDag(P.samen.dag))}</span>`
+    :`<span data-bpgedekt style="color:var(--green)">✓ gedekt zonder je noodfonds</span>${lb?` · laagst ${lb}`:''}`;
+  const rij=(b, i)=>{ const open=window._bpOpen===b.id, n=b.bronnen.length, kort=b.later?'na je salaris':n?bpBronKort(b.bronnen[0])+(n>1?` + ${n-1}`:''):'geen bron', af=b.afschrijf;
     const voorstel=af && b.afBron==='geschiedenis';
-    const afT=!af?`<span data-bpvraag style="color:var(--amber)">van welke rekening gaat dit af?</span>`
+    const afT=!af?`<span data-bpvraag style="color:var(--amber)">rekening kiezen ›</span>`
       :voorstel?`<span data-bpvoorstel="${esc(af)}" style="color:var(--amber)">${esc(rekNaam(af))}? · ${esc(b.afReden)}</span> <span class="chip" data-bpbevestigrek role="button" onclick="event.stopPropagation();bpRekZet('${q(b.res)}','${q(af)}')" style="padding:1px 8px;font-size:var(--fs-xs);cursor:pointer">klopt</span>`
       :`van ${esc(rekNaam(af))}`;
     let detail=''; if(open){ detail=`<div data-bpdetail="${esc(b.id)}" class="small" style="margin:4px 0 2px 52px;line-height:1.5">${b.bronnen.map(x=>`<div class="row" data-bpbron="${x.soort}" data-bedrag="${x.bedrag}" style="gap:8px;justify-content:space-between"><span style="min-width:0">${esc(bpBronNaam(x))}</span><span style="white-space:nowrap">${euro0(x.bedrag)}</span></div>`).join('')}${b.tekort>0.004?`<div class="row" data-bptekort="${b.tekort}" style="gap:8px;justify-content:space-between;color:var(--amber)"><span>tekort</span><span>${euro0(b.tekort)}</span></div>`:''}
@@ -32304,19 +32418,22 @@ function betaalPlanHtml(P0){ let P=P0||null; if(!P){ try{ P=betaalPlan(); }catch
   let kies=''; if(window._bpKies){ const v=resLijst().find(x=>x.id===window._bpKies); if(v){ const A=allAccounts().filter(a=>OWN.includes(a) && rekActief(a)), cur=bpAfschrijf(v);
     kies=`<div data-bpkies="${esc(v.id)}" class="small" style="margin-top:6px;padding:8px 10px;border-radius:10px;background:var(--card2)"><div style="font-weight:700;margin-bottom:4px">Van welke rekening gaat ${esc(v.naam)} af?</div>${A.map(a=>`<div class="row" data-bpkiesrek="${esc(a)}" role="button" onclick="bpRekZet('${q(v.id)}','${q(a)}')" style="gap:8px;padding:5px 0;cursor:pointer;border-top:1px solid var(--line)"><span style="flex:1;min-width:0">${esc(rekNaam(a))}</span>${cur&&cur.acc===a?'<span style="color:var(--teal)">✓</span>':''}</div>`).join('')}<div class="muted" style="margin-top:4px">Minder onthoudt je keuze voor deze post en deze partij.</div></div>`; } }
   /* na het plan */
-  const naRek=P.na.filter(r=>r.taken>0.004 || r.betaalt>0.004), naKort=[...P.doelen.map(d=>`${d.naam} ${euro0(Math.max(d.na,0))}`), ...naRek.filter(r=>r.taken>0.004).map(r=>`${r.naam} ${euro0(r.naSaldo)}`)].slice(0,2).join(' · ');
-  const naDetail=window._bpNa?`<div data-bpnadetail class="small" style="margin-top:4px;padding:8px 10px;border-radius:10px;background:var(--card2);line-height:1.5">${P.doelen.map(d=>`<div data-bpnadoel="${esc(d.id)}">${esc(d.naam)}: vrij ${euro0(d.vrij)} → ${euro0(d.na)}</div>`).join('')}${naRek.map(r=>`<div data-bpnarek="${esc(r.acc)}" data-na="${r.naSaldo}">${esc(r.naam)}: nu ${euro0(r.saldo)} → na het plan ${euro0(r.naSaldo)}${r.nodig!=null?` · nodig tot je salaris ${euro0(r.nodig)}`:''}</div>`).join('')}</div>`:'';
+  const naRek=P.na.filter(r=>r.taken>0.004 || r.betaalt>0.004 || r.laagst<=REK_NUL), naKort=[...P.doelen.map(d=>`${d.naam} ${euro0(Math.max(d.na,0))}`), ...naRek.filter(r=>r.taken>0.004).map(r=>`${r.naam} ${euro0(r.naSaldo)}`)].slice(0,2).join(' · ');
+  const naDetail=window._bpNa?`<div data-bpnadetail class="small" style="margin-top:4px;padding:8px 10px;border-radius:10px;background:var(--card2);line-height:1.5">${P.doelen.map(d=>`<div data-bpnadoel="${esc(d.id)}">${esc(d.naam)}: vrij ${euro0(d.vrij)} → ${euro0(d.na)}</div>`).join('')}${naRek.map(r=>`<div data-bpnarek="${esc(r.acc)}" data-na="${r.naSaldo}">${esc(r.naam)}: nu ${euro0(r.saldo)} → na het plan ${euro0(r.naSaldo)}${r.laagst!=null?` · <span data-bpnalaagst="${r.laagst}"${r.laagst<=REK_NUL?' style="color:var(--amber)"':''}>laagst tot je salaris ${liqMin(r.laagst)} op ${esc(liqDag(r.laagstDag))}</span>`:''}</div>`).join('')}</div>`:'';
   const waarom=window._bpWaarom?`<div data-bpwaaromtekst class="small" style="margin-top:4px;padding:8px 10px;border-radius:10px;background:var(--card2);line-height:1.5">Per betaling, tot het bedrag gedekt is:${BP_WAAROM.map(([k,t])=>`<div>${k?`<b>${k}.</b> `:''}${esc(t)}</div>`).join('')}Elke bron wordt een keer gebruikt: wat bij een eerdere betaling is ingezet, is weg voor de volgende.</div>`:'';
-  const nOv=P.overboekingen.filter(o=>!o.wacht).length, wacht=P.wacht.length>0;
+  const aanvul=P.voorstellen.map(o=>`<div data-bpaanvul="${esc(o.id)}" data-van="${esc(o.van)}" data-naar="${esc(o.naar)}" data-bedrag="${o.bedrag}" data-voor="${esc(o.voor)}" class="small" style="margin-top:8px;padding:8px 10px;border-radius:10px;border:1.5px solid var(--teal);line-height:1.45"><div style="color:var(--mut)">Voorgestelde stap · nog niet vastgelegd</div><b>${esc(bpAanvulTekst(o))}</b><div style="color:var(--mut)">${o.post?`Zonder deze stap is ${esc(o.post)} niet gedekt.`:`Anders staat ${esc(o.naam)} op ${esc(liqDag(o.dag))} op <span style="white-space:nowrap">${liqMin(o.onder)}</span>.`}</div></div>`).join('')
+    +P.onmogelijk.map(o=>`<div data-bponmogelijk="${esc(o.naar)}" class="small" style="margin-top:8px;padding:8px 10px;border-radius:10px;background:color-mix(in srgb,var(--amber) 14%,transparent);line-height:1.45"><b>Niet te dekken zonder je noodfonds: ${euro0(o.bedrag)} tekort op ${esc(liqDag(o.dag))}</b><div style="color:var(--mut)">Geen rekening of doel heeft dit bedrag in een keer vrij voor ${esc(o.naam)}.</div></div>`).join('');
+  const nOv=P.overboekingen.filter(o=>!o.wacht).length+bpAanvullingen(P).length, wacht=P.wacht.length>0;
   const knop=V && !veranderd?`<div class="small" data-bpvast style="margin-top:8px;color:var(--green)">✓ Dit is je plan · vastgelegd op ${esc(liqDag(V.op))} · <span role="button" data-bpwis style="color:var(--teal);cursor:pointer" onclick="bpWis()">loslaten</span></div>`
     :`<button class="btn sec" data-bpbevestig style="margin-top:8px;width:100%" ${wacht?'disabled':''} onclick="bpBevestig()">${veranderd?'Nieuwe versie bevestigen':'Dit is mijn plan'}</button><div class="small" data-bpovtel style="color:var(--mut);text-align:center;margin-top:3px">${wacht?`Bevestig eerst van welke rekening ${P.wacht.length===1?'een betaling':P.wacht.length+' betalingen'} afgaan`:`${nOv} ${nOv===1?'overboeking':'overboekingen'} · Minder verplaatst niets`}</div>`;
   const ver=veranderd?`<div data-bpveranderd class="small" style="margin-top:6px;padding:8px 10px;border-radius:10px;background:color-mix(in srgb,var(--amber) 14%,transparent);line-height:1.45"><b>Je plan is veranderd.</b> Het vastgelegde plan blijft staan tot je de nieuwe versie bevestigt.${verschil.map(t=>`<div data-bpverschil>· ${esc(t)}</div>`).join('')}</div>`:'';
   return `<div data-betaalplan data-gedekt="${P.gedekt?1:0}" data-tekort="${P.tekort}" style="margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--card2)">
     <div data-bpkop style="display:flex;gap:6px;align-items:baseline;white-space:nowrap;overflow:hidden"><span class="hlabel" style="margin:0;flex:none">Komende betalingen · ${P.betalingen.length} · ${euro0(P.totaal)}</span></div>
+    <div class="small" data-liqresuitleg style="margin:2px 0 0;line-height:1.45">${bpDekkingZin(P)}</div>
     <div class="small" data-bpkopstand title="${esc(String(kopOk).replace(/<[^>]+>/g,''))}" style="margin:2px 0 4px;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${kopOk}</div>
     ${ver}${P.betalingen.map(rij).join('')}${meer}${kies}
     <div class="row small" style="gap:8px;margin-top:6px;border-top:1px solid var(--line);padding-top:6px"><span data-bpna role="button" onclick="bpNaToggle()" style="flex:1;min-width:0;cursor:pointer;color:var(--teal);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Na het plan: ${esc(naKort||'niets verandert')} ›</span><span data-bpwaarom role="button" onclick="bpWaaromToggle()" style="cursor:pointer;color:var(--teal);white-space:nowrap">Waarom zo ⓘ</span></div>
-    ${naDetail}${waarom}${knop}</div>`; }
+    ${naDetail}${waarom}${aanvul}${knop}</div>`; }
 /* ===== v541: DE MARGE (vervangt de Budget-tegel op Grip in de salarisperiode) =====
    De marge is wat je salaris deze periode overhoudt na je uitgaven EN je inleg in de lagen: geld zonder bestemming, een verwachting
    die tot het einde van de periode kan schuiven. margeData() is de ENE bron: de tegel, het sheet (de dagen-grafiek, de waterval, de som en

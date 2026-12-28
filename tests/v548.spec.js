@@ -77,7 +77,9 @@ test.describe('v548', () => {
   test('d · de opbouw van een vak leest de stappen van liqVooruit() en telt op tot het vak (in centen)', async ({ page }) => {
     await boot(page);
     await page.evaluate(() => { const L = liqVooruit({}); liqInlegZet(L.inleg[0].keuzeStart, 'beschermen', 0); });
-    const r = await page.evaluate(() => { openKanIkBetalen(); const L = liqVooruit(liqKeuzeHuidig().opties), V = liqVakken(L), uit = [];
+    /* v557 (gemigreerd): het sheet rekent met het betaalplan (v553), en dat plan haalt hier een tekort van EUR 264 uit Reserveren (soort plan); de bron is
+       daarom dezelfde projectie met het plan */
+    const r = await page.evaluate(() => { openKanIkBetalen(); const L = liqVooruit(Object.assign({}, liqKeuzeHuidig().opties, { plan: { betalingen: betaalPlan().betalingen } })), V = liqVakken(L), uit = [];
       for (const v of V) { liqVakKies(v.i); const sh = document.querySelector('#kanIkBetalen'), ob = sh.querySelector(`[data-liqopbouw="${v.i}"]`);
         const rijen = [...ob.querySelectorAll('[data-liqopbouwrij]')].map((x) => [x.dataset.liqopbouwrij, +x.dataset.bedrag]), eind = +ob.querySelector('[data-liqopbouweind]').dataset.bedrag;
         const vanaf = v.van === L.vd ? rekDag(L.vd, 1) : v.van, bron = {};

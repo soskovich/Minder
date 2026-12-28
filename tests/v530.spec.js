@@ -194,7 +194,8 @@ test('e · de vier KPI-regels staan op Plan; Doelen toont geen "voor je streefda
     const planTekst = document.getElementById('s-vooruit').innerText;
     const subBesch = (() => { const e = document.querySelector('#s-vooruit [data-laag="beschermen"] [data-laagsub]'); return e ? e.innerText.replace(/\s+/g, ' ').trim() : null; })();
     const kopDoelen = (() => { const e = document.querySelector('#s-vooruit [data-laag="doelen"] .row'); return e ? e.innerText.replace(/\s+/g, ' ').trim() : null; })();
-    return { regels, kpi, subBesch, kopDoelen, voorStreef: /voor je streefdatum/.test(planTekst), vdFlag: document.querySelectorAll('#s-vooruit [data-doelenvol], #s-vooruit [data-kpivol]').length };
+    openLagenKpi('reserveren'); const dekkingSheet = document.getElementById('sheet').innerText; closeSheet();
+    return { dekkingSheet, regels, kpi, subBesch, kopDoelen, voorStreef: /voor je streefdatum/.test(planTekst), vdFlag: document.querySelectorAll('#s-vooruit [data-doelenvol], #s-vooruit [data-kpivol]').length };
   });
   // alle vier de regels staan er
   for (const k of ['beschermen', 'reserveren', 'doelen', 'groeien']) expect(r.regels[k], k).toBeTruthy();
@@ -205,7 +206,8 @@ test('e · de vier KPI-regels staan op Plan; Doelen toont geen "voor je streefda
   expect(r.regels.beschermen.tekst).toContain('vol ≈ jan 2027');
   expect(r.subBesch).toBe('Noodfonds ›');   // de oude maat staat niet meer in de subregel
   expect(r.regels.reserveren.stand).toBe('op plan');
-  expect(r.regels.reserveren.tekst).toContain('133% gedekt');
+  expect(r.regels.reserveren.tekst).toContain('deze periode'); expect(r.regels.reserveren.tekst).not.toContain('gedekt');   // v557: de dekkingsgraad staat in het sheet achter de regel
+  expect(r.dekkingSheet).toContain('133%');
   // v530b (fix 3): de kop van Doelen is "€vrij vrij van €gespaard"; de KPI-regel toont alleen per doel dat achter ligt (hier: niets, "op plan")
   expect(r.regels.doelen.stand).toBe('op plan');
   expect(r.kopDoelen).toContain('€2.860 vrij van €3.000');

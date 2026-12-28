@@ -1,0 +1,78 @@
+{
+ "specs": [
+  "tests/v557.spec.js"
+ ],
+ "timeout": 200,
+ "sabotages": [
+  {
+   "naam": "T1 een som over alle betaalrekeningen in plaats van per rekening",
+   "zoek": "return {acc:r.acc, naam:r.naam, saldo:r.saldo, laagst:l.per[r.acc]",
+   "vervang": "return {acc:r.acc, naam:r.naam, saldo:r.saldo, laagst:Math.min(...D.map(x=>x.betaal))"
+  },
+  {
+   "naam": "T1 de projectie stopt na de laatste reservering, voor je salaris",
+   "zoek": "return voor && voor>na?voor:na; }",
+   "vervang": "return na; }"
+  },
+  {
+   "naam": "T1 een stap valt altijd op de salarisrekening",
+   "zoek": "const k=bekend.has(a)?a:af0;",
+   "vervang": "const k=af0;"
+  },
+  {
+   "naam": "T2 de oude lijst staat terug",
+   "zoek": "    <div class=\"small\" data-liqresuitleg style=\"margin:2px 0 0;line-height:1.45\">${bpDekkingZin(P)}</div>",
+   "vervang": "    <div>Reserveringen die eraan komen</div>${P.betalingen.map(b=>`<div class=\"row\"><span>${esc(b.naam)}</span></div>`).join('')}<div class=\"small\" data-liqresuitleg style=\"margin:2px 0 0;line-height:1.45\">${bpDekkingZin(P)}</div>"
+  },
+  {
+   "naam": "T3 de kaart noemt de som in plaats van de rekening",
+   "zoek": "`Krap: ${O.krap.naam} ${liqMin(O.krap.laagst)} op",
+   "vervang": "`Krap: je betaalrekeningen samen ${liqMin(betaalPlan().samen.bedrag)} op"
+  },
+  {
+   "naam": "T3 de bron hoeft zelf niet boven nul te blijven",
+   "zoek": "if(over>=Y-0.004 && (!best",
+   "vervang": "if((!best"
+  },
+  {
+   "naam": "T3 wat het plan na je salaris nog nodig heeft telt niet",
+   "zoek": "-(X.naSal[r.acc]||0); if(over>=Y",
+   "vervang": ";  if(over>=Y"
+  },
+  {
+   "naam": "T3 het tekort niet naar boven op EUR 10",
+   "zoek": "const Y=Math.ceil((bedrag-0.004)/10)*10",
+   "vervang": "const Y=Math.round(bedrag/10)*10"
+  },
+  {
+   "naam": "T3 op de dag zelf in plaats van de dag ervoor",
+   "zoek": "v0=rekDag(nul,-1), voor=",
+   "vervang": "v0=nul, voor="
+  },
+  {
+   "naam": "T4 openen legt de stap meteen vast",
+   "zoek": "function openBetaalStap(){ openKanIkBetalen();",
+   "vervang": "function openBetaalStap(){ openKanIkBetalen(); bpBevestig();"
+  },
+  {
+   "naam": "T4 de vastgelegde stap telt niet in de projectie",
+   "zoek": "openA=vastA.filter(o=>o.stand!=='klaar');",
+   "vervang": "openA=[];"
+  },
+  {
+   "naam": "T5 toch een knop zonder tekort",
+   "zoek": ":'';\n  const gepland=O.stand===",
+   "vervang": ":'Bekijk je opties';\n  const gepland=O.stand==="
+  },
+  {
+   "naam": "een lege rekening zonder beweging is de krapste",
+   "zoek": "(a.stil?1:0)-(b.stil?1:0) || a.laagst-b.laagst",
+   "vervang": "a.laagst-b.laagst"
+  },
+  {
+   "naam": "het geld in Reserveren is geen bron",
+   "zoek": "for(const s of ['overschot','salrest','buffer','spaar','reserveren'])",
+   "vervang": "for(const s of ['overschot','salrest','buffer','spaar'])"
+  }
+ ]
+}

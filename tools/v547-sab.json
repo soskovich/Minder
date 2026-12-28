@@ -34,11 +34,6 @@
    "naam": "aanpassing 2 (v548: een vak per stuk): altijd een vak",
    "zoek": "const grenzen=[L.vd, ...sal];",
    "vervang": "const grenzen=[L.vd];"
-  },
-  {
-   "naam": "aanpassing 2: de melding noemt de krapste dag in plaats van de vroegste",
-   "zoek": "krap:!!V, krapDag:V?V.d:null, keuzeStart:K.start};",
-   "vervang": "krap:L.krap.betaal<0, krapDag:L.krap.d, keuzeStart:K.start};"
   }
  ]
 }

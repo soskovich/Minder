@@ -7,8 +7,12 @@ const { test, expect } = require('./klok');
 const { pinDatum } = require('./vaste-dag');
 const lees = () => { const p = process.env.MINDER_EXPORT_11DEC1; return p ? JSON.parse(fs.readFileSync(p, 'utf8')) : null; };
 const DEC = '2026-12-24', JAN = '2027-01-25';
+/* v557: de reeks zonder de stappen die v557 voor je eerste salaris toevoegde (je beleggingsinleg op zijn dag, een verwachte overboeking) */
+const ZONDER = `window.zonderV557 = (L) => { const s1 = L.sal[0], af = L.stappen.filter((x) => x.d < s1 && (x.soort === 'groeien' || x.soort === 'verdeling'));
+  return Object.assign({}, L, { dagen: L.dagen.map((x) => Object.assign({}, x, { betaal: Math.round((x.betaal - af.filter((y) => y.d <= x.d).reduce((a, y) => a + y.betaal, 0)) * 100) / 100,
+    totaal: Math.round((x.totaal - af.filter((y) => y.d <= x.d).reduce((a, y) => a + y.betaal + y.spaar, 0)) * 100) / 100 })) }); };`;
 async function laad(page, d, dag, w) {
-  await page.route('**/sw.js', (r) => r.abort());
+  await page.route('**/sw.js', (r) => r.abort()); await page.addInitScript(ZONDER);
   const ls = { minder_tx: JSON.stringify(d.tx || []), minder_ovr: JSON.stringify(d.ovr || {}), minder_own: JSON.stringify(d.own || []),
     minder_accmeta: JSON.stringify(d.accmeta || {}), minder_plan: JSON.stringify(d.plan || {}), minder_set: JSON.stringify(d.set || {}) };
   await page.addInitScript((o) => { if (!sessionStorage.getItem('rep')) { for (const k in o) localStorage.setItem(k, o[k]); sessionStorage.setItem('rep', '1'); } }, ls);
@@ -21,7 +25,7 @@ async function laad(page, d, dag, w) {
     save(); try { runMemoVergeten(); } catch (_) {} render(); });
 }
 /* de vakken en de reeks bij de bewaarde keuze */
-const stand = (page) => page.evaluate(() => { const L = liqVooruit(liqKeuzeHuidig().opties);
+const stand = (page) => page.evaluate(() => { const L = zonderV557(liqVooruit(liqKeuzeHuidig().opties));
   return { vak: liqVakken(L).map((v) => [liqVakKop(v), v.krap.d, v.krap.betaal, v.onder ? v.onder.d : null]), dagen: L.dagen.map((x) => [x.d, x.betaal, x.totaal]) }; });
 const verschil = (A, B, f) => { for (let i = 0; i < A.dagen.length; i++) { const [d, ba, ta] = A.dagen[i], [, bb, tb] = B.dagen[i];
   expect([d, Math.round((bb - ba) * 100) / 100, Math.round((tb - ta) * 100) / 100]).toEqual([d, f(d), 0]); } };

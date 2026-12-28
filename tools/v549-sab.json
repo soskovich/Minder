@@ -48,8 +48,8 @@
   },
   {
    "naam": "de chip op Plan leest de dekking in plaats van de inleg",
-   "zoek": "st=laagInlegStatus(l), v=+L[k]||0",
-   "vervang": "st=(()=>{ try{ return lagenKpi(k, L).label; }catch(_){ return null; } })(), v=+L[k]||0"
+   "zoek": "st=k==='reserveren' && OR?OR.stand:laagInlegStatus(l)",
+   "vervang": "st=k==='reserveren' && OR?OR.stand:(()=>{ try{ return lagenKpi(k, L).label; }catch(_){ return null; } })()"
   },
   {
    "naam": "het icoon van Grip is weer de agenda",
@@ -83,7 +83,7 @@
   },
   {
    "naam": "v549b: de KPI-regel staat niet meer in de laag",
-   "zoek": "${extra[k]()}${lagenKpiRegel(k, L, T, PW, st||true, true)}</div>",
+   "zoek": "${extra[k]()}${lagenKpiRegel(k, L, T, PW, st||true, true, k==='reserveren'&&OR?OR.stand:null)}</div>",
    "vervang": "${extra[k]()}</div>"
   },
   {

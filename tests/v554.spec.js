@@ -10,14 +10,16 @@ const lees = (page) => page.evaluate(() => {
   const weg = () => { for (const q of ['#gripOpvalt', '#gripGegevens']) for (const e of document.querySelectorAll('#s-maand ' + q)) e.remove(); document.getElementById('gripInhoud').classList.remove('zien-krap'); };
   /* v556: de lijst "Niet afgesloten" in het Logboek-vak van de Terugblik is nieuw en staat in tests/v556.spec.js */
   const tekst = (id) => { if (id === 's-maand') { weg(); for (const e of document.querySelectorAll('[data-terugnietafblok]')) e.remove(); } return document.getElementById(id).innerText; };
-  for (const s of ['dash', 'ins', 'vooruit', 'maand']) { go(s); uit[s] = tekst('s-' + s); closeSheet(); }
+  /* v557 heeft de laag Reserveren op Plan (het oordeel in plaats van de opsomming en de dekkingsgraad) en "Kan ik dit betalen?" bewust veranderd: de
+     laag gaat er aan beide kanten uit en het sheet wordt hier niet meer vergeleken; beide staan in tests/v557.spec.js. */
+  const plan = () => { for (const e of document.querySelectorAll('#s-vooruit [data-laag="reserveren"]')) e.remove(); };
+  for (const s of ['dash', 'ins', 'vooruit', 'maand']) { go(s); if (s === 'vooruit') plan(); uit[s] = tekst('s-' + s); closeSheet(); }
   for (const t of ['begrijpen', 'kiezen', 'terugblik', 'zien']) { gripKiesTab(t); uit['maand-' + t] = tekst('s-maand') + '\n#\n' + document.getElementById('s-maand').textContent; }
   openPeriodeStart(); uit.periode = tekst('sheet'); closeSheet();
-  openKanIkBetalen(); uit.betalen = tekst('sheet'); closeSheet();
   return uit;
 });
 
-test.describe('T6 · elk scherm en elke sheet is byte voor byte gelijk aan main ' + S.REF + ' (zonder de twee blokken van v555)', () => {
+test.describe('T6 · elk scherm en elke sheet is byte voor byte gelijk aan main ' + S.REF + ' (zonder de twee blokken van v555 en de laag van v557)', () => {
   for (const dag of S.DAGEN) test(dag, async ({ page }) => {
     test.setTimeout(120000);
     await page.setViewportSize({ width: 390, height: 844 });

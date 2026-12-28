@@ -33,9 +33,13 @@ test.describe('T2 · elke lezer verschuift met hetzelfde bedrag', () => {
     expect(a.laten - b.laten, 'salarisverdeling: laten staan').toBe(200);
     expect(b.opzij - a.opzij, 'salarisverdeling: opzij').toBe(200);
     expect(a.groei[0][1] - b.groei[0][1], 'inleg op de volgende salarisdag').toBe(200);
-    expect(r2(b.vakken[1][3] - a.vakken[1][3]), 'het vak na het salaris').toBe(200);
-    expect(r2(e1[0] - e0[0]), 'vooruitblik zonder plan').toBe(200);
-    expect(r2(e1[1] - e0[1]), 'projectie met het betaalplan').toBe(200);
+    /* v557 (gemigreerd): de projectie telt de inleg voor je salaris op zijn eigen dag (1 jan), dus het eerste vak verschuift met EUR 200 en alles
+       vanaf het salaris met twee termijnen: die van 1 jan en die van de periode vanaf 25 jan */
+    const totSal = (x) => x.vakken[0][3];
+    expect(r2(totSal(b) - totSal(a)), 'het vak tot het salaris').toBe(200);
+    expect(r2(b.vakken[1][3] - a.vakken[1][3]), 'het vak na het salaris').toBe(400);
+    expect(r2(e1[0] - e0[0]), 'vooruitblik zonder plan').toBe(400);
+    expect(r2(e1[1] - e0[1]), 'projectie met het betaalplan').toBe(400);
     /* Vermogensreis: een pauze met een laatste maand verandert je reis tot je pensioen niet */
     expect(b.reis).toEqual(a.reis);
   });

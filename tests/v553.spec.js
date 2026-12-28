@@ -68,11 +68,11 @@ test.describe('v553 · deel A, het plan', () => {
       const zicht = [...B.querySelectorAll('[data-bprij]')].filter((x) => x.getBoundingClientRect().height > 0).length;
       const lh = parseFloat(getComputedStyle(kop.firstElementChild).lineHeight) || 18;
       return { kop: kop.textContent, kopH: kop.getBoundingClientRect().height, lh, stand: B.querySelector('[data-bpkopstand]').textContent, zicht, meer: (B.querySelector('[data-bpmeer]') || {}).textContent,
-        kap: +document.querySelector('#kanIkBetalen').dataset.liqkrapbetaal, laag: +B.querySelector('[data-bplaag]').dataset.bplaag, h: B.getBoundingClientRect().height, kort: [...B.querySelectorAll('[data-bpkort]')].map((x) => x.textContent), knop: B.querySelector('[data-bpovtel]').textContent, sw: B.scrollWidth - B.clientWidth }; });
+        kap: +document.querySelector('[data-liqvak="0"]').dataset.reklaagst, laag: +B.querySelector('[data-bplaag]').dataset.bplaag, h: B.getBoundingClientRect().height, kort: [...B.querySelectorAll('[data-bpkort]')].map((x) => x.textContent), knop: B.querySelector('[data-bpovtel]').textContent, sw: B.scrollWidth - B.clientWidth }; });
     expect(r.kop).toBe('Komende betalingen · 4 · €2.608');
     expect(r.kopH).toBeLessThanOrEqual(r.lh + 1);
-    expect(r.stand).toMatch(/^✓ gedekt zonder je noodfonds · laagste stand €[\d.]+ op \d+ \w+$/);
-    expect(r.laag).toBe(r.kap);   // een projectie: de laagste stand van het plan is de krapste dag van het sheet
+    expect(r.stand).toMatch(/^✓ gedekt zonder je noodfonds · laagst €[\d.]+ op \d+ \w+$/);
+    expect(r.laag).toBe(r.kap);   // een projectie (v557: per betaalrekening): de laagste stand van het plan is die van de kop
     expect(r.zicht).toBe(3); expect(r.meer).toBe('nog 1: Advocaat ▾');
     expect(r.kort).toEqual(['uit doel + 1', 'Leefgeld + 1', 'buffer Leefgeld + 2', 'uit salaris']);
     expect(r.knop).toBe('Bevestig eerst van welke rekening 4 betalingen afgaan');
@@ -96,17 +96,19 @@ test.describe('v553 · deel A, het plan', () => {
 });
 
 test.describe('v553 ronde 2 · een projectie, een salarisdag', () => {
+  /* v557 (gemigreerd): de kop en het plan noemen de laagste stand van de krapste REKENING (rekLaagstePerRek); alle betaalrekeningen samen staan
+     eronder. In deze stand past elke rekening, dus de stand zegt gedekt. */
   test('j · de vakken en het plan noemen hetzelfde laagste punt en dezelfde salarisdag; zonder en met plan staan beide als ze verschillen', async ({ page }) => {
     await S.boot(page);
     const r = await page.evaluate(() => { openKanIkBetalen(); const sh = document.querySelector('#kanIkBetalen'), B = sh.querySelector('[data-betaalplan]'), P = betaalPlan(), L0 = liqVooruit(liqKeuzeHuidig().opties || {});
-      const vak = [...sh.querySelectorAll('[data-liqvak]')].reduce((m, x) => Math.min(m, +x.dataset.krapbetaal), Infinity), Z = sh.querySelector('[data-liqzonderplan]');
-      return { kap: +sh.dataset.liqkrapbetaal, kapDag: sh.dataset.liqkrapdag, vak, laag: +B.querySelector('[data-bplaag]').dataset.bplaag, laagDag: B.querySelector('[data-bplaag]').dataset.bplaagdag,
+      const V0 = sh.querySelector('[data-liqvak="0"]'), KR = rekLaagstePerRek(liqVooruit({ plan: { betalingen: P.betalingen } }))[0], Z = sh.querySelector('[data-liqzonderplan]');
+      return { kap: +V0.dataset.reklaagst, kapDag: V0.dataset.rekdag, vak: KR.laagst, samen: +V0.dataset.krapbetaal, laag: +B.querySelector('[data-bplaag]').dataset.bplaag, laagDag: B.querySelector('[data-bplaag]').dataset.bplaagdag,
         stand: B.querySelector('[data-bpkopstand]').textContent, s1: P.s1, sal: liqVooruit({}).sal[0], zonder: Z ? +Z.querySelector('[data-liqzonderbedrag]').dataset.liqzonderbedrag : null, met: Z ? +Z.querySelector('[data-liqmetbedrag]').dataset.liqmetbedrag : null,
         z0: L0.krap.betaal, zin: sh.querySelector('[data-liqresuitleg]').textContent }; });
     expect(r.laag).toBe(r.kap); expect(r.laagDag).toBe(r.kapDag); expect(r.vak).toBe(r.kap);
     expect(r.s1).toBe(r.sal); expect(r.kapDag < r.s1).toBe(true);
-    expect(r.stand).toMatch(/^betalingen gedekt, maar je betaalrekeningen komen onder nul: −€[\d.]+ op \d+ \w+$/);
-    expect([r.zonder, r.met]).toEqual([r.z0, r.kap]); expect(r.zonder).not.toBe(r.met);
+    expect(r.stand).toMatch(/^✓ gedekt zonder je noodfonds · laagst €[\d.]+ op \d+ \w+$/);
+    expect([r.zonder, r.met]).toEqual([r.z0, r.samen]); expect(r.zonder).not.toBe(r.met);
     expect(r.zin).toBe('In Reserveren staat €0; de rest (€2.608) dekt je plan hieronder.');
   });
 

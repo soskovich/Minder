@@ -10,7 +10,7 @@ const H = require('./v549-helpers');
 const GETALLEN = {
   dash: ['€4.212', '€737', '-€8,98', '-€23,41', '-€537,33', '-€15,00', '-€26,99'],
   ins: ['€1.645', '€824', '€760', '€64', '€125', '€199', '€1.001', '€40', '€4.949', '51%', '65%', '+€311', '€2.302', '60%', '€5.727', '€5.216', '€412', '€99', '€2.646'],
-  vooruit: ['€7.891', '38%', '0%', '10%', '52%', '€2.966', '€5.766', '€1.607', '€1.630', '€42', '€1.500', '€3.063', '€36', '€784', '€3.086', '€2.245', '€4.099', '€200', '€400'],
+  vooruit: ['€7.891', '38%', '0%', '10%', '52%', '€2.966', '€5.766', '€1.607', '€1.630', '€42', /* v557: €1.500 (de opsomming) en €3.063 (nodig nu) staan niet meer op de kaart Reserveren maar in het sheet erachter */ '€36', '€784', '€3.086', '€2.245', '€4.099', '€200', '€400'],
   maand: ['+€440', '€2.800', '€181', '€23', '€204',   /* v549b: de richting staat in woorden ("boven budget", "onder budget"), niet ook in een teken; het bedrag is gelijk */ '€2.646', '€3.423', '€3.604', '€105', '€94', '€69', '€381', '€488', '€358', '€63', '€54', '€40', '€26', '€19', '€51', '€22'],
 };
 const PAG = ['dash', 'ins', 'vooruit', 'maand'];
@@ -102,13 +102,14 @@ test.describe('v549', () => {
     expect([ins, grip]).toEqual([2646, 2646]);
   });
 
-  test('i · Plan en Grip geven per laag dezelfde status (de inleg van deze periode); Reserveren is op plan', async ({ page }) => {
+  /* v557: het label van Reserveren op Plan volgt het oordeel over je komende betalingen en niet meer de inleg; Grip houdt de inleg */
+  test('i · Plan en Grip geven per laag dezelfde status (de inleg van deze periode); Reserveren volgt je komende betalingen', async ({ page }) => {
     await H.laad(page, H.lees()); await H.naar(page, 'vooruit');
     const r = await page.evaluate(() => { const plan = Object.fromEntries([...document.querySelectorAll('#planLagenKaart [data-laagstatus]')].map((e) => [e.closest('[data-laag]').dataset.laag, e.dataset.laagstatus]));
       const G = lagenGripData(); const grip = Object.fromEntries(G.lagen.map((l) => [l.k, l.opPlan ? 'op plan' : l.stand === 'nognie' ? 'nog niet' : 'achter']));
-      return { plan, grip, opplan: G.opPlan, n: G.n }; });
-    for (const k of Object.keys(r.grip)) expect(r.plan[k], k).toBe(r.grip[k]);
-    expect(r.plan.reserveren).toBe('op plan');
+      const O = reserverenOordeel(); return { oordeel: O ? O.stand : null, plan, grip, opplan: G.opPlan, n: G.n }; });
+    for (const k of Object.keys(r.grip)) if (k !== 'reserveren' || !r.oordeel) expect(r.plan[k], k).toBe(r.grip[k]);
+    if (r.oordeel) expect(r.plan.reserveren).toBe(r.oordeel);
     expect(r.opplan).toBe(r.n);   // de tegel Lagen zegt 3/3 op plan
   });
 
@@ -129,7 +130,7 @@ test.describe('v549', () => {
       o.kop = document.querySelector('#s-vooruit [data-laag="doelen"] .row').innerText.replace(/\s+/g, ' ').trim(); return o; });
     expect(r.beschermen).toContain('Noodfonds · 1,0 van 2 maanden');
     expect(r.beschermen).toContain('deze periode €1.607 van €1.630');
-    expect(r.reserveren).toContain('gedekt');
+    expect(r.reserveren).toMatch(/^deze periode €[\d.]+ van €[\d.]+/); expect(r.reserveren).not.toContain('gedekt');   // v557
     expect(r.doelen).toContain('besteed uit Inrichting woning €2.245');
     expect(r.groeien).toContain('deze periode €200 van €200');
     expect(r.sub).toBe('Noodfonds ›');
