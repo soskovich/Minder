@@ -8,7 +8,8 @@ const lees = (page) => page.evaluate(() => {
   /* v555 heeft Wat nu opvalt en Kloppen mijn gegevens op Grip bewust veranderd; die twee blokken gaan er aan beide kanten uit (ze staan in tests/v555.spec.js).
      Ook de krappe stand: hoe krap Zien staat hangt af van de hoogte van die blokken, en hij verbergt een woord in de kop van "Salaris binnen". */
   const weg = () => { for (const q of ['#gripOpvalt', '#gripGegevens']) for (const e of document.querySelectorAll('#s-maand ' + q)) e.remove(); document.getElementById('gripInhoud').classList.remove('zien-krap'); };
-  const tekst = (id) => { if (id === 's-maand') weg(); return document.getElementById(id).innerText; };
+  /* v556: de lijst "Niet afgesloten" in het Logboek-vak van de Terugblik is nieuw en staat in tests/v556.spec.js */
+  const tekst = (id) => { if (id === 's-maand') { weg(); for (const e of document.querySelectorAll('[data-terugnietafblok]')) e.remove(); } return document.getElementById(id).innerText; };
   for (const s of ['dash', 'ins', 'vooruit', 'maand']) { go(s); uit[s] = tekst('s-' + s); closeSheet(); }
   for (const t of ['begrijpen', 'kiezen', 'terugblik', 'zien']) { gripKiesTab(t); uit['maand-' + t] = tekst('s-maand') + '\n#\n' + document.getElementById('s-maand').textContent; }
   openPeriodeStart(); uit.periode = tekst('sheet'); closeSheet();

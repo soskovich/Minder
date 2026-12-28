@@ -4345,7 +4345,7 @@ function render(){ rekenIn(); try{
      vooruitblik, een maand uit het logboek). Alleen als die sheet er nog staat: een handeling die zelf
      een andere sheet opent, wordt niet overschreven. */
   if($('#sheetBg').classList.contains('show')){
-    try{ const a=document.getElementById('afsluitSheet'); if(a) renderAfsluitSheet(a.dataset.maand); }catch(_){}
+    try{ const a=document.getElementById('afsluitSheet'); if(a && afsluitOpenbaar(a.dataset.maand)) renderAfsluitSheet(a.dataset.maand); }catch(_){}   // v556: alleen bijwerken, een render sluit hem nooit
     try{ if(document.getElementById('gripLetOpSheet')) renderGripLetOp(); }catch(_){}
     try{ if(document.getElementById('gripVooruit')) renderGripVooruit(); }catch(_){}
     try{ if(document.getElementById('logMaand')) renderLogMaand(); }catch(_){}
@@ -9924,14 +9924,23 @@ function afspraakDekkingKnop(r){
 /* v497 (punt 5): in de era sluit je een EENHEID af, niet per se een kalendermaand. De eenheden komen uit historiePerioden (de
    kalendermaanden t/m de korte november 1–23, daarna de salarisperiodes); een eenheid is afsluitbaar als hij is afgelopen
    (eind < vandaag) en nog niet in SET.maandAfsluiting staat. De sleutel van een periode is 'P:'+start, die van een maand zijn ym.
-   Oud → nieuw; de pop-up toont de nieuwste. Buiten de era is de lijst enkel maanden en gebruikt afsluitMaand hem niet (byte-gelijk). */
-function afsluitEenheden(vandaag){ vandaag=vandaag||vandaagYMD();
-  let H=[]; try{ H=historiePerioden(vandaag); }catch(_){ return []; }
-  const out=[];
-  for(const P of H){ if(!P || P.soort==='scheiding') continue; if(!(String(P.eind)<vandaag)) continue;
-    const key=P.soort==='periode'?('P:'+P.start):P.ym; if((SET.maandAfsluiting||{})[key]) continue;
-    out.push({key, soort:P.soort, label:P.label, start:P.start, eind:P.eind, ym:P.ym}); }
-  return out; }
+   Oud → nieuw. Sinds v556 vraagt Minder alleen om de laatst afgelopen eenheid (afsluitLaatste()); de rest van deze lijst is historie. */
+function afsluitEenheden(vandaag){ return afsluitAfgelopen(vandaag||vandaagYMD()).filter(u=>!(SET.maandAfsluiting||{})[u.key]); }
+/* elke afgelopen eenheid, ook een afgesloten; metSlotdag: een salarisperiode op zijn laatste dag telt mee (v536, de vraag op Terugblik) */
+function afsluitAfgelopen(vandaag, metSlotdag){ let H=[]; try{ H=historiePerioden(vandaag); }catch(_){ return []; }
+  return H.filter(P=>P && P.soort!=='scheiding' && (String(P.eind)<vandaag || (metSlotdag && P.soort==='periode' && String(P.eind)===vandaag)))
+    .map(P=>({key:P.soort==='periode'?('P:'+P.start):P.ym, soort:P.soort, label:P.label, start:P.start, eind:P.eind, ym:P.ym})); }
+/* v556: DE ENE REGEL VOOR "WELKE EENHEID VRAAGT OM AFSLUITEN" (pop-up, maandbegin, logboek, de vraag op Terugblik): de laatst afgelopen
+   eenheid, alleen als hij niet is afgesloten en hooguit AFSLUIT_MAX_DAGEN geleden eindigde. Is hij afgesloten (of een maand zonder
+   boekingen), dan geen vraag en nooit een terugval op een oudere: die zijn historie (Terugblik › Logboek, "niet afgesloten"). Tot v556 gaf afsluitMaand() de
+   nieuwste NIET-afgesloten eenheid, dus kwam na elke afsluiting de maand ervoor aan de beurt. DE GRENS IS EEN VANGNET: historiePerioden()
+   loopt altijd door tot vandaag en een eenheid is hooguit zo'n 34 dagen, dus met die lijst haalt de laatste de grens niet. */
+const AFSLUIT_MAX_DAGEN=35;
+/* voor de lijst "niet afgesloten": een eenheid zonder boekingen valt niet af te sluiten */
+function afsluitMetBoekingen(L){ let D=[]; try{ D=[...new Set(telbareTx().map(t=>String(t.date).slice(0,10)))]; }catch(_){} return L.filter(u=>D.some(d=>d>=u.start && d<=u.eind)); }
+function afsluitLaatste(metSlotdag){ const vd=vandaagYMD(), L=afsluitAfgelopen(vd, metSlotdag), U=L[L.length-1];
+  if(!U || (!metSlotdag && !afsluitNodig(U.key)) || (SET.maandAfsluiting||{})[U.key] || salDagenTussen(U.eind, vd)>AFSLUIT_MAX_DAGEN) return null;
+  return U; }
 function afsluitPeriodeKey(key){ return typeof key==='string' && key.slice(0,2)==='P:'; }
 /* v510 punt 3: HET VENSTER VAN EEN AFSLUIT-EENHEID EN VAN INZICHTEN VOOR DIE MAAND, OP EEN PLEK. Gemeld: bij oktober zei de afsluitkaart
    potjes EUR 1.830 en Inzichten EUR 1.094. Een periode (P:<start>) is zijn eigen start t/m eind, de overgangsmaand november (1–23) de 1e
@@ -9954,9 +9963,8 @@ function afsluitUitgegevenBlok(key){ const A=afsluitUitgegeven(key); if(!A) retu
 function afsluitLabel(key){ if(afsluitPeriodeKey(key)){ try{ return periodeVan(key.slice(2)).label; }catch(_){ return key.slice(2); } }
   try{ const P=periodeVan(key+'-15'); if(P.korteMaand){ const l=P.label; return l.charAt(0).toUpperCase()+l.slice(1); } }catch(_){}
   return valtOpHoofd(key); }
-function afsluitMaand(){
-  try{ const HV=huidigVenster(); if(HV&&HV.periode){ const E=afsluitEenheden(); if(E.length) return E[E.length-1].key; } }catch(_){}
-  return valtOpYmPlus(thisYM(), -1); }
+/* de sleutel van de eenheid die nu om afsluiten vraagt, of null (v556: afsluitLaatste()) */
+function afsluitMaand(){ const U=afsluitLaatste(); return U?U.key:null; }
 /* De vingerafdruk van een maand: welke boekingen er zijn, met hun categorie en bedrag. Een late
    boeking of een andere categorie verandert hem. */
 function afsluitVinger(M){
@@ -10090,7 +10098,7 @@ function renderAfsluitSheet(M){
   if(afsluitPeriodeKey(M)){ if((SET.maandAfsluiting||{})[M] || !afsluitNodig(M)){ closeSheet(); return; } renderAfsluitPeriode(M); return; }
   let MB=null; try{ MB=maandBeginData(); }catch(_){}
   if((SET.maandAfsluiting||{})[M] || !afsluitNodig(M)){
-    if(MB){ $('#sheet').innerHTML=`<div class="grab"></div><div id="afsluitSheet" data-maand="${M}">${maandBeginBlok(MB)}<div class="small" data-afsluitlater style="text-align:center;margin-top:10px;color:var(--mut2);cursor:pointer" onclick="afsluitLater()">Later</div></div>`; return; }
+    if(MB){ $('#sheet').innerHTML=`<div class="grab"></div><div id="afsluitSheet" data-maand="${M||''}">${maandBeginBlok(MB)}<div class="small" data-afsluitlater style="text-align:center;margin-top:10px;color:var(--mut2);cursor:pointer" onclick="afsluitLater()">Later</div></div>`; return; }
     closeSheet(); return; }
   const S=afsluitStand(M), Mn=afsluitLabel(M);
   const pct=S.tot?Math.round(S.af/S.tot*100):0;
@@ -12055,10 +12063,10 @@ function maandBeginBlok(B){
 function maandBeginKlopt(aanpassen){
   SET.maandBegin={maand:thisYM(), op:vandaagYMD()}; save(true);   // v490: boekhoud-save
   if(aanpassen){ closeSheet(); openBudgetEditor(thisYM()); return; }
-  const M=afsluitMaand(); if(afsluitNodig(M) && !(SET.maandAfsluiting||{})[M]) renderAfsluitSheet(M); else closeSheet();
+  const M=afsluitMaand(); if(M) renderAfsluitSheet(M); else closeSheet();
 }
 function afsluitPopupMag(){
-  const M=afsluitMaand(); if(!afsluitNodig(M) && !maandBeginData()) return false;
+  if(!afsluitMaand() && !maandBeginData()) return false;
   return (SET.afsluitPopup||{}).dag!==vandaagYMD();
 }
 function afsluitPopupMisschien(){
@@ -12071,6 +12079,17 @@ function afsluitPopupMisschien(){
   }catch(_){ return false; }
 }
 function afsluitLater(){ SET.afsluitPopup={maand:afsluitMaand(), dag:vandaagYMD()}; save(true); closeSheet(); }   // v490: boekhoud-save
+/* v556: DE AFSLUIT-SHEET OVERLEEFT EEN HERLAADBEURT. Gemeten: geen render en geen sync sloot hem, maar de service worker: neemt een
+   nieuwe versie het over, dan herlaadt controllerchange de pagina kort na het opstarten. De pop-up stond dan al als "vandaag gezien"
+   (SET.afsluitPopup.dag) en kwam niet terug. Bij het verlaten van de pagina onthoudt sessionStorage (alleen dit tabblad, alleen als de
+   sheet op dat moment openstaat) welke eenheid het was; de boot opent hem weer. Sluit jij hem, dan staat er niets. */
+const AFSLUIT_OPEN='minder_afsluit_open';
+function afsluitOpenbaar(M){ return afsluitNodig(M) || !!maandBeginData(); }
+function afsluitOnthoud(){ try{ const a=document.getElementById('afsluitSheet');
+  if(a && $('#sheetBg').classList.contains('show')) sessionStorage.setItem(AFSLUIT_OPEN, JSON.stringify({maand:a.dataset.maand||''})); else sessionStorage.removeItem(AFSLUIT_OPEN); }catch(_){} }
+function afsluitHerstel(){ try{ const o=JSON.parse(sessionStorage.getItem(AFSLUIT_OPEN)||'null'); sessionStorage.removeItem(AFSLUIT_OPEN);
+  if(!o || !afsluitOpenbaar(o.maand)) return false; openAfsluiting(o.maand); return true; }catch(_){ return false; } }
+try{ window.addEventListener('pagehide', afsluitOnthoud); }catch(_){}
 /* De drie tegels van vorige maand: wat er boven de potjes eindigde, hoe je de vragen beantwoordde,
    en het totaal tegen je budget (dezelfde staaf als de grafiek en de bridge, maandStaaf()). */
 function afsluitTegels(M){
@@ -19193,7 +19212,7 @@ function bijJouWerktHtml(){ const T=bijJouWerkt();
 function bijJouNamenHtml(){ const T=bijJouWerkt(); const r=(l,X)=>X.n?`<div class="small" data-bijjounamen="${l.toLowerCase()}" style="padding:5px 0;border-top:1px solid var(--line);line-height:1.4"><b>${l}</b> ${[X.ja.length?'gelukt: '+X.ja.map(esc).join(', '):'', X.nee.length?'niet gelukt: '+X.nee.map(esc).join(', '):''].filter(Boolean).join(' · ')}</div>`:'';
   return `<div data-bijjounamenblok style="margin-top:6px"><div class="small" style="font-weight:700">Wat bij jou werkt</div>${r('Vanzelf',T.vanzelf)}${r('Regel',T.regel)}${T.oorzaak&&T.oorzaak.n?`<div class="small" data-bijjouoorzaak="${T.oorzaak.n}" style="padding:5px 0;border-top:1px solid var(--line);line-height:1.4"><b>Oorzaken</b> ${T.oorzaak.ja} bevestigd${T.oorzaak.anders?`, ${T.oorzaak.anders} iets anders`:''}</div>`:''}<div class="small" data-bijjoukiezen style="color:var(--mut2);margin-top:4px;line-height:1.45">Kiezen zet ${T.eerst==='regel'?'regel':'vanzelf'}-opties eerst.${T.totaal<TERUG_WEINIG?' <span data-bijjouweinig>Nog weinig keuzes: dit wordt scherper met elke periode.</span>':''}</div></div>`; }
 /* EEN afsluitvraag: de nieuwste afgelopen periode die nog niet is afgesloten. "Later" laat hem staan tot de volgende start. */
-function terugAfsluitVraag(E){ E=E||terugEenheden(); const P=E.filter(u=>u.periode); const U=P[P.length-1]; if(!U || terugAfgesloten(U)) return null;
+function terugAfsluitVraag(E){ E=E||terugEenheden(); const L=afsluitLaatste(true), U=L && E.find(u=>u.periode && u.key===L.key); if(!U) return null;   // v556: dezelfde regel als de pop-up
   if((window._terugLater||{})[U.key]) return null; return U; }
 function terugAfsluitJa(key){ const E=terugEenheden(), U=E.find(u=>u.key===key); if(!U || terugAfgesloten(U)) return;
   SET.afsluitLog=SET.afsluitLog||[]; SET.afsluitLog.push({key, label:U.label, op:vandaagYMD(), via:'terugblik'});
@@ -19285,8 +19304,10 @@ function gripTerugblikHtml(){
   const maanden=E.filter(u=>!u.periode && (!U || u.key!==U.key)).slice(-TERUG_LOG_MAANDEN).reverse().map(u=>{ const S=terugScore(u, E);
     return `<div class="row" data-teruglog="${esc(u.ym)}" data-eenheidscore="${S.ok}/${S.n}" role="button" onclick="go('logboek')" style="gap:8px;align-items:baseline;padding:7px 0;border-top:1px solid var(--line);cursor:pointer"><span style="flex:1;min-width:0">${esc(Mn(u.label))}</span><span class="small muted">${esc(terugScoreTekst(u, E))} · in je logboek</span><span style="color:var(--teal);font-weight:700">›</span></div>`; }).join('');
   let mee=''; try{ mee=gripMeeRegel(); }catch(_){}
+  /* v556: oudere eenheden die je niet afsloot zijn historie: te openen, zonder vraag en zonder telling */
+  const nietAf=afsluitMetBoekingen(afsluitEenheden()).filter(u=>!vraagU || u.key!==vraagU.key).reverse().map(u=>`<div class="row" data-terugnietaf="${esc(u.key)}" role="button" onclick="openAfsluiting('${esc(u.key)}')" style="gap:8px;align-items:baseline;padding:7px 0;border-top:1px solid var(--line);cursor:pointer"><span style="flex:1;min-width:0">${esc(Mn(u.soort==='periode'?`${u.label} ${u.eind.slice(0,4)}`:maandJaar(u.ym)))}</span><span class="small muted">niet afgesloten</span><span style="color:var(--teal);font-weight:700">›</span></div>`).join('');
   const logH=kzRij('teruglog', {voor:'', naam:'Logboek ›', regel:'eerdere periodes en maanden, wat bij jou werkt', attr:' data-teruglogrij'},
-    `${blokken}${maanden?`<div style="margin-top:8px"><div class="small" style="font-weight:700">Eerdere maanden</div>${maanden}</div>`:''}${U?bijJouNamenHtml():bijJouWerktHtml()}${mee}<div class="small" id="gripNaarLogboek" style="margin-top:10px;color:var(--teal);cursor:pointer;font-weight:600" onclick="go('logboek')">Logboek openen ›</div>`);
+    `${blokken}${maanden?`<div style="margin-top:8px"><div class="small" style="font-weight:700">Eerdere maanden</div>${maanden}</div>`:''}${nietAf?`<div data-terugnietafblok style="margin-top:8px"><div class="small" style="font-weight:700">Niet afgesloten</div>${nietAf}</div>`:''}${U?bijJouNamenHtml():bijJouWerktHtml()}${mee}<div class="small" id="gripNaarLogboek" style="margin-top:10px;color:var(--teal);cursor:pointer;font-weight:600" onclick="go('logboek')">Logboek openen ›</div>`);
   const geen=!vraag && !hoofd ? `<div class="small muted" data-teruggeen style="margin-top:8px">Nog geen afgesloten periode.</div>`:'';
   return `<div class="card gm-stage" data-terugblik>
     <div class="row" style="justify-content:space-between;gap:8px"><span class="hlabel" style="margin:0">Terugblik</span><span class="small muted">afgesloten periodes</span></div>
@@ -37149,7 +37170,7 @@ function eigenNaamRegel(){
 }
 const EIGEN_TOON=8;
 function openEigenNamen(){
-  const G=eigenNaamKandidaten(), M=afsluitMaand();
+  const G=eigenNaamKandidaten(), M=valtOpYmPlus(thisYM(), -1);   // v556: het effect rekent over een kalendermaand; afsluitMaand() kan null of een salarisperiode zijn
   const open=G.filter(g=>g.status==='open');
   const ids=new Set(open.flatMap(g=>g.rijen.map(t=>t.id)));
   const totaal = open.length ? `<div class="small" data-eigentotaal="${ids.size}" style="margin:2px 0 6px">${ids.size} ${ids.size===1?'boeking':'boekingen'} in totaal. ${eigenNaamEffectRegel(eigenNaamEffect(open.map(g=>g.key), M), M)}</div>` : '';
@@ -45926,6 +45947,7 @@ document.addEventListener('drop',async e=>{
 
 /* ---------- start ---------- */
 load(); try{applyTheme();}catch(_){} try{requestPersist();}catch(_){} rolloverBudgets(); try{ if(maandBudgetDeInleg()) save(); }catch(_){} try{ if(viaRegelMigreer()) save(); }catch(_){} try{ if(maandBudget437()) save(); }catch(_){} try{ if(!(SET.maandBudget||{})[thisYM()] && maandBudgetLogs(thisYM()).length && maandBudgetZorg(thisYM())) save(); }catch(_){} if(TX.length){ TX.forEach(categorize); applyOwnAccounts(); buildAccMeta(); } try{migrateSavingsAcc();}catch(_){} try{migrateAcctNames();}catch(_){} try{migrateNfToegewezen();}catch(_){} try{ if(onderhoud5Migreer()) save(); }catch(_){} try{ if(verhuisZaai()) save(); }catch(_){} try{planVerdelingOvergang();}catch(_){} try{eigenAutoMeldingCheck();}catch(_){} try{ if(salRegelZaai()) save(); }catch(_){} try{grendelStartVastleggen();}catch(_){} try{valtOpAfsluiten();}catch(_){} try{ if(lagenStandSnapshotMisschien()) save(); }catch(_){} try{controlesBijStart();}catch(_){} render(); // hercategoriseer met actuele regels
+try{ if(TX.length && !new URLSearchParams(location.search).get('code')) afsluitHerstel(); }catch(_){}   // v556: voor go(), zodat geen andere pop-up zijn plek neemt
 // blijf na een refresh op de actieve pagina (niet terug naar Home), behalve bij terugkeer van de bank-consent
 try{ const _v=localStorage.getItem('minder_view'); if(_v && TX.length && document.getElementById('s-'+_v) && !new URLSearchParams(location.search).get('code')) go(_v); }catch(_){}
 // v340: de maandafsluiting als pop-up bij het openen, hooguit een keer per dag (go('maand') doet het zelf)

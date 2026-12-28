@@ -1,0 +1,48 @@
+{
+ "specs": [
+  "tests/v556.spec.js"
+ ],
+ "timeout": 300,
+ "sabotages": [
+  {
+   "naam": "T1: val terug op de laatste niet-afgesloten eenheid",
+   "zoek": "L=afsluitAfgelopen(vd, metSlotdag), U=L[L.length-1];",
+   "vervang": "L=afsluitEenheden(vd), U=L[L.length-1];"
+  },
+  {
+   "naam": "T1/T2: een lege laatste eenheid valt terug op een oudere met boekingen",
+   "zoek": "L=afsluitAfgelopen(vd, metSlotdag), U=L[L.length-1];",
+   "vervang": "L=afsluitMetBoekingen(afsluitAfgelopen(vd, metSlotdag)), U=L[L.length-1];"
+  },
+  {
+   "naam": "T1: Terugblik toont de oude eenheden niet",
+   "zoek": "${nietAf?`<div data-terugnietafblok",
+   "vervang": "${false?`<div data-terugnietafblok"
+  },
+  {
+   "naam": "T2: de grens van 35 dagen overgeslagen",
+   "zoek": " || salDagenTussen(U.eind, vd)>AFSLUIT_MAX_DAGEN) return null;",
+   "vervang": ") return null;"
+  },
+  {
+   "naam": "T2: niet een keer per dag",
+   "zoek": "  return (SET.afsluitPopup||{}).dag!==vandaagYMD();",
+   "vervang": "  return true;"
+  },
+  {
+   "naam": "T2: Terugblik leest zijn eigen regel",
+   "zoek": "const L=afsluitLaatste(true), U=L && E.find(u=>u.periode && u.key===L.key); if(!U) return null;",
+   "vervang": "const P=E.filter(u=>u.periode), U=P[P.length-1]; if(!U || terugAfgesloten(U)) return null;"
+  },
+  {
+   "naam": "T3: de render sluit de sheet",
+   "zoek": "if(a && afsluitOpenbaar(a.dataset.maand)) renderAfsluitSheet(a.dataset.maand);",
+   "vervang": "if(a) closeSheet();"
+  },
+  {
+   "naam": "T3: de herlaadbeurt vergeet de open pop-up (zoals main)",
+   "zoek": "try{ window.addEventListener('pagehide', afsluitOnthoud); }catch(_){}",
+   "vervang": ""
+  }
+ ]
+}
