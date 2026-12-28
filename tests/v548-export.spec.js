@@ -63,12 +63,19 @@ test('v548 · de opbouw van elk vak telt op tot het vak, uit de stappen van liqV
   await laad(page, d);
   const r = await page.evaluate(([dec, jan]) => { liqInlegZet(dec, 'beschermen', 0); liqInlegZet(jan, 'beschermen', 300); liqOptZet('terug', true, { bedrag: 300, dag: '2027-01-15' });
     openKanIkBetalen(); const uit = [];
+    /* v557 ronde 2: het geld van je reserverings- of spaarrekening voor betalingen in dit vak die van een betaalrekening afgaan, tot en met de krapste dag */
+    const R = rekBetaal(), bron = (D) => Math.round(betaalPlan().betalingen.filter((b) => !b.later && (!b.afschrijf || R.includes(b.afschrijf)) && b.datum >= D.van && b.datum <= D.krapdag)
+      .reduce((a, b) => a + b.bronnen.filter((x) => x.soort !== 'salaris' && !R.includes(x.acc)).reduce((c, x) => c + x.bedrag, 0), 0) * 100) / 100;
     for (const v of liqVakken(liqVooruit(liqKeuzeHuidig().opties))) { liqVakKies(v.i); const ob = document.querySelector(`[data-liqopbouw="${v.i}"]`);
       uit.push({ vak: +document.querySelector(`[data-liqvak="${v.i}"]`).dataset.krapbetaal, rijen: [...ob.querySelectorAll('[data-liqopbouwrij]')].map((x) => [x.dataset.liqopbouwrij, +x.dataset.bedrag]),
-        eind: +ob.querySelector('[data-liqopbouweind]').dataset.bedrag, tekst: ob.innerText.replace(/\n/g, ' | ') }); }
+        eind: +ob.querySelector('[data-liqopbouweind]').dataset.bedrag, tekst: ob.innerText.replace(/\n/g, ' | '), bron: bron(document.querySelector(`[data-liqvak="${v.i}"]`).dataset) }); }
     return uit; }, [DEC, JAN]);
   for (const v of r) { console.log('V548 opbouw ' + v.tekst); const som = v.rijen.reduce((a, x) => a + x[1], 0); expect(Math.round(som * 100) / 100).toBe(v.eind); expect(v.eind).toBe(v.vak); }
-  expect(r[1].rijen.map((x) => x[0])).toEqual(['begin', 'salaris', 'eenmalig', 'terug', 'reservering', 'inleg', 'groeien', 'vast', 'potjes']);
+  /* v557 ronde 2 (gemigreerd): de rij "plan". Sinds v557 is het geld in Reserveren de laatste bron van het betaalplan (tot v557 was het geen bron). De rij
+     reservering haalt de hele betaling van je betaalrekening; het deel dat Reserveren (of spaargeld) draagt komt daar op dezelfde dag als overboeking bij.
+     Dat zijn twee kanten van een betaling en geen dubbeltelling: de rij is precies de som van die bronnen, en de rijen tellen op tot het vak (hierboven). */
+  const plan = r[1].rijen.find((x) => x[0] === 'plan'); expect(plan ? plan[1] : 0).toBeCloseTo(r[1].bron, 2);
+  expect(r[1].rijen.map((x) => x[0]).filter((k) => k !== 'plan')).toEqual(['begin', 'salaris', 'eenmalig', 'terug', 'reservering', 'inleg', 'groeien', 'vast', 'potjes']);
   expect(r[1].tekst).toContain('Vaste lasten (');
 });
 

@@ -81,8 +81,8 @@ test.describe('T3 · de kaart Reserveren op Plan', () => {
     expect((await kaart(page)).knop).toBe('Zet €210 van Leefgeld naar Betaalrekening vóór 11 jan ›');
   });
 
-  test('de bron: eerst een betaalrekening die zelf boven nul blijft, dan Reserveren, dan een doel, en je noodfonds nooit', async ({ page }) => {
-    const krap = { [BET]: -200, [LEEF]: 190, [MAIN]: 199 };   // geen rekening draagt EUR 200
+  test('de bronnen op volgorde: je andere betaalrekeningen, dan Reserveren, dan een doel, en je noodfonds pas als laatste (ronde 2: samen)', async ({ page }) => {
+    const krap = { [BET]: -200, [LEEF]: 0, [MAIN]: 0 };   // de andere rekeningen hebben alles zelf nodig
     await S.boot(page, { over: krap, saldi: { [RESV]: 3000 } });
     expect((await kaart(page)).knop).toMatch(/^Zet €200 van Space ··3333 naar Betaalrekening vóór 11 jan ›$/);
     await S.boot(page, { over: krap, saldi: { [RESV]: 0 }, vrij: 900 });   // 900 vrij in het doel, min 594 voor de betalingen
@@ -93,15 +93,17 @@ test.describe('T3 · de kaart Reserveren op Plan', () => {
     await page.evaluate(() => { const a = liqSpaarDoelRek(); SET.manualBal[a] = Math.round((accBalance(a) - spaarPlanAansl().vrij) * 100) / 100; for (const g of SET.goals) if (g.id !== 'iw') g.gespaard = 0; save(); runMemoVergeten();
       SET.manualBal[a] = Math.round((accBalance(a) - spaarPlanAansl().vrij) * 100) / 100; save(); runMemoVergeten(); });
     expect(await page.evaluate(() => planMap()[PLAN_NF].gespaard)).toBeGreaterThan(200);   // het noodfonds zou het kunnen dragen
-    expect((await kaart(page)).knop).toBe('Niet te dekken zonder je noodfonds: €200 tekort op 12 jan ›');
+    /* 600 vrij in het doel, 594 daarvan voor de betalingen: EUR 6 over, dus 194 uit je noodfonds */
+    expect((await kaart(page)).knop).toBe('Niet te dekken zonder je noodfonds: €194 uit je noodfonds ›');
   });
 
   test('een bron die het plan na je salaris nog nodig heeft, telt niet mee', async ({ page }) => {
     const res = S.RES2.concat([{ id: 'v7g', naam: 'Rekening op de salarisdag', bedrag: 250, vervalmaand: '2027-01', dag: 25, intervalM: 0, cat: '' }]);
     await S.boot(page, { res, rek: { v7a: BET, v7b: BET, v7g: LEEF }, over: { [BET]: -200, [LEEF]: 300, [MAIN]: 0 }, saldi: { [RESV]: 0 } });
-    const r = await page.evaluate(({ LEEF }) => { const P = betaalPlan(); return { van: P.voorstellen.map((o) => o.van), b: P.betalingen.find((x) => x.res === 'v7g').bronnen.map((x) => [x.acc, x.bedrag]), leef: P.perRek.find((x) => x.acc === LEEF).laagst }; }, { LEEF });
+    const r = await page.evaluate(({ LEEF }) => { const P = betaalPlan(); return { van: P.voorstellen.map((o) => [o.van, o.bedrag]), b: P.betalingen.find((x) => x.res === 'v7g').bronnen.map((x) => [x.acc, x.bedrag]), leef: P.perRek.find((x) => x.acc === LEEF).laagst }; }, { LEEF });
     expect(r.b[0]).toEqual([LEEF, 250]); expect(r.leef).toBe(300);   // tot de dag voor het salaris staat het er nog
-    expect(r.van).not.toContain(LEEF);
+    /* ronde 2: van de 300 op Leefgeld is 250 nodig voor de post op je salarisdag, dus Leefgeld geeft precies 50 en de rest komt van een andere bron */
+    expect(r.van[0]).toEqual([LEEF, 50]); expect(r.van.slice(1).reduce((a, x) => a + x[1], 0)).toBe(150);
   });
 
   test('staat het geld in Reserveren zelf, dan is de betaling gedekt en geen tekort', async ({ page }) => {
@@ -117,7 +119,9 @@ test.describe('T3 · de kaart Reserveren op Plan', () => {
     await S.boot(page, { res, rek: { v7h: BET }, over: { [BET]: 0, [LEEF]: 0, [MAIN]: 0 }, saldi: { [RESV]: 0 } });
     const t = await page.evaluate(() => betaalPlan().tekort); expect(t).toBeGreaterThan(1000);
     const r = await kaart(page), eur = '€' + Math.round(t).toLocaleString('nl-NL');
-    expect(r.zin).toBe(`Je komt ${eur} tekort voor Advocaat op 20 jan.`); expect(r.chip).toBe('achter'); expect(r.knop).toBe(`Niet te dekken zonder je noodfonds: ${eur} tekort op 20 jan ›`);
+    expect(r.zin).toBe(`Je komt ${eur} tekort voor Advocaat op 20 jan.`); expect(r.chip).toBe('achter'); 
+    /* ronde 2: het vrije deel van het doel (EUR 600) gaat eraf, de rest moet uit je noodfonds */
+    const nood = await page.evaluate(() => betaalPlan().onmogelijk[0].nood); expect(Math.round((t - nood) * 100) / 100).toBe(600); expect(r.knop).toBe(`Niet te dekken zonder je noodfonds: €${Math.round(nood).toLocaleString('nl-NL')} uit je noodfonds ›`);
   });
 });
 
@@ -157,6 +161,107 @@ test.describe('T5 · zonder tekort', () => {
     const r = await kaart(page);
     expect([r.zin, r.krap, r.knop, r.knoppen, r.chip]).toEqual(['Je kunt de 2 betalingen tot 14 jan (€594) betalen.', null, null, 0, 'op plan']);
     expect(await page.evaluate(() => { document.querySelector('[data-liqmelding]').click(); return !!document.querySelector('#kanIkBetalen'); })).toBe(true);   // de zin blijft de ingang van het sheet
+  });
+});
+
+/* ===== ronde 2 ===== */
+/* geen vrij spaargeld en geen ander doel: alleen de rekeningen en het doel van de betalingen blijven over */
+const zonderSpaar = (page) => page.evaluate(() => { const a = liqSpaarDoelRek(); for (let i = 0; i < 2; i++) { SET.manualBal[a] = Math.round((accBalance(a) - spaarPlanAansl().vrij) * 100) / 100; save(); runMemoVergeten(); } return Math.round(spaarPlanAansl().vrij * 100) / 100; });
+
+test.describe('T6 · aanvullen uit meer bronnen', () => {
+  test('€330 tekort, €200 en €170 vrij: de knop noemt beide bronnen, geen noodfonds; het sheet en Jouw stappen een overboeking per bron', async ({ page }) => {
+    await S.boot(page, { over: { [BET]: -330, [LEEF]: 200, [MAIN]: 170 } });
+    const r = await kaart(page);
+    expect(r.krap).toBe('Krap: Betaalrekening −€330 op 12 jan.');
+    expect(r.knop).toBe('Vul Betaalrekening aan met €330 vóór 11 jan: €200 van Leefgeld, €130 van Salarisrekening ›'); expect(r.tekst).not.toContain('noodfonds');
+    const s = await page.evaluate(() => { document.querySelector('[data-resknop]').click(); const A = [...document.querySelectorAll('[data-bpaanvul]')], o = { n: A.length, tekst: A[0].textContent, nood: !!document.querySelector('[data-bponmogelijk]') };
+      document.querySelector('[data-bpbevestig]').click(); o.stap = [...document.querySelectorAll('[data-liqstap^="bp:aanvul"]')].map((x) => (x.textContent.match(/€[\d.]+ [^→]+→ Betaalrekening/) || [])[0]); o.kop = +document.querySelector('[data-liqvak="0"]').dataset.reklaagst; return o; });
+    expect([s.n, s.nood]).toEqual([1, false]); expect(s.tekst).toContain('€200 van Leefgeld, €130 van Salarisrekening');
+    expect(s.stap).toEqual(['€200 Leefgeld → Betaalrekening', '€130 Salarisrekening → Betaalrekening']); expect(s.kop).toBe(0);
+    const k = await kaart(page); expect([k.chip, k.knop]).toEqual(['op plan', null]); expect(k.gepland).toBe('Met je plan: Betaalrekening aangevuld met €330 vóór 11 jan (€200 van Leefgeld, €130 van Salarisrekening).');
+  });
+
+  test('de vaste volgorde: betaalrekeningen, dan vrij spaargeld', async ({ page }) => {
+    await S.boot(page, { over: { [BET]: -330, [LEEF]: 170, [MAIN]: 50 }, saldi: { [RESV]: 0 } });
+    expect((await kaart(page)).knop).toBe('Vul Betaalrekening aan met €330 vóór 11 jan: €170 van Leefgeld, €50 van Salarisrekening, €110 van Buffer Rust ›');
+  });
+
+  test('geld in Reserveren dat het plan niet gebruikt telt mee voordat je noodfonds in beeld komt', async ({ page }) => {
+    /* het doel betaalt de twee posten (594), dus de 594 in Reserveren is vrij: 330 daarvan vult aan */
+    await S.boot(page, { over: { [BET]: -330, [LEEF]: 0, [MAIN]: 0 }, saldi: { [RESV]: 594 }, vrij: 594 });
+    expect(await zonderSpaar(page)).toBe(0);
+    expect((await kaart(page)).knop).toBe('Zet €330 van Space ··3333 naar Betaalrekening vóór 11 jan ›');
+  });
+});
+
+test.describe('T7 · pas zonder genoeg andere bronnen je noodfonds', () => {
+  test('€330 tekort, €100 in de andere bronnen samen: €230 uit je noodfonds', async ({ page }) => {
+    await S.boot(page, { over: { [BET]: -330, [LEEF]: 60, [MAIN]: 40 }, saldi: { [RESV]: 0 }, vrij: 594 });
+    expect(await zonderSpaar(page)).toBe(0);
+    const r = await kaart(page); expect(r.knop).toBe('Niet te dekken zonder je noodfonds: €230 uit je noodfonds ›');
+    const s = await page.evaluate(() => { document.querySelector('[data-resknop]').click(); const e = document.querySelector('[data-bponmogelijk]'); return [e.textContent, document.querySelectorAll('[data-bpaanvul]').length]; });
+    expect(s[0]).toContain('Betaalrekening komt €330 tekort op 12 jan. Zonder je noodfonds is er €60 van Leefgeld, €40 van Salarisrekening.'); expect(s[1]).toBe(0);
+  });
+});
+
+test.describe('T8 · Reserveren is een bron', () => {
+  const post = (x) => [Object.assign({ id: 'v7n', naam: 'Notaris', bedrag: 1500, vervalmaand: '2027-01', dag: 4, intervalM: 0, cat: '' }, x || {})];
+  const nul = { [BET]: 0, [LEEF]: 0, [MAIN]: 0 };
+  for (const [naam, x] of [['een post zonder rekening', {}], ['een post uit het salaris, voor dat salaris binnen is', { uitSalaris: true }]]) test(naam + ': genoeg in Reserveren, dan kun je hem betalen', async ({ page }) => {
+    await S.boot(page, { res: post(x), rek: {}, over: nul, saldi: { [RESV]: 5000 } });
+    const b = await page.evaluate(() => { const b = betaalPlan().betalingen[0]; return [b.afschrijf, b.tekort, b.bronnen.some((y) => y.soort === 'reserveren'), b.bronnen.some((y) => y.soort === 'salaris')]; });
+    expect(b).toEqual([null, 0, true, false]);
+    const r = await kaart(page); expect(r.zin).toBe('Je kunt de betaling op 4 jan (€1.500) betalen.'); expect(r.knop).toBe(null);
+  });
+
+  test('ook als Reserveren als spaarrekening telt en er het meeste op staat; het geld telt een keer', async ({ page }) => {
+    await S.boot(page, { res: post(), rek: {}, over: nul, saldi: { [RESV]: 5000 } });
+    const r = await page.evaluate(({ RESV }) => { SET.savingsAcc = Object.assign({}, SET.savingsAcc, { [RESV]: true }); save(); buildAccMeta(); runMemoVergeten(); const b = betaalPlan().betalingen[0];
+      return [liqSpaarDoelRek() === RESV, b.tekort, Math.round(b.bronnen.reduce((a, x) => a + x.bedrag, 0)), b.bronnen.filter((x) => x.soort === 'reserveren').length]; }, { RESV });
+    expect(r).toEqual([false, 0, 1500, 1]);
+  });
+
+  test('een nieuw saldo op Reserveren werkt meteen door op de kaart (de vorm van v547-export)', async ({ page }) => {
+    await S.boot(page, { res: post(), rek: {}, over: nul, saldi: { [RESV]: 0 } });
+    const r = await page.evaluate(({ RESV }) => { go('vooruit'); render(); const z = () => document.querySelector('[data-reszin]').textContent, t0 = z(); delete SET.manualBal[RESV]; save(); render();
+      ACCMETA[RESV].balance = 3000; runMemoVergeten(); render(); return [t0, z()]; }, { RESV });
+    expect(r[0]).toMatch(/^Je komt €[\d.]+ tekort voor Notaris op 4 jan\.$/); expect(r[1]).toBe('Je kunt de betaling op 4 jan (€1.500) betalen.');
+  });
+});
+
+test.describe('T9 · een stand, overal', () => {
+  /* de tweede stand heeft een betaling die niet gedekt is: de oude eigen som van de pop-up (uitDag) kende je komende betalingen niet en zei daar niets */
+  const los = [{ id: 'v7h', naam: 'Notaris', bedrag: 5000, vervalmaand: '2027-01', dag: 20, intervalM: 0, cat: '' }];
+  for (const [naam, o] of [['krap door je vaste lasten', {}], ['krap door een komende betaling', { res: los, rek: { v7h: BET }, over: { [BET]: 0, [LEEF]: 0, [MAIN]: 0 }, saldi: { [RESV]: 0 } }]]) test(naam + ': de krap-pop-up, de kop van het sheet en de kaart noemen dezelfde rekening, hetzelfde bedrag en dezelfde dag; rekLaagstePerRek() ook buiten een tekenronde', async ({ page }) => {
+    await S.boot(page, o);
+    const r = await page.evaluate(({ BET, LEEF, MAIN }) => {
+      SET.salVerdeling = Object.assign({}, SET.salVerdeling, { op: '2026-12-21', ym: '2026-12', salYM: '2026-12', start: '2026-12-21', eind: '2027-01-24', opzij: 0, reserveringen: 0, rek: { [BET]: 0, [LEEF]: 0, [MAIN]: 0 } }); save(); runMemoVergeten(); render();
+      const kort = (X) => X.map((x) => [x.acc, x.laagst, x.dag, x.nul]), buiten = kort(rekLaagstePerRek()); rekenIn(); let binnen; try { binnen = kort(rekLaagstePerRek()); rekLaagstePerRek(); } finally { rekenUit(); }
+      openKrapPopup(); const p = document.querySelector('#salTekort [data-saltekortrij][data-nodig]'), pop = [p.dataset.saltekortrij, +p.dataset.nodig, p.dataset.krapdag, p.textContent]; closeSheet();
+      go('vooruit'); render(); const O = reserverenOordeel().krap, kaart = [O.acc, Math.round(-O.laagst), O.dag, (document.querySelector('[data-reskrapzin]') || {}).textContent];
+      openKanIkBetalen(); const v = document.querySelector('[data-liqvak="0"]'), kop = [v.dataset.rek, Math.round(-v.dataset.reklaagst), v.dataset.rekdag]; return { buiten, binnen, pop, kaart, kop, n: salTekortData().length }; }, { BET, LEEF, MAIN });
+    expect(r.buiten.length).toBeGreaterThan(2); expect(r.binnen).toEqual(r.buiten); expect(r.buiten[0][0]).toBe(BET);
+    if (!o.res) expect(r.buiten[0].slice(1)).toEqual([-200, '2027-01-12', '2027-01-12']); else { expect(r.buiten[0][1]).toBeLessThan(-1000); expect(r.buiten[0][3]).toBe('2027-01-20'); }
+    expect(r.pop.slice(0, 3)).toEqual([BET, Math.round(-r.buiten[0][1]), r.buiten[0][2]]); expect(r.kaart.slice(0, 3)).toEqual(r.pop.slice(0, 3)); expect(r.kop).toEqual(r.pop.slice(0, 3)); expect(r.n).toBe(1);
+    if (!o.res) { expect(r.pop[3]).toContain('Betaalrekening · tekort €200 op 12 jan'); expect(r.pop[3]).toContain('kan uit €200 van Leefgeld'); expect(r.kaart[3]).toBe('Krap: Betaalrekening −€200 op 12 jan.'); }
+  });
+
+  test('de rij "Volgens je betaalplan" in de opbouw van een vak is het geld uit Reserveren en spaargeld voor je betalingen, precies een keer (v548-export)', async ({ page }) => {
+    const res = [{ id: 'v7h', naam: 'Notaris', bedrag: 1500, vervalmaand: '2027-01', dag: 20, intervalM: 0, cat: '' }];
+    await S.boot(page, { res, rek: { v7h: BET }, over: { [BET]: 0, [LEEF]: 0, [MAIN]: 0 }, saldi: { [RESV]: 42 } });
+    const r = await page.evaluate(() => { openKanIkBetalen(); liqVakKies(0); const g = (k) => { const e = document.querySelector(`[data-liqopbouwrij="${k}"]`); return e ? +e.dataset.bedrag : null; };
+      const P = betaalPlan(), b = rekBetaal(), rijen = [...document.querySelectorAll('[data-liqopbouwrij]')].reduce((a, x) => a + +x.dataset.bedrag, 0);
+      return { plan: g('plan'), res: g('reservering'), bron: P.betalingen[0].bronnen.filter((x) => !b.includes(x.acc)).reduce((a, x) => a + x.bedrag, 0), resv: P.betalingen[0].bronnen.filter((x) => x.soort === 'reserveren').map((x) => x.bedrag), som: Math.round((rijen - +document.querySelector('[data-liqopbouweind]').dataset.bedrag) * 100) / 100 }; });
+    expect(r.res).toBe(-1500); expect(r.resv).toEqual([42]); expect(r.plan).toBeCloseTo(r.bron, 2); expect(r.som).toBe(0);
+  });
+});
+
+test.describe('Plan past op 390 × 844', () => {
+  for (const [naam, o] of [['een bron', {}], ['drie bronnen', { over: { [BET]: -330, [LEEF]: 170, [MAIN]: 50 }, saldi: { [RESV]: 0 } }], ['noodfonds', { over: { [BET]: -9330, [LEEF]: 60, [MAIN]: 40 } }]]) test(naam, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await S.boot(page, o); const k = await kaart(page); expect(k.knop).not.toBe(null);
+    const r = await page.evaluate(() => ({ s: document.documentElement.scrollHeight, onder: document.querySelector('[data-planvoet]').getBoundingClientRect().bottom, nav: document.querySelector('.nav').getBoundingClientRect().top }));
+    expect(r.s).toBeLessThanOrEqual(844); expect(r.onder).toBeLessThanOrEqual(r.nav);
   });
 });
 

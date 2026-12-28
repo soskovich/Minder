@@ -23,7 +23,7 @@ test('a. "Na mijn salaris" op de woning haalt de huur uit de periode; de SEPA-po
   const wk = await page.evaluate(() => woningForecast().key);
   const stand = (p) => p.evaluate((LEEF) => {
     const P = rekVoorstel(), rr = P.rekAlle.find((x) => x.acc === LEEF), SP = salPeriode();
-    const laagst = Math.round(salProjectie(rr, accBalance(LEEF), SP.cur.eind).laagst);
+    const laagst = Math.round(rekLaagstePerRek().find((x) => x.acc === LEEF).laagst);
     const wonIn = (rr.termAlle || []).some((t) => t.key === woningForecast().key && t.date > vandaagYMD() && t.date <= SP.cur.eind);
     const sepaIn = (rr.termAlle || []).some((t) => t.key && t.key.indexOf('woning') < 0 && t.date > vandaagYMD() && t.date <= SP.cur.eind);
     return { laagst, wonIn, sepaIn };

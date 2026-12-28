@@ -37,7 +37,7 @@ test('b. "Na mijn salaris" haalt de huur uit de lopende periode: het laagste pun
   await boot(page);
   const r = await page.evaluate((ACC) => {
     const wk = woningForecast().key;
-    const laagst = () => { const P = rekVoorstel(), rr = P.rekAlle.find((x) => x.acc === ACC), SP = salPeriode(); return Math.round(salProjectie(rr, accBalance(ACC), SP.cur.eind).laagst); };
+    const laagst = () => { /* v557 ronde 2: salProjectie is weg, dezelfde projectie als de kaart */ return Math.round(rekLaagstePerRek().find((x) => x.acc === ACC).laagst); };
     const inWindow = () => { const P = rekVoorstel(), rr = P.rekAlle.find((x) => x.acc === ACC), SP = salPeriode(); return (rr.termAlle || []).some((t) => t.key === wk && t.date > vandaagYMD() && t.date <= SP.cur.eind); };
     const def = laagst(), defIn = inWindow();
     SET.vastDatum = { [wk]: { keuze: 'nasal' } }; save();
@@ -52,7 +52,7 @@ test('c. "Alleen deze keer later" geldt deze periode; de volgende periode staat 
   await boot(page);
   const r = await page.evaluate((ACC) => {
     const wk = woningForecast().key;
-    const laagst = () => { const P = rekVoorstel(), rr = P.rekAlle.find((x) => x.acc === ACC), SP = salPeriode(); return Math.round(salProjectie(rr, accBalance(ACC), SP.cur.eind).laagst); };
+    const laagst = () => { /* v557 ronde 2: salProjectie is weg, dezelfde projectie als de kaart */ return Math.round(rekLaagstePerRek().find((x) => x.acc === ACC).laagst); };
     const def = laagst();
     vastDatumZet(wk, 'eenmalig');
     const een = laagst();

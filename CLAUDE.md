@@ -130,6 +130,19 @@ ene staat en op het andere niet.
 ## Staande regels
 *(De redenering, de gemeten aanleiding en de valkuil per regel staan in `BESLISSINGEN.md` onder de
 genoemde versietag.)*
+- **v557 RONDE 2: EEN AANVULLING MAG UIT MEER BRONNEN KOMEN, HET NOODFONDS PAS ALS DE REST SAMEN TE WEINIG IS, EN DE KRAP-POP-UP REKENT NIET MEER ZELF**
+  (`v557`, gemeten door de gebruiker op de back-ups van 11, 17 en 27 dec: "Niet te dekken zonder je noodfonds" terwijl twee rekeningen samen genoeg hadden;
+  cache blijft `minder-v557`). (a) `bpAanvulBronnen()` geeft de bronnen in vaste volgorde: andere betaalrekeningen (alleen wat ze tot je salaris zelf niet
+  nodig hebben, de grootste eerst), het vrije deel van Reserveren na de komende reserveringen, spaargeld zonder doel, een doel met naam, en als laatste wat er in
+  Reserveren staat voor een post die het plan al uit een andere bron betaalt. `bpAanvulDelen()` verdeelt; `nood` is alleen wat er na al die bronnen nog
+  ontbreekt ("Niet te dekken zonder je noodfonds: EUR 230 uit je noodfonds"). Per rekening een overboeking in Jouw stappen, `bpGroepen()` maakt er
+  weer een handeling van ("Vul X aan met EUR 330 vóór 11 jan: EUR 200 van A, EUR 130 van B"). DIT VERVANGT "een bron die het hele bedrag draagt" hieronder. (b)
+  `liqSpaarDoelRek()` is nooit je reserveringsrekening zolang er een andere spaarrekening is; een post met `uitSalaris` gaat alleen uit een salaris van op of
+  voor de betaaldag, anders gelden de gewone bronnen met Reserveren. `runMemoVergeten()` leegt ook de store van v554. (c) `salTekortDataKern()`, `salKrapKaart()` en `salMoment1()`
+  lezen `rekLaagstePerRek()`; `salProjectie()` is weg en `salEersteTekort()` leest de stappen van dezelfde projectie. Voor de eerste salarisperiode vult
+  `liqVooruit()` vaste lasten en potjes uit de salarisverdeling. NIET AANGERAAKT: de sheet "Tot je salaris" achter een tik in de pop-up (`totSalarisData()`)
+  rekent nog zelf. (d) `rekLaagstePerRek()` zonder argument is `betaalPlan().perRek`, binnen en buiten een tekenronde. (e) `planPas()` zet `.plan-krap` als Plan
+  niet past: kleinere tussenruimtes, geen tekst weg. Spec `v557.spec.js` T6 t/m T9, sabotages `tools/v557-sab.json`.
 - **v557: DE LAAGSTE STAND STAAT PER BETAALREKENING, KOMENDE BETALINGEN STAAN EEN KEER IN HET SHEET, EN DE KAART RESERVEREN ZEGT ALLEEN OF JE
   HET KUNT BETALEN EN ANDERS WELKE OVERBOEKING** (`v557`, gevraagd door de gebruiker, foutenlijst 96; cache `minder-v557`). (1) Elke stap van
   `liqVooruit()` draagt de rekening waar hij op valt (`rek`), en `dagen[].per` telt elke dag op tot `betaal`: vaste lasten en inleg op hun eigen rekening
@@ -144,8 +157,7 @@ genoemde versietag.)*
   spaargeld zonder doel, vrij deel van een doel; nooit het noodfonds). Openen legt niets vast; "Dit is mijn plan" zet hem in Jouw stappen (`aanvul:true`) en
   dan telt hij in de projectie. (4) HET GELD IN RESERVEREN IS DE LAATSTE BRON VAN HET PLAN (soort `reserveren`, na spaargeld): zonder zei de kaart
   "tekort" terwijl het er stond. Een verwacht eenmalig inkomen is geen bron voor het binnen is. De dekkingsgraad staat in het sheet achter "deze periode".
-  `liqMeldingData()`, `liqMeldingHtml()` en `liqVroegsteKrap()` zijn vervallen. NIET AANGERAAKT: de krap-pop-up (`salTekortData()`) rekent nog met
-  `r.uitDag`. Spec `v557.spec.js`, stand `v557-stand.js` (GECONSTRUEERD), sabotages `tools/v557-sab.json`.
+  `liqMeldingData()`, `liqMeldingHtml()` en `liqVroegsteKrap()` zijn vervallen. Spec `v557.spec.js`, stand `v557-stand.js` (GECONSTRUEERD), sabotages `tools/v557-sab.json`.
 - **v556: MINDER VRAAGT ALLEEN OM DE LAATST AFGELOPEN EENHEID AF TE SLUITEN, EN DE POP-UP OVERLEEFT EEN HERLAADBEURT** (`v556`, gemeten door de
   gebruiker op zijn back-up van 27 dec: elke dag "Juli afsluiten", met 23 oude maanden zonder afsluiting; cache `minder-v556`). (1) `afsluitLaatste()` is
   de ENE regel: de laatst afgelopen eenheid, niet afgesloten en hooguit `AFSLUIT_MAX_DAGEN` (35) dagen geleden geeindigd; is hij afgesloten, dan

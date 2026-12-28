@@ -2,7 +2,7 @@
  "specs": [
   "tests/v557.spec.js"
  ],
- "timeout": 200,
+ "timeout": 300,
  "sabotages": [
   {
    "naam": "T1 een som over alle betaalrekeningen in plaats van per rekening",
@@ -30,19 +30,14 @@
    "vervang": "`Krap: je betaalrekeningen samen ${liqMin(betaalPlan().samen.bedrag)} op"
   },
   {
-   "naam": "T3 de bron hoeft zelf niet boven nul te blijven",
-   "zoek": "if(over>=Y-0.004 && (!best",
-   "vervang": "if((!best"
-  },
-  {
    "naam": "T3 wat het plan na je salaris nog nodig heeft telt niet",
-   "zoek": "-(X.naSal[r.acc]||0); if(over>=Y",
-   "vervang": ";  if(over>=Y"
+   "zoek": "-(X.naSal[r.acc]||0)})).sort",
+   "vervang": "})).sort"
   },
   {
    "naam": "T3 het tekort niet naar boven op EUR 10",
-   "zoek": "const Y=Math.ceil((bedrag-0.004)/10)*10",
-   "vervang": "const Y=Math.round(bedrag/10)*10"
+   "zoek": "const tien=Math.ceil((bedrag-0.004)/10)*10",
+   "vervang": "const tien=Math.round(bedrag/10)*10"
   },
   {
    "naam": "T3 op de dag zelf in plaats van de dag ervoor",
@@ -73,6 +68,61 @@
    "naam": "het geld in Reserveren is geen bron",
    "zoek": "for(const s of ['overschot','salrest','buffer','spaar','reserveren'])",
    "vervang": "for(const s of ['overschot','salrest','buffer','spaar'])"
+  },
+  {
+   "naam": "T3 een bron telt zijn saldo in plaats van wat hij zelf niet nodig heeft",
+   "zoek": "v:Math.min(...D.map(d=>d.per[r.acc]))-",
+   "vervang": "v:r.saldo-"
+  },
+  {
+   "naam": "T6 terug naar een bron die het hele bedrag moet dragen",
+   "zoek": "V=bpAanvulDelen(bpAanvulBronnen(naar, voor, L, X), bedrag)",
+   "vervang": "V=bpAanvulDelen(bpAanvulBronnen(naar, voor, L, X).filter(b=>b.over>=bedrag).slice(0,1), bedrag)"
+  },
+  {
+   "naam": "T6 het ongebruikte deel van Reserveren telt niet",
+   "zoek": "if(heelR-vrijR>0.004) bij('res2'",
+   "vervang": "if(false) bij('res2'"
+  },
+  {
+   "naam": "T7 het hele tekort uit je noodfonds",
+   "zoek": "nood:exact<bedrag-0.004?bpR2(bedrag-exact):0",
+   "vervang": "nood:exact<bedrag-0.004?bpR2(bedrag):0"
+  },
+  {
+   "naam": "T8 Reserveren overslaan voor een post zonder rekening",
+   "zoek": "for(const s of ['overschot','salrest','buffer','spaar','reserveren']) for(const x of volg(s)){",
+   "vervang": "for(const s of ['overschot','salrest','buffer','spaar','reserveren']) for(const x of (s==='reserveren' && !af)?[]:volg(s)){"
+  },
+  {
+   "naam": "T8 een salaris na de betaaldag betaalt de post",
+   "zoek": "const s=sal.filter(d=>d<=p.datum).pop()||null;",
+   "vervang": "const s=sal[0]||null;"
+  },
+  {
+   "naam": "T8 Reserveren telt als je spaarrekening",
+   "zoek": "if(ra && S.some(a=>a!==ra)) S=S.filter(a=>a!==ra);",
+   "vervang": ""
+  },
+  {
+   "naam": "T8 een nieuw saldo laat het oude betaalplan staan",
+   "zoek": "map:new Map()}; bkVergeten(); window._salTek=null; }",
+   "vervang": "map:new Map()}; }"
+  },
+  {
+   "naam": "T9 de pop-up rekent met zijn oude eigen som",
+   "zoek": "return rekLaagstePerRek().filter(x=>x.nul).map(x=>({acc:x.acc",
+   "vervang": "return (()=>{ const V=rekVoorstel(); return rekLaagstePerRek().map(x=>{ const r=V.rekAlle.find(y=>y.acc===x.acc); let b=x.saldo, l=b, dag=vandaag, nul=null; if(r) for(let d=rekDag(vandaag,1); d<=eind; d=rekDag(d,1)){ b-=r.uitDag(d); if(b<l){ l=b; dag=d; } if(nul==null && b<-0.005) nul=d; } return Object.assign({}, x, {laagst:l, dag, nul}); }); })().filter(x=>x.nul).map(x=>({acc:x.acc"
+  },
+  {
+   "naam": "T9 zonder argument leeg",
+   "zoek": "if(L===undefined){ try{ return betaalPlan().perRek||[]; }catch(_){ return []; } }",
+   "vervang": "if(L===undefined) return [];"
+  },
+  {
+   "naam": "Plan wordt niet compacter",
+   "zoek": "if(de.scrollHeight>de.clientHeight) e.classList.add('plan-krap');",
+   "vervang": ""
   }
  ]
 }
