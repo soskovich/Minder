@@ -5,6 +5,7 @@
 const { test, expect } = require('./klok');
 const S = require('./v555-stand');
 const H = require('./v549-helpers');
+const { kaalUit } = require('./bron-kaal');
 const ZICHT = [[393, 740], [390, 844], [360, 700]];
 const plat = (s) => String(s).replace(/\s+/g, ' ').trim();
 const open = async (page, w, h, dag, o) => { await page.setViewportSize({ width: w, height: h }); await S.boot(page, dag, o); await S.zien(page); return S.kaart(page); };
@@ -16,19 +17,21 @@ for (const [w, h] of ZICHT) test(`T1 · ${w} x ${h}: het getal in de kop is het 
   expect(soorten, 'de invoer: een potjevraag, een tempo-signaal en drie posten die niet gezien zijn').toEqual(['nietgezien', 'nietgezien', 'nietgezien', 'tempo', 'vvpot']);
   expect(r.kop).toBe('WAT NU OPVALT · 5'); expect(r.zicht.length + r.nog).toBe(5); expect(r.kopLinks, 'geen link in de kopregel').toBe(0); expect(r.kop).not.toContain('Potje');
   expect(r.tekst.join(' ') + r.nogTekst, 'de potjevraag is een rij of staat in "nog N"').toContain('Potje Belasting & boetes past niet');
-  expect(r.zicht, 'het tempo-signaal met vergelijking wijkt als laatste').toContain('tempo');
+  expect(r.zicht, 'ronde 2: de potjevraag wijkt na de tempo-signalen, dus bij een rij blijft zij staan').toContain('vvpot');
+  if (h > 700) expect(r.zicht).toContain('tempo'); else expect(r.nogTekst, 'op 360 x 700 past een rij').toContain('Boodschappen boven tempo');
   const p = await H.pas(page, 'maand'); console.log(`V555 ${w}x${h} bodem ${p.bodem}/${p.grens} ${JSON.stringify(r.zicht)} nog ${r.nog}`);
   expect(p.bodem).toBeLessThanOrEqual(p.grens); expect(p.scrollH).toBeLessThanOrEqual(p.clientH); expect(await H.breuken(page, 'maand')).toEqual([]); expect(await H.onderViewport(page, 'maand')).toEqual([]);
 });
-test('T1 · wat het minst zegt wijkt eerst: niet gezien, de potjevraag, een tempo zonder vergelijking, een tempo met', async ({ page }) => {
+test('T1 · de volgorde van wijken (ronde 2): niet gezien, een tempo zonder vergelijking, een tempo met, de potjevraag, een melding met een handeling', async ({ page }) => {
   await S.boot(page, '2026-12-30');
-  const r = await page.evaluate(() => { const L = [{ soort: 'vvpot' }, { soort: 'tempo', ctx: {}, k: 'a' }, { soort: 'tempo', k: 'b' }, { soort: 'nietgezien', key: 1 }, { soort: 'nietgezien', key: 2 }], n = (x) => x.soort + (x.k || x.key || '');
-    return [5, 4, 3, 2, 1].map((M) => opvaltVerdeel(L, M).zicht.map(n)); });
-  expect(r).toEqual([['vvpot', 'tempoa', 'tempob', 'nietgezien1', 'nietgezien2'], ['vvpot', 'tempoa', 'tempob', 'nietgezien1'], ['vvpot', 'tempoa', 'tempob'], ['tempoa', 'tempob'], ['tempoa']]);
+  const r = await page.evaluate(() => { const L = [{ soort: 'overtemaken' }, { soort: 'vvpot' }, { soort: 'tempo', ctx: {}, k: 'a' }, { soort: 'tempo', k: 'b' }, { soort: 'nietgezien', key: 1 }, { soort: 'nietgezien', key: 2 }], n = (x) => x.soort + (x.k || x.key || '');
+    return [6, 5, 4, 3, 2, 1].map((M) => opvaltVerdeel(L, M).zicht.map(n)); });
+  expect(r).toEqual([['overtemaken', 'vvpot', 'tempoa', 'tempob', 'nietgezien1', 'nietgezien2'], ['overtemaken', 'vvpot', 'tempoa', 'tempob', 'nietgezien1'], ['overtemaken', 'vvpot', 'tempoa', 'tempob'], ['overtemaken', 'vvpot', 'tempoa'], ['overtemaken', 'vvpot'], ['overtemaken']]);
 });
 
 for (const [w, h] of ZICHT) test(`T2 · ${w} x ${h}: de vergelijking met de vorige periode is te lezen, en er staat geen verborgen regel in de pagina`, async ({ page }) => {
-  const r = await open(page, w, h, '2026-12-30', { vvpot: 1 });
+  /* ronde 2: op 360 x 700 past een rij en die is met een potjevraag voor de vraag; de vergelijking wordt daar zonder de vraag gemeten */
+  const r = await open(page, w, h, '2026-12-30', { vvpot: h > 700 });
   const c = await page.evaluate(() => { const c = opvaltContext('boodschappen'); return { nu: c.nu, vo: c.vo, d: c.d }; });
   expect(c, 'de invoer, nagerekend uit de stand: Markt 63 -> 130 en Slagerij 60 erbij').toMatchObject({ d: 127 });
   const t = r.tekst[r.zicht.indexOf('tempo')];
@@ -37,7 +40,7 @@ for (const [w, h] of ZICHT) test(`T2 · ${w} x ${h}: de vergelijking met de vori
 });
 test('T2 · krap: "€72 van €521 · vorige €63 (+€9)" in de subregel, het tempo en de drijver in het sheet en de title', async ({ page }) => {
   await open(page, 393, 740, '2026-12-30', { vvpot: 1 });
-  const r = await page.evaluate(() => { const C = gripCyc(), h = document.createElement('div'); h.innerHTML = gripZienWatNuOpvalt(C, 1, 1, true); const e = h.querySelector('[data-opvaltsoort="tempo"]'), c = opvaltContext('boodschappen');
+  const r = await page.evaluate(() => { const C = gripCyc(), h = document.createElement('div'); h.innerHTML = gripZienWatNuOpvalt(C, 2, 1, true); const e = h.querySelector('[data-opvaltsoort="tempo"]'), c = opvaltContext('boodschappen');
     return { t: e.querySelector('[data-opvaltr2]').textContent, r3: e.querySelectorAll('[data-opvaltr3]').length, titel: e.title, c: [c.nu, c.vo, c.d], drijver: c.drijver.naam }; });
   expect(plat(r.t)).toBe(`€${r.c[0]} van €421 · vorige €${r.c[1]} (+€${r.c[2]})`); expect(r.r3).toBe(0); expect(r.titel).toContain('tempo €'); expect(r.titel).toContain(r.drijver);
   await page.evaluate(() => openOpvaltWaarom('boodschappen')); const s = await sheet(page); expect(s.t).toContain('tempo €'); expect(s.t).toContain(r.drijver);
@@ -46,6 +49,29 @@ test('T2 · de kop noemt "beter dan vorige keer" alleen vanaf 1', async ({ page 
   const r = await open(page, 390, 844, '2026-12-30', {}); expect(r.kop).not.toContain('beter');
   const k = await page.evaluate(() => { const oud = opvaltContext; opvaltContext = (k) => { const c = oud(k); return Object.assign({}, c, { d: -5 }); }; const h = document.createElement('div'); h.innerHTML = gripZienWatNuOpvalt(gripCyc()); opvaltContext = oud; return h.querySelector('[data-opvaltkop]').textContent; });
   expect(k).toContain('· 1 beter dan vorige keer');
+});
+
+/* ronde 2 (gemeten door de gebruiker op de stand van 7 dec: "maak EUR 29,04 over van je spaarrekening" stond in "nog 3" achter een tempo-signaal) */
+test('T8 · 393 x 740: een melding met een handeling staat zichtbaar bovenaan, en de tempo-signalen wijken eerst naar "nog N"', async ({ page }) => {
+  const r = await open(page, 393, 740, '2026-12-30', { vvpot: 1, over: 1, tempo2: 1 });
+  const it = await page.evaluate(() => gripZienOpvaltItems(gripCyc()).map((x) => x.soort + (x.ctx ? '+' : '')));
+  expect(it.filter((x) => x !== 'nietgezien'), 'de invoer, met de handeling voor de tempo-signalen').toEqual(['overtemaken', 'vvpot', 'tempo+', 'tempo+']);
+  expect(r.zicht[0]).toBe('overtemaken'); expect(r.tekst[0]).toContain('€29,04 aan Inrichting Voorbeeld betaald van Leefgeld'); expect(r.tekst[0]).toContain('maak €29,04 over van je spaarrekening');
+  expect(r.zicht).toContain('vvpot'); expect(r.nogTekst).toContain('Uit eten & café boven tempo'); expect(r.nogTekst).not.toContain('Inrichting'); expect(r.nogTekst).not.toContain('Potje');
+  expect(r.zicht.length + r.nog).toBe(it.length); const p = await H.pas(page, 'maand'); expect(p.bodem).toBeLessThanOrEqual(p.grens);
+  /* met steeds minder plaats: de tempo-signalen gaan voor de potjevraag weg, en de handeling blijft als laatste over */
+  const z = await page.evaluate(() => { const A = gripZienOpvaltItems(gripCyc()); return [4, 3, 2, 1].map((M) => opvaltVerdeel(A, M).zicht.map((x) => x.soort)); });
+  expect(z).toEqual([['overtemaken', 'vvpot', 'tempo', 'tempo'], ['overtemaken', 'vvpot', 'tempo'], ['overtemaken', 'vvpot'], ['overtemaken']]);
+});
+test('T9 · een onbekende soort hoort bij groep 1 en staat in de console; elke soort die de kaart kan maken staat in de tabel', async ({ page }) => {
+  const fout = []; page.on('console', (m) => { if (m.type() === 'error' && m.text().includes('OPVALT_GROEP')) fout.push(m.text()); });
+  await S.boot(page, '2026-12-30', { vvpot: 1, over: 1, tempo2: 1 }); await S.zien(page); expect(fout, 'de bekende soorten geven geen fout').toEqual([]);
+  const r = await page.evaluate(() => { const L = [{ soort: 'verzonnen' }, { soort: 'nietgezien' }, { soort: 'tempo' }];
+    return { g: opvaltWijk(L[0]), zicht: opvaltVerdeel(L, 1).zicht.map((x) => x.soort), bekend: Object.values(OPVALT_GROEP).flat() }; });
+  expect(r.g).toBe(1); expect(r.zicht).toEqual(['tempo']); expect(fout.length).toBe(1); expect(fout[0]).toContain('verzonnen');
+  const bron = await kaalUit(page, 'gripZienOpvaltItems', 'overTeMakenMeldingen', 'liqTochItems', 'bpMeldingen', 'margeTempoItem');
+  const soorten = [...new Set([...JSON.stringify(bron).matchAll(/soort:'([a-z]+)'/g)].map((m) => m[1]))].sort();
+  expect(soorten.length).toBeGreaterThan(8); expect(soorten.filter((s) => !r.bekend.includes(s))).toEqual([]); expect(new Set(r.bekend).size, 'elke soort in een groep').toBe(r.bekend.length);
 });
 
 /* zondag 27 dec, na tweede kerstdag: maandag 28 en dinsdag 29 dec zijn de twee bankwerkdagen */
@@ -75,7 +101,7 @@ test('T4 · een tik op een post die niet gezien is opent een sheet met zijn naam
   await open(page, 390, 1000, '2026-12-30', { geenTempo: 1 });
   const kaart = await page.evaluate(() => { const uit = []; for (const e of document.querySelectorAll('#gripOpvalt [data-opvaltsoort="nietgezien"]')) { e.click(); uit.push(document.getElementById('sheet').innerText.replace(/\s+/g, ' ')); closeSheet(); } return uit; });
   for (const [n, b, d] of NG) { const t = kaart.find((x) => x.includes(n)); expect(t, n + ' op de kaart').toContain(`${n} · ${b} · verwacht ${d}, nog geen afschrijving gezien`); expect(t).toMatch(/Al betaald.*Komt later.*Gestopt/); expect(t).not.toMatch(/huur|€0\b|Vaste last van/i); }
-  await page.setViewportSize({ width: 360, height: 700 }); await S.boot(page, '2026-12-30', { vvpot: 1 }); await S.zien(page);
+  await page.setViewportSize({ width: 360, height: 700 }); await S.boot(page, '2026-12-30', { vvpot: 1, over: 1 }); await S.zien(page);   // ronde 2: met een melding met een handeling staat de potjevraag in "nog N"
   const nog = page.locator('[data-opvaltnogsheet]'); await nog.click(); let s = await sheet(page); expect([s.open, s.id]).toEqual([true, 'opvaltNogSheet']);
   for (const [n, b, d] of NG) { await page.locator('#opvaltNogSheet [data-opvaltsoort="nietgezien"]', { hasText: n }).click(); s = await sheet(page);
     expect([s.open, s.id]).toEqual([true, 'nietGezien']); expect(s.t).toContain(`${n} · ${b} · verwacht ${d}, nog geen afschrijving gezien`); expect(s.t).not.toMatch(/huur|€0\b/i);

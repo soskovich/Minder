@@ -103,6 +103,36 @@
    "naam": "T5: de kaart staat er ook bij nul",
    "zoek": "const {Q, G, n}=gegevensTelling(C); if(!n) return '';",
    "vervang": "const {Q, G, n}=gegevensTelling(C);"
+  },
+  {
+   "naam": "T8: de overtemaken-melding in groep 1",
+   "zoek": "  1:['nietgezien'],",
+   "vervang": "  1:['nietgezien','overtemaken'],"
+  },
+  {
+   "naam": "T8: de handeling staat niet boven de signalen",
+   "zoek": "return items.filter(act).concat(items.filter(x=>!act(x))); }",
+   "vervang": "return items.filter(x=>!act(x)).concat(items.filter(act)); }"
+  },
+  {
+   "naam": "T8: de potjevraag wijkt weer voor de tempo-signalen",
+   "zoek": "  4:['vvpot','inlegweer','irrlaat'],",
+   "vervang": "  2.5:['vvpot'], 4:['inlegweer','irrlaat'],"
+  },
+  {
+   "naam": "T9: een onbekende soort wijkt als laatste",
+   "zoek": "plek in OPVALT_GROEP', s); } return 1; }",
+   "vervang": "plek in OPVALT_GROEP', s); } return 9; }"
+  },
+  {
+   "naam": "T9: een onbekende soort zwijgt",
+   "zoek": "console.error('Minder: onbekende soort in Wat nu opvalt, geef hem een plek in OPVALT_GROEP', s); }",
+   "vervang": "}"
+  },
+  {
+   "naam": "T9: een soort zonder plek in de tabel",
+   "zoek": "['overtemaken','bpstap','liqtoch']",
+   "vervang": "['overtemaken','liqtoch']"
   }
  ]
 }

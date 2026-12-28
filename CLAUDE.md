@@ -130,6 +130,13 @@ ene staat en op het andere niet.
 ## Staande regels
 *(De redenering, de gemeten aanleiding en de valkuil per regel staan in `BESLISSINGEN.md` onder de
 genoemde versietag.)*
+- **v555 RONDE 2: EEN MELDING MET EEN HANDELING STAAT BOVENAAN EN WIJKT ALS LAATSTE, EN ELKE SOORT HEEFT EEN PLEK IN EEN TABEL** (`v555`, gemeten
+  door de gebruiker op de stand van 7 dec: "maak €29,04 over van je spaarrekening" stond in "nog 3" achter een tempo-signaal; cache blijft
+  `minder-v555`). VERVANGT de volgorde van ronde 1 hieronder. `OPVALT_GROEP` is de ENE tabel, wat eerst wijkt: 1 niet gezien; 2 een signaal zonder
+  vergelijking (tempo, "Tempo boven plan", "Betaalrekening op"); 3 tempo met vergelijking (`tempo+`); 4 een vraag van Minder (vvpot, inlegweer,
+  irrlaat); 5 een overboeking (overtemaken, bpstap, liqtoch). Een soort die er niet in staat geeft een consolefout en hoort bij groep 1; wie een soort
+  toevoegt zet hem in de tabel (T9 leest de bron). Groep 5 staat in `gripZienOpvaltItems()` boven de rest. GEVOLG: past er maar een rij
+  (360 x 700 met een potjevraag), dan staat de vraag er en het tempo-signaal in "nog N". Spec `v555.spec.js` T8 en T9.
 - **v555: WAT NU OPVALT TELT WAT JE ZIET, DE VERGELIJKING BLIJFT STAAN, EN ELKE TIK OPENT IETS** (`v555`, gevraagd door de gebruiker, gemeten op 27 dec op
   393 x 740; cache `minder-v555`). (1) Het getal in de kop is de zichtbare rijen plus "nog N"; de potjevraag (`vvpot`) is een gewone melding en staat nooit in
   de kopregel (vervalt van v553a: `data-opvaltvraagkop` en de verborgen `data-opvaltnogrijen`). Wat eerst naar "nog N" wijkt beslist `opvaltVerdeel()` met

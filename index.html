@@ -17109,7 +17109,8 @@ function gripZienOpvaltItems(C){ const items=[];
   if(pos.length>1){ const g=x=>!x.ctx?1:x.ctx.d>0?0:x.ctx.d<0?2:1;
     const T=pos.map(i=>items[i]).map((x,j)=>({x,j})).sort((a,b)=>g(a.x)-g(b.x) || a.j-b.j).map(o=>o.x);
     pos.forEach((i,j)=>{ items[i]=T[j]; }); }
-  return items; }
+  /* v555 ronde 2: een melding met een handeling staat boven de signalen; de rest houdt zijn volgorde */
+  const act=x=>opvaltWijk(x)===OPVALT_ACTIE; return items.filter(act).concat(items.filter(x=>!act(x))); }
 /* ===== v552 (punt 92): WAT NU OPVALT MET CONTEXT =====
    Een signaal zei alleen budget en tempo. Nu ook: hoe het zich verhoudt tot dezelfde dagen van de vorige periode, waardoor het verschil
    ontstaat en waarom (waarschijnlijk).
@@ -17278,10 +17279,19 @@ const GRIP_OPVALT_MAX=3;
 /* v555 (deel 1 en 2): WAT GETELD WORDT IS TE ZIEN, EN DE VERGELIJKING BLIJFT STAAN. Het getal in de kop is het aantal zichtbare rijen plus het
    aantal achter "nog N"; de potjevraag (vvpot) is een gewone rij en staat nooit meer als link in de kopregel (gemeten door de gebruiker op 393 px:
    kop "4", drie signalen te zien, het vierde afgekapt tot "Potje Belasting & boetes"). Is er geen plaats (meer dan GRIP_OPVALT_MAX, of
-   gripZienPas), dan wijkt eerst wat het minst zegt (opvaltWijk): niet gezien, de potjevraag, de andere meldingen, een tempo-signaal zonder
-   vergelijking, en als laatste een tempo-signaal met vergelijking; binnen een soort de onderste. De zichtbare rijen houden hun volgorde. */
-const OPVALT_WIJK={nietgezien:0, vvpot:1, tempoplan:3};
-function opvaltWijk(x){ return x.soort==='tempo'?(x.ctx?4:3):(OPVALT_WIJK[x.soort]!=null?OPVALT_WIJK[x.soort]:2); }
+   gripZienPas), dan wijkt eerst de laagste groep uit OPVALT_GROEP; binnen een groep de onderste. De zichtbare rijen houden hun volgorde.
+   v555 ronde 2: EEN MELDING WAARVOOR JIJ GELD VERPLAATST WIJKT ALS LAATSTE en staat bovenaan de kaart (gemeten door de gebruiker: "maak EUR 29,04
+   over van je spaarrekening" stond in "nog 3" achter een tempo-signaal). ELKE SOORT STAAT IN DEZE TABEL: een nieuwe soort krijgt hier een plek,
+   anders meldt de console hem en wijkt hij als eerste (groep 1). 'tempo+' is een tempo-signaal met een vergelijking met de vorige periode. */
+const OPVALT_GROEP={
+  1:['nietgezien'],
+  2:['tempo','tempoplan','spaargeld'],          // een signaal zonder vergelijking
+  3:['tempo+'],
+  4:['vvpot','inlegweer','irrlaat'],            // Minder vraagt je iets; er hoeft geen geld te bewegen
+  5:['overtemaken','bpstap','liqtoch'] };       // een overboeking die jij doet of deed
+const OPVALT_ACTIE=5, _opvOnbekend=new Set();
+function opvaltWijk(x){ const s=x.soort==='tempo'&&x.ctx?'tempo+':x.soort; for(const g in OPVALT_GROEP) if(OPVALT_GROEP[g].includes(s)) return +g;
+  if(!_opvOnbekend.has(s)){ _opvOnbekend.add(s); console.error('Minder: onbekende soort in Wat nu opvalt, geef hem een plek in OPVALT_GROEP', s); } return 1; }
 function opvaltVerdeel(alle, M){ const O=alle.map((x,i)=>({x,i,w:opvaltWijk(x)})).sort((a,b)=>b.w-a.w || a.i-b.i), Z=new Set(O.slice(0,M).map(o=>o.i));
   return {zicht:alle.filter((_,i)=>Z.has(i)), rest:alle.filter((_,i)=>!Z.has(i))}; }
 /* v553a ronde 3 (punt 2), v555 (deel 3d): in de krappe stand opent "nog N" een sheet met dezelfde rijen. De rijen staan niet verborgen in de pagina maar

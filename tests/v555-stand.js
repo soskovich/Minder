@@ -6,6 +6,9 @@
      periode alleen Markt Voorbeeld (o.geenTempo: zonder);
    - de periode is bevestigd, dus geen kaart "Nieuwe periode" boven Wat nu opvalt;
    - o.vvpot: een verwachte vaste last vanaf 15 jan in een potje dat te laag is (de potjevraag);
+   - o.over: een aankoop van EUR 29,04 uit het doel "Inrichting Voorbeeld" (besteden), betaald van Leefgeld, zonder overboeking van de
+     spaarrekening (saldo 5.000 = noodfonds 4.000 + dit doel 1.000): de melding "maak EUR 29,04 over";
+   - o.tempo2: ook Uit eten boven tempo, met een vergelijking;
    - o.actie: een te verhogen automatische overboeking naar Reserveringen (de melding in "Kloppen mijn gegevens?"). */
 const S = require('./v553a-stand');
 const { BET, LEEF } = S;
@@ -18,6 +21,11 @@ async function boot(page, dag, o) {
     if (!o.geenTempo) { add(LEEF, '2026-11-25', 63, 'Markt Voorbeeld', 'BEA, Betaalpas', 'boodschappen'); add(LEEF, '2026-12-24', 130, 'Markt Voorbeeld', 'BEA, Betaalpas', 'boodschappen'); add(LEEF, '2026-12-26', 60, 'Slagerij Voorbeeld', 'BEA, Betaalpas', 'boodschappen'); }
     SET.potWekelijks = Object.assign({}, SET.potWekelijks, { boodschappen: true });
     if (o.vvpot) SET.vastVerwacht = (SET.vastVerwacht || []).concat([{ id: 'vv555', naam: 'Aanslag Voorbeeld', bedrag: 50, ritme: 1, eerste: '2027-01-15', laatste: '', rest: null, cat: 'belasting', acc: BET, schatting: true, op: '2026-12-01' }]);
+    if (o.tempo2) { add(LEEF, '2026-11-25', 20, 'Bistro Voorbeeld', 'BEA, Betaalpas', 'uiteten'); add(LEEF, '2026-12-26', 70, 'Bistro Voorbeeld', 'BEA, Betaalpas', 'uiteten');
+      SET.budgets = Object.assign({}, SET.budgets, { uiteten: 100 }); SET.potWekelijks = Object.assign({}, SET.potWekelijks, { uiteten: true }); }
+    if (o.over) { add(LEEF, '2026-12-28', 29.04, 'Bouwmarkt Voorbeeld', 'BEA, Betaalpas', 'shopping'); const t = TX[TX.length - 1];
+      SET.uitDoel = Object.assign({}, SET.uitDoel, { [t.id]: { doel: 'g555', bedrag: 29.04 } });
+      SET.goals = (SET.goals || []).concat([{ id: 'g555', naam: 'Inrichting Voorbeeld', doel: 90000, gespaard: 1000, besteden: true, streefdatum: '2027-12' }]); }
     SET.overboekActie = o.actie ? { res: { rekening: 'Reserveringen', totaal: 298, op: '2026-12-25' } } : {};
     periodeBevestigZet('2026-11'); periodeBevestigZet(periodeVan(dag).ym); try { closeSheet(); } catch (_) {}
     TX.sort((a, b) => a.date.localeCompare(b.date)); save(); buildAccMeta(); try { runMemoVergeten(); } catch (_) {} window._rekV = null; window._gripCyc = null;
