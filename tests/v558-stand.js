@@ -1,6 +1,6 @@
 /* v558: GECONSTRUEERD op tests/v555-stand.js (28 dec 2026, periode 24 dec – 24 jan; de drie afgesloten eenheden zijn oktober, november 1–23 en
    24 nov – 23 dec); verzonnen namen en bedragen, niets uit een back-up. Uit eten en Vices krijgen hun eigen boekingen:
-   - Uit eten: 14×, 9× en 4× van EUR 12,50, waarvan bij "Burger Voorbeeld" 6, 4 en 2 (12 van 27 = 44%); o.dertig: 4, 3 en 1 (8 van 27 = 30%).
+   - Uit eten: 14×, 9× en 4× van EUR 12,50, waarvan bij "Burger Voorbeeld" 6, 4 en 2 (12 van 27 = 44%); o.dertig: 4, 4 en 1 (9 van 27 = 33%, tussen 30 en 40).
      Een van de betalingen per eenheid is een bezorgapp (Thuisbezorgd);
    - Vices: bij "Kiosk Voorbeeld" 12× in november 1–23 en 4× in de laatste periode, nu 0×; deze periode EUR 60 bij "Slijter Voorbeeld";
    - o.vices: de twee dubbele Vices-afspraken (apart zetten van 25 nov, en een winkelafspraak van 20 dec), met weekantwoorden van beide;
@@ -15,7 +15,7 @@ async function boot(page, o) {
     for (let i = TX.length - 1; i >= 0; i--) if (TX[i].date >= '2026-10-01' && ['uiteten', 'vices'].includes(catOf(TX[i])) && !String(TX[i].name).startsWith('Bistro')) TX.splice(i, 1);
     let n = 0; const add = (d, a, naam, cat) => { const t = { id: 'v558' + (n++), date: d, amount: -a, acc: LEEF, name: naam, desc: 'BEA, Betaalpas ' + naam, typ: '', ref: '', src: 'csv', accName: '', refNums: [] }; categorize(t); TX.push(t); OVR[t.id] = cat; };
     const dagen = (van, k) => { const uit = []; for (let i = 0; i < k; i++) uit.push(rekDag(van, i % 20)); return uit; };
-    const T = o.dertig ? [4, 3, 1] : [6, 4, 2];
+    const T = o.dertig ? [4, 4, 1] : [6, 4, 2];
     [['2026-10-02', 14], ['2026-11-02', 9], ['2026-11-25', 4]].forEach(([van, k], u) => dagen(van, k).forEach((d, i) => add(d, 12.5, i < T[u] ? 'Burger Voorbeeld' : i === k - 1 ? 'Thuisbezorgd Voorbeeld' : 'Eetplek ' + 'ABCDEFGHIJKLMN'[i] + ' Voorbeeld', 'uiteten')));
     dagen('2026-11-02', 12).forEach((d) => add(d, 9, 'Kiosk Voorbeeld', 'vices')); dagen('2026-11-26', 4).forEach((d) => add(d, 9, 'Kiosk Voorbeeld', 'vices'));
     add('2026-12-26', 60, 'Slijter Voorbeeld', 'vices');

@@ -75,9 +75,9 @@
    "vervang": "if(false) return `Niet kiesbaar"
   },
   {
-   "naam": "T6 de winkelgrens al bij 25%",
+   "naam": "T6 de winkelgrens al bij 30%",
    "zoek": "AFSP_WINKEL_DEEL=0.40",
-   "vervang": "AFSP_WINKEL_DEEL=0.25"
+   "vervang": "AFSP_WINKEL_DEEL=0.30"
   },
   {
    "naam": "T6 het bedrag rondt naar boven",

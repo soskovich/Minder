@@ -49,6 +49,8 @@ test.describe('deel 1: Kiezen', () => {
     expect(+r.voet[1]).toBe(r.n); expect(r.rijen).toBe(r.gn);
     for (const t of ['Waar kwam deze opname uit', 'Hoeveel contant heb je nog']) { expect(r.K).not.toContain(t); expect(r.sh).toContain(t); }
     for (const t of ['Al gekozen', 'Je gedrag daarna', 'Weekmeting']) expect(r.K).not.toContain(t);
+    /* ook niet achter "nog N": de hele lijst */
+    expect(await page.evaluate(() => kiesKeuzes(gripCyc()).filter((x) => /opname|contant heb je|weekmeting/i.test(x.titel + ' ' + x.waardoor) || /^kiesop|^adm:/.test(x.id)).map((x) => x.id))).toEqual([]);
     expect(r.K).toContain('Eerdere keuzes en wat ze deden › Terugblik'); expect(r.T).toContain('Al gekozen');
     /* de vragen doen het vanuit het sheet */
     await page.evaluate(() => openWeekmSheet()); await page.fill('#weekKasInput', '35'); await page.click('[data-weekkasbewaar]'); expect(await page.evaluate(() => gegevensTelling(gripCyc()).G.some((x) => x.id === 'adm:kas'))).toBe(false);
@@ -84,6 +86,9 @@ test.describe('deel 2: afspraken', () => {
     await S.boot(page, { vices: true }); await S.herlaad(page);
     const r = await page.evaluate(() => { const a = SET.afspraken.find((x) => x.id === 'afnieuw'); a.mech = 'wilskracht'; save(); openCatalogus('vices', 'afnieuw'); catKies('space'); catVast(); const L = SET.afspraken.filter((x) => x.cat === 'vices' && !afspraakHerzienVan(x)); return { n: L.length, mech: L[0].mech, oud: a.herzien.hoe, wk: L[0].eind }; });
     expect(r).toEqual({ n: 1, mech: 'apart geld', oud: 'vervangen', wk: '2027-01-31' });
+    /* ook zonder "sterker maken": een nieuwe afspraak op hetzelfde gedrag vervangt de lopende, die in het logboek blijft */
+    const q = await page.evaluate(() => { closeSheet(); const oud = SET.afspraken.find((x) => x.cat === 'vices' && !afspraakHerzienVan(x)); openCatalogus('vices'); catKies('pas'); catVast(); const L = SET.afspraken.filter((x) => x.cat === 'vices' && !afspraakHerzienVan(x)); return { n: L.length, item: L[0].item, hoe: (oud.herzien || {}).hoe, met: (oud.herzien || {}).met === L[0].id }; });
+    expect(q).toEqual({ n: 1, item: 'pas', hoe: 'vervangen', met: true });
   });
 });
 
@@ -98,8 +103,8 @@ test.describe('deel 3: de catalogus', () => {
     const Z = r.items.filter((x) => x.st === 'zwak'); expect(Z.map((x) => x.id)).toEqual(['wachten']); expect(r.items[r.items.length - 1].id).toBe('wachten'); expect(Z[0].rand).toBe('dashed'); expect(Z[0].tekst).toContain('leunt op wilskracht'); expect(Z[0].kies).toBe(false);
     expect(await page.evaluate(() => { catKies('wachten'); const n = SET.afspraken ? SET.afspraken.length : 0; window._cat.item = 'wachten'; renderCatalogus(); const uit = document.querySelector('[data-catvast]').disabled; catVast(); return [uit, (SET.afspraken || []).length - n]; })).toEqual([true, 0]);
   });
-  test('T6b bij 30% is er geen winkelgrens; vices en een ander potje hebben hun eigen set', async ({ page }) => {
-    await S.boot(page, { dertig: true }); const u = await lees(page, 'uiteten'); expect(u.n).toBe('14|9|4'); expect(u.ziet).toContain('Burger Voorbeeld 8×'); expect(u.items.map((x) => x.id)).not.toContain('winkel');
+  test('T6b onder 40% (hier 33%) is er geen winkelgrens; vices en een ander potje hebben hun eigen set', async ({ page }) => {
+    await S.boot(page, { dertig: true }); const u = await lees(page, 'uiteten'); expect(u.n).toBe('14|9|4'); expect(u.ziet).toContain('Burger Voorbeeld 9×'); expect(u.items.map((x) => x.id)).not.toContain('winkel');
     const v = await lees(page, 'vices'); expect(v.items.map((x) => x.id)).toEqual(expect.arrayContaining(['space', 'winkel', 'pas'])); expect(v.items.find((x) => x.id === 'pas').mech).toBe('frictie');
     const b = await lees(page, 'boodschappen'); expect(b.items.map((x) => x.id)).toEqual(expect.arrayContaining(['space', 'plannen', 'wachten', 'bewuster'])); expect(b.items.filter((x) => x.st === 'zwak').every((x) => !x.kies)).toBe(true);
   });
