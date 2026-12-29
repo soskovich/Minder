@@ -64,6 +64,8 @@ test('v499 c: het spaardoel per periode tegen de verdeling', async ({ page }) =>
   await page.setViewportSize({ width: 390, height: 844 });
   await S.boot(page, DEC);
   const r = await page.evaluate(() => {
+    /* v558b: de lat is de afspraak van DIE periode; de stand legt alleen de afspraak van 24 dec vast, dus die van 24 nov (3.000) komt erbij; de nieuwste is 2.800 */
+    SET.salVerdelingOud = { '2026-11': Object.assign({}, SET.salVerdeling, { op: '2026-11-24', ym: '2026-11', salYM: '2026-11', start: '2026-11-24', eind: '2026-12-23' }) }; SET.salVerdeling.opzij = 2800; save();
     /* v535 (deel 1): Terugblik toont alleen afgesloten periodes; de periode 24 nov – 23 dec wordt eerst afgesloten (de knop, niets vanzelf) */
     renderMaand(); gripKiesTab('terugblik'); const b = document.querySelector('[onclick*="terugAfsluitJa"]'); if (b) b.click(); gripKiesTab('terugblik');
     const t = document.getElementById('gripInhoud').innerText;

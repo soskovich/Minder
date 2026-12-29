@@ -48,8 +48,15 @@ test('d. de keuze wordt het doel voor opzij (opzijPeriode) en de basis voor mome
   await S.boot(page);
   await page.evaluate(() => { go('maand'); oorzaakKies('pat:spaargeld', 'opgedeeld'); oorzaakBevestig('pat:spaargeld'); openSalVerdeling('pat:spaargeld'); });
   await page.locator('#salVerdeling [data-salvakkoord]').click();   // Advies volgen
+  /* v558b: de keuze van 16 okt gaat over het salaris van 26 okt; de lopende periode (24 sep – 25 okt) heeft geen afspraak en dus geen doel */
   const r = await page.evaluate(() => ({ svOpzij: SET.salVerdeling.opzij, svYM: SET.salVerdeling.salYM, O: opzijPeriode() }));
   expect(r.svOpzij).toBeGreaterThan(0);
-  expect(r.O.doel).toBe(r.svOpzij);        // opzijPeriode leest het doel uit de keuze
+  expect(r.O.ym).toBe('2026-09');
+  expect(r.O.doel).toBeNull();
+  await page.clock.setFixedTime(new Date('2026-10-27T12:00:00'));   // het salaris van de afspraak is binnen: nu is de keuze het doel
+  const na = await page.evaluate(() => { const l = TX.filter(t => t.date === '2026-09-24' && t.amount > 1000 && catOf(t) === 'inkomen')[0];
+    TX.push(Object.assign({}, l, { id: 'okt-salaris', date: '2026-10-26' })); save(); buildAccMeta(); return opzijPeriode(); });
+  expect(na.ym).toBe(r.svYM);
+  expect(na.doel).toBe(r.svOpzij);         // opzijPeriode leest het doel uit de keuze
   expect(r.svYM).toBeTruthy();             // de periode-sleutel die moment 1/2 (salAfspraakPeriode) leest
 });

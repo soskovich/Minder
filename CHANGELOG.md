@@ -2509,3 +2509,6 @@ ook voor de periode van 21 dec tot en met 24 jan, waar 98 en 359 bij horen.
 - **Tabel** in `CLAUDE.md` met per functie welke afspraak hij leest; een test legt hem naast de bron.
 - Niet omgezet, gemeld: "+ Inleg deze maand" in de doel-sheet komt uit `planCapacity()` en rekent dus ook deze maand met de nieuwste.
 - Tests: `tests/v558b.spec.js` op `tests/v558b-stand.js` (geconstrueerd), sabotages `tools/v558b-sab.json`. Cache `minder-v558b`.
+
+Gemigreerd na de volle suite: `v440-kiezen` d (de keuze voor het salaris van 26 okt is pas het doel zodra dat salaris binnen is; ervoor geen doel) en
+`v499` c (de Terugblik van 24 nov – 23 dec leest de afspraak van dat salaris; de stand droeg alleen de afspraak van 24 dec).
