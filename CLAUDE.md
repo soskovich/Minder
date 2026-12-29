@@ -130,6 +130,22 @@ ene staat en op het andere niet.
 ## Staande regels
 *(De redenering, de gemeten aanleiding en de valkuil per regel staan in `BESLISSINGEN.md` onder de
 genoemde versietag.)*
+- **v558 RONDE 2: EEN AFSPRAAK VRAAGT IETS (0,8 VAN JE GEMIDDELDE), TWEE AFSPRAKEN OP EEN GEDRAG ZIJN EEN AFSPRAAK MET ONDERDELEN, EN STERKER MAKEN
+  BIEDT EEN EXTRA ONDERDEEL** (`v558`, gemeten door de gebruiker op zijn back-ups van 27 dec: "Eigen Space met €130 · ≈ −€5", en de werkende winkelgrens
+  verdween bij het samenvoegen; cache blijft `minder-v558`). VERVANGT uit de regel hieronder: het bedrag en het aantal, "de nieuwste blijft", en "is hij al
+  sterk, dan zegt het sheet dat". (1) DOEL: `afspBedrag(gem, potje)` = het laagste van je potje (`afspPotje()`: het budget van de periode min zijn vaste
+  deel) en `AFSP_DOEL_BEDRAG` (0,8) × het gemiddelde, naar beneden op EUR 10, minstens 10; `afspAantal(gem, laatst)` = het laagste van
+  `AFSP_DOEL_AANTAL` (0,7) × het afgeronde gemiddelde (naar beneden) en het aantal in de laatste afgesloten periode, minstens 1 (ook winkelgrens en
+  kantoordagen). Bezorgapps: hooguit 1, effect = gemiddeld bedrag min een bon. Effect onder `AFSP_WEINIG` (10): onderaan met "vraagt weinig
+  verandering", boven wat op wilskracht leunt. (2) `afspDelen(a, eind)` is de ENE lijst van onderdelen: de afspraak zelf plus elke afspraak met
+  `herzien={hoe:'samengevoegd', met:a.id}` (dus ook wat ronde 1 al samenvoegde). Elk record houdt zijn meetregel, stap en bijstelling. Alleen
+  hetzelfde mechanisme (`afspDeelSleutel()`, een winkelgrens per winkel) is `vervangen`. `afspDelenStand()` geeft de stand per onderdeel en de slechtste
+  als stand van de afspraak: gelukt is alles gelukt (kaart, `afspraakStand()`, `weekmRitmeSnapshot()`, Terugblik). Een ouder onderdeel zonder meetregel
+  meet per periode: apart zetten op het afgesproken bedrag (`afspLat()`), een winkelafspraak op 0 betalingen bij die winkel (bij te stellen,
+  `winkelN`). Bijstellen vraagt eerst welk onderdeel; stoppen stopt ze allemaal. Wie "loopt deze afspraak" vraagt over een los record leest
+  `afspDrager()` en niet `afspraakHerzienVan()`. (3) `catItems()`: is er niets sterkers, dan elk sterk mechanisme dat nog niet in de afspraak zit
+  (`S.extra`); pas als er geen over is "niets sterkers · bijstellen ›". (4) Alleen meten: `tests/wip/v558-salaris.spec.js` zegt op je back-up over welk
+  salaris de salariskeuze gaat en welke posten achter het tekort bij Reserveringen zitten. Spec `v558.spec.js` T8 t/m T10, sabotages `tools/v558-sab.json`.
 - **v558: KIEZEN IS HOOGUIT DRIE KEUZES MET EEN EFFECT IN EURO'S, ER LOOPT EEN AFSPRAAK PER GEDRAG, EN EEN AFSPRAAK KOMT UIT EEN CATALOGUS MET EEN
   STERKTE** (`v558`, gevraagd door de gebruiker, mockup "Minder kiezen en terugblik" v1; cache `minder-v558`). ALLEEN IN DE SALARISPERIODE
   (`eraEenheidNu()`); daarbuiten houdt Kiezen de vorm van v551. (1) `kiesKeuzes(C)` is de ENE lijst, met vier lezers: Kiezen, het getal op de tab, "N keuzes

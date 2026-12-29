@@ -41,8 +41,8 @@
   },
   {
    "naam": "T4 de oudere wordt verwijderd zonder logboek",
-   "zoek": "{ a.herzien={op:vandaagYMD(), hoe:hoe||'samengevoegd', met:b.a.id, naam:b.a.titel||b.a.wat||''}; n++; }",
-   "vervang": "{ SET.afspraken=afsprakenLijst().filter(z=>z!==a); n++; }"
+   "zoek": "    for(const d of in1) d.herzien=",
+   "vervang": "    SET.afspraken=afsprakenLijst().filter(z=>z!==a); for(const d of []) d.herzien="
   },
   {
    "naam": "T4 de vorige periode verliest de meting van de oudere",
@@ -51,8 +51,8 @@
   },
   {
    "naam": "T5 ook even sterke of zwakkere items",
-   "zoek": "L=L.filter(i=>AFSP_STERKTE[i.sterkte]>r); }",
-   "vervang": "r; }"
+   "zoek": "H=L.filter(i=>AFSP_STERKTE[i.sterkte]>r);",
+   "vervang": "H=L;"
   },
   {
    "naam": "T5 de winkeltelling negeert de winkel",
@@ -61,7 +61,7 @@
   },
   {
    "naam": "T5b de oude afspraak blijft lopen",
-   "zoek": "  afsprakenSamenvoegen('vervangen', a.id); window._cat=null;",
+   "zoek": "  afsprakenSamenvoegen(a.id); window._cat=null;",
    "vervang": "  window._cat=null;"
   },
   {
@@ -81,8 +81,8 @@
   },
   {
    "naam": "T6 het bedrag rondt naar boven",
-   "zoek": "Math.max(Math.floor(gem/10+1e-9)*10, 10)",
-   "vervang": "Math.max(Math.ceil(gem/10)*10, 10)"
+   "zoek": "return Math.max(Math.floor((potje>0?Math.min(potje, d):d)/10+1e-9)*10, 10); }",
+   "vervang": "return Math.max(Math.ceil((potje>0?Math.min(potje, d):d)/10)*10, 10); }"
   },
   {
    "naam": "T7 geen stap voor een bankhandeling",
@@ -108,6 +108,71 @@
    "naam": "pasvorm: de titel mag breken en er wordt niets kleiner",
    "zoek": "for(const c of ['kiezen-krap','kiezen-mini']) if(!past()) g.classList.add(c);",
    "vervang": ""
+  },
+  {
+   "naam": "T8 de oude regel: het gemiddelde op EUR 10 naar beneden",
+   "zoek": "function afspBedrag(gem, potje){ const d=gem*AFSP_DOEL_BEDRAG;",
+   "vervang": "function afspBedrag(gem, potje){ potje=0; const d=gem;"
+  },
+  {
+   "naam": "T8 de oude regel: het afgeronde gemiddelde min 1",
+   "zoek": "function afspAantal(gem, laatst){ return",
+   "vervang": "function afspAantal(gem, laatst){ return Math.max(Math.round(gem)-1, 1); return"
+  },
+  {
+   "naam": "T8b het potje telt niet mee",
+   "zoek": "(potje>0?Math.min(potje, d):d)/10+1e-9",
+   "vervang": "d/10+1e-9"
+  },
+  {
+   "naam": "T6 bezorgapps op je gemiddelde in plaats van 1",
+   "zoek": "const g=afspGem(k, Z, t=>afspIsWinkel(t, AFSP_BEZORG)), n=1;",
+   "vervang": "const g=afspGem(k, Z, t=>afspIsWinkel(t, AFSP_BEZORG)), n=2;"
+  },
+  {
+   "naam": "T6 wat weinig vraagt staat niet onderaan",
+   "zoek": "x.weinig=x.sterkte!=='zwak' && x.effect!=null && x.effect<AFSP_WEINIG;",
+   "vervang": "x.weinig=false;"
+  },
+  {
+   "naam": "T9 alleen de nieuwste blijft: de oudere is geen onderdeel meer",
+   "zoek": "y.herzien.hoe==='samengevoegd' && y.herzien.met===x.id",
+   "vervang": "false && y.herzien.met===x.id"
+  },
+  {
+   "naam": "T9 de stand is die van het beste onderdeel",
+   "zoek": "const S=L.slice().sort((x,y)=>x.rang-y.rang)[0];",
+   "vervang": "const S=L.slice().sort((x,y)=>y.rang-x.rang)[0];"
+  },
+  {
+   "naam": "T9b gelukt als een onderdeel gelukt is",
+   "zoek": "s:(G?G.mis.length>0:sp>x.lat)?'nee':'ok'",
+   "vervang": "s:(G?G.mis.length===G.L.length:sp>x.lat)?'nee':'ok'"
+  },
+  {
+   "naam": "T9 het logboek noemt de samenvoeging niet",
+   "zoek": "${!vast && a.soort==='gedrag' && a.cat && afspDelen(a).length>1?",
+   "vervang": "${false?"
+  },
+  {
+   "naam": "T9d hetzelfde mechanisme laat de andere onderdelen los",
+   "zoek": "    for(const d of in1) d.herzien={",
+   "vervang": "    for(const d of [a]) d.herzien={"
+  },
+  {
+   "naam": "T10 niets sterkers zodra de afspraak al sterk is",
+   "zoek": "L=L.filter(i=>i.sterkte==='sterk' && !M.includes(i.mech)); }",
+   "vervang": "L=[]; }"
+  },
+  {
+   "naam": "T10 ook een mechanisme dat er al in zit",
+   "zoek": "i.sterkte==='sterk' && !M.includes(i.mech)",
+   "vervang": "i.sterkte==='sterk'"
+  },
+  {
+   "naam": "T10 de stap van een onderdeel valt weg",
+   "zoek": "vd<=a.eind && !!afspDrager(a)); }   // ook",
+   "vervang": "vd<=a.eind && !afspraakHerzienVan(a)); }   // ook"
   }
  ]
 }

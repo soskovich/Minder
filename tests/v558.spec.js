@@ -73,10 +73,11 @@ test.describe('deel 2: afspraken', () => {
     await S.boot(page, { vices: true }); await S.herlaad(page); await S.tab(page, 'kiezen');
     const r = await page.evaluate(() => { const e = document.querySelector('[data-afsprij="afnieuw"]'); return { st: e.dataset.afspstatus, zin: e.querySelector('[data-afspmiszin]').textContent, k: [...e.querySelectorAll('[data-afspmiskeuze]')].map((b) => b.textContent.split('›')[0].trim()), tel: e.querySelector('[data-afspwinkeltel]').textContent, stips: e.querySelectorAll('[data-afspstip]').length }; });
     expect(r.st).toBe('mis'); expect(r.zin).toBe('De winkelgrens werkt, het bedrag nog niet.'); expect(r.k).toEqual(['sterker maken', 'bijstellen', 'stoppen']); expect(r.tel).toContain('deze periode 0×, vorige periode 4×, daarvoor 12×'); expect(r.stips).toBe(5);
+    /* een enkele afspraak: alleen strikt sterkere items (met onderdelen: T10) */
+    await page.evaluate(() => { SET.afspraken = SET.afspraken.filter((a) => a.id !== 'afoud'); });
     const cat = (id, mech) => page.evaluate(([id, mech]) => { const a = SET.afspraken.find((x) => x.id === id); if (mech) a.mech = mech; save(); openCatalogus(a.cat, id); const rang = { zwak: 0, gemiddeld: 1, sterk: 2 }; const I = [...document.querySelectorAll('[data-catitem]')].map((e) => rang[e.dataset.catsterkte]); return { nu: rang[afspSterkte(a)], I, alle: afspItems(a.cat).map((i) => rang[i.sterkte]), geen: !!document.querySelector('[data-catgeensterker]') }; }, [id, mech]);
     const zwak = await cat('afnieuw', 'wilskracht'); expect(zwak.nu).toBe(0); expect(zwak.I.length).toBeGreaterThan(1); expect(zwak.I.every((x) => x > 0)).toBe(true); expect(zwak.alle.filter((x) => x === 0).length).toBeGreaterThan(0);
     const mid = await cat('afnieuw', 'vervangen'); expect(mid.nu).toBe(1); expect(mid.I.length).toBeGreaterThan(1); expect(mid.I.every((x) => x === 2)).toBe(true);
-    const sterk = await cat('afnieuw', 'winkelgrens'); expect(sterk.I).toEqual([]); expect(sterk.geen).toBe(true);
     /* bijstellen en stoppen, elk met zijn reden */
     await page.evaluate(() => openAfspBijstel('afnieuw')); expect(await page.locator('[data-afspbijzet]').isDisabled()).toBe(true); await page.fill('#afspBijVeld', '75'); await page.click('[data-afspbijzet]'); expect(await page.evaluate(() => { const a = SET.afspraken.find((x) => x.id === 'afnieuw'); return [afspraakMeetlat(a), a.bijgesteld.length]; })).toEqual([75, 1]);
     await page.evaluate(() => openAfspStop('afnieuw')); expect(await page.locator('[data-afspstopzet]').isDisabled()).toBe(true); await page.click('[data-afspreden="te streng"]'); await page.click('[data-afspstopzet]');
@@ -84,11 +85,11 @@ test.describe('deel 2: afspraken', () => {
   });
   test('T5b sterker vastleggen vervangt de oude afspraak: er blijft er een', async ({ page }) => {
     await S.boot(page, { vices: true }); await S.herlaad(page);
-    const r = await page.evaluate(() => { const a = SET.afspraken.find((x) => x.id === 'afnieuw'); a.mech = 'wilskracht'; save(); openCatalogus('vices', 'afnieuw'); catKies('space'); catVast(); const L = SET.afspraken.filter((x) => x.cat === 'vices' && !afspraakHerzienVan(x)); return { n: L.length, mech: L[0].mech, oud: a.herzien.hoe, wk: L[0].eind }; });
+    const r = await page.evaluate(() => { const a = SET.afspraken.find((x) => x.id === 'afnieuw'); a.mech = 'wilskracht'; save(); SET.afspraken = SET.afspraken.filter((x) => x.id !== 'afoud'); openCatalogus('vices', 'afnieuw'); catKies('space'); catVast(); const L = SET.afspraken.filter((x) => x.cat === 'vices' && !afspraakHerzienVan(x)); return { n: L.length, mech: L[0].mech, oud: a.herzien.hoe, wk: L[0].eind }; });
     expect(r).toEqual({ n: 1, mech: 'apart geld', oud: 'vervangen', wk: '2027-01-31' });
-    /* ook zonder "sterker maken": een nieuwe afspraak op hetzelfde gedrag vervangt de lopende, die in het logboek blijft */
-    const q = await page.evaluate(() => { closeSheet(); const oud = SET.afspraken.find((x) => x.cat === 'vices' && !afspraakHerzienVan(x)); openCatalogus('vices'); catKies('pas'); catVast(); const L = SET.afspraken.filter((x) => x.cat === 'vices' && !afspraakHerzienVan(x)); return { n: L.length, item: L[0].item, hoe: (oud.herzien || {}).hoe, met: (oud.herzien || {}).met === L[0].id }; });
-    expect(q).toEqual({ n: 1, item: 'pas', hoe: 'vervangen', met: true });
+    /* hetzelfde mechanisme (apart geld) vervangt; een ander mechanisme komt erbij als onderdeel */
+    const q = await page.evaluate(() => { closeSheet(); const L = () => SET.afspraken.filter((x) => x.cat === 'vices' && !afspraakHerzienVan(x)), oud = L()[0]; openCatalogus('vices'); catKies('space'); catVast(); const nw = L()[0], hoe1 = oud.herzien.hoe; closeSheet(); openCatalogus('vices'); catKies('pas'); catVast(); return { hoe1, n: L().length, hoe2: nw.herzien.hoe, delen: afspDelen(L()[0]).map((d) => d.item), stappen: afspStapLijst().map((a) => a.item) }; });
+    expect(q).toEqual({ hoe1: 'vervangen', n: 1, hoe2: 'samengevoegd', delen: ['pas', 'space'], stappen: ['space', 'pas'] });
   });
 });
 
@@ -97,9 +98,12 @@ test.describe('deel 3: de catalogus', () => {
   test('T6 uit eten: bedragen, aantallen, winkelgrens bij 44%, en wilskracht is niet kiesbaar', async ({ page }) => {
     await S.boot(page); const r = await lees(page, 'uiteten'), it = (id) => r.items.find((x) => x.id === id);
     expect(r.n).toBe('14|9|4'); expect(r.ziet).toContain('Burger Voorbeeld 12×');
-    /* (14+9+4) x 12,50 / 3 = 112,50 -> 110; gemiddeld 9 keer -> 8; de winkel 12 / 3 = 4 -> 3 */
-    expect(it('space').tekst).toContain('Eigen Space met €110 per periode'); expect(it('space').tekst).toContain('≤ €110'); expect(it('plannen').tekst).toContain('8× per periode, vooraf gepland'); expect(it('plannen').tekst).toContain('Minder doet het'); expect(it('winkel').tekst).toContain('Hooguit 3× per periode bij Burger Voorbeeld'); expect(it('bezorg').st).toBe('sterk'); expect(it('kantoor').st).toBe('gemiddeld');
-    expect(it('plannen').tekst).toContain('−€13 per periode · schatting');   // (9 - 8) x 12,50
+    /* RONDE 2: het doel is strenger (zie T8). Gemiddeld (14+9+4) x 12,50 / 3 = 112,50, x 0,8 = 90; het potje is 55 -> 50. Gemiddeld 9 keer x 0,7 = 6,3 en de
+       laatste periode 4 -> 4. De winkel gemiddeld 4 x 0,7 = 2,8 en laatst 2 -> 2. Bezorgapps: gemiddeld 1 bestelling, dus min 1 bestelling = 0 */
+    expect(await page.evaluate(() => afspPotje('uiteten'))).toBe(55);
+    expect(it('space').tekst).toContain('Eigen Space met €50 per periode'); expect(it('space').tekst).toContain('≤ €50'); expect(it('plannen').tekst).toContain('4× per periode, vooraf gepland'); expect(it('plannen').tekst).toContain('Minder doet het'); expect(it('winkel').tekst).toContain('Hooguit 2× per periode bij Burger Voorbeeld'); expect(it('bezorg').st).toBe('sterk'); expect(it('kantoor').st).toBe('gemiddeld');
+    expect(it('plannen').tekst).toContain('−€63 per periode · schatting');   // (9 - 4) x 12,50
+    expect(it('bezorg').tekst).toContain('Hooguit 1 keer bezorging per periode'); expect(it('bezorg').tekst).toContain('vraagt weinig verandering'); expect(r.items.map((x) => x.id)).toEqual(['space', 'plannen', 'winkel', 'kantoor', 'bezorg', 'wachten']); for (const x of r.items) expect(x.tekst).not.toContain('niet minder dan je gemiddelde');
     const Z = r.items.filter((x) => x.st === 'zwak'); expect(Z.map((x) => x.id)).toEqual(['wachten']); expect(r.items[r.items.length - 1].id).toBe('wachten'); expect(Z[0].rand).toBe('dashed'); expect(Z[0].tekst).toContain('leunt op wilskracht'); expect(Z[0].kies).toBe(false);
     expect(await page.evaluate(() => { catKies('wachten'); const n = SET.afspraken ? SET.afspraken.length : 0; window._cat.item = 'wachten'; renderCatalogus(); const uit = document.querySelector('[data-catvast]').disabled; catVast(); return [uit, (SET.afspraken || []).length - n]; })).toEqual([true, 0]);
   });
@@ -122,7 +126,7 @@ test.describe('deel 3: de catalogus', () => {
   });
   test('T7b een handeling bij de bank is een stap met Gedaan en Nog niet; na Nog niet een herinnering na 2 dagen', async ({ page }) => {
     await S.boot(page); await page.evaluate(() => { openCatalogus('uiteten'); catKies('space'); }); await page.click('[data-catvast]');
-    await expect(page.locator('#afspStap')).toContainText("Heb je de Space 'Uit eten' met €110 aangemaakt?");
+    await expect(page.locator('#afspStap')).toContainText("Heb je de Space 'Uit eten' met €50 aangemaakt?");
     const stap = () => page.evaluate(() => { openKanIkBetalen(); const e = document.querySelector('[data-liqstap^="afsp:"]'), r = e ? { t: e.textContent, stand: e.dataset.liqstapstand, k: e.querySelectorAll('[data-afspstapja],[data-afspstapnee]').length } : null; closeSheet(); return r; });
     const s1 = await stap(); expect(s1).not.toBe(null); expect(s1.t).toContain('Heb je de Space'); expect(s1.k).toBe(2); expect(s1.stand).toBe('nog');
     await page.evaluate(() => openAfspStap(SET.afspraken[SET.afspraken.length - 1].id)); await page.click('[data-afspstapnee]');
@@ -134,8 +138,59 @@ test.describe('deel 3: de catalogus', () => {
     await S.boot(page, { tempo2: true });
     const r = await page.evaluate((LEEF) => { const doe = (id) => { SET.afspraken = []; openCatalogus('uiteten'); catKies(id); if (id === 'kantoor') { catDag(1); catDag(2); } catVast(); return SET.afspraken[0]; }, add = (d, naam) => { const t = { id: 'm' + d + naam, date: d, amount: -10, acc: LEEF, name: naam, desc: 'BEA, Betaalpas ' + naam, src: 'csv', refNums: [] }; categorize(t); TX.push(t); OVR[t.id] = 'uiteten'; };
       add('2026-12-27', 'Burger Voorbeeld'); add('2026-12-28', 'Burger Voorbeeld'); add('2026-12-28', 'Eetplek A Voorbeeld'); save(); const uit = {}; for (const id of ['space', 'winkel', 'kantoor']) { const M = afspMeting(doe(id)); uit[id] = [M.nu, M.weken, M.dagen, M.lim]; } return uit; }, S.LEEF);
-    /* 28 dec is een maandag; de boeking van 27 dec en de Bistro van 26 dec tellen niet. 35 dagen: 110 x 35 / 30,4 = 127; 3 x 35 / 30,4 = 3,45 -> 3 */
-    expect(r.space).toEqual([20, 5, 35, 127]); expect(r.winkel).toEqual([1, 5, 35, 3]); expect(r.kantoor[0]).toBe(2);
+    /* 28 dec is een maandag; de boeking van 27 dec en de Bistro van 26 dec tellen niet. Hier is het potje 100 en het gemiddelde 119,17 x 0,8 = 95 -> 90. 35 dagen: 90 x 35 / 30,4 = 103,6 -> 104; 2 x 35 / 30,4 = 2,3 -> 2 */
+    expect(r.space).toEqual([20, 5, 35, 104]); expect(r.winkel).toEqual([1, 5, 35, 2]); expect(r.kantoor[0]).toBe(2);
+  });
+});
+
+test.describe('ronde 2', () => {
+  const items = (page) => page.evaluate(() => Object.fromEntries(afspItems('uiteten').map((i) => [i.id, { titel: i.titel, eff: i.effect, m: i.meet }])));
+  test('T8 het doel is het laagste van je potje en 0,8 × je gemiddelde, en van 0,7 × je aantal en je laatste periode', async ({ page }) => {
+    await S.boot(page, { acht: 160 }); expect(await page.evaluate(() => { const Z = afspZiet('uiteten'); return Z.P.map((p) => [p.n, p.bedrag]); })).toEqual([[10, 134], [8, 208], [4, 63]]); expect(await page.evaluate(() => afspPotje('uiteten'))).toBe(160);
+    const r = await items(page); /* 405 / 3 = 135, x 0,8 = 108 -> 100, effect 35; gemiddeld 7 (7,33) x 0,7 = 4,9 -> 4, en de laatste periode 4 */
+    expect(r.space.titel).toBe('Eigen Space met €100 per periode'); expect(r.space.m.bedrag).toBe(100); expect(r.space.eff).toBe(35); expect(r.plannen.m.n).toBe(4); expect(r.winkel).toBe(undefined);
+    await page.evaluate(() => { openCatalogus('uiteten'); }); expect(await page.locator('[data-catitem="space"] [data-catmeet]').textContent()).toContain('≈ −€35 per periode · schatting');
+    /* elk van de twee kanten kan de laagste zijn */
+    expect(await page.evaluate(() => [afspAantal(10, 9), afspAantal(10, 5), afspAantal(1.3, 0), afspBedrag(135, 0), afspBedrag(135, 105), afspBedrag(8, 300)])).toEqual([7, 5, 1, 100, 100, 10]);
+  });
+  test('T8b een potje van €80 is lager dan 0,8 × je gemiddelde: Space €80', async ({ page }) => {
+    await S.boot(page, { acht: 80 }); const r = await items(page); expect(r.space.titel).toBe('Eigen Space met €80 per periode'); expect(r.space.eff).toBe(55);
+  });
+  test('T9 twee afspraken op een gedrag zijn een afspraak met twee onderdelen, elk met een eigen stand', async ({ page }) => {
+    await S.boot(page, { vices: true, vicesPotje: 100 }); await S.herlaad(page); await page.evaluate(() => { TX.find((x) => x.name === 'Slijter Voorbeeld').amount = -182; save(); }); await S.tab(page, 'kiezen');
+    const kaart = () => page.evaluate(() => { const e = document.querySelector('[data-afsprij="afnieuw"]'); return { n: document.querySelectorAll('[data-afsprij]').length, naam: e.querySelector('summary .kz-een').textContent, st: e.dataset.afspstatus, rij: [...e.querySelectorAll('[data-afsprijdeel]')].map((x) => x.textContent.replace(/\u00a0/g, ' ')), delen: [...e.querySelectorAll('[data-afspdeel]')].map((d) => [d.dataset.afspdeel, d.dataset.afspdeelstand, +d.dataset.afspdeellat]), zin: (e.querySelector('[data-afspmiszin]') || {}).textContent, status: afspraakStand(SET.afspraken.find((a) => a.id === 'afnieuw')).status, X: maandVooruit().potjes.find((p) => p.k === 'vices').eindR }; });
+    const k = await kaart(), X = Math.round(k.X); expect(X).toBeGreaterThanOrEqual(182);
+    expect(k.n).toBe(1); expect(k.naam).toBe('Vices: €100 apart + niet bij Kiosk Voorbeeld'); expect(k.delen).toEqual([['afnieuw', 'koers', 0], ['afoud', 'mis', 100]]); expect(k.rij).toEqual(['Kiosk Voorbeeld 0× ✓', `Vices ≈ €${X} tegen €100 ✗`]); expect(k.st).toBe('mis'); expect(k.status).toBe('nietgezien'); expect(k.zin).toBe('De winkelgrens werkt, het bedrag nog niet.');
+    expect(await page.evaluate(() => { go('logboek'); const t = (id) => document.querySelector(`[data-logafspraak="${id}"]`).textContent; return [t('afoud'), t('afnieuw')]; })).toEqual([expect.stringContaining('samengevoegd met Vices: een afspraak voor Kiosk Voorbeeld'), expect.stringContaining('samengevoegd tot één afspraak met 2 onderdelen · Vices: €100 apart + niet bij Kiosk Voorbeeld')]);
+  });
+  test('T9b het oordeel van een afgesloten periode: pas gelukt als alle onderdelen gelukt zijn', async ({ page }) => {
+    await S.boot(page, { vices: true, vicesPotje: 100 }); await S.herlaad(page);
+    const boek = (bedrag) => page.evaluate((b) => { TX.find((x) => x.name === 'Slijter Voorbeeld').amount = -b; save(); }, bedrag); const eind = await page.evaluate(() => eraEenheidNu().eind); await pinDatum(page, eind);
+    const oordeel = () => page.evaluate(() => { const r = weekmRitmeSnapshot('P:' + eraEenheidNu().start).find((x) => x.id === 'afnieuw'); return [r.s, r.delen.map((d) => d.s)]; });
+    await boek(60); expect(await oordeel()).toEqual(['ok', ['ok', 'ok']]); await boek(182); expect(await oordeel()).toEqual(['nee', ['ok', 'nee']]);
+    await page.evaluate((LEEF) => { TX.find((x) => x.name === 'Slijter Voorbeeld').amount = -60; const k = { date: '2027-01-05', amount: -5, acc: LEEF, name: 'Kiosk Voorbeeld', desc: 'BEA, Betaalpas Kiosk Voorbeeld', src: 'csv', refNums: [] }; categorize(k); TX.push(k); OVR[k.id] = 'vices'; save(); }, S.LEEF); expect(await oordeel()).toEqual(['nee', ['nee', 'ok']]);
+  });
+  test('T9c een onderdeel bijstellen raakt alleen dat onderdeel; wat ronde 1 al samenvoegde is weer een onderdeel', async ({ page }) => {
+    await S.boot(page, { vices: true, vicesPotje: 100 }); await page.evaluate(() => { SET.afspraken.find((a) => a.id === 'afoud').herzien = { op: '2026-12-28', hoe: 'samengevoegd', met: 'afnieuw', naam: 'Vices: een afspraak voor Kiosk Voorbeeld' }; }); await S.herlaad(page); await S.tab(page, 'kiezen');
+    expect(await page.locator('[data-afsprij="afnieuw"] [data-afspdeel]').count()).toBe(2);
+    await page.evaluate(() => openAfspBijstel('afnieuw')); expect(await page.locator('[data-afspbijdeel]').count()).toBe(2); expect(await page.locator('#afspBijVeld').count()).toBe(0);
+    await page.click('[data-afspbijdeel="afnieuw"]'); await page.fill('#afspBijVeld', '2'); await page.click('[data-afspbijzet]');
+    expect(await page.evaluate(() => afspDelenStand(SET.afspraken.find((a) => a.id === 'afnieuw')).L.map((x) => [x.id, x.lim]))).toEqual([['afnieuw', 2], ['afoud', 100]]);
+    await page.evaluate(() => openAfspBijstel('afoud', 1)); await page.fill('#afspBijVeld', '75'); await page.click('[data-afspbijzet]'); expect(await page.evaluate(() => afspNaam(SET.afspraken.find((a) => a.id === 'afnieuw')))).toBe('Vices: €75 apart + hooguit 2× bij Kiosk Voorbeeld');
+  });
+  test('T9d hetzelfde mechanisme opnieuw vastleggen vervangt alleen dat onderdeel: de rest blijft erin', async ({ page }) => {
+    await S.boot(page, { vices: true, vicesPotje: 100 }); await S.herlaad(page);
+    const r = await page.evaluate(() => { const keer = () => { openCatalogus('vices'); catKies('space'); catVast(); closeSheet(); const L = SET.afspraken.filter((a) => a.cat === 'vices' && !afspraakHerzienVan(a)); return [L.length, afspMechs(L[0]).sort(), afspNaam(L[0])]; }; const a = keer(), b = keer(); return { a, b, oud: SET.afspraken.find((x) => x.id === 'afoud').herzien.hoe, wk: SET.afspraken.find((x) => x.id === 'afnieuw').herzien.hoe }; });
+    for (const x of [r.a, r.b]) { expect(x[0]).toBe(1); expect(x[1]).toEqual(['apart geld', 'winkelgrens']); expect(x[2]).toContain('+ niet bij Kiosk Voorbeeld'); } expect(r.oud).toBe('vervangen'); expect(r.wk).toBe('samengevoegd');
+  });
+  test('T10 sterker maken biedt de sterke mechanismen die er nog niet in zitten als extra onderdeel', async ({ page }) => {
+    await S.boot(page); const zet = (id) => page.evaluate((id) => { catKies(id); if (id === 'plannen') catAvond('2027-01-02'); catVast(); closeSheet(); return SET.afspraken.filter((a) => a.cat === 'uiteten' && !afspraakHerzienVan(a)).map((a) => a.id); }, id);
+    const sheet = (id) => page.evaluate((id) => { openCatalogus('uiteten', id || undefined); return { I: [...document.querySelectorAll('[data-catitem]')].map((e) => e.dataset.catitem), geen: (document.querySelector('[data-catgeensterker]') || {}).textContent || '', extra: (document.querySelector('[data-catextra]') || { dataset: {} }).dataset.catextra, vast: !!document.querySelector('[data-catvast]') }; }, id);
+    await sheet(); await zet('winkel'); await sheet(); let L = await zet('space'); expect(L).toHaveLength(1); expect(await page.evaluate((id) => afspMechs(SET.afspraken.find((a) => a.id === id)).sort(), L[0])).toEqual(['apart geld', 'winkelgrens']);
+    const s = await sheet(L[0]); expect(s.I).toEqual(['plannen', 'bezorg']); expect(s.geen).toBe(''); expect(s.extra).toBe('1'); expect(s.vast).toBe(true);
+    L = await zet('bezorg'); expect(L).toHaveLength(1); expect((await sheet(L[0])).I).toEqual(['plannen']); L = await zet('plannen'); expect(L).toHaveLength(1); expect(await page.evaluate((id) => afspDelen(SET.afspraken.find((a) => a.id === id)).map((d) => d.item).sort(), L[0])).toEqual(['bezorg', 'plannen', 'space', 'winkel']);
+    const v = await sheet(L[0]); expect(v.I).toEqual([]); expect(v.geen).toContain('niets sterkers · bijstellen'); await page.click('[data-catgeensterker]'); expect(await page.locator('[data-afspbijdeel]').count()).toBe(4);
+    await page.evaluate(() => closeSheet()); await S.tab(page, 'kiezen'); expect(await page.locator('[data-afsprij] [data-afspdeel]').count()).toBe(4); expect(await page.evaluate(() => afspStapLijst().map((a) => a.item).sort())).toEqual(['bezorg', 'plannen', 'space']);
   });
 });
 
@@ -145,7 +200,7 @@ for (const [w, h] of [[393, 740], [390, 844], [360, 700]]) test(`pasvorm ${w}x${
   const breed = () => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth); const nul = async () => { expect(await breed()).toBeLessThanOrEqual(0); expect(await H.breuken(page, 'maand')).toEqual([]); }; await nul();
   await page.evaluate(() => { for (const e of document.querySelectorAll('#gripKiezenKaart details')) e.open = true; }); await nul();   // elke keuze en de afspraakkaart open
   const sheet = async () => { const r = await page.evaluate(() => { const s = document.getElementById('sheet'), R = s.getBoundingClientRect(); return { over: s.scrollWidth - s.clientWidth, uit: [...s.querySelectorAll('*')].filter((e) => { const b = e.getBoundingClientRect(); return b.width > 0 && (b.right > R.right + 0.5 || b.left < R.left - 0.5) && !e.classList.contains('sheet-voet') && !(e.parentElement && e.parentElement.closest('.kz-een')); }).map((e) => e.outerHTML.slice(0, 90)) }; }); expect(r).toEqual({ over: 0, uit: [] }); expect(await H.breuken(page, 'sheet')).toEqual([]); };
-  for (const f of ["openCatalogus('uiteten');catKies('plannen');catAvond('2027-01-15');catAvond('2027-01-02')", "openCatalogus('uiteten');catKies('kantoor')", "openCatalogus('vices','afnieuw')", 'openKiesNog()', "openKiesGrens('boodschappen')", "openAfspBijstel('afnieuw')", "openAfspStop('afnieuw','te streng')", 'openWeekmSheet()', "openKiesKaart('kiesopnbron')", "openCatalogus('uiteten');catKies('space');catVast()"]) { await page.evaluate((f) => { closeSheet(); eval(f); }, f); await page.waitForTimeout(60); expect(await page.evaluate(() => document.getElementById('sheetBg').classList.contains('show')), f).toBe(true); await sheet(); }
+  for (const f of ["openCatalogus('uiteten');catKies('plannen');catAvond('2027-01-15');catAvond('2027-01-02')", "openCatalogus('uiteten');catKies('kantoor')", "openCatalogus('vices','afnieuw')", "openAfspBijstel('afnieuw',1)", 'openKiesNog()', "openKiesGrens('boodschappen')", "openAfspBijstel('afnieuw')", "openAfspStop('afnieuw','te streng')", 'openWeekmSheet()', "openKiesKaart('kiesopnbron')", "openCatalogus('uiteten');catKies('space');catVast()"]) { await page.evaluate((f) => { closeSheet(); eval(f); }, f); await page.waitForTimeout(60); expect(await page.evaluate(() => document.getElementById('sheetBg').classList.contains('show')), f).toBe(true); await sheet(); }
   expect(E).toEqual([]);
 });
 

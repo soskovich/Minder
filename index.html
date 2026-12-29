@@ -9702,6 +9702,8 @@ function afspraakStand(a, eind){
   if(!a) return null;
   const H=afspHerzienIn(a, eind);
   if(H) return {status:'herzien', feit:afspHerzienTekst(H), af:true};
+  if(a.soort==='gedrag' && a.cat){ let P=null; if(eind) try{ P=periodeVan(eind); }catch(_){} if(P) P=Object.assign({}, P, {eind});   // v558 r2: onderdelen
+    const G=afspDelenStand(a, P); if(G) return {status:G.over?'nietgezien':G.klaar?'gezien':'loopt', feit:G.t, af:G.klaar, delen:G}; }
   if(a.meet) return afspMeetStand(a);   // v558: een afspraak met een eigen meetregel
   if(a.soort==='aflossen') return aflosAfspraakStand(a);   // v538: gemeten aan de gekoppelde termijnen van de schuld
   const nu=thisYM();
@@ -12207,7 +12209,7 @@ function logAfspraakRij(a, oud){
   let d=''; try{ d=new Date(String(a.op)+'T00:00:00').toLocaleDateString('nl-NL',{day:'numeric',month:'short'}); }catch(_){}
   const H0=afspraakHerzienVan(a), vast=H0 && (['samengevoegd','vervangen'].includes(H0.hoe) || H0.reden)?H0:null, H=oud?H0:null, hz=H&&!vast?(H.hoe==='gestopt'?'gestopt':'overschreven'):'';
   return `<div class="row" data-logafspraak="${esc(a.id)}" data-geldend="${oud?0:1}" style="gap:10px;align-items:baseline;padding:${oud?'4px 0 4px 12px':'6px 0 2px'};cursor:pointer${oud?';color:var(--mut2)':''}" onclick="openAfspraak('${esc(a.id)}')">
-    <span style="flex:1;min-width:0;${oud?'font-size:var(--fs-sm)':'font-size:var(--fs-sm);font-weight:600'}">${K.kop}${vast?`<span class="small" data-logherzien="${esc(vast.hoe)}" style="display:block;font-weight:400;color:var(--mut2);line-height:1.4">${esc(afspHerzienTekst(vast))}</span>`:''}</span>
+    <span style="flex:1;min-width:0;${oud?'font-size:var(--fs-sm)':'font-size:var(--fs-sm);font-weight:600'}">${K.kop}${vast?`<span class="small" data-logherzien="${esc(vast.hoe)}" style="display:block;font-weight:400;color:var(--mut2);line-height:1.4">${esc(afspHerzienTekst(vast))}</span>`:''}${!vast && a.soort==='gedrag' && a.cat && afspDelen(a).length>1?`<span class="small" data-logdelen="${afspDelen(a).length}" style="display:block;font-weight:400;color:var(--mut2);line-height:1.4">samengevoegd tot één afspraak met ${afspDelen(a).length} onderdelen · ${esc(afspNaam(a))}</span>`:''}</span>
     <span class="small" style="white-space:nowrap;color:var(--mut2)">${[K.sub,d,hz].filter(Boolean).join(' · ')}</span></div>`;
 }
 /* v366: OVERSCHREVEN AFSPRAKEN STAAN INGEKLAPT ONDER DE GELDENDE. Openklappen is een weergave en wordt niet bewaard. */
@@ -14330,7 +14332,7 @@ function openOorzaakAfspraak(key, soort){ const C=gripCyc(); let V=null; try{ V=
 function oorzaakAfspraakZet(key, soort){ const C=gripCyc(); let V=null; try{ V=maandVooruit(); }catch(_){}
   const s=C.sym.find(x=>oorzaakSleutel(x)===key); if(!s) return; const X=oorzaakAnalyse(s, V), b=X.bevestigd.find(x=>x.soort===soort); if(!b) return;   // leest opnieuw (v319)
   const T=oorzaakAfspraakTekst(X, b), m=thisYM(), herstel=setSnap(['afspraken']);
-  const nwA=afspraakMaak({soort:'gedrag', oorzaak:soort, key:'oorz:'+key, cat:X.k||'', wat:T.wat, titel:T.naam, maxWeek:T.maxWeek||0, bedrag:T.bedrag||0, van:m, tot:m}); afsprakenSamenvoegen('vervangen', nwA.id);
+  const nwA=afspraakMaak({soort:'gedrag', oorzaak:soort, key:'oorz:'+key, cat:X.k||'', wat:T.wat, titel:T.naam, maxWeek:T.maxWeek||0, bedrag:T.bedrag||0, van:m, tot:m}); afsprakenSamenvoegen(nwA.id);
   save(); keuzeKlaar(`${T.naam} · afspraak`, herstel); }
 /* v430 (R8): DE KEUZE BIJ DE BETAALREKENING: opzij verlagen of een buffer laten staan, met het gevolg vooraf. Opzij verlagen zet je
    spaarinleg (dezelfde instelling als Plan); een buffer is een afspraak met jezelf. Beide worden een afspraak in Al gekozen. */
@@ -16867,9 +16869,9 @@ function verhoudingRijNaam(r){ const mn=f3MN(r.ym)||String(r.ym||''); if(!r.U) r
 /* v511 (punt 2): een keuze uit de vorige maand of periode staat bij "Mee uit vorige periode" (de terugcheck), nooit opnieuw bij Te
    kiezen. Gemeten op 1 dec: "Op je salarisdag eerst €825 opzij" bij Te kiezen naast de gekozen €955 bij Mee. */
 function oorzaakAfspraakVorige(id){ const m=thisYM(), pm=valtOpYmPlus(m,-1), p=String(id).split(':'); const key='oorz:'+p.slice(1,-1).join(':'), soort=p[p.length-1];
-  return afsprakenLijst().find(a=>a.soort==='gedrag' && a.key===key && a.oorzaak===soort && String(a.tot)===pm && !afspraakHerzienVan(a))||null; }
+  return afsprakenLijst().find(a=>a.soort==='gedrag' && a.key===key && a.oorzaak===soort && String(a.tot)===pm && !!afspDrager(a))||null; }
 function oorzaakAfspraakDezeMaand(id){ const m=thisYM(), p=String(id).split(':'); const key='oorz:'+p.slice(1,-1).join(':'), soort=p[p.length-1];
-  return afsprakenLijst().find(a=>a.soort==='gedrag' && a.key===key && a.oorzaak===soort && String(a.van)<=m && String(a.tot)>=m && !afspraakHerzienVan(a))||null; }
+  return afsprakenLijst().find(a=>a.soort==='gedrag' && a.key===key && a.oorzaak===soort && String(a.van)<=m && String(a.tot)>=m && !!afspDrager(a))||null; }
 /* ===== ZIEN ===== */
 /* De balk van een maand (salarisBalk) met bedrag en deel van het salaris per stuk. */
 const SALBALK_KLEUR={vast:'var(--mut)', potjes:'var(--teal)', buiten:'var(--amber)', opzij:'var(--green)', resbel:'var(--mut2)', andere:'var(--blue)', rest:'var(--bar)'};   // v500: reserveringen en beleggen, andere inkomsten
@@ -17181,7 +17183,7 @@ function opvaltAfspraakWinkel(a, L){ const t=`${a.titel||''} ${a.wat||''}`.toLow
     if(t.includes(n) || (kort.length>=5 && t.includes(kort))){ if(!best || n.length>String(best.naam).length) best=o; } }
   return best; }
 function opvaltAfspraken(k, P, L){ const sm=String(P.start).slice(0,7), vd=vandaagYMD();
-  return afsprakenLijst().filter(a=>a && !afspraakHerzienVan(a) && String(a.op||'')<=vd && String(a.tot||'9999-99')>=sm)
+  return afsprakenLijst().filter(a=>a && !!afspDrager(a) && String(a.op||'')<=vd && String(a.tot||'9999-99')>=sm)
     .map(a=>({a, winkel:opvaltAfspraakWinkel(a, L)})).filter(x=>x.winkel || x.a.cat===k)
     .sort((x,y)=>String(y.a.op||'').localeCompare(String(x.a.op||''))); }
 function opvaltDagen(a, b){ return a>b?0:Math.round((new Date(b+'T00:00:00')-new Date(a+'T00:00:00'))/864e5)+1; }
@@ -18021,7 +18023,7 @@ function gripAfsprakenPeriode(P0){   // v536: met een periode als argument (de a
       return {i, week:i+1, label:laatste?dagKort(w.eind):`wk ${i+1}`, start:w.start, eind:w.eind, dagen:d, wl, s:af?(sp>wl?'over':'ok'):'', af, nu, sp, pro:wl, begonnen}; });
     const elNu=Math.min(Math.max(Math.round((new Date(totD+'T00:00:00')-new Date(start+'T00:00:00'))/864e5)+1,0),dagen), proNu=Math.round(lat*elNu/Math.max(dagen,1)), spNu=sumCat(start, totD, a.cat);
     const nuWk=weken.findIndex(w=>w.start<=vandaag && vandaag<=w.eind), mis=spNu>proNu;
-    return {a, cat:a.cat, cn, naam:a.titel||cn, wat:a.wat||'', klasse:afspraakKlasse(a), lat, perWeek, stips, spNu, proNu, mis, nuWk, nuWkLabel:nuWk>=0&&nuWk<weken.length-1?`wk ${nuWk+1}`:dagKort(eind)}; });
+    return {a, cat:a.cat, cn, naam:afspNaam(a, eind), wat:a.wat||'', klasse:afspraakKlasse(a), lat, perWeek, stips, spNu, proNu, mis, nuWk, nuWkLabel:nuWk>=0&&nuWk<weken.length-1?`wk ${nuWk+1}`:dagKort(eind)}; });
   return {P, start, eind, dagen, weken, afspraken:uit}; }
 /* ===== v536: HET RITME VAN EEN PERIODE (weekmeting, doorvraag, bijstelmoment, halverwege, afsluiten) =====
    DE AFSPRAKEN VAN EEN PERIODE: een gedrag-afspraak met een categorie (en dus een meetlat op zijn potje), regel of vanzelf, niet herzien,
@@ -18030,7 +18032,7 @@ function gripAfsprakenPeriode(P0){   // v536: met een periode als argument (de a
    periode. Een vanzelf-afspraak krijgt een stipje en geen vraag. */
 function weekmAfspraken(P){ if(!P) return []; const sm=String(P.start).slice(0,7);
   return afsprakenLijst().filter(a=>a && a.soort==='gedrag' && a.cat && CATS[a.cat] && !a.meet && !afspHerzienIn(a, P.eind) && ['regel','vanzelf'].includes(afspraakKlasse(a))
-    && String(a.tot||'')>=sm && String(a.op||'')<=String(P.eind) && afspraakMeetlat(a)!=null); }
+    && afspTotMaand(a)>=sm && String(a.op||'')<=String(P.eind) && afspraakMeetlat(a)!=null); }
 function weekmDagen(w){ return Math.round((new Date(w.eind+'T00:00:00')-new Date(w.start+'T00:00:00'))/864e5)+1; }
 function weekmLog(x){ SET.weekMetingLog=SET.weekMetingLog||[]; SET.weekMetingLog.push(Object.assign({op:vandaagYMD(), ts:Date.now()}, x)); }
 function weekmLees(P, id, wk){ return ((((SET.weekMeting||{})[P.start]||{})[id]||{})[wk])||null; }
@@ -18122,7 +18124,7 @@ function weekmBijstelHtml(){ let L=[]; try{ L=weekmBijstel(); }catch(_){} if(!L.
       <div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap">${O?`<button class="btn sec" data-bijstelkies="${O.k}" style="flex:1;min-width:140px" onclick="weekmBijstelKies('${iq}','${O.k}')">${esc(O.lab)}</button>`:''}<button class="btn sec" data-bijstelkies="laten" style="flex:1;min-width:120px" onclick="weekmBijstelKies('${iq}','laten')">Laten staan</button></div></div>`; }).join(''); }
 /* ===== v536 (deel 3): HALVERWEGE. Vanaf week 3: het verwachte eind van het potje (maandVooruit, eindR; dezelfde rekenwijze als "Als je
    zo doorgaat" op Zien) tegen de meetlat. */
-function weekmHalverwege(A, x){ if(!A || A.weken.length<3 || vandaagYMD()<A.weken[2].start) return null;
+function weekmHalverwege(A, x){ if(!A || A.weken.length<3 || vandaagYMD()<A.weken[2].start || afspDelen(x.a, A.eind).length>1) return null;   // v558 r2: met onderdelen zegt elk onderdeel het zelf
   const X=afspVerwacht(A, x);   /* v551 (deel 2): dezelfde verwachte uitkomst als de status-chip, dus nooit "op koers" naast "haal je het niet" */
   return {X, lat:x.lat, haal:X<=x.lat}; }
 /* ===== v536 (deel 4): DE AFSLUITING LEGT DE WEEKSTIPJES VAST. Bij "Ja, afsluiten" van een periode: per afspraak de stipjes en het oordeel
@@ -18130,8 +18132,8 @@ function weekmHalverwege(A, x){ if(!A || A.weken.length<3 || vandaagYMD()<A.weke
 function weekmRitmeSnapshot(key){ const start=String(key).slice(2); let A=null;
   try{ const Pc=eraEenheidNu(); if(Pc && Pc.start===start) A=gripAfsprakenPeriode(); else { const Pv=periodeVan(start); if(Pv && Pv.start===start) A=gripAfsprakenPeriode(Pv); } }catch(_){}
   if(!A) return null;
-  return A.afspraken.map(x=>{ const sp=x.stips.reduce((t,s)=>t+(s.sp||0),0);
-    return {id:x.a.id, naam:x.naam, klasse:x.klasse, cat:x.cat, lat:x.lat, uit:sp, s:sp>x.lat?'nee':'ok', stips:x.stips.map(s=>({l:s.label, s:s.s, sp:s.sp, wl:s.wl, antw:(weekmLees(A.P, x.a.id, s.week)||{}).antwoord||null}))}; }); }
+  return A.afspraken.map(x=>{ const sp=x.stips.reduce((t,s)=>t+(s.sp||0),0), G=afspDelenStand(x.a, A.P);   // v558 r2: gelukt als alle onderdelen gelukt zijn
+    return {id:x.a.id, naam:x.naam, klasse:x.klasse, cat:x.cat, lat:x.lat, uit:sp, s:(G?G.mis.length>0:sp>x.lat)?'nee':'ok', ...(G?{delen:G.L.map(y=>({naam:y.naam, t:y.t, s:y.X>y.lim?'nee':'ok'}))}:{}), stips:x.stips.map(s=>({l:s.label, s:s.s, sp:s.sp, wl:s.wl, antw:(weekmLees(A.P, x.a.id, s.week)||{}).antwoord||null}))}; }); }
 function weekmStipsHtml(stips){ return `<span data-terugstips style="display:inline-flex;gap:4px;margin-top:3px">${(stips||[]).map(s=>`<i data-terugstip="${s.s||'leeg'}" title="${esc(s.l)}" style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${s.s==='over'?'var(--red)':s.s==='ok'?'var(--teal)':'var(--line)'}"></i>`).join('')}</span>`; }
 /* v536 (deel 1): de weekvraag van een regel-afspraak. v558: 'open' (de vragen, in het sheet van de weekmeting en Kloppen mijn gegevens) of 'ant'
    (de antwoorden, op de kaart van de afspraak) */
@@ -18165,16 +18167,16 @@ function gripAfsprakenPeriodeHtml(){
       op de einddatum tegen de meetlat, afspStatus), niet meer "wk N binnen je meetlat": dat stond naast "Als je zo doorgaat haal je het niet". */
       const L=[...x.stips].reverse().find(st=>st.af), S=afspStatus(A, x);
       return `<span class="kz-chip ${S.st}" data-afspkoers="${S.st}" data-afspkopweek="${L?L.week:0}">${S.tekst}</span>`; })()}</div>
-    ${x.wat?`<div class="small" style="line-height:1.4;margin-top:2px">${esc(x.wat)}</div>`:''}
+    ${(G=>G?afspDelenHtml(G):`${x.wat?`<div class="small" style="line-height:1.4;margin-top:2px">${esc(x.wat)}</div>`:''}
     <div class="small" data-afspmeetlat="${x.lat}" style="color:var(--mut2);margin-top:4px;line-height:1.4">meetlat: ${esc(x.cn)} ≤ ${euro0(x.lat)} per periode (±${euro0(x.perWeek)} per week) · tot nu ${euro0(x.spNu)} van ${euro0(x.proNu)}</div>
-    ${(()=>{ const W=afspWinkelTel(x.a); return W?`<div class="small" data-afspwinkeltel="${W.nu}|${W.vorig}|${W.daarvoor}" style="margin-top:4px;line-height:1.4">${esc(afspWinkelTekst(W))} · ${esc(x.cn)} ${euro0(x.spNu)}</div>`:''; })()}${tl(x)}${half(x)}${weekmVragenHtml(A, x, 'ant')}${afspActies(x.a, x.stips, afspStatus(A, x).st==='mis')}</div>`;
+    ${(()=>{ const W=afspWinkelTel(x.a); return W?`<div class="small" data-afspwinkeltel="${W.nu}|${W.vorig}|${W.daarvoor}" style="margin-top:4px;line-height:1.4">${esc(afspWinkelTekst(W))} · ${esc(x.cn)} ${euro0(x.spNu)}</div>`:''; })()}`)(afspDelenStand(x.a, A.P))}${tl(x)}${half(x)}${weekmVragenHtml(A, x, 'ant')}${afspActies(x.a, x.stips, afspStatus(A, x).st==='mis')}</div>`;
   /* v551 (deel 2, punt 90 B2): een rij per afspraak (naam, vier stipjes, "≈ EUR X tegen EUR Y", een status-chip), de afspraken die het minst
      op koers liggen eerst, hooguit drie zichtbaar. Een tik klapt de volledige afspraak open (regeltekst, meetlat, weekuitslagen, vragen). */
   const R=((A&&A.afspraken)||[]).map(x=>({x, S:afspStatus(A, x)})).sort((a,b)=>(a.S.rang-b.S.rang)||((b.S.X/Math.max(b.S.lat,1))-(a.S.X/Math.max(a.S.lat,1)))||String(a.x.naam).localeCompare(String(b.x.naam)));
   const op=R.concat(ML).filter(r=>r.S.st==='koers').length, nA=R.length+ML.length, wk=A?A.weken.findIndex(w=>w.start<=vandaagYMD() && vandaagYMD()<=w.eind):-1;
   const stipK=st=>st.s==='over'?'var(--red)':st.s==='ok'?'var(--teal)':st.nu?'var(--amber)':'var(--line)';
-  const kort=r=>kzRij('afsp:'+r.x.a.id, {voor:'', naam:esc(r.x.naam), onder:`<span class="row small" style="gap:8px;align-items:center;margin-top:2px;color:var(--mut2)"><span data-afsprijstips style="display:inline-flex;gap:4px">${r.x.stips.map(st=>`<i title="${esc(st.label)}" style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${stipK(st)}"></i>`).join('')}</span><span data-afsprijverwacht="${r.S.X}">≈ ${euro0(r.S.X)} tegen ${euro0(r.S.lat)}</span></span>`,
-    rechts:`<span class="kz-chip ${r.S.st}" data-afsprijstatus="${r.S.st}">${r.S.tekst}</span>`, attr:` data-afsprij="${esc(r.x.a.id)}" data-afspstatus="${r.S.st}" data-afspverwacht="${r.S.X}" data-afsplat="${r.S.lat}"`}, rij(r.x));
+  const kort=r=>kzRij('afsp:'+r.x.a.id, {voor:'', naam:esc(r.x.naam), onder:`<span class="row small" style="gap:8px;align-items:center;margin-top:2px;color:var(--mut2)${r.S.L?';flex-wrap:wrap;row-gap:2px':''}"><span data-afsprijstips style="display:inline-flex;gap:4px">${r.x.stips.map(st=>`<i title="${esc(st.label)}" style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${stipK(st)}"></i>`).join('')}</span><span data-afsprijverwacht="${r.S.X}"${r.S.L?' style="flex:1 0 100%;min-width:0"':''}>${r.S.L?afspDelenRij(r.S):`≈ ${euro0(r.S.X)} tegen ${euro0(r.S.lat)}`}</span></span>`,
+    rechts:`<span class="kz-chip ${r.S.st}" data-afsprijstatus="${r.S.st}">${r.S.tekst}</span>`, attr:` data-afsprij="${esc(r.x.a.id)}" data-afspstatus="${r.S.st}" data-afspverwacht="${r.S.X}" data-afsplat="${r.S.lat}"${r.S.L?` data-afspaantaldelen="${r.S.L.length}"`:''}`}, rij(r.x));
   const afR=AF.map(a=>{ const St=aflosAfspraakStand(a)||{}; return kzRij('afsp:'+a.id, {voor:'', naam:esc(a.titel||'Extra aflossen'), regel:esc(St.feit||'vanzelf'), attr:` data-afsprij="${esc(a.id)}"`}, afItem(a)); });
   const alle=R.map(r=>({S:r.S, naam:r.x.naam, html:kort(r)})).concat(ML).sort((a,b)=>a.S.rang-b.S.rang);
   const rijen=alle.map(r=>r.html).concat(afR), namen=alle.map(r=>r.naam).concat(AF.map(a=>a.titel||'Extra aflossen'));
@@ -18205,7 +18207,7 @@ function gripGedragApart(k){ const kq=esc(k).replace(/'/g,"\\'"), cn=CATS[k]?CAT
     <div class="hlabel" style="margin:12px 0 2px">Het gevolg</div><div class="small" style="line-height:1.5">Je potjes en je maandbudget blijven gelijk. Minder legt het vast als afspraak die vanzelf gaat.</div>
     <div class="row" style="gap:8px;margin-top:14px"><button class="btn" data-apartbevestig onclick="gripGedragApartZet('${kq}')">Vastleggen</button><button class="btn sec" onclick="closeSheet()">Terug</button></div></div>`; showSheetBg(); }
 function gripGedragApartZet(k){ const cn=CATS[k]?CATS[k].name:k, m=thisYM(), herstel=setSnap(['afspraken']); let bud=0; try{ const V=maandVooruit(); const p=(V.potjes||[]).find(y=>y.k===k); bud=Math.round(p?+p.bud||0:0); }catch(_){}
-  const nwA=afspraakMaak({soort:'gedrag', oorzaak:'apart', cat:k, wat:`Je ${cn}-geld (${euro0(bud)} per periode) staat apart op een eigen rekening.`, titel:`${cn}-geld apart zetten`, bedrag:bud, van:m, tot:m}); afsprakenSamenvoegen('vervangen', nwA.id);
+  const nwA=afspraakMaak({soort:'gedrag', oorzaak:'apart', cat:k, wat:`Je ${cn}-geld (${euro0(bud)} per periode) staat apart op een eigen rekening.`, titel:`${cn}-geld apart zetten`, bedrag:bud, van:m, tot:m}); afsprakenSamenvoegen(nwA.id);
   try{ gedragKeuzeZet(k, {keuze:'vanzelf', tekst:'apart zetten (vanzelf)', vanaf:vandaagYMD(), uitleg:'een afspraak die vanzelf gaat; je potjes en je budget blijven gelijk', wijz:[]}); }catch(_){}
   save(); keuzeKlaar(`${cn}-geld apart zetten · afspraak`, herstel); }
 /* ===== v534 (C4): EEN KEUZE IN BLOK 2 BLIJFT ZICHTBAAR. GEMETEN op 2 dec: "budget naar EUR 171" voor Uit eten & café gekozen om 20:51,
@@ -18339,7 +18341,7 @@ function afspVerwacht(A, x){ let V=null; try{ V=maandVooruit(); }catch(_){}
   const vd=vandaagYMD(), tot=A.eind<vd?A.eind:vd, el=Math.min(Math.max(Math.round((new Date(tot+'T00:00:00')-new Date(A.start+'T00:00:00'))/864e5)+1,1),A.dagen||30);
   return Math.round((+x.spNu||0)*(A.dagen||30)/el); }
 function afspStatusVan(X, lat){ lat=Math.round(+lat||0); const st=X<=lat?'koers':(X<=lat*(1+AFSP_KRAP)?'krap':'mis'); return {X, lat, st, tekst:st==='koers'?'op koers':st==='krap'?'krap':'mis', rang:st==='mis'?0:st==='krap'?1:2}; }
-function afspStatus(A, x){ return afspStatusVan(afspVerwacht(A, x), x.lat); }
+function afspStatus(A, x){ return afspDelenStand(x.a, A.P) || afspStatusVan(afspVerwacht(A, x), x.lat); }
 /* ===== v558: KIEZEN IS HOOGUIT DRIE KEUZES MET EEN EFFECT IN EURO'S =====
    Gemeten door de gebruiker op zijn stand van 28 dec: geen keuze zei wat een optie oplevert, administratie stond tussen echte keuzes, en
    geschiedenis stond op Kiezen. kiesKeuzes(C) is de ENE lijst, met vier lezers: Kiezen, de telling op de tab, "N keuzes open" op Zien
@@ -18473,27 +18475,65 @@ function gripEerderHtml(){ if(!eraEenheidNu()) return ''; let h=''; try{ h=gripK
 
 /* ===== v558 (deel 2 en 3): AFSPRAKEN. EEN PER GEDRAG, MET EEN STERKTE, EEN MEETREGEL EN EEN UITVOERDER =====
    Een gedrag is een categorie, of een categorie plus winkel. Er loopt hooguit een afspraak per gedrag; bij het laden worden dubbele samengevoegd
-   (afsprakenSamenvoegen): de nieuwste blijft, de oudere krijgt herzien={hoe:'samengevoegd', met} en staat in het logboek. De metingen van de oudere
-   (SET.weekMeting, SET.weekMetingLog, SET.maandAfsluiting[..].ritme) blijven staan.
+   (afsprakenSamenvoegen) tot EEN AFSPRAAK MET ONDERDELEN (ronde 2): de nieuwste draagt hem, de oudere krijgt herzien={hoe:'samengevoegd', met}, staat
+   zo in het logboek en blijft een onderdeel (afspDelen) met zijn eigen meetregel, stand en stap. Alleen hetzelfde mechanisme vervangt
+   (afspDeelSleutel). De afspraak is gelukt als alle onderdelen gelukt zijn (afspDelenStand). De metingen van de oudere (SET.weekMeting,
+   SET.weekMetingLog, SET.maandAfsluiting[..].ritme) blijven staan.
    Een afspraak uit de catalogus draagt meet={soort, ...}: som (uitgaven in de categorie), aantal (betalingen), winkel (betalingen bij een
    winkelset) of weekdagen (betalingen op die dagen). De meting begint op de dag van vastleggen en loopt AFSP_WEKEN (5) weken. */
-const AFSP_WEKEN=5, AFSP_WINKEL_DEEL=0.40, AFSP_HERINNER_DAGEN=2, AFSP_STERKTE={zwak:0, gemiddeld:1, sterk:2};
+const AFSP_WEKEN=5, AFSP_WEINIG=10, AFSP_WINKEL_DEEL=0.40, AFSP_HERINNER_DAGEN=2, AFSP_STERKTE={zwak:0, gemiddeld:1, sterk:2};
 const AFSP_MECH={'apart geld':'sterk', 'vooraf plannen':'sterk', frictie:'sterk', winkelgrens:'sterk', vervangen:'gemiddeld', grens:'gemiddeld', wilskracht:'zwak'};
 const AFSP_ZWAK_REDEN='leunt op wilskracht op het moment zelf, en Minder kan niet zien of je het deed';
 const AFSP_BEZORG=['THUISBEZORGD','UBEREATS','DELIVEROO','JUSTEAT','TAKEAWAY'];
 const AFSP_DAGEN=['zo','ma','di','wo','do','vr','za'];
 const AFSP_STOP=['werkt niet voor mij','niet meer nodig','te streng','iets anders'];
-function afspOud(a){ return afsprakenLijst().filter(b=>b && b.herzien && b.herzien.hoe==='samengevoegd' && b.herzien.met===a.id); }
-function afspWinkelEigen(a){ if(!a) return ''; if(a.meet && a.meet.soort==='winkel') return (a.meet.winkels||[])[0]||''; if(a.meet) return ''; const m=/^Bij (.+?) koop je /.exec(String(a.wat||'')) || /: een afspraak voor (.+)$/.exec(String(a.titel||'')); return m && !/^\d/.test(m[1])?m[1].trim():''; }
-/* ook de winkel van een samengevoegde afspraak telt mee: zijn meting blijft zichtbaar op de kaart van de afspraak die bleef */
-function afspWinkels(a){ if(a.meet && a.meet.soort==='winkel') return a.meet.winkels||[]; for(const b of [a].concat(afspOud(a))){ const w=afspWinkelEigen(b); if(w) return [w]; } return []; }
+/* de winkel van een winkelgrens (een bezorgapps-regel is frictie en geen winkelgrens) */
+function afspWinkelEigen(a){ if(!a) return ''; if(a.meet) return a.meet.soort==='winkel' && a.mech==='winkelgrens'?(a.meet.winkels||[])[0]||'':''; const w=String(a.wat||''); if(/^(Tussen|Op dat moment)\b/.test(w)) return ''; const m=/^Bij (.+?) koop je /.exec(w) || /: een afspraak voor (.+)$/.exec(String(a.titel||'')); return m && !/^\d/.test(m[1])?m[1].trim():''; }
 function afspMechVan(a){ return a.mech||(a.oorzaak==='apart'?'apart geld':afspWinkelEigen(a)?'winkelgrens':'wilskracht'); }
-function afspSterkte(a){ return AFSP_MECH[afspMechVan(a)]||'zwak'; }
-function afspTotMaand(a){ return String(a.eind||'').slice(0,7)||String(a.tot||''); }
-function afsprakenSamenvoegen(hoe, nieuwId){ const L=afsprakenLijst(); if(L.length<2) return false; let sm=thisYM(); try{ sm=String(periodeVan(vandaagYMD()).start).slice(0,7); }catch(_){}
-  const G=L.map((a,i)=>({a,i})).filter(({a})=>a && a.soort==='gedrag' && a.cat && !a.herzien && !afspraakHerzienVan(a) && afspTotMaand(a)>=sm).sort((x,y)=>((+y.a.ts||0)-(+x.a.ts||0)) || y.i-x.i), blijft=[]; let n=0;
-  for(const {a} of G){ const w=resPartijNorm(afspWinkelEigen(a)), b=blijft.find(y=>y.a.cat===a.cat && (!w || !y.w || w===y.w));
-    if(b && (!nieuwId || b.a.id===nieuwId)){ a.herzien={op:vandaagYMD(), hoe:hoe||'samengevoegd', met:b.a.id, naam:b.a.titel||b.a.wat||''}; n++; } else blijft.push({a, w}); }
+/* hetzelfde mechanisme is hetzelfde onderdeel (een winkelgrens per winkel, een regel voor jezelf per regel) */
+function afspDeelSleutel(a){ const m=afspMechVan(a); return m+(m==='winkelgrens'?'|'+resPartijNorm(afspWinkelEigen(a)):m==='wilskracht'?'|'+String(a.key||a.titel||a.wat||''):''); }
+/* DE ONDERDELEN van een afspraak: hijzelf en wat erin is samengevoegd (met een einddatum: wat er tot en met die dag in samengevoegd was) */
+function afspDelen(a, eind){ if(!a) return []; const L=afsprakenLijst(), uit=[], gez=new Set(), sl=new Set(); const erbij=x=>{ if(gez.has(x.id)) return; gez.add(x.id); const k=afspDeelSleutel(x); if(!sl.has(k)){ sl.add(k); uit.push(x); }
+    for(const y of L) if(y && y.herzien && y.herzien.hoe==='samengevoegd' && y.herzien.met===x.id && !(eind && String(y.herzien.op)>String(eind))) erbij(y); }; erbij(a); return uit; }
+/* de lopende afspraak waar dit onderdeel in zit (hijzelf als hij niet herzien is), of null */
+function afspDrager(a){ for(let i=0; a && i<20; i++){ const H=afspraakHerzienVan(a); if(!H) return a; if(H.hoe!=='samengevoegd') return null; const met=H.met; a=afsprakenLijst().find(x=>x && x.id===met); } return null; }
+function afspWinkels(a){ if(a.meet && a.meet.soort==='winkel') return a.meet.winkels||[]; for(const b of afspDelen(a)){ const w=afspWinkelEigen(b); if(w) return [w]; } return []; }
+function afspSterkte(a){ return afspDelen(a).map(d=>AFSP_MECH[afspMechVan(d)]||'zwak').sort((x,y)=>AFSP_STERKTE[y]-AFSP_STERKTE[x])[0]||'zwak'; }
+function afspMechs(a){ return [...new Set(afspDelen(a).map(afspMechVan))]; }
+function afspTotMaand(a){ return afspDelen(a).map(d=>String(d.eind||'').slice(0,7)||String(d.tot||'')).sort().pop()||''; }
+function afspEind(a){ return afspDelen(a).filter(d=>d.meet && d.eind).map(d=>String(d.eind)).sort().pop()||String(a.eind||''); }
+/* het bedrag van een onderdeel zonder meetregel: je bijgestelde bedrag, wat je bij apart zetten afsprak, anders je potje */
+function afspLat(d){ return +d.lat>0?Math.round(+d.lat):d.oorzaak==='apart' && +d.bedrag>0?Math.round(+d.bedrag):Math.round(afspraakMeetlat(d)||0); }
+/* kort, voor de naam van een afspraak met meer onderdelen: "€100 apart + niet bij <winkel>" */
+function afspKort(d){ const cn=CATS[d.cat]?CATS[d.cat].name:d.cat, m=d.meet, w=afspWinkelEigen(d);
+  if(afspMechVan(d)==='apart geld') return `${euro0(m?m.bedrag:afspLat(d))} apart`; if(w){ const n=m?+m.n:+d.winkelN||0; return n>0?`hooguit ${n}× bij ${w}`:`niet bij ${w}`; }
+  if(m){ const K={plannen:`${m.n}× vooraf gepland`, bezorg:'bezorgapps zonder kaart', kantoor:'op kantoordagen eet je mee', pas:'geen pas bij je', grens:`onder ${euro0(m.bedrag)} t/m ${dagKort(d.eind)}`}[d.item]; if(K) return K; }
+  const t=String(d.titel||d.wat||'afspraak'); return t.startsWith(cn+': ')?t.slice(cn.length+2):t; }
+function afspNaam(a, eind){ const D=afspDelen(a, eind), cn=CATS[a.cat]?CATS[a.cat].name:a.cat; return D.length>1?`${cn}: ${D.slice().sort((x,y)=>(afspMechVan(y)==='apart geld')-(afspMechVan(x)==='apart geld')).map(afspKort).join(' + ')}`:(a.titel||cn); }
+/* DE STAND PER ONDERDEEL. Een onderdeel met een meetregel leest afspMeting; een ouder onderdeel zonder meetregel wordt per periode gemeten: een
+   winkelafspraak op betalingen bij die winkel (0, of je bijgestelde aantal), hooguit N× per week op het aantal, de rest op je potje */
+function afspDeelStand(d, P){ const cn=CATS[d.cat]?CATS[d.cat].name:d.cat, w=afspWinkelEigen(d), vd=vandaagYMD(); let X, lim, nu, som, klaar, t;
+  if(d.meet){ const M=afspMeting(d); X=M.X; lim=M.lim; nu=M.nu; som=M.som; klaar=M.klaar; }
+  else { const dg=P.dagen||salDagenTussen(P.start, P.eind)+1, mw=!w && d.oorzaak==='gewoonte' && +d.maxWeek>0; som=!w && !mw; klaar=vd>P.eind; lim=som?afspLat(d):w?+d.winkelN||0:d.maxWeek*Math.ceil(dg/7);
+    if(som){ nu=afspCatSom(P.start, P.eind<vd?P.eind:vd, d.cat); X=klaar?nu:Math.max(afspVerwacht({eind:P.eind, start:P.start, dagen:dg}, {cat:d.cat, spNu:nu}), nu); }
+    else { const M=afspMeting({cat:d.cat, op:P.start, eind:P.eind, meet:{soort:w?'winkel':'aantal', winkels:[w], n:lim, lim, start:P.start}}); nu=M.nu; X=M.X; } }
+  const S=afspStatusVan(X, lim), ee=v=>som?euro0(v):v+'×', naam=w||(d.meet&&d.meet.soort==='winkel'&&d.meet.naam)||(d.meet&&d.meet.soort==='weekdagen'?'kantoordagen':cn);
+  t=`${naam} ${!lim?ee(nu):`${klaar?'':'≈ '}${ee(X)} tegen ${ee(lim)}`} ${S.st==='koers'?'✓':S.st==='krap'?'(krap)':'✗'}`;
+  return Object.assign(S, {d, id:d.id, naam, som, nu, lim, klaar, over:nu>lim, soort:w?'winkelgrens':som?'bedrag':'aantal', t}); }
+/* de stand van een afspraak met meer onderdelen: de slechtste van de onderdelen; null bij een enkel onderdeel */
+function afspDelenStand(a, P){ const vd=vandaagYMD(), D=afspDelen(a, P?P.eind:null); if(D.length<2) return null; const e=a.meet?afspEind(a):'', dag=e && e<vd?e:vd; P=P||periodeVan(dag);
+  const L=D.map(d=>afspDeelStand(d, P)); if(e && e<vd) for(const x of L) x.klaar=true; const S=L.slice().sort((x,y)=>x.rang-y.rang)[0];
+  return {X:S.X, lat:S.lat, st:S.st, tekst:S.tekst, rang:S.rang, L, t:L.map(x=>x.t).join(' · '), klaar:L.every(x=>x.klaar), over:L.some(x=>x.over), mis:L.filter(x=>x.X>x.lim)}; }
+/* ongeacht hoe hij ontstaat: de nieuwste draagt de afspraak; hetzelfde mechanisme wordt vervangen, elk ander wordt een onderdeel */
+function afsprakenSamenvoegen(nieuwId){ const L=afsprakenLijst(); if(L.length<2) return false; let sm=thisYM(); try{ sm=String(periodeVan(vandaagYMD()).start).slice(0,7); }catch(_){}
+  /* wat de nieuwe afspraak op sleutel overschrijft (dezelfde keuze nog eens) telt hier mee: anders raken zijn onderdelen los */
+  const loopt=a=>{ const H=afspraakHerzienVan(a); return !H || !!(nieuwId && H.hoe==='aangepast' && H.door===nieuwId); };
+  const G=L.map((a,i)=>({a,i})).filter(({a})=>a && a.soort==='gedrag' && a.cat && !a.herzien && loopt(a) && afspTotMaand(a)>=sm).sort((x,y)=>((+y.a.ts||0)-(+x.a.ts||0)) || y.i-x.i), blijft=[], wk=a=>resPartijNorm(afspDelen(a).map(afspWinkelEigen).find(Boolean)||''); let n=0;
+  for(const {a} of G){ const w=wk(a), b=blijft.find(y=>y.a.cat===a.cat && (!w || !y.w || w===y.w));
+    if(!b || (nieuwId && b.a.id!==nieuwId)){ blijft.push({a, w}); continue; }
+    const naam=b.a.titel||b.a.wat||'', K=new Set(afspDelen(b.a).map(afspDeelSleutel)), in1=afspDelen(a);
+    /* per onderdeel van de oudere: hetzelfde mechanisme is vervangen, elk ander gaat als onderdeel mee */
+    for(const d of in1) d.herzien={op:vandaagYMD(), hoe:K.has(afspDeelSleutel(d))?'vervangen':'samengevoegd', met:b.a.id, naam}; b.w=b.w||w; n++; }
   return n>0; }
 /* WAT MINDER ZIET: de betalingen in een categorie in de laatste drie afgesloten periodes (betalingen die tegen je potje tellen, geen pending,
    geen vaste last (ook geen gestopte) en niet wat jij eenmalig noemde), met de winkels en hun aantallen */
@@ -18503,65 +18543,84 @@ function afspZiet(k){ return bkMemo('afspZiet|'+k, ()=>{ const vd=vandaagYMD(); 
   const n=P.reduce((a,x)=>a+x.n,0); if(!n) return null; const b=P.reduce((a,x)=>a+x.bedrag,0);
   return {k, P, n, gemN:n/P.length, gemB:b/P.length, perKeer:b/n, winkels:[...W].map(([naam,c])=>({naam, n:c, deel:c/n})).sort((x,y)=>y.n-x.n || (x.naam<y.naam?-1:1))}; }); }
 function afspZietKort(Z){ return `vorige ${Z.P.length} periodes: ${Z.P.map(p=>euro0(p.bedrag)).join(', ')}${Z.winkels.length?' · vooral '+Z.winkels.slice(0,2).map(w=>w.naam).join(' en '):''}`; }
-const afspBedrag=gem=>Math.max(Math.floor(gem/10+1e-9)*10, 10), afspAantal=gem=>Math.max(Math.round(gem)-1, 1);
+/* HET DOEL (ronde 2). Bedrag: het laagste van je potje en 0,8 × het gemiddelde van de laatste drie afgesloten periodes, naar beneden op EUR 10,
+   minstens 10. Aantal: het laagste van 0,7 × het afgeronde gemiddelde (naar beneden) en het aantal in de laatste afgesloten periode, minstens 1 */
+const AFSP_DOEL_BEDRAG=0.8, AFSP_DOEL_AANTAL=0.7;
+function afspPotje(k){ let ym=thisYM(), v=0; try{ const P=eraEenheidNu(); if(P && P.ym) ym=P.ym; }catch(_){} const b=+(budgetVoorMaand(ym)[k])||0; try{ v=+(((maandVooruit()||{}).potjes||[]).find(x=>x.k===k)||{}).vastDeel||0; }catch(_){} return Math.max(b-v, 0); }
+function afspBedrag(gem, potje){ const d=gem*AFSP_DOEL_BEDRAG; return Math.max(Math.floor((potje>0?Math.min(potje, d):d)/10+1e-9)*10, 10); }
+function afspAantal(gem, laatst){ return Math.max(Math.min(Math.floor(Math.round(gem)*AFSP_DOEL_AANTAL+1e-9), laatst), 1); }
 function afspIsWinkel(t, set){ const n=resPartijNorm(txNaam(t)), r=resPartijNorm(t.name); return (set||[]).some(w=>{ const s=resPartijNorm(w); return s.length>2 && (n.includes(s) || r.includes(s) || (n.length>4 && s.startsWith(n))); }); }
-/* gemiddeld aantal betalingen per periode dat aan een voorwaarde voldoet */
-function afspGem(k, Z, f){ return Z.P.reduce((a,p)=>a+afspTx(k, p.start, p.eind).filter(f).length,0)/Z.P.length; }
+/* de betalingen die aan een voorwaarde voldoen: gemiddeld aantal en bedrag per periode, het aantal in de laatste periode en de gemiddelde bon */
+function afspGem(k, Z, f){ const L=Z.P.map(p=>afspTx(k, p.start, p.eind).filter(f)), n=L.reduce((a,x)=>a+x.length,0), b=L.reduce((a,x)=>a+x.reduce((s,t)=>s+uitgaveNorm(t),0),0); return {n:n/L.length, b:b/L.length, laatst:L[L.length-1].length, bon:n?b/n:0}; }
 const afspDag=d=>new Date(String(d).slice(0,10)+'T12:00').getDay();
 /* DE CATALOGUS per gedrag. Elk item: id, titel, mech (daaruit de sterkte), concreet, meet, uitvoerder, stap (wat jij bij je bank of in een app doet),
    effect (een schatting: gemiddelde van de laatste drie periodes min wat je afspreekt). */
-function afspItems(k, Z, o){ Z=Z||afspZiet(k); if(!Z) return []; o=o||{}; const cn=CATS[k]?CATS[k].name:k, sn=cn.split(' & ')[0], X=afspBedrag(Z.gemB), N=afspAantal(Z.gemN), top=Z.winkels[0], ef=(g,n)=>Math.max(Math.round((g-n)*Z.perKeer),0), keer=n=>`${n} keer`, L=[];
+function afspItems(k, Z, o){ Z=Z||afspZiet(k); if(!Z) return []; o=o||{}; const cn=CATS[k]?CATS[k].name:k, sn=cn.split(' & ')[0], X=afspBedrag(Z.gemB, afspPotje(k)), N=afspAantal(Z.gemN, Z.P[Z.P.length-1].n), top=Z.winkels[0], ef=(g,n)=>Math.max(Math.round((g-n)*Z.perKeer),0), keer=n=>`${n} keer`, L=[];
   const it=x=>L.push(Object.assign({cat:k, sterkte:AFSP_MECH[x.mech]}, x));
   it({id:'space', titel:`Eigen Space met ${euro0(X)} per periode`, mech:'apart geld', concreet:`Zet ${euro0(X)} per periode in een Space "${sn}" en betaal alleen daaruit. Is hij leeg, dan is het op.`, meet:{soort:'som', bedrag:X}, wie:'jij', stap:`Heb je de Space '${sn}' met ${euro0(X)} aangemaakt?`, effect:Math.max(Math.round(Z.gemB-X),0)});
   it({id:'plannen', titel:`${N}× per periode, vooraf gepland`, mech:'vooraf plannen', concreet:`Kies nu je ${k==='uiteten'?'avonden':'momenten'}, hooguit ${N} per periode. Minder maakt de agenda-afspraken.`, meet:{soort:'aantal', n:N}, wie:'minder', plan:N, effect:ef(Z.gemN, N)});
-  if(k==='uiteten'){ const g=afspGem(k, Z, t=>afspIsWinkel(t, AFSP_BEZORG)), n=afspAantal(g);
-    it({id:'bezorg', titel:'Bezorgapps zonder opgeslagen kaart', mech:'frictie', concreet:`Haal je kaart uit je bezorgapps, zodat bestellen een extra stap kost. Hooguit ${keer(n)} bezorging per periode.`, meet:{soort:'winkel', winkels:AFSP_BEZORG.slice(), naam:'bezorgapps', n}, wie:'jij', stap:'Heb je je kaart uit je bezorgapps gehaald?', effect:ef(g, n)});
-    const D=(o.dagen||[]), gd=D.length?afspGem(k, Z, t=>D.includes(afspDag(t.date))):0, nd=afspAantal(gd);
-    it({id:'kantoor', titel:'Op kantoordagen eet je mee', mech:'vervangen', concreet:D.length?`Op ${D.map(d=>AFSP_DAGEN[d]).join(', ')} eet je mee op kantoor of van thuis. Hooguit ${keer(nd)} per periode buiten de deur op die dagen.`:'Kies je kantoordagen; op die dagen eet je mee op kantoor of van thuis.', meet:{soort:'weekdagen', dagen:D.slice(), n:nd}, dagen:1, wie:'jij', effect:D.length?ef(gd, nd):null}); }
+  if(k==='uiteten'){ const g=afspGem(k, Z, t=>afspIsWinkel(t, AFSP_BEZORG)), n=1;
+    it({id:'bezorg', titel:'Bezorgapps zonder opgeslagen kaart', mech:'frictie', concreet:`Haal je kaart uit je bezorgapps, zodat bestellen een extra stap kost. Hooguit ${keer(n)} bezorging per periode.`, meet:{soort:'winkel', winkels:AFSP_BEZORG.slice(), naam:'bezorgapps', n}, wie:'jij', stap:'Heb je je kaart uit je bezorgapps gehaald?', effect:Math.max(Math.round(g.b-g.bon),0)});
+    const D=(o.dagen||[]), gd=D.length?afspGem(k, Z, t=>D.includes(afspDag(t.date))):{n:0,laatst:0}, nd=afspAantal(gd.n, gd.laatst);
+    it({id:'kantoor', titel:'Op kantoordagen eet je mee', mech:'vervangen', concreet:D.length?`Op ${D.map(d=>AFSP_DAGEN[d]).join(', ')} eet je mee op kantoor of van thuis. Hooguit ${keer(nd)} per periode buiten de deur op die dagen.`:'Kies je kantoordagen; op die dagen eet je mee op kantoor of van thuis.', meet:{soort:'weekdagen', dagen:D.slice(), n:nd}, dagen:1, wie:'jij', effect:D.length?ef(gd.n, nd):null}); }
   if(k==='vices') it({id:'pas', titel:'Geen pas bij je', mech:'frictie', concreet:`Laat je pas thuis en haal hem van je telefoon op de momenten dat je koopt. Hooguit ${keer(N)} per periode.`, meet:{soort:'aantal', n:N}, wie:'jij', stap:'Heb je je pas van je telefoon gehaald?', effect:ef(Z.gemN, N)});
-  if(top && top.deel>=AFSP_WINKEL_DEEL){ const g=top.n/Z.P.length, n=afspAantal(g);
-    it({id:'winkel', titel:`Hooguit ${n}× per periode bij ${top.naam}`, mech:'winkelgrens', concreet:`${top.naam} is ${Math.round(top.deel*100)}% van je betalingen. Hooguit ${keer(n)} per periode.`, meet:{soort:'winkel', winkels:[top.naam], naam:top.naam, n}, wie:'jij', effect:ef(g, n)}); }
+  if(top && top.deel>=AFSP_WINKEL_DEEL){ const g=afspGem(k, Z, t=>txNaam(t)===top.naam), n=afspAantal(g.n, g.laatst);
+    it({id:'winkel', titel:`Hooguit ${n}× per periode bij ${top.naam}`, mech:'winkelgrens', concreet:`${top.naam} is ${Math.round(top.deel*100)}% van je betalingen. Hooguit ${keer(n)} per periode.`, meet:{soort:'winkel', winkels:[top.naam], naam:top.naam, n}, wie:'jij', effect:ef(g.n, n)}); }
   it({id:'wachten', titel:'Eerst 10 minuten wachten', mech:'wilskracht'});
   if(k!=='uiteten') it({id:'bewuster', titel:`Bewuster met ${cn}`, mech:'wilskracht'});
-  return L.map((x,i)=>({x,i})).sort((a,b)=>AFSP_STERKTE[b.x.sterkte]-AFSP_STERKTE[a.x.sterkte] || a.i-b.i).map(y=>y.x); }
+    /* wat minder dan EUR 10 scheelt staat onderaan ("vraagt weinig verandering"), boven wat op wilskracht leunt */
+  for(const x of L) x.weinig=x.sterkte!=='zwak' && x.effect!=null && x.effect<AFSP_WEINIG; const rg=x=>x.sterkte==='zwak'?2:x.weinig?1:0;
+  return L.map((x,i)=>({x,i})).sort((a,b)=>rg(a.x)-rg(b.x) || AFSP_STERKTE[b.x.sterkte]-AFSP_STERKTE[a.x.sterkte] || a.i-b.i).map(y=>y.x); }
 const AFSP_METEN={som:m=>`uitgaven in deze categorie ≤ ${euro0(m.bedrag)}`, aantal:m=>`aantal betalingen ≤ ${m.n}`, winkel:m=>`betalingen bij ${m.naam||(m.winkels||[]).join(', ')} ≤ ${m.n}`, weekdagen:m=>`betalingen op ${(m.dagen||[]).map(d=>AFSP_DAGEN[d]).join(', ')||'je kantoordagen'} ≤ ${m.n}`};
 function afspMeetTekst(m){ return m && AFSP_METEN[m.soort]?AFSP_METEN[m.soort](m)+(m.lim!=null?'':' per periode'):'Minder kan dit niet meten'; }
 /* DE METING van een afspraak met een meetregel: per week de stand tot en met die week tegen wat er tot dan mag (het afgesprokene per periode,
    omgerekend naar de looptijd), en de verwachte uitkomst. Alleen betalingen vanaf de dag van vastleggen (een grens: vanaf de periodestart). */
 function afspMeting(a){ if(!a || !a.meet) return null; const m=a.meet, van=m.start||a.op, eind=a.eind, vd=vandaagYMD(), dagen=salDagenTussen(van, eind)+1, nW=Math.max(Math.ceil(dagen/7),1), som=m.soort==='som', per=som?+m.bedrag:+m.n;
-  const lim=m.lim!=null?+m.lim:Math.max(Math.round(per*dagen/PERIODE_DELER), som?0:1), tot=eind<vd?eind:vd;
+  const lim=m.lim!=null?+m.lim:Math.max(Math.round(per*dagen/PERIODE_DELER), som || !per?0:1), tot=eind<vd?eind:vd;
   const T=van<=tot?afspTx(a.cat, van, tot).filter(t=>m.soort==='winkel'?afspIsWinkel(t, m.winkels):m.soort==='weekdagen'?(m.dagen||[]).includes(afspDag(t.date)):true):[];
   const cum=d=>{ let s=0; for(const t of T) if(String(t.date).slice(0,10)<=d) s+=som?uitgaveNorm(t):1; return som?Math.round(s):s; }, mag=n=>som?Math.round(lim*n/dagen):Math.ceil(lim*n/dagen-1e-9);
   const stips=[]; for(let i=0;i<nW;i++){ const s=rekDag(van, i*7), e0=rekDag(s,6), e=e0<eind?e0:eind, af=e<vd || (e===eind && vd>=eind), sp=s<=vd?cum(e<tot?e:tot)-(i?cum(rekDag(s,-1)):0):0, c=s<=vd?cum(e<tot?e:tot):0, w=mag(Math.min((i+1)*7, dagen)); stips.push({i, week:i+1, label:`wk ${i+1}`, start:s, eind:e, af, nu:s<=vd && vd<=e, sp, cum:c, wl:w, s:af?(c>w?'over':'ok'):''}); }
   const el=Math.min(Math.max(salDagenTussen(van, vd)+1,1), dagen), nu=cum(tot), magNu=mag(el), klaar=vd>eind, X=klaar || nu>lim?nu:nu<=magNu?Math.min(Math.max(som?Math.round(nu*dagen/el):nu, nu), lim):som?Math.round(nu*dagen/el):Math.max(Math.round(nu*dagen/el), nu);
   return {van, eind, dagen, weken:nW, lim, per, nu, magNu, stips, X, som, klaar, week:Math.min(Math.floor((el-1)/7)+1, nW)}; }
+const afspDelenWaarom=(s, mis)=>s==='ok'?'alle onderdelen gelukt':`niet elk onderdeel gelukt: ${mis.join(', ')} boven de afspraak`;
 const afspEenh=(M, v)=>M.som?euro0(v):`${v}×`;
 function afspMeetStand(a){ const M=afspMeting(a); if(!M) return null; const t=`${afspEenh(M, M.nu)} van ${afspEenh(M, M.lim)}`;
   if(M.nu>M.lim) return {status:'nietgezien', feit:`${t} · boven je afspraak`, af:M.klaar, meetlat:M.lim, uit:M.nu}; if(M.klaar) return {status:'gezien', feit:`${t} · binnen gebleven`, af:true, meetlat:M.lim, uit:M.nu}; return {status:'loopt', feit:`${t} tot nu · t/m ${dagKort(a.eind)}`, af:false, meetlat:M.lim, uit:M.nu}; }
-function afspMeetLopend(){ const vd=vandaagYMD(); return afsprakenLijst().filter(a=>a && a.meet && a.eind && !afspraakHerzienVan(a) && a.op<=vd && vd<=a.eind); }
+function afspMeetLopend(){ const vd=vandaagYMD(); return afsprakenLijst().filter(a=>a && a.meet && a.eind && !afspraakHerzienVan(a) && a.op<=vd && vd<=afspEind(a)); }
+function afspCatSom(a, b, cat){ let s=0; try{ for(const t of eenheidTx({start:a, eind:b})) if(t.amount<0 && !t.pending && catOf(t)===cat) s-=t.amount; }catch(_){} return Math.round(s); }
 function afspLoopCats(){ const S=new Set(afspMeetLopend().map(a=>a.cat)); try{ const A=gripAfsprakenPeriode(); if(A) for(const x of A.afspraken) S.add(x.cat); }catch(_){} return S; }
 /* deel 2b: hoe vaak bij die winkel, deze periode, de vorige en die daarvoor */
 function afspWinkelTel(a){ const w=afspWinkels(a); if(!w.length) return null; const vd=vandaagYMD(); let H=[]; try{ H=historiePerioden(vd).filter(u=>u && u.soort!=='scheiding').slice(-3); }catch(_){} if(!H.length) return null;
   const n=u=>afspTx(a.cat, u.start, u.eind<vd?u.eind:vd).filter(t=>afspIsWinkel(t, w)).length, A=H.reverse().map(n); return {naam:(a.meet&&a.meet.naam)||w[0], nu:A[0]||0, vorig:A[1]!=null?A[1]:null, daarvoor:A[2]!=null?A[2]:null}; }
 function afspWinkelTekst(W){ return `${W.naam}: deze periode ${W.nu}×${W.vorig!=null?`, vorige periode ${W.vorig}×`:''}${W.daarvoor!=null?`, daarvoor ${W.daarvoor}×`:''}`; }
 /* deel 2c: een zin over wat wel en niet werkt, en drie keuzes */
-function afspMisZin(a, stips){ const W=afspWinkelTel(a), wt=!!(a.meet && a.meet.soort==='winkel'); if(W && !wt) return W.vorig!=null && W.nu<W.vorig?'De winkelgrens werkt, het bedrag nog niet.':`De winkelgrens werkt nog niet: ${W.nu}× bij ${W.naam} deze periode.`; if(wt) return `De winkelgrens werkt nog niet: ${W?W.nu:0}× bij ${a.meet.naam} deze periode.`;
+const AFSP_WERKT={winkelgrens:'de winkelgrens', bedrag:'het bedrag', aantal:'het aantal'};
+function afspMisZin(a, stips){ const G=afspDelenStand(a); if(G){ const n=L=>[...new Set(L.map(x=>AFSP_WERKT[x.soort]))], nee=n(G.L.filter(x=>x.st==='mis')), ja=n(G.L.filter(x=>x.st!=='mis')).filter(x=>!nee.includes(x)), H=t=>t.charAt(0).toUpperCase()+t.slice(1);
+    return ja.length?`${H(opsomming(ja))} ${ja.length>1?'werken':'werkt'}, ${opsomming(nee)} nog niet.`:`${H(opsomming(nee))} ${nee.length>1?'werken':'werkt'} nog niet.`; }
+  const W=afspWinkelTel(a), wt=!!(a.meet && a.meet.soort==='winkel'); if(W && !wt) return W.vorig!=null && W.nu<W.vorig?'De winkelgrens werkt, het bedrag nog niet.':`De winkelgrens werkt nog niet: ${W.nu}× bij ${W.naam} deze periode.`; if(wt) return `De winkelgrens werkt nog niet: ${W?W.nu:0}× bij ${a.meet.naam} deze periode.`;
   const af=(stips||[]).filter(s=>s.s), ok=af.filter(s=>s.s==='ok').length; return ok?`In ${ok} van de ${af.length} weken bleef je binnen je afspraak, het totaal nog niet.`:af.length?'Nog geen week bleef binnen je afspraak.':'Je zit nu boven wat er tot vandaag mocht.'; }
 function afspMisHtml(a, stips){ const q=kzQ(a.id), r=(k, t, sub, act)=>`<button class="btn sec kz-opt" data-afspmiskeuze="${k}" onclick="${act}"><span class="kz-optt" style="color:var(--teal);font-weight:700">${t} ›</span><span class="small" style="color:var(--mut2)">${sub}</span></button>`;
-  return `<div data-afspmisblok="${esc(a.id)}" style="margin-top:8px"><div class="small" data-afspmiszin style="font-weight:700;line-height:1.4;margin-bottom:6px">${esc(afspMisZin(a, stips))}</div>${r('sterker','sterker maken','een sterkere afspraak voor dit gedrag', `openCatalogus('${kzQ(a.cat)}','${q}')`)}${r('bijstellen','bijstellen', (a.meet && a.meet.soort!=='som')?'een ander aantal':'een ander bedrag', `openAfspBijstel('${q}')`)}${r('stoppen','stoppen','met de reden, naar je logboek', `openAfspStop('${q}')`)}</div>`; }
+  return `<div data-afspmisblok="${esc(a.id)}" style="margin-top:8px"><div class="small" data-afspmiszin style="font-weight:700;line-height:1.4;margin-bottom:6px">${esc(afspMisZin(a, stips))}</div>${r('sterker','sterker maken','een sterkere afspraak of een extra onderdeel', `openCatalogus('${kzQ(a.cat)}','${q}')`)}${r('bijstellen','bijstellen', afspDelen(a).length>1?'per onderdeel een ander bedrag of aantal':afspBijSom(a)?'een ander bedrag':'een ander aantal', `openAfspBijstel('${q}')`)}${r('stoppen','stoppen','met de reden, naar je logboek', `openAfspStop('${q}')`)}</div>`; }
 /* mis: de zin en de drie keuzes; anders bijstellen en stoppen als kleine links */
 function afspActies(a, stips, mis){ if(mis) return afspMisHtml(a, stips); const q=kzQ(a.id); return `<div class="row small" style="gap:14px;margin-top:6px;color:var(--teal);font-weight:700"><span data-afspbijstel role="button" style="cursor:pointer" onclick="openAfspBijstel('${q}')">bijstellen ›</span><span data-afspstop role="button" style="cursor:pointer" onclick="openAfspStop('${q}')">stoppen ›</span></div>`; }
-function afspMeetItem(a){ const M=afspMeting(a), S=afspStatusVan(M.X, M.lim), W=afspWinkelTel(a), cn=CATS[a.cat]?CATS[a.cat].name:a.cat, kl=st=>st.s==='over'?'var(--red)':st.s==='ok'?'var(--teal)':st.nu?'var(--amber)':'var(--line)';
-  const body=`<div class="af" data-afspperiode="${esc(a.id)}" data-afspcat="${esc(a.cat)}" data-afspmis="${S.st==='mis'?1:0}">${a.wat?`<div class="small" style="line-height:1.4">${kzNw(a.wat)}</div>`:''}
-    <div class="small" data-afspmeetlat="${M.lim}" style="color:var(--mut2);margin-top:4px;line-height:1.4">Minder meet: ${kzNw(afspMeetTekst(a.meet))} · tot nu ${afspEenh(M, M.nu)} van ${afspEenh(M, M.magNu)} · ${afspEenh(M, M.lim)} t/m ${esc(dagKort(a.eind))}</div>
+/* de onderdelen op de kaart, elk met zijn eigen meetregel en stand */
+function afspDelenHtml(G){ return `<div data-afspdelen="${G.L.length}">${G.L.map(x=>{ const d=x.d, W=afspWinkelEigen(d)||(d.meet&&d.meet.soort==='winkel')?afspWinkelTel(d):null, mt=d.meet?`${afspMeetTekst(d.meet)} · t/m ${dagKort(d.eind)}`:x.soort==='winkelgrens'?(x.lim?`betalingen bij ${x.naam} ≤ ${x.lim} per periode`:`geen betalingen bij ${x.naam}`):x.som?`uitgaven in deze categorie ≤ ${euro0(x.lim)} per periode`:`aantal betalingen ≤ ${d.maxWeek} per week`, k=afspKort(d);
+    return `<div data-afspdeel="${esc(d.id)}" data-afspdeelstand="${x.st}" data-afspdeellat="${x.lim}" style="padding:7px 0;border-top:1px solid var(--line)"><div class="row small" style="gap:8px;align-items:flex-start"><span style="flex:1;min-width:0;font-weight:700;overflow-wrap:anywhere">${esc(k.charAt(0).toUpperCase()+k.slice(1))}</span><span data-afspdeeltekst style="text-align:right;color:${x.st==='mis'?'var(--red)':x.st==='krap'?'var(--amber)':'var(--teal)'}">${esc(x.t)}</span></div><div class="small" style="color:var(--mut2);line-height:1.4;margin-top:2px">Minder meet: ${kzNw(mt)} · ${esc(afspMechVan(d))}</div>${W?`<div class="small" data-afspwinkeltel="${W.nu}|${W.vorig}|${W.daarvoor}" style="line-height:1.4;margin-top:2px">${esc(afspWinkelTekst(W))}</div>`:''}</div>`; }).join('')}<div class="small" style="color:var(--mut2);line-height:1.4;padding-bottom:2px">Gelukt als alle onderdelen gelukt zijn.</div></div>`; }
+/* in de dichte rij: elk onderdeel op een eigen regel, hooguit twee (wat niet lukt eerst zodra het er meer zijn) */
+const afspDelenRij=G=>{ const L=G.L.length>2?G.L.slice().sort((a,b)=>a.rang-b.rang):G.L; return L.slice(0,2).map((x,i)=>`<span data-afsprijdeel="${esc(x.id)}" style="display:block">${esc(x.t).replace(/ (\S+)$/,'\u00a0$1')}${i===1&&L.length>2?` · en nog ${L.length-2}`:''}</span>`).join(''); };
+function afspMeetItem(a){ const G=afspDelenStand(a), M=afspMeting(a), S=G||afspStatusVan(M.X, M.lim), W=G?null:afspWinkelTel(a), cn=CATS[a.cat]?CATS[a.cat].name:a.cat, kl=st=>st.s==='over'?'var(--red)':st.s==='ok'?'var(--teal)':st.nu?'var(--amber)':'var(--line)';
+  const body=`<div class="af" data-afspperiode="${esc(a.id)}" data-afspcat="${esc(a.cat)}" data-afspmis="${S.st==='mis'?1:0}">${G?afspDelenHtml(G):`${a.wat?`<div class="small" style="line-height:1.4">${kzNw(a.wat)}</div>`:''}
+    <div class="small" data-afspmeetlat="${M.lim}" style="color:var(--mut2);margin-top:4px;line-height:1.4">Minder meet: ${kzNw(afspMeetTekst(a.meet))} · tot nu ${afspEenh(M, M.nu)} van ${afspEenh(M, M.magNu)} · ${afspEenh(M, M.lim)} t/m ${esc(dagKort(a.eind))}</div>`}
     ${W?`<div class="small" data-afspwinkeltel="${W.nu}|${W.vorig}|${W.daarvoor}" style="margin-top:4px;line-height:1.4">${esc(afspWinkelTekst(W))}${a.meet.soort==='winkel'?` · ${esc(cn)} ${euro0(afspTx(a.cat, M.van, vandaagYMD()).reduce((s,t)=>s+uitgaveNorm(t),0))} sinds je afspraak`:''}</div>`:''}
     <div class="row" data-afsptl style="gap:4px;margin:8px 0 2px">${M.stips.map(st=>`<div data-afspstip="${st.s||'leeg'}" data-afspstipweek="${st.week}" style="flex:1;text-align:center"><i style="display:block;height:8px;border-radius:50%;margin:0 auto 3px;width:8px;background:${kl(st)}"></i><span class="small" style="font-size:var(--fs-xs);color:var(--mut2)">${esc(st.label)}</span></div>`).join('')}</div>
-    <div class="small" style="color:var(--mut2)">${esc(afspSterkte(a))} · ${esc(afspMechVan(a))}</div>${afspActies(a, M.stips, S.st==='mis')}</div>`;
-  return {a, naam:a.titel||cn, S, week:M.week, html:kzRij('afsp:'+a.id, {voor:'', naam:esc(a.titel||cn), onder:`<span class="row small" style="gap:8px;align-items:center;margin-top:2px;color:var(--mut2)"><span data-afsprijstips style="display:inline-flex;gap:4px">${M.stips.map(st=>`<i title="${esc(st.label)}" style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${kl(st)}"></i>`).join('')}</span><span data-afsprijverwacht="${M.X}">${W?`${W.nu}× bij ${esc(W.naam)}`:`≈ ${afspEenh(M, M.X)} tegen ${afspEenh(M, M.lim)}`}</span></span>`,
-    rechts:`<span class="kz-chip ${S.st}" data-afsprijstatus="${S.st}">${S.tekst}</span>`, attr:` data-afsprij="${esc(a.id)}" data-afspmeet="${esc(a.meet.soort)}" data-afspstatus="${S.st}" data-afspverwacht="${M.X}" data-afsplat="${M.lim}"`}, body)}; }
+    <div class="small" style="color:var(--mut2)">${esc(afspSterkte(a))} · ${esc(afspMechs(a).join(' + '))}</div>${afspActies(a, M.stips, S.st==='mis')}</div>`;
+  return {a, naam:afspNaam(a), S, week:M.week, html:kzRij('afsp:'+a.id, {voor:'', naam:esc(afspNaam(a)), onder:`<span class="row small" style="gap:8px;align-items:center;margin-top:2px;color:var(--mut2)${G?';flex-wrap:wrap;row-gap:2px':''}"><span data-afsprijstips style="display:inline-flex;gap:4px">${M.stips.map(st=>`<i title="${esc(st.label)}" style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${kl(st)}"></i>`).join('')}</span><span data-afsprijverwacht="${S.X}"${G?' style="flex:1 0 100%;min-width:0"':''}>${G?afspDelenRij(G):W?`${W.nu}× bij ${esc(W.naam)}`:`≈ ${afspEenh(M, M.X)} tegen ${afspEenh(M, M.lim)}`}</span></span>`,
+    rechts:`<span class="kz-chip ${S.st}" data-afsprijstatus="${S.st}">${S.tekst}</span>`, attr:` data-afsprij="${esc(a.id)}" data-afspmeet="${esc(a.meet.soort)}" data-afspstatus="${S.st}" data-afspverwacht="${S.X}" data-afsplat="${S.lat}"${G?` data-afspaantaldelen="${G.L.length}"`:''}`}, body)}; }
 /* ---- het sheet van de catalogus ---- */
 function openCatalogus(k, sterkerDan){ window._cat={k, sterker:sterkerDan||null, item:null, dagen:[], avonden:[]}; renderCatalogus(); showSheetBg(); }
-function catItems(S){ let L=afspItems(S.k, null, {dagen:S.dagen}); if(S.sterker){ const a=afsprakenLijst().find(x=>x.id===S.sterker), r=a?AFSP_STERKTE[afspSterkte(a)]:-1; L=L.filter(i=>AFSP_STERKTE[i.sterkte]>r); } return L; }
+/* sterker maken: eerst wat sterker is; is er niets sterkers, dan elk sterk mechanisme dat nog niet in de afspraak zit, als extra onderdeel (S.extra) */
+function catItems(S){ let L=afspItems(S.k, null, {dagen:S.dagen}); S.extra=false; if(S.sterker){ const a=afsprakenLijst().find(x=>x.id===S.sterker), r=a?AFSP_STERKTE[afspSterkte(a)]:-1, H=L.filter(i=>AFSP_STERKTE[i.sterkte]>r); if(H.length || !a) return H;
+    const M=afspMechs(a); S.extra=true; L=L.filter(i=>i.sterkte==='sterk' && !M.includes(i.mech)); } return L; }
 function catReden(S, I){ if(!I) return 'Kies een afspraak'; if(I.sterkte==='zwak') return `Niet kiesbaar: ${AFSP_ZWAK_REDEN}`; if(I.plan && !S.avonden.length) return `Kies minstens één ${S.k==='uiteten'?'avond':'dag'}`; if(I.dagen && !S.dagen.length) return 'Kies je kantoordagen'; return ''; }
 function catKies(id){ const S=window._cat; if(!S) return; const I=catItems(S).find(x=>x.id===id); if(!I || I.sterkte==='zwak') return; S.item=S.item===id?null:id; renderCatalogus(); }
 function catDag(d){ const S=window._cat; if(!S) return; S.dagen=S.dagen.includes(d)?S.dagen.filter(x=>x!==d):S.dagen.concat(d).sort((a,b)=>((a+6)%7)-((b+6)%7)); renderCatalogus(); }
@@ -18571,40 +18630,44 @@ function renderCatalogus(){ const S=window._cat; if(!S) return; const Z=afspZiet
   const ziet=Z?`<div data-catziet data-catn="${Z.P.map(p=>p.n).join('|')}" style="margin:8px 0;padding:9px 11px;border-radius:12px;background:var(--card2)"><div class="small" style="font-weight:700">Wat Minder ziet</div>${Z.P.map(p=>`<div class="row small" style="justify-content:space-between;gap:8px"><span>${esc(p.label)}</span><span style="white-space:nowrap">${p.n}× · ${euro0(p.bedrag)}</span></div>`).join('')}<div class="small" data-catwinkels style="color:var(--mut2);margin-top:3px;line-height:1.4">${esc(Z.winkels.slice(0,4).map(w=>`${w.naam} ${w.n}×`).join(' · '))}</div></div>`:`<div class="small muted" data-catleeg style="margin:8px 0">Minder ziet geen betalingen in ${esc(cn)} in je laatste drie afgesloten periodes, dus er is nog geen afspraak met getallen te maken.</div>`;
   const extra=i=>{ if(S.item!==i.id) return ''; if(i.dagen) return `<div class="row" data-catdagen style="gap:5px;margin-top:7px;flex-wrap:wrap" onclick="event.stopPropagation()">${[1,2,3,4,5].map(d=>`<span class="chip ${S.dagen.includes(d)?'on':''}" data-catdag="${d}" role="button" style="padding:7px 11px" onclick="catDag(${d})">${AFSP_DAGEN[d]}</span>`).join('')}</div>`;
     if(i.plan) return `<div data-catavonden style="margin-top:7px" onclick="event.stopPropagation()"><label class="small" style="display:block">Kies je ${S.k==='uiteten'?'avonden':'dagen'}<input type="date" data-catavondveld min="${vandaagYMD()}" max="${rekDag(vandaagYMD(), AFSP_WEKEN*7-1)}" value="" onchange="catAvond(this.value)" style="width:100%;min-width:0;margin-top:3px"></label>${S.avMeld?`<div class="small" data-catavondmeld style="color:var(--amber);margin-top:3px">${esc(S.avMeld)}</div>`:''}<div class="row" style="gap:5px;flex-wrap:wrap;margin-top:5px">${S.avonden.map(d=>`<span class="chip on" data-catavond="${d}" role="button" onclick="catAvond('${d}',1)">${AFSP_DAGEN[afspDag(d)]} ${esc(dagKort(d))} ×</span>`).join('')}</div></div>`; return ''; };
-  const rij=i=>{ const zwak=i.sterkte==='zwak', on=S.item===i.id; return `<div data-catitem="${esc(i.id)}" data-catsterkte="${i.sterkte}" data-catmech="${esc(i.mech)}" data-gekozen="${on?1:0}"${zwak?' aria-disabled="true"':` role="button" onclick="catKies('${i.id}')"`} style="padding:9px 11px;margin-top:7px;border-radius:12px;border:1.5px ${zwak?'dashed var(--ln2)':`solid ${on?'var(--teal)':'var(--line)'}`};${zwak?'color:var(--mut2)':'cursor:pointer'}">
+  const rij=i=>{ const zwak=i.sterkte==='zwak', on=S.item===i.id; return `<div data-catitem="${esc(i.id)}" data-catsterkte="${i.sterkte}" data-catmech="${esc(i.mech)}"${i.weinig?' data-catweinig':''} data-gekozen="${on?1:0}"${zwak?' aria-disabled="true"':` role="button" onclick="catKies('${i.id}')"`} style="padding:9px 11px;margin-top:7px;border-radius:12px;border:1.5px ${zwak?'dashed var(--ln2)':`solid ${on?'var(--teal)':'var(--line)'}`};${zwak?'color:var(--mut2)':'cursor:pointer'}">
     <div style="font-weight:700;line-height:1.3">${kzNw(i.titel)}</div><div class="small" style="margin-top:3px"><span class="kz-chip kz-st-${i.sterkte}">${i.sterkte}</span> <span style="color:var(--mut2)">${esc(i.mech)}${zwak?'':` · ${i.wie==='minder'?'Minder doet het':'jij doet het'}`}</span></div>
-    ${zwak?`<div class="small" data-catzwak style="line-height:1.4;margin-top:4px">${esc(AFSP_ZWAK_REDEN)}</div>`:`<div class="small" data-catconcreet style="line-height:1.4;margin-top:4px">${kzNw(i.concreet)}</div><div class="small" data-catmeet style="color:var(--mut2);line-height:1.4;margin-top:3px">Minder meet: ${kzNw(afspMeetTekst(i.meet))}${i.effect>0?` · ≈ ${nwB('−'+euro0(i.effect))} per periode · schatting`:i.effect===0?' · niet minder dan je gemiddelde · schatting':''}</div>${extra(i)}`}</div>`; };
-  const leeg=S.sterker && !L.length?`<div class="small" data-catgeensterker style="line-height:1.45;margin-top:8px">Je afspraak is al ${esc(a?afspSterkte(a):'sterk')} (${esc(a?afspMechVan(a):'')}). Er is geen sterkere voor dit gedrag. Stel het bedrag of het aantal bij, of stop hem.</div>`:'';
-  $('#sheet').innerHTML=`<div class="grab"></div><div id="afspCatalogus" data-cat="${esc(S.k)}"${S.sterker?` data-catsterkerdan="${esc(S.sterker)}"`:''}><div style="font-weight:800;font-size:var(--fs-lg);line-height:1.3">${S.sterker?'Sterkere afspraak':'Maak een afspraak'} · ${esc(cn)}</div>${a?`<div class="small muted" style="margin-top:2px;line-height:1.4">vervangt: ${esc(a.titel||a.wat||'')}</div>`:''}${ziet}${L.map(rij).join('')}${leeg}
+    ${zwak?`<div class="small" data-catzwak style="line-height:1.4;margin-top:4px">${esc(AFSP_ZWAK_REDEN)}</div>`:`<div class="small" data-catconcreet style="line-height:1.4;margin-top:4px">${kzNw(i.concreet)}</div><div class="small" data-catmeet style="color:var(--mut2);line-height:1.4;margin-top:3px">Minder meet: ${kzNw(afspMeetTekst(i.meet))}${i.effect!=null?` · ≈ ${nwB((i.effect>0?'−':'')+euro0(i.effect))} per periode · ${i.weinig?'vraagt weinig verandering':'schatting'}`:''}</div>${extra(i)}`}</div>`; };
+  const leeg=S.sterker && !L.length?`<div class="small" data-catgeensterker role="button" onclick="openAfspBijstel('${kzQ(S.sterker)}')" style="line-height:1.45;margin-top:8px;cursor:pointer"><span style="color:var(--teal);font-weight:700">niets sterkers · bijstellen ›</span><br>Elk sterk mechanisme voor dit gedrag zit al in je afspraak (${esc(a?afspMechs(a).join(', '):'')}).</div>`:'';
+  $('#sheet').innerHTML=`<div class="grab"></div><div id="afspCatalogus" data-cat="${esc(S.k)}"${S.sterker?` data-catsterkerdan="${esc(S.sterker)}"`:''}><div style="font-weight:800;font-size:var(--fs-lg);line-height:1.3">${S.sterker?'Sterkere afspraak':'Maak een afspraak'} · ${esc(cn)}</div>${a?(leeg?'':`<div class="small muted" data-catextra="${S.extra?1:0}" style="margin-top:2px;line-height:1.4">${S.extra?'extra onderdeel bij':'vervangt'}: ${esc(afspNaam(a))}</div>`):(N=>N?`<div class="small muted" data-catnaast style="margin-top:2px;line-height:1.4">loopt al: ${esc(afspNaam(N))}. Een andere soort komt erbij als onderdeel, dezelfde soort vervangt.</div>`:'')(afsprakenLijst().find(x=>x && x.soort==='gedrag' && x.cat===S.k && !afspraakHerzienVan(x) && afspTotMaand(x)>=thisYM()))}${ziet}${L.map(rij).join('')}${leeg}
     ${sheetVoet(leeg?`<button class="btn sec" onclick="openAfspBijstel('${kzQ(S.sterker)}')">Bijstellen</button><button class="btn sec" onclick="closeSheet()">Sluiten</button>`:`<button class="btn" data-catvast ${reden?'disabled':''} onclick="catVast()">Afspraak vastleggen · ${AFSP_WEKEN} weken</button><button class="btn sec" onclick="closeSheet()">Terug</button>`, leeg?'':esc(reden))}</div>`; sh.scrollTop=top; }
 function catVast(){ const S=window._cat; if(!S) return; const I=catItems(S).find(x=>x.id===S.item); if(catReden(S, I)) return;   // leest opnieuw (v319)
   const vd=vandaagYMD(), eind=rekDag(vd, AFSP_WEKEN*7-1), h=setSnap(['afspraken']), stap=I.plan?{soort:'agenda', dagen:S.avonden.slice()}:I.stap?{soort:'jij', vraag:I.stap}:null;
   const a=afspraakMaak({soort:'gedrag', oorzaak:'catalogus', key:`cat|${S.k}|${I.id}`, cat:S.k, item:I.id, mech:I.mech, sterkte:I.sterkte, titel:`${CATS[S.k]?CATS[S.k].name:S.k}: ${I.titel.charAt(0).toLowerCase()+I.titel.slice(1)}`, wat:I.concreet, meet:I.meet, wie:I.wie, eind, van:thisYM(), tot:eind.slice(0,7), stap});
-  const oud=S.sterker&&afsprakenLijst().find(x=>x.id===S.sterker); if(oud && !oud.herzien) oud.herzien={op:vd, hoe:'vervangen', met:a.id, naam:a.titel};
-  afsprakenSamenvoegen('vervangen', a.id); window._cat=null; save(); keuzeKlaar(`Afspraak vastgelegd tot ${dagKort(eind)}`, h); if(stap) openAfspStap(a.id); }
+  const oud=S.sterker&&afsprakenLijst().find(x=>x.id===S.sterker); if(oud && !S.extra && !oud.herzien) oud.herzien={op:vd, hoe:'vervangen', met:a.id, naam:a.titel};
+  afsprakenSamenvoegen(a.id); window._cat=null; save(); keuzeKlaar(`Afspraak vastgelegd tot ${dagKort(eind)}`, h); if(stap) openAfspStap(a.id); }
 /* de grens uit Kiezen: tot het einde van deze periode onder een bedrag, gemeten vanaf de start van de periode */
 function openKiesGrens(k){ const P=eraEenheidNu(), x=((maandVooruit()||{}).potjes||[]).find(y=>y.k===k); if(!P || !x){ closeSheet(); return; } const al=Math.round(+x.uit||0), lat=Math.max(Math.round(+x.bud||0), al), cn=CATS[k].name, w=Math.max(Math.round((+x.eindR||0)-lat),0);
   $('#sheet').innerHTML=`<div class="grab"></div><div id="kiesGrens" data-kiesgrens="${esc(k)}" data-lat="${lat}"><div style="font-weight:800;font-size:var(--fs-lg)">${esc(cn)}: blijf onder ${euro0(lat)}</div><div class="small" style="margin-top:6px;line-height:1.45">Tot nu ${euro0(al)}, dus nog ${euro0(lat-al)} t/m ${esc(dagKort(P.eind))}. Op je patroon eindig je op ≈ ${euro0(x.eindR)}.</div>
     <div class="small" style="margin-top:6px;line-height:1.45">Houd je je eraan: ${kzNw(kiesMargeT(kiesMarge(), w))}. Minder telt mee uit je boekingen.</div>${sheetVoet(`<button class="btn" data-kiesgrenszet onclick="kiesGrensZet('${kzQ(k)}')">Grens vastleggen</button><button class="btn sec" onclick="closeSheet()">Terug</button>`,'')}</div>`; showSheetBg(); }
 function kiesGrensZet(k){ const P=eraEenheidNu(), x=((maandVooruit()||{}).potjes||[]).find(y=>y.k===k); if(!P || !x) return; const lat=Math.max(Math.round(+x.bud||0), Math.round(+x.uit||0)), cn=CATS[k].name, h=setSnap(['afspraken']);
   const a=afspraakMaak({soort:'gedrag', oorzaak:'catalogus', key:`cat|${k}|grens`, cat:k, item:'grens', mech:'grens', sterkte:'gemiddeld', titel:`${cn}: onder ${euro0(lat)} tot ${dagKort(P.eind)}`, wat:`${cn} blijft t/m ${dagKort(P.eind)} onder ${euro0(lat)}.`, meet:{soort:'som', bedrag:lat, lim:lat, start:P.start}, wie:'jij', eind:P.eind, van:thisYM(), tot:P.eind.slice(0,7)});
-  afsprakenSamenvoegen('vervangen', a.id); save(); keuzeKlaar(`${cn}: grens op ${euro0(lat)}`, h); }
+  afsprakenSamenvoegen(a.id); save(); keuzeKlaar(`${cn}: grens op ${euro0(lat)}`, h); }
 /* BIJSTELLEN: een ander bedrag of aantal in dezelfde afspraak; de meting loopt door en de oude waarde blijft in a.bijgesteld */
-function afspBijNu(a){ return a.meet?(a.meet.soort==='som'?+a.meet.bedrag:+a.meet.n):Math.round(afspraakMeetlat(a)||0); }
-function openAfspBijstel(id){ const a=afsprakenLijst().find(x=>x.id===id); if(!a || afspraakHerzienVan(a)){ closeSheet(); return; } const som=!a.meet || a.meet.soort==='som', nu=afspBijNu(a);
-  $('#sheet').innerHTML=`<div class="grab"></div><div id="afspBijstel" data-afspbij="${esc(id)}"><div style="font-weight:800;font-size:var(--fs-lg);line-height:1.3">${esc(a.titel||a.wat||'Afspraak')} bijstellen</div><div class="small muted" style="margin:3px 0 8px;line-height:1.4">Nu ${som?euro0(nu):nu+'×'}${a.meet&&a.meet.lim!=null?'':' per periode'}. De meting loopt door.</div><label class="fld">${som?'Bedrag (€)':'Aantal keer'}</label><input id="afspBijVeld" type="text" inputmode="${som?'decimal':'numeric'}" value="" placeholder="${nu}" oninput="afspBijTyp('${kzQ(id)}')" style="width:100%">${sheetVoet(`<button class="btn" data-afspbijzet disabled onclick="afspBijZet('${kzQ(id)}')">Bijstellen</button><button class="btn sec" onclick="closeSheet()">Terug</button>`, 'Vul een ander bedrag of aantal in')}</div>`; showSheetBg(); }
-function afspBijReden(a){ const r=String((document.getElementById('afspBijVeld')||{}).value||'').trim(), v=bedragIn(r), som=!a.meet || a.meet.soort==='som'; if(!r) return 'Vul een ander bedrag of aantal in'; if(v==null || !(v>0) || (!som && v!==Math.round(v))) return som?'Vul een bedrag boven nul in':'Vul een heel aantal in'; return v===afspBijNu(a)?'Dit is wat je nu afsprak':''; }
+const afspInDelen=a=>{ const h=afspDrager(a); return !!h && afspDelen(h).length>1; };
+function afspBijDeel(a){ if(a.meet) return a.meet.soort==='som'?'bedrag':'n'; if(afspInDelen(a)){ if(afspWinkelEigen(a)) return 'winkelN'; if(a.oorzaak==='gewoonte' && +a.maxWeek>0) return 'maxWeek'; } return 'lat'; }
+const afspBijSom=a=>['bedrag','lat'].includes(afspBijDeel(a));
+function afspBijNu(a){ const v=afspBijDeel(a); return a.meet?+a.meet[v]:v==='lat'?(afspInDelen(a)?afspLat(a):Math.round(afspraakMeetlat(a)||0)):+a[v]||0; }
+function openAfspBijstel(id, deel){ const a=afsprakenLijst().find(x=>x.id===id); if(!a || !afspDrager(a)){ closeSheet(); return; } const som=afspBijSom(a), nu=afspBijNu(a), D=afspDelen(a);
+  if(!deel && D.length>1){ $('#sheet').innerHTML=`<div class="grab"></div><div id="afspBijstel" data-afspbijkies="${D.length}"><div style="font-weight:800;font-size:var(--fs-lg);line-height:1.3">Welk onderdeel stel je bij?</div>${D.map(d=>`<button class="btn sec kz-opt" data-afspbijdeel="${esc(d.id)}" style="margin-top:8px" onclick="openAfspBijstel('${kzQ(d.id)}',1)"><span class="kz-optt" style="font-weight:700">${esc(afspKort(d))} ›</span></button>`).join('')}${sheetVoet('<button class="btn sec" onclick="closeSheet()">Terug</button>','')}</div>`; showSheetBg(); return; }
+  $('#sheet').innerHTML=`<div class="grab"></div><div id="afspBijstel" data-afspbij="${esc(id)}"><div style="font-weight:800;font-size:var(--fs-lg);line-height:1.3">${esc(deel?afspKort(a):a.titel||a.wat||'Afspraak')} bijstellen</div><div class="small muted" style="margin:3px 0 8px;line-height:1.4">Nu ${som?euro0(nu):nu+'×'}${a.meet&&a.meet.lim!=null?'':afspBijDeel(a)==='maxWeek'?' per week':' per periode'}. De meting loopt door.</div><label class="fld">${som?'Bedrag (€)':'Aantal keer'}</label><input id="afspBijVeld" type="text" inputmode="${som?'decimal':'numeric'}" value="" placeholder="${nu}" oninput="afspBijTyp('${kzQ(id)}')" style="width:100%">${sheetVoet(`<button class="btn" data-afspbijzet disabled onclick="afspBijZet('${kzQ(id)}')">Bijstellen</button><button class="btn sec" onclick="closeSheet()">Terug</button>`, 'Vul een ander bedrag of aantal in')}</div>`; showSheetBg(); }
+function afspBijReden(a){ const r=String((document.getElementById('afspBijVeld')||{}).value||'').trim(), v=bedragIn(r), som=afspBijSom(a); if(!r) return 'Vul een ander bedrag of aantal in'; if(v==null || !(v>0) || (!som && v!==Math.round(v))) return som?'Vul een bedrag boven nul in':'Vul een heel aantal in'; return v===afspBijNu(a)?'Dit is wat je nu afsprak':''; }
 function afspBijTyp(id){ const a=afsprakenLijst().find(x=>x.id===id); if(!a) return; const r=afspBijReden(a), b=document.querySelector('[data-afspbijzet]'); if(b) b.disabled=!!r; voetRedenZet(r); }
-function afspBijZet(id){ const a=afsprakenLijst().find(x=>x.id===id); if(!a || afspBijReden(a)) return; const v=bedragIn(document.getElementById('afspBijVeld').value), h=setSnap(['afspraken']), oud=afspBijNu(a), som=!a.meet || a.meet.soort==='som';
-  (a.bijgesteld=a.bijgesteld||[]).push({op:vandaagYMD(), van:oud, naar:v}); if(!a.meet) a.lat=v; else { a.meet=Object.assign({}, a.meet, som?{bedrag:v}:{n:v}); if(a.meet.lim!=null) a.meet.lim=v; }
+function afspBijZet(id){ const a=afsprakenLijst().find(x=>x.id===id); if(!a || afspBijReden(a)) return; const v=bedragIn(document.getElementById('afspBijVeld').value), h=setSnap(['afspraken']), oud=afspBijNu(a), som=afspBijSom(a);
+  (a.bijgesteld=a.bijgesteld||[]).push({op:vandaagYMD(), van:oud, naar:v}); if(!a.meet) a[afspBijDeel(a)]=v; else { a.meet=Object.assign({}, a.meet, som?{bedrag:v}:{n:v}); if(a.meet.lim!=null) a.meet.lim=v; }
   save(); keuzeKlaar(`Afspraak op ${som?euro0(v):v+'×'}`, h); }
 /* STOPPEN met een reden, naar het logboek */
 function openAfspStop(id, r){ const a=afsprakenLijst().find(x=>x.id===id); if(!a || afspraakHerzienVan(a)){ closeSheet(); return; } window._afst={id, r:r||''};
-  $('#sheet').innerHTML=`<div class="grab"></div><div id="afspStop" data-afspstopid="${esc(id)}"><div style="font-weight:800;font-size:var(--fs-lg);line-height:1.3">${esc(a.titel||a.wat||'Afspraak')} stoppen</div><div class="small muted" style="margin:3px 0 8px">Waarom? Het staat daarna in je logboek.</div><div class="row" style="gap:6px;flex-wrap:wrap">${AFSP_STOP.map(t=>`<span class="chip ${r===t?'on':''}" data-afspreden="${esc(t)}" role="button" style="padding:8px 12px" onclick="openAfspStop('${kzQ(id)}','${kzQ(t)}')">${esc(t)}</span>`).join('')}</div>${sheetVoet(`<button class="btn" data-afspstopzet ${r?'':'disabled'} onclick="afspStopZet()">Stoppen</button><button class="btn sec" onclick="closeSheet()">Terug</button>`, r?'':'Kies een reden')}</div>`; showSheetBg(); }
+  $('#sheet').innerHTML=`<div class="grab"></div><div id="afspStop" data-afspstopid="${esc(id)}"><div style="font-weight:800;font-size:var(--fs-lg);line-height:1.3">${esc(afspNaam(a)||a.wat||'Afspraak')} stoppen</div><div class="small muted" style="margin:3px 0 8px">${afspDelen(a).length>1?'Alle onderdelen stoppen. ':''}Waarom? Het staat daarna in je logboek.</div><div class="row" style="gap:6px;flex-wrap:wrap">${AFSP_STOP.map(t=>`<span class="chip ${r===t?'on':''}" data-afspreden="${esc(t)}" role="button" style="padding:8px 12px" onclick="openAfspStop('${kzQ(id)}','${kzQ(t)}')">${esc(t)}</span>`).join('')}</div>${sheetVoet(`<button class="btn" data-afspstopzet ${r?'':'disabled'} onclick="afspStopZet()">Stoppen</button><button class="btn sec" onclick="closeSheet()">Terug</button>`, r?'':'Kies een reden')}</div>`; showSheetBg(); }
 function afspStopZet(){ const S=window._afst, a=S&&afsprakenLijst().find(x=>x.id===S.id); if(!a || !AFSP_STOP.includes(S.r)) return; const h=setSnap(['afspraken']); a.herzien={op:vandaagYMD(), hoe:'gestopt', reden:S.r}; save(); keuzeKlaar('Afspraak gestopt', h); }
 /* DE UITVOERING (deel 3e). Een handeling die jij bij je bank of in een app doet is een vraag met Gedaan en Nog niet (na Nog niet een herinnering na
    AFSP_HERINNER_DAGEN dagen); vooraf plannen is een agenda-afspraak per gekozen dag. Minder doet niets bij je bank. */
-function afspStapLijst(){ return afspMeetLopend().filter(a=>a.stap); }
+function afspStapLijst(){ const vd=vandaagYMD(); return afsprakenLijst().filter(a=>a && a.meet && a.stap && a.eind && a.op<=vd && vd<=a.eind && !!afspDrager(a)); }   // ook de stap van een onderdeel
 function afspIcs(a, d){ const D=String(d).replace(/-/g,''), avond=a.cat==='uiteten', n=CATS[a.cat]?CATS[a.cat].name:a.cat;
   return ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Minder//NL','CALSCALE:GREGORIAN','BEGIN:VEVENT',`UID:${a.id}-${D}@minder`,`DTSTAMP:${D}T000000Z`, ...(avond?[`DTSTART:${D}T190000`,`DTEND:${D}T210000`]:[`DTSTART;VALUE=DATE:${D}`,`DTEND;VALUE=DATE:${rekDag(d,1).replace(/-/g,'')}`]), `SUMMARY:${n.replace(/([,;\\])/g,'\\$1')} (gepland)`,'END:VEVENT','END:VCALENDAR',''].join('\r\n'); }
 function afspGoogle(a, d){ const D=String(d).replace(/-/g,''), n=(CATS[a.cat]?CATS[a.cat].name:a.cat)+' (gepland)'; return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(n)}&dates=${a.cat==='uiteten'?`${D}T190000/${D}T210000`:`${D}/${rekDag(d,1).replace(/-/g,'')}`}`; }
@@ -19452,15 +19515,15 @@ function terugKeuzes(U, E){ E=E||terugEenheden(); const uit=[];
     const kl=afspraakKlasse(a); let S=null; try{ S=afspraakStand(a, U.eind); }catch(_){} S=S||{};
     const gemeten=S.status==='gezien' || S.status==='nietgezien' || S.status==='deels';
     let s='geen'; if(kl==='vanzelf' || kl==='regel') s=gemeten?(S.status==='gezien'?'ok':S.status==='deels'?'half':'nee'):'geen';
-    const waarom=(S.meetlat!=null && ['ok','nee'].includes(s))?`${s==='ok'?'binnen':'boven'} je meetlat van ${euro0(S.meetlat)} (je potje ${CATS[a.cat]?CATS[a.cat].name:''})`
+    const waarom=(S.delen && ['ok','nee'].includes(s))?afspDelenWaarom(s, S.delen.mis.map(x=>x.naam)):(S.meetlat!=null && ['ok','nee'].includes(s))?`${s==='ok'?'binnen':'boven'} je meetlat van ${euro0(S.meetlat)} (je potje ${CATS[a.cat]?CATS[a.cat].name:''})`
       :(a.oorzaak==='opzij' && ['ok','nee'].includes(s))?`meetlat ${s==='ok'?'gehaald':'niet gehaald'}: geen geld uit je spaargeld na ${afDag(a.op)}`:waaromVan(s,kl);
-    uit.push({id:'a:'+a.id, bron:'afspraak', klasse:kl, naam:a.titel||a.wat||'Afspraak', s, gebeurde:S.feit||'niet gemeten', waarom, op:a.op, meetlat:S.meetlat, uit:S.uit}); }
+    uit.push({id:'a:'+a.id, bron:'afspraak', klasse:kl, naam:a.soort==='gedrag' && a.cat && afspDelen(a, U.eind).length>1?afspNaam(a, U.eind):a.titel||a.wat||'Afspraak', s, gebeurde:S.feit||'niet gemeten', waarom, op:a.op, meetlat:S.meetlat, uit:S.uit}); }
   /* v536 (deel 4): een afgesloten salarisperiode draagt de afspraken die er per week in gemeten zijn (SET.maandAfsluiting[key].ritme), met
      de weekstipjes en het oordeel: de uitgave in de periode tegen de meetlat. Een afspraak die al bij deze eenheid hoorde krijgt zijn
      oordeel uit het ritme; een uit een eerdere eenheid (bv. "eerst 10 minuten", gemaakt in november) staat er als eigen regel bij. */
   const RT=(U.soort==='periode' && ((SET.maandAfsluiting||{})[U.key]||{}).ritme)||null;
   if(RT) for(const r of RT){ const bestaand=uit.find(k=>k.id==='a:'+r.id), cn=CATS[r.cat]?CATS[r.cat].name:'';
-    const z={s:r.s, gebeurde:`${cn} ${euro0(r.uit)} van ${euro0(r.lat)} in deze periode`, waarom:`${r.s==='ok'?'binnen':'boven'} je meetlat van ${euro0(r.lat)} (je potje ${cn})`, stips:r.stips, meetlat:r.lat, uit:r.uit};
+    const z=r.delen?{s:r.s, gebeurde:r.delen.map(d=>d.t).join(' · '), waarom:afspDelenWaarom(r.s, r.delen.filter(d=>d.s==='nee').map(d=>d.naam)), stips:r.stips, uit:r.uit}:{s:r.s, gebeurde:`${cn} ${euro0(r.uit)} van ${euro0(r.lat)} in deze periode`, waarom:`${r.s==='ok'?'binnen':'boven'} je meetlat van ${euro0(r.lat)} (je potje ${cn})`, stips:r.stips, meetlat:r.lat, uit:r.uit};
     if(bestaand) Object.assign(bestaand, z); else uit.push(Object.assign({id:'a:'+r.id+':'+U.key, bron:'afspraak', klasse:r.klasse, naam:r.naam, op:U.start}, z)); }
   /* de verhoging naar Plan, bij de eenheid waarin je hem koos (v535, deel 3: niet meer op Kiezen) */
   for(const ym of Object.keys(SET.inkomenVerdeeld||{})){ const V=SET.inkomenVerdeeld[ym]; if(!V || !V.op) continue; const u=E.find(x=>String(V.op)>=x.start && String(V.op)<=x.eind); if(!u || u.key!==U.key) continue;
@@ -46380,7 +46443,7 @@ document.addEventListener('drop',async e=>{
 });
 
 /* ---------- start ---------- */
-load(); try{applyTheme();}catch(_){} try{requestPersist();}catch(_){} rolloverBudgets(); try{ if(maandBudgetDeInleg()) save(); }catch(_){} try{ if(viaRegelMigreer()) save(); }catch(_){} try{ if(maandBudget437()) save(); }catch(_){} try{ if(!(SET.maandBudget||{})[thisYM()] && maandBudgetLogs(thisYM()).length && maandBudgetZorg(thisYM())) save(); }catch(_){} if(TX.length){ TX.forEach(categorize); applyOwnAccounts(); buildAccMeta(); } try{migrateSavingsAcc();}catch(_){} try{migrateAcctNames();}catch(_){} try{migrateNfToegewezen();}catch(_){} try{ if(onderhoud5Migreer()) save(); }catch(_){} try{ if(verhuisZaai()) save(); }catch(_){} try{planVerdelingOvergang();}catch(_){} try{eigenAutoMeldingCheck();}catch(_){} try{ if(salRegelZaai()) save(); }catch(_){} try{ if(afsprakenSamenvoegen('samengevoegd')) save(); }catch(_){} try{grendelStartVastleggen();}catch(_){} try{valtOpAfsluiten();}catch(_){} try{ if(lagenStandSnapshotMisschien()) save(); }catch(_){} try{controlesBijStart();}catch(_){} render(); // hercategoriseer met actuele regels
+load(); try{applyTheme();}catch(_){} try{requestPersist();}catch(_){} rolloverBudgets(); try{ if(maandBudgetDeInleg()) save(); }catch(_){} try{ if(viaRegelMigreer()) save(); }catch(_){} try{ if(maandBudget437()) save(); }catch(_){} try{ if(!(SET.maandBudget||{})[thisYM()] && maandBudgetLogs(thisYM()).length && maandBudgetZorg(thisYM())) save(); }catch(_){} if(TX.length){ TX.forEach(categorize); applyOwnAccounts(); buildAccMeta(); } try{migrateSavingsAcc();}catch(_){} try{migrateAcctNames();}catch(_){} try{migrateNfToegewezen();}catch(_){} try{ if(onderhoud5Migreer()) save(); }catch(_){} try{ if(verhuisZaai()) save(); }catch(_){} try{planVerdelingOvergang();}catch(_){} try{eigenAutoMeldingCheck();}catch(_){} try{ if(salRegelZaai()) save(); }catch(_){} try{ if(afsprakenSamenvoegen()) save(); }catch(_){} try{grendelStartVastleggen();}catch(_){} try{valtOpAfsluiten();}catch(_){} try{ if(lagenStandSnapshotMisschien()) save(); }catch(_){} try{controlesBijStart();}catch(_){} render(); // hercategoriseer met actuele regels
 try{ if(TX.length && !new URLSearchParams(location.search).get('code')) afsluitHerstel(); }catch(_){}   // v556: voor go(), zodat geen andere pop-up zijn plek neemt
 // blijf na een refresh op de actieve pagina (niet terug naar Home), behalve bij terugkeer van de bank-consent
 try{ const _v=localStorage.getItem('minder_view'); if(_v && TX.length && document.getElementById('s-'+_v) && !new URLSearchParams(location.search).get('code')) go(_v); }catch(_){}
