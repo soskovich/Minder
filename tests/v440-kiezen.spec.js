@@ -5,6 +5,7 @@
    (opzijPeriode) en de basis voor moment 1/2 (SET.salVerdeling). De verdeling per rekening en de huur-rekening komen in v441. */
 const { test, expect } = require('./klok');
 const S = require('./v432-stand');
+const { pinDatum } = require('./vaste-dag');
 const { LEEF } = S;
 const txt = (page, sel) => page.locator('#salVerdeling ' + sel).innerText();
 
@@ -53,7 +54,7 @@ test('d. de keuze wordt het doel voor opzij (opzijPeriode) en de basis voor mome
   expect(r.svOpzij).toBeGreaterThan(0);
   expect(r.O.ym).toBe('2026-09');
   expect(r.O.doel).toBeNull();
-  await page.clock.setFixedTime(new Date('2026-10-27T12:00:00'));   // het salaris van de afspraak is binnen: nu is de keuze het doel
+  await pinDatum(page, '2026-10-27');   // het salaris van de afspraak is binnen: nu is de keuze het doel
   const na = await page.evaluate(() => { const l = TX.filter(t => t.date === '2026-09-24' && t.amount > 1000 && catOf(t) === 'inkomen')[0];
     TX.push(Object.assign({}, l, { id: 'okt-salaris', date: '2026-10-26' })); save(); buildAccMeta(); return opzijPeriode(); });
   expect(na.ym).toBe(r.svYM);
