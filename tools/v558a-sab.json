@@ -1,0 +1,73 @@
+{
+ "specs": [
+  "tests/v558a.spec.js"
+ ],
+ "timeout": 300,
+ "sabotages": [
+  {
+   "naam": "T1 het kaartje en de verwachte overboekingen lezen de nieuwste afspraak",
+   "zoek": "if(!ym || !y || y<=ym) return SV;",
+   "vervang": "return SV;"
+  },
+  {
+   "naam": "T1 alleen het kaartje leest de nieuwste afspraak",
+   "zoek": "const SV=salAfspraakVan(K.ym); if(!SV || !SV.rek) return null;",
+   "vervang": "const SV=SET.salVerdeling; if(!SV || !SV.rek) return null;"
+  },
+  {
+   "naam": "T1 alleen de verwachte overboekingen lezen de nieuwste afspraak",
+   "zoek": "const SV=salAfspraakVan(SP.cur.ym);",
+   "vervang": "const SV=SET.salVerdeling;"
+  },
+  {
+   "naam": "T1 de afspraak van het lopende salaris wordt niet bewaard",
+   "zoek": "salAfspraakBewaar(P.per0.ym);",
+   "vervang": ""
+  },
+  {
+   "naam": "T1 een latere afspraak als terugval",
+   "zoek": "if(!V || !V.rek || (V.salYM && V.salYM>ym)) return null;",
+   "vervang": "if(!V || !V.rek) return SV;"
+  },
+  {
+   "naam": "T1 ongedaan maken laat de historie staan",
+   "zoek": "setSnap(['afspraken','salVerdeling','salVerdelingOud'])",
+   "vervang": "setSnap(['afspraken','salVerdeling'])"
+  },
+  {
+   "naam": "T2 de basis alleen uit de vorige maand",
+   "zoek": "{ if(soort!=='res') return null; const acc=resAccId();",
+   "vervang": "{ return null; const acc=resAccId();"
+  },
+  {
+   "naam": "T2 de basis schuift mee met je verhoging",
+   "zoek": "if(x.basis!=null) return +x.basis||0;",
+   "vervang": "{ const Q=inlegAuto(soort); if(Q) return Q.bedrag; }"
+  },
+  {
+   "naam": "T2 de tekst zonder van",
+   "zoek": "${A.van!=null?` van ${euro0(A.van)}`:''}",
+   "vervang": ""
+  },
+  {
+   "naam": "T2 de melding gaat weg bij het oude totaal",
+   "zoek": "t.bedrag>=A.totaal-0.5",
+   "vervang": "t.bedrag>=(A.van||A.totaal)-0.5"
+  },
+  {
+   "naam": "T2 geen herberekening bij het laden",
+   "zoek": "if(!x || !(+x.bedrag>0) || x.basisBron) return false;",
+   "vervang": "return false;"
+  },
+  {
+   "naam": "T2 de naam van de automatische overboeking telt niet",
+   "zoek": "auto(b)-auto(a) || String(a.date).localeCompare(String(b.date)) || b.amount-a.amount",
+   "vervang": "b.amount-a.amount"
+  },
+  {
+   "naam": "T3 de oude rij: de knop zonder eigen breedte, geen minimumbreedte voor het veld en geen afbreken",
+   "zoek": "justify-content:flex-start;flex-wrap:wrap\"><span class=\"small\">€</span><input id=\"weekKasInput\" data-weekkasveld class=\"coinput\" type=\"text\" inputmode=\"decimal\" value=\"\" placeholder=\"in je zak\" style=\"margin-top:0;flex:1 1 9em;width:9em;min-width:9em\"><button class=\"btn sec\" data-weekkasbewaar style=\"flex:0 1 auto;width:auto\"",
+   "vervang": "\"><span class=\"small\">€</span><input id=\"weekKasInput\" data-weekkasveld class=\"coinput\" type=\"text\" inputmode=\"decimal\" value=\"\" placeholder=\"in je zak\" style=\"margin-top:0;flex:1;min-width:0\"><button class=\"btn sec\" data-weekkasbewaar"
+  }
+ ]
+}

@@ -10615,11 +10615,38 @@ function inlegGemeten(soort, ym){
   if(soort==='plan'){ const n=savedNet(ym); return n==null?null:Math.round(n); }
   return null;
 }
-/* De basis: wat er in de maand voor de eerste inleg al heen ging. Bewaard bij het vastleggen; zonder (een migratie)
-   afgeleid uit diezelfde maand. Plan · sparen heeft geen basis: zijn doel is Plan opzij. */
+/* v558a (deel b): DE AUTOMATISCHE OVERBOEKING ZOALS HIJ NU LOOPT. GEMETEN: de basis was wat er in november heen ging (EUR 0), terwijl "Income
+   Sorter" sinds 21 dec EUR 309 per salaris naar Reserveringen stuurt; "naar EUR 98" was dus een verlaging. inlegAuto('res', tot) is de laatste
+   salarisgebonden overboeking naar je reserveringsrekening: een bijschrijving van een eigen rekening van de dag van een salarisstorting tot en met
+   INLEG_AUTO_DAGEN dagen erna. Staan er meer in dat venster, dan eerst een naam die zegt dat hij automatisch is (INLEG_AUTO_RE), dan de eerste dag,
+   dan het grootste bedrag. Alleen het nieuwste salaris telt (een regel die daar niet meer kwam loopt niet meer); is dat venster nog niet voorbij,
+   dan het salaris ervoor. Alleen Reservering: Plan · sparen heeft geen basis, en beleggen loopt per incasso op eigen dagen (blijft gemeten). */
+const INLEG_AUTO_DAGEN=3, INLEG_AUTO_RE=/INCOME SORTER/i;
+function inlegAuto(soort, tot){ if(soort!=='res') return null; const acc=resAccId(); if(!acc) return null; tot=tot||vandaagYMD();
+  let SP=null; try{ SP=salPeriode(); }catch(_){} if(!SP || !SP.S) return null;
+  const dagen=Object.values(SP.S).filter(d=>d<=tot).sort().reverse().slice(0,2);
+  const uit=TX.filter(t=>!t.pending && t.amount<0 && t.acc!==acc && !vorautWegM(t));
+  const auto=t=>INLEG_AUTO_RE.test((t.name||'')+' '+(t.desc||'')), cent=t=>Math.round(Math.abs(t.amount)*100);
+  for(const s of dagen){ const eind=rekDag(s, INLEG_AUTO_DAGEN);
+    const C=TX.filter(t=>{ const d=String(t.date).slice(0,10); if(t.acc!==acc || t.pending || !(t.amount>0) || d<s || d>eind || d>tot || vorautWegM(t)) return false;
+      return auto(t) || catOf(t)==='intern' || uit.some(u=>cent(u)===cent(t) && Math.abs(salDagenTussen(String(u.date).slice(0,10), d))<=INLEG_AUTO_DAGEN); });
+    C.sort((a,b)=>auto(b)-auto(a) || String(a.date).localeCompare(String(b.date)) || b.amount-a.amount);
+    if(C.length) return {bedrag:Math.round(C[0].amount), datum:String(C[0].date).slice(0,10), salaris:s, id:C[0].id};
+    if(eind<tot) return null; }
+  return null; }
+/* Een inleg van voor v558a: de basis een keer opnieuw, met de overboeking zoals hij liep toen je hem koos, en de actieregel naar het nieuwe totaal. */
+function inlegBasisMigreer(){ const x=(SET.planInleg||{}).res; if(!x || !(+x.bedrag>0) || x.basisBron) return false;
+  let SP=null; try{ SP=salPeriode(); }catch(_){} if(!SP || !resAccId()) return false;   // nog niet te bepalen: volgende keer opnieuw
+  const A=inlegAuto('res', x.op); x.basisBron=A?'auto':'gemeten'; if(!A) return true;
+  x.basis=A.bedrag; const T=(SET.overboekActie||{}).res; if(T){ T.totaal=inlegTotaal('res'); if(A.bedrag<T.totaal) T.van=A.bedrag; }
+  return true; }
+/* De basis (sinds v558a): de automatische overboeking zoals die liep toen je de inleg koos (inlegAuto), en pas zonder die wat er in de maand voor
+   de eerste inleg al heen ging. Bewaard bij het vastleggen, want na je verhoging loopt er meer; zonder bewaarde basis (een migratie) afgeleid.
+   Plan · sparen heeft geen basis: zijn doel is Plan opzij. */
 function inlegBasis(soort){
   const x=(SET.planInleg||{})[soort]; if(!x) return 0;
   if(x.basis!=null) return +x.basis||0;
+  const A=inlegAuto(soort, x.op||(x.vanaf?x.vanaf+'-28':null)); if(A) return A.bedrag;
   const g=inlegGemeten(soort, valtOpYmPlus(x.vanaf||thisYM(),-1)); return g==null?0:Math.max(g,0);
 }
 /* De rekening waar een inleg heen gaat, voor de actieregel. */
@@ -10654,13 +10681,13 @@ function inlegNogDezeMaand(ym){
   return Math.round(som);
 }
 /* Een inleg erbij (uit de te-ruim-sheet): telt op bij wat er voor die soort al staat. De basis wordt de eerste keer
-   vastgelegd: wat er de maand ervoor heen ging. Plan · sparen verhoogt ook je spaarinleg. */
+   vastgelegd: je automatische overboeking (v558a), anders wat er de maand ervoor heen ging. Plan · sparen verhoogt ook je spaarinleg. */
 function planInlegVoeg(soort, bedrag, van){
   if(!PLANINLEG_NAAM[soort] || !(bedrag>0)) return;
   const I=SET.planInleg=SET.planInleg||{}, ym=thisYM();
   /* v440: een inleg raakt het maandbudget niet meer (geen ~inleg-log, geen MB-verplaatsing); de inleg staat los en komt in v441 */
-  if(!I[soort] || !(+I[soort].bedrag>0)){ const g=soort==='plan'?null:inlegGemeten(soort, valtOpYmPlus(ym,-1));
-    I[soort]={bedrag:0, vanaf:ym, op:vandaagYMD(), basis:soort==='plan'?null:Math.max(g||0,0), van:[]}; }
+  if(!I[soort] || !(+I[soort].bedrag>0)){ const A=inlegAuto(soort), g=soort==='plan' || A?null:inlegGemeten(soort, valtOpYmPlus(ym,-1));
+    I[soort]={bedrag:0, vanaf:ym, op:vandaagYMD(), basis:soort==='plan'?null:A?A.bedrag:Math.max(g||0,0), van:[]}; if(soort!=='plan') I[soort].basisBron=A?'auto':'gemeten'; }   // v558a
   I[soort].bedrag=Math.round((+I[soort].bedrag||0)+bedrag);
   if(van){ I[soort].van=Array.isArray(I[soort].van)?I[soort].van:[]; if(!I[soort].van.includes(van)) I[soort].van.push(van); }   // v437: een inleg zonder lijst (migratie) viel hier om
   if(soort==='plan'){ let cur=0; try{ cur=Math.round(monthlySavingTarget()); }catch(_){} SET.savingMode='amount'; SET.savingAmount=cur+bedrag; }
@@ -10675,6 +10702,7 @@ function planInlegVoeg(soort, bedrag, van){
 function overboekActieZet(soort){
   const t=inlegTotaal(soort); if(!(t>0)) return;
   SET.overboekActie=SET.overboekActie||{}; SET.overboekActie[soort]={rekening:inlegRekening(soort), totaal:t, op:vandaagYMD()};
+  const A=inlegAuto(soort); if(A && A.bedrag<t) SET.overboekActie[soort].van=A.bedrag;   // v558a: van wat er nu loopt naar het nieuwe totaal
 }
 function overboekActieTx(soort, ym){
   if(soort==='beleg') return beleggingsTx(ym).map(t=>({date:t.date, bedrag:-t.amount}));
@@ -10696,7 +10724,7 @@ function openOverboekActie(soort){ const A=overboekActiesOpen().find(x=>x.soort=
     <div style="font-weight:800;font-size:var(--fs-lg);line-height:1.35">${esc(overboekActieTekst(A))}</div>
     <div class="small" style="margin-top:6px;line-height:1.5">Dit doe je zelf bij je bank, Minder maakt niets over. Je koos dit bedrag op ${esc(dagKortJ(A.op))}. De melding verdwijnt zodra Minder een overboeking van minstens ${nwB(euro0(A.totaal))} naar ${esc(A.rekening)} ziet; tot nu is die er niet.</div>
     ${sheetVoet('<button class="btn sec" onclick="closeSheet()">Sluiten</button>','')}</div>`; showSheetBg(); }
-function overboekActieTekst(A){ return `Verhoog je automatische overboeking naar ${A.rekening} naar ${euro0(A.totaal)}`; }
+function overboekActieTekst(A){ return `Verhoog je automatische overboeking naar ${A.rekening}${A.van!=null?` van ${euro0(A.van)}`:''} naar ${euro0(A.totaal)}`; }
 /* ===== v402: "ZONDER POTJE" ZUIVER (gevraagd door de gebruiker) =====
    EEN BRON voor wat er zonder potje uitgaat, per categorie: wat er deze maand al GEBOEKT is (piekInScope, buiten de
    herkende vaste lasten, die bij de vaste lasten staan) en wat er nog VERWACHT wordt. De verwachting is het gemiddelde na
@@ -15870,8 +15898,8 @@ function salVerdelingVeld(acc, v){ const S=window._salv; if(!S) return; S.eigen=
   const k=$('#salVerdeling [data-salvakkoord]'); if(k) k.disabled=!!A.reden;
   try{ voetRedenZet(A.reden); }catch(_){} }
 function salVerdelingZet(key){ const S=window._salv||{}, P=salVerdeelP(); if(!P || !P.ok) return; const A=salAfspraakBedragen(P, S), B=A.B, VA=A.vast, opzij=VA.opzij; if(A.reden) return;   // leest opnieuw (v319); v523: met je eigen reserveringen en opzij; v553a: vastgelegd wordt wat al gedaan is plus de aanvulling
-  const ON=salOudNieuw(P, A), vorigeSV=SET.salVerdeling&&SET.salVerdeling.rek?{rek:Object.assign({}, SET.salVerdeling.rek), opzij:SET.salVerdeling.opzij, reserveringen:SET.salVerdeling.reserveringen, op:SET.salVerdeling.op}:null;
-  const m=thisYM(), herstel=setSnap(['afspraken','salVerdeling']);
+  const ON=salOudNieuw(P, A), vorigeSV=SET.salVerdeling&&SET.salVerdeling.rek?{rek:Object.assign({}, SET.salVerdeling.rek), opzij:SET.salVerdeling.opzij, reserveringen:SET.salVerdeling.reserveringen, op:SET.salVerdeling.op, salYM:salAfspraakYm(SET.salVerdeling)||undefined}:null;
+  const m=thisYM(), herstel=setSnap(['afspraken','salVerdeling','salVerdelingOud']); salAfspraakBewaar(P.per0.ym);   // v558a: de afspraak van het lopende salaris blijft bewaard
   let voor={ont:{}, laagst:{}}; try{ const Bw=rekBewijs(); if(Bw) for(const x of Bw.naar) voor.ont[x.acc]=Math.round(x.ont); }catch(_){}
   for(const g of salVerdelingGevolg(P, B)) voor.laagst[g.acc]=Math.round(g.laagst);
   /* v435: de afspraak draagt de periode (de maand van de storting, salYM), de buffer en het verwachte bedrag per rekening, zodat de
@@ -15887,7 +15915,7 @@ function salVerdelingZet(key){ const S=window._salv||{}, P=salVerdeelP(); if(!P 
    storting op je spaarrekening(en) werd gestort (het venster van opzijVenster: vanaf de dag van het salaris). De afspraak staat er grijs achter,
    alleen als hij minstens SALK_MARGE afwijkt. Tot v525 stond hier je verdeling alsof dat binnenkwam. Staat zolang de kaart over dit salaris gaat
    (salKaartStand 'dit'). Minder verplaatst niets. */
-function salVerdelingMelding(){ const SV=SET.salVerdeling; if(!SV || !SV.rek) return null; let K=null; try{ K=salKaartStand(); }catch(_){} if(!K || K.soort!=='dit') return null;
+function salVerdelingMelding(){ let K=null; try{ K=salKaartStand(); }catch(_){} if(!K || K.soort!=='dit') return null; const SV=salAfspraakVan(K.ym); if(!SV || !SV.rek) return null;   // v558a: de afspraak van DIT salaris, nooit die van een later
   const sal=K.werkelijk, vandaag=vandaagYMD(), van=SV.salAcc; let L=[]; try{ L=overboekVerwacht(); }catch(_){}
   const rij=(k, naam, binnen, afspraak)=>({k, naam, binnen:binnen==null?null:Math.round(binnen), afspraak:afspraak==null?null:Math.round(afspraak), afwijk:binnen!=null && afspraak!=null && Math.abs(Math.round(binnen)-Math.round(afspraak))>=SALK_MARGE});
   const R=[];
@@ -15981,6 +16009,21 @@ function rekSaldoOp(acc, ymd){ const b=accBalance(acc); if(b==null) return null;
    Alle drie lezen de periode van je afspraak (SET.salVerdeling.salYM) via salPeriodeVan(), en per rekening het model van
    rekVoorstel() (r.uitDag: wat er vanaf morgen per dag verwacht afgaat). Minder verplaatst niets. */
 const SAL_M1_MARGE=25, SAL_M1_VAN=2, SAL_M1_TOT=4, SAL_TEKORT_OPNIEUW=100, SAL_M2_MARGE=50;
+/* v558a (deel a): DE AFSPRAAK DIE VOOR EEN BEPAALD SALARIS GOLD. SET.salVerdeling is de nieuwste, en die kan al over een later salaris gaan:
+   GEMETEN op 29 dec zette het kaartje van 21 dec de afspraak voor 25 jan naast wat er op 21 dec binnenkwam, en verwachtte overboekVerwacht() de
+   overboekingen van januari. salAfspraakVan(ym) geeft de afspraak van dat salaris, of de laatste ervoor (een afspraak loopt door tot je een nieuwe
+   maakt), en null als er alleen een latere bekend is: nooit een latere. De historie is SET.salVerdelingOud[ym], geschreven door salVerdelingZet()
+   zodra je voor een later salaris vastlegt; een afspraak van voor v558a staat alleen in SET.salVerdeling.vorige (zonder salYM: hij is van voor de
+   nieuwste, dus van een eerder salaris). Lezers: het kaartje "Salaris binnen" en overboekVerwacht(). */
+const SALV_OUD_MAX=12;
+function salAfspraakYm(SV){ if(!SV) return null; if(SV.salYM) return SV.salYM; try{ const R=salRegel(); if(R && SV.start) return salStortingMaand(SV.start, R); }catch(_){} return null; }
+function salAfspraakVan(ym){ const SV=SET.salVerdeling; if(!SV || !SV.rek) return null; const y=salAfspraakYm(SV); if(!ym || !y || y<=ym) return SV;
+  const H=SET.salVerdelingOud||{}, k=Object.keys(H).filter(x=>x<=ym && H[x] && H[x].rek).sort().pop(); if(k) return H[k];
+  const V=SV.vorige; if(!V || !V.rek || (V.salYM && V.salYM>ym)) return null;
+  return {op:V.op, salYM:V.salYM||ym, rek:V.rek, opzij:V.opzij, reserveringen:V.reserveringen, salAcc:SV.salAcc, resAcc:SV.resAcc}; }
+function salAfspraakBewaar(nieuwYm){ let ym=null; try{ const SP=salPeriode(); ym=SP&&SP.cur&&SP.cur.ym; }catch(_){} if(!ym || !nieuwYm || nieuwYm<=ym) return; const A=salAfspraakVan(ym); if(!A) return;
+  const H=SET.salVerdelingOud=SET.salVerdelingOud||{}; const c=Object.assign({}, A); delete c.vorige; delete c.voor; H[ym]=c;
+  for(const k of Object.keys(H).sort().slice(0,-SALV_OUD_MAX)) delete H[k]; }
 function salAfspraakPeriode(){ const SV=SET.salVerdeling; if(!SV || !SV.rek) return null; let ym=SV.salYM; if(!ym){ const R=salRegel(); if(R && SV.start) ym=salStortingMaand(SV.start, R); } return ym?salPeriodeVan(ym):null; }
 /* de verwachte stand van een rekening vanaf vandaag tot en met tot: het laagste punt en de eerste dag onder nul */
 /* ===== v523 (punt 2): JE AFGESPROKEN OVERBOEKING ALS VERWACHTE BIJSCHRIJVING =====
@@ -16014,7 +16057,7 @@ function werkdagPlus(d, n){ let x=d; for(let i=0;i<n;i++) x=werkdagNa(x); return
 function overboekLaatVanaf(dag){ return werkdagPlus(dag, OVERBOEK_LAAT_DAGEN); }
 function overboekDagKeuze(acc){ return ((SET.overboekDag||{})[acc]==='zelfde')?'zelfde':'erna'; }
 function overboekDagZet(acc, k){ SET.overboekDag=Object.assign({}, SET.overboekDag||{}); SET.overboekDag[acc]=k==='zelfde'?'zelfde':'erna'; save(); try{ if(window._totsal) renderTotSalaris(); }catch(_){} }
-function overboekVerwacht(){ return bkMemo('overboekVerwacht', ()=>{ const SV=SET.salVerdeling; if(!SV || !SV.rek) return []; let SP=null; try{ SP=salPeriode(); }catch(_){} if(!SP || !SP.cur || !SP.cur.werkelijk) return [];
+function overboekVerwacht(){ return bkMemo('overboekVerwacht', ()=>{ let SP=null; try{ SP=salPeriode(); }catch(_){} if(!SP || !SP.cur || !SP.cur.werkelijk) return []; const SV=salAfspraakVan(SP.cur.ym); if(!SV || !SV.rek) return [];   // v558a
   const sal=SP.cur.werkelijk, vandaag=vandaagYMD(); if(vandaag>SP.cur.eind) return [];
   const van=SV.salAcc||(SP.B&&SP.B.acc)||null; if(!van) return [];
   const doel=[]; for(const [a,v] of Object.entries(SV.rek)){ const b=Math.round(+v||0); if(a===van || !(b>0)) continue; doel.push({naar:a, bedrag:b, soort:'rekening'}); }
@@ -18093,7 +18136,7 @@ function weekmKasZet(){ const K=weekmKasVraag(); if(!K) return; const el=documen
 function weekmKasHtml(x){ const K=weekmKasVraag(); if(!K) return '';   // x: het Let op-item van contant (de oude regel), voor zijn id en soort
   return `<div${x?` data-kies="${esc(x.id)}" data-letop="${esc(x.soort)}"`:''} data-kiescontant data-weekkas="${K.week}" style="margin:-4px 2px 12px;padding:9px 12px;border-radius:12px;background:var(--card2)">
     <div class="small" style="font-weight:700">Weekmeting ${esc(dagKort(K.w.start))} · Hoeveel contant heb je nog?</div>
-    <div class="row" style="gap:8px;margin-top:6px;align-items:center"><span class="small">€</span><input id="weekKasInput" data-weekkasveld type="text" inputmode="decimal" value="" placeholder="in je zak" style="flex:1;min-width:0"><button class="btn sec" data-weekkasbewaar onclick="weekmKasZet()">Vastleggen</button></div>
+    <div class="row" style="gap:8px;margin-top:6px;align-items:center;justify-content:flex-start;flex-wrap:wrap"><span class="small">€</span><input id="weekKasInput" data-weekkasveld class="coinput" type="text" inputmode="decimal" value="" placeholder="in je zak" style="margin-top:0;flex:1 1 9em;width:9em;min-width:9em"><button class="btn sec" data-weekkasbewaar style="flex:0 1 auto;width:auto" onclick="weekmKasZet()">Vastleggen</button></div>
     <div class="small" style="margin-top:4px;color:var(--mut2);font-size:var(--fs-xs)">Je antwoord is een telling, zoals bij "Tel wat je in je zak hebt".</div></div>`; }
 /* De regel op Zien: alleen zolang er een vraag open staat. */
 function weekmZienRegel(inline){ let n=0; try{ n=weekmOpen().length; }catch(_){} if(!n) return '';
@@ -44431,7 +44474,7 @@ function restoreBackup(file){
     SET=Object.assign({limit:70,income:0,autoIncome:true}, d.set||{});
     try{ eigenCatsLaad(); }catch(_){}   // v351
     try{ planInlegMigreer(); }catch(_){}   // v399
-    save(); try{ TX.forEach(categorize); applyOwnAccounts(); buildAccMeta(); }catch(_){}
+    save(); try{ TX.forEach(categorize); applyOwnAccounts(); buildAccMeta(); }catch(_){} try{ if(inlegBasisMigreer()) save(); }catch(_){}   // v558a
     curMonth=null; render(); closeSheet&&closeSheet();
     toast(`${ICON('check')} Hersteld: ${TX.length} transacties`);
   }catch(e){ toast('Kon de back-up niet lezen'); } };
@@ -46443,7 +46486,7 @@ document.addEventListener('drop',async e=>{
 });
 
 /* ---------- start ---------- */
-load(); try{applyTheme();}catch(_){} try{requestPersist();}catch(_){} rolloverBudgets(); try{ if(maandBudgetDeInleg()) save(); }catch(_){} try{ if(viaRegelMigreer()) save(); }catch(_){} try{ if(maandBudget437()) save(); }catch(_){} try{ if(!(SET.maandBudget||{})[thisYM()] && maandBudgetLogs(thisYM()).length && maandBudgetZorg(thisYM())) save(); }catch(_){} if(TX.length){ TX.forEach(categorize); applyOwnAccounts(); buildAccMeta(); } try{migrateSavingsAcc();}catch(_){} try{migrateAcctNames();}catch(_){} try{migrateNfToegewezen();}catch(_){} try{ if(onderhoud5Migreer()) save(); }catch(_){} try{ if(verhuisZaai()) save(); }catch(_){} try{planVerdelingOvergang();}catch(_){} try{eigenAutoMeldingCheck();}catch(_){} try{ if(salRegelZaai()) save(); }catch(_){} try{ if(afsprakenSamenvoegen()) save(); }catch(_){} try{grendelStartVastleggen();}catch(_){} try{valtOpAfsluiten();}catch(_){} try{ if(lagenStandSnapshotMisschien()) save(); }catch(_){} try{controlesBijStart();}catch(_){} render(); // hercategoriseer met actuele regels
+load(); try{applyTheme();}catch(_){} try{requestPersist();}catch(_){} rolloverBudgets(); try{ if(maandBudgetDeInleg()) save(); }catch(_){} try{ if(viaRegelMigreer()) save(); }catch(_){} try{ if(maandBudget437()) save(); }catch(_){} try{ if(!(SET.maandBudget||{})[thisYM()] && maandBudgetLogs(thisYM()).length && maandBudgetZorg(thisYM())) save(); }catch(_){} if(TX.length){ TX.forEach(categorize); applyOwnAccounts(); buildAccMeta(); } try{migrateSavingsAcc();}catch(_){} try{migrateAcctNames();}catch(_){} try{migrateNfToegewezen();}catch(_){} try{ if(onderhoud5Migreer()) save(); }catch(_){} try{ if(verhuisZaai()) save(); }catch(_){} try{planVerdelingOvergang();}catch(_){} try{eigenAutoMeldingCheck();}catch(_){} try{ if(salRegelZaai()) save(); }catch(_){} try{ if(inlegBasisMigreer()) save(); }catch(_){} try{ if(afsprakenSamenvoegen()) save(); }catch(_){} try{grendelStartVastleggen();}catch(_){} try{valtOpAfsluiten();}catch(_){} try{ if(lagenStandSnapshotMisschien()) save(); }catch(_){} try{controlesBijStart();}catch(_){} render(); // hercategoriseer met actuele regels
 try{ if(TX.length && !new URLSearchParams(location.search).get('code')) afsluitHerstel(); }catch(_){}   // v556: voor go(), zodat geen andere pop-up zijn plek neemt
 // blijf na een refresh op de actieve pagina (niet terug naar Home), behalve bij terugkeer van de bank-consent
 try{ const _v=localStorage.getItem('minder_view'); if(_v && TX.length && document.getElementById('s-'+_v) && !new URLSearchParams(location.search).get('code')) go(_v); }catch(_){}
