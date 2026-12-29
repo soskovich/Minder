@@ -552,18 +552,19 @@ test.describe('de lek-regel op Inzichten', () => {
     await expect(page.locator('#gripInhoud [data-letop="lek"]')).toHaveCount(0);
     await page.evaluate(() => gripKiesTab('zien'));
     await page.locator('#gripGegevens summary').click();   // v549: Kloppen mijn gegevens is standaard dicht, het aantal staat in de kop
-    const rij = page.locator('#gripGegevens [data-gegevenskies^="lo:lek:"]');
+    /* v558c: een regel per categorie (tot dan stond de partij er nog eens los naast), met wat er betaald is en aan wie */
+    const rij = page.locator('#gripGegevens [data-gegevenskies^="lo:eenmalig:"]');
     await expect(rij).toHaveCount(1);
-    await expect(rij).toContainText('Zalando');
-    // v391: de categorie zonder potje staat op een eigen regel; v406: een categorie die er niet vaker is heet eenmalig
-    await expect(page.locator('#gripGegevens [data-gegevenskies^="lo:eenmalig:"]')).toContainText('zonder potje');
+    await expect(page.locator('#gripGegevens [data-gegevenskies^="lo:lek:"]')).toHaveCount(0);
+    await expect(rij).toContainText('heeft nog geen budget');
+    await expect(rij).toContainText('€220 betaald aan Zalando');
     // de regel zelf start het gesprek niet: hij opent de sheet, en pas daar staat de route (spiegel, gevolg, keuze)
     expect(await ingang(page, 'maand')).toBe(0);
     await rij.click();
-    const sh = page.locator('#gripLetOpSheet[data-soort="lek"]');
+    const sh = page.locator('#eenmaligSheet');
     await expect(sh).toBeVisible();
-    await expect(sh).toContainText('zat deze maand in geen enkel potje');
-    expect(await page.evaluate(() => document.querySelectorAll("#gripLetOpSheet [onclick*=\"coStart('lek'\"]").length)).toBe(1);
+    await expect(sh).toContainText('heeft nog geen budget');
+    expect(await page.evaluate(() => document.querySelectorAll("#eenmaligSheet [onclick*=\"coStart('lek'\"]").length)).toBe(1);
     // openen schrijft niets naar de coachlog
     expect(await page.evaluate(() => (SET.coachLog || []).length)).toBe(0);
   });

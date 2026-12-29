@@ -255,14 +255,14 @@ test.describe('C · signalen met bewijs', () => {
     expect(r.soorten).toContain('zonderpot');
     expect(r.tekst).toContain('Uit eten & café zonder potje · 3 van 3 mnd\npotje maken · Restaurant Lona · 4× in 4 mnd (jul, aug, sep, okt)');
   });
-  test('een partij in een maand: geen "komt vaker terug", en categorie en partij zijn twee regels', async ({ page }) => {
+  test('een partij in een maand: geen "komt vaker terug", en een regel voor de categorie', async ({ page }) => {
     await DM.boot(page);
     await page.evaluate(() => { TX = TX.filter(t => !(t.name === 'Restaurant Lona' && t.date < '2026-10')); save(); });
     const B = await page.evaluate(() => terugkeerBewijs('Restaurant Lona'));
     expect(B.n).toBe(1); expect(B.ok).toBe(false);   // invoermeting
     const r = await letop(page);
-    /* v406: de categorie is eenmalig (minder dan 2 van 3 mnd) en heeft haar eigen regel met "categorie klopt?"; de partij houdt de zijne */
-    expect(r.soorten.filter(s => s.startsWith('lek') || s === 'eenmalig').sort()).toEqual(['eenmalig', 'lek']);
+    /* v406: de categorie is eenmalig (minder dan 2 van 3 mnd); v558c: een regel per categorie, de partij staat erin en niet nog eens los */
+    expect(r.soorten.filter(s => s.startsWith('lek') || s === 'eenmalig').sort()).toEqual(['eenmalig']);
     expect(r.tekst).not.toContain('komt vaker terug'); expect(r.tekst).not.toMatch(/\d× in \d mnd/);
   });
   test('een vaste categorie zonder herhaling: ook geen "komt vaker terug" (tot v398 zei de zin het toch)', async ({ page }) => {

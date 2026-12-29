@@ -2526,3 +2526,4 @@ Gevraagd door de gebruiker ("Ik wil niet onnodig meldingen ontvangen"), gemeten 
 - Tests: `tests/v558c.spec.js` op `tests/v558c-stand.js` (geconstrueerd), sabotages `tools/v558c-sab.json`. Cache `minder-v558c`.
 
 Gemigreerd: `grip-v415` d en `lek-categorie` (de nieuwe woorden), `periode-groepen` "lek 1" (de ingang naar het gesprek zit bij een eenmalige uitgave in die sheet).
+Na de volle suite ook `grip-eigen-budget` C, `v428` 1g en `valt-op-signalen` (een lek zonder overschrijding): een regel per categorie, met de nieuwe kop.

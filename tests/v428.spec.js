@@ -106,7 +106,7 @@ test.describe('v428 · Grip als cyclus', () => {
     expect(r.length).toBeGreaterThan(3);
     /* v535b (punt 1): de handeling staat op EEN plek uit gripKiesPlek: Kiezen (gedrag, contant), Zien › Kloppen mijn gegevens? (een vraag over je
        gegevens), of geen rij omdat hij elders staat (een uitgesloten incasso in de staaf vaste lasten, een structureel signaal in de meters) */
-    for (const x of r) { expect(x.sym).toBe(true); expect(['kiezen', 'gegevens', 'weg']).toContain(x.plek); if (x.plek !== 'weg') { expect(x.kies).toBeTruthy(); expect(x.kies.naam === x.naam || String(x.kies.reden).startsWith(x.naam)).toBe(true); } }
+    for (const x of r) { expect(x.sym).toBe(true); expect(['kiezen', 'gegevens', 'weg']).toContain(x.plek); if (x.plek !== 'weg') { expect(x.kies).toBeTruthy(); /* v558c: een categorie zonder budget heeft in Kloppen mijn gegevens een eigen kop */ expect(x.kies.naam === x.naam || String(x.kies.reden).startsWith(x.naam) || (/^lo:(zonderpot|eenmalig|lek):/.test(x.id) && / heeft nog geen budget$/.test(x.kies.naam))).toBe(true); } }
     expect(r.filter(x => x.plek === 'gegevens').length).toBeGreaterThan(0);
     await tab(page, 'kiezen');
     for (const x of r.filter(x => x.plek === 'kiezen')) expect(await page.evaluate(id => !!document.querySelector(`#gripInhoud [data-kies="${CSS.escape(id)}"]`), x.id)).toBe(true);
