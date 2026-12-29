@@ -12639,7 +12639,7 @@ function fundamentReserveringen(){ let RP=null; try{ RP=resSheetPeriode(); }catc
   /* v526b (punt 5): een terugkerende post EEN keer (de eerste keer dat hij valt, met zijn ritme), niet per voorkomen */
   const posten=[]; for(const r of D.regels){ if(r.soort!=='post') continue; const id=r.id!=null?r.id:r.naam; if(posten.some(p=>(p.id!=null?p.id:p.naam)===id)) continue; posten.push(r); if(posten.length>=3) break; }
   /* v526b (punt 2): de behoefte uit het voorstel en je afspraak naast elkaar; het oordeel blijft op de behoefte */
-  const afspraak=(SET.salVerdeling && SET.salVerdeling.reserveringen!=null)?Math.max(Math.round(+SET.salVerdeling.reserveringen||0),0):null;
+  const afspraak=resAfspraakBij();
   if(gedekt) return {key:'dekking', naam:'Reserveringen gedekt', gehaald:true, bedrag:0, label:'gehaald', D, RP, per, posten, afspraak};
   /* niet gedekt: dekt je inleg het als hij er wel is, dan is het bedrag dat ontbreekt de inleg die nog niet gestort is; anders het tekort met je volle inleg */
   const Dvol=per>telt?dekking(12, {inleg:per, bron:'periode'}):D, volOk=Dvol.inlegDekt?Dvol.inlegDekt.ok:!Dvol.gat;
@@ -12937,9 +12937,9 @@ function renderGripLagen(){
   /* v537: bij Reserveren de stand van de pot en wat je reserveringen per periode nodig hebben naast je afspraak (resSheetPeriode, de behoefte uit
      het voorstel; v526b punt 2, tot v537 in het Fundament-sheet) */
   const potH=l=>{ if(l.k!=='reserveren') return ''; let st=null, RP=null; try{ st=resSaldo(); }catch(_){} try{ RP=resSheetPeriode(); }catch(_){}
-    const per=RP&&RP.per!=null?Math.max(Math.round(RP.per),0):0, afs=(SET.salVerdeling && SET.salVerdeling.reserveringen!=null)?Math.max(Math.round(+SET.salVerdeling.reserveringen||0),0):null;
+    const per=RP&&RP.per!=null?Math.max(Math.round(RP.per),0):0, afs=resAfspraakBij();
     return (st==null?'':`<span class="small muted" data-lagenpot="${Math.round(st)}" style="display:block">pot ${euro0(st)} op je reserveringsrekening</span>`)
-      +(per>0?`<span class="small muted" data-lagenresnodig="${per}" data-lagenresafspraak="${afs==null?'':afs}" style="display:block">nodig ${euro0(per)} per periode${afs!=null?` · je afspraak ${euro0(afs)}`:''}</span>`:''); };
+      +(per>0?`<span class="small muted" data-lagenresnodig="${per}" data-lagenresafspraak="${afs==null?'':afs}" style="display:block">nodig ${euro0(per)} per periode${afs!=null?` · je afspraak ${euro0(afs)}${salNieuwsteVanaf()?` vanaf ${esc(dagKort(salNieuwsteVanaf()))}`:''}`:''}</span>`:''); };
   const rij3=l=>{ const t=tikL(l); let h=rij(l).replace('</b>', '</b>'+oordeel(l)+potH(l)); if(t) h=h.replace('<div class="row" data-lagenrij=', `<div class="row" role="button" onclick="${t}" data-lagenregel="${l.k==='reserveren'?'dekking':'doel'}" data-lagenrij=`).replace('cursor:pointer','cursor:pointer').replace('border-top:1px solid var(--line)">', 'border-top:1px solid var(--line);cursor:pointer">'); return h+(l.k==='groeien'?groeiH():''); };
   /* een tik opent de opbouw (lagenStroomHtml: Naar je lagen, Extra en Waarom, tot v537 in dit sheet zelf) */
   const stroom=G?`<div class="row small" data-lagenstroom data-erin="${G.gSav}" data-eruit="${G.eruit}" data-besteed="${G.besteed||0}" role="button" onclick="openLagenStroom()" style="gap:8px;align-items:baseline;padding:9px 0 0;margin-top:6px;border-top:1px solid var(--line);line-height:1.45;cursor:pointer"><span data-lagenstroomtekst style="flex:1;min-width:0">Naar je spaarrekeningen deze periode: ${euro0(G.gSav)} erin, ${euro0(G.eruit)} eruit, waarvan ${euro0(G.besteed||0)} besteed uit een doel</span><span style="color:var(--teal);font-weight:700">›</span></div>`:'';
@@ -13010,7 +13010,7 @@ function renderGripFundament(){
   const bufH=B.ontbreekt?`<div data-fundamentvw="buffer" data-gehaald="onbekend" role="button" onclick="${tikB}" style="padding:9px 0;border-top:1px solid var(--line);cursor:pointer"><div class="row" style="gap:8px;align-items:baseline"><b style="flex:1;font-weight:700">Buffer</b><span class="small" style="color:var(--mut2)">onbekend</span><span style="color:var(--teal);font-weight:700">›</span></div><div class="small muted" style="margin-top:2px">onbekend: ${esc(B.reden)}</div>${perH}</div>`
     :`<div data-fundamentvw="buffer" data-gehaald="${B.gehaald?1:0}" data-bedrag="${Math.round(B.tekort)}" data-maanden="${B.maanden}" data-norm="${B.norm}" role="button" onclick="${tikB}" style="padding:9px 0;border-top:1px solid var(--line);cursor:pointer">
       <div class="row" style="gap:8px;align-items:baseline"><b style="flex:1;font-weight:700">Buffer</b><span class="small" style="font-weight:700;color:${B.gehaald?'var(--teal)':'var(--mut)'}">${B.gehaald?'op norm':euro0(B.tekort)+' tot je norm'}</span><span style="color:var(--teal);font-weight:700">›</span></div>
-      ${meter(B.nodig>0?B.teller/B.nodig*100:0)}<div class="small muted" style="line-height:1.45">stand <b>${euro0(B.teller)}</b> = ${String(B.maanden).replace('.',',')} ${B.maanden===1?'maand':'maanden'} · norm ${esc(maandLabel(B.norm))} (${euro0(B.nodig)})${B.pad?' (je opbouwpad)':''} · ${B.vol?`vol ${esc(B.vol)} bij je verdeling`:'geen vol-datum'}</div>${perH}</div>`;
+      ${meter(B.nodig>0?B.teller/B.nodig*100:0)}<div class="small muted" style="line-height:1.45">stand <b>${euro0(B.teller)}</b> = ${String(B.maanden).replace('.',',')} ${B.maanden===1?'maand':'maanden'} · norm ${esc(maandLabel(B.norm))} (${euro0(B.nodig)})${B.pad?' (je opbouwpad)':''} · ${B.vol?`<span data-fundvolbij>vol ${esc(B.vol)} ${esc(salVooruitTekst()||'bij je verdeling')}</span>`:'geen vol-datum'}</div>${perH}</div>`;
   const g=String(dureSchuldGrens()).replace('.',',');
   /* v539: een tik op een dure schuld opent de scenario's van v538 (openAflossen), met Terug naar dit sheet */
   const schuldH=D.length?D.map(x=>`<div data-fundschuld="${esc(x.id)}" data-rest="${Math.round(x.rest)}" data-rentepm="${x.rentePM}" data-vrij="${esc(x.vrijYm||'')}" role="button" onclick="openAflossen('${esc(String(x.id))}','fundament')" style="padding:9px 0;border-top:1px solid var(--line);cursor:pointer">
@@ -15562,7 +15562,7 @@ function salAlGedaan(P){ const N=salNaBinnen(P); if(!N || !(N.alWegTot>0.5)) ret
   return {N, rek, res:Math.round(bed.__res||0), opzij:Math.round(bed.__opzij||0), op:k=>data[k]?opsomming([...data[k]].sort().map(dagKort)):'', van:k=>Math.round(bed[k]||0)}; }
 /* de aanvullingen waarmee de sheet opent: leeg, behalve wat je volgens je afspraak nog moet overmaken en Minder nog niet zag (overboekVerwacht,
    hooguit de afspraak min wat er al naartoe ging). Zijn alle overboekingen gedaan, dan staat elk veld leeg. */
-function salAanvullingStart(G){ const o={}, SV=SET.salVerdeling||{}; let L=[]; try{ L=overboekVerwacht(); }catch(_){}
+function salAanvullingStart(G){ const o={}; let L=[]; try{ L=overboekVerwacht(); }catch(_){}
   for(const x of L){ const k=x.soort==='reserveringen'?'__res':x.soort==='opzij'?'__opzij':x.naar, v=Math.round(Math.min(+x.nog||0, x.bedrag-G.van(k))); if(v>=1) o[k]=v; }
   return o; }
 /* v553a (1b/2c): DE ENE SOM NA DE OVERBOEKINGEN, uit dezelfde bedragen als de rijen: wat er op andere rekeningen en je reserveringen nog bij moet
@@ -16024,7 +16024,19 @@ function salAfspraakVan(ym){ const SV=SET.salVerdeling; if(!SV || !SV.rek) retur
 function salAfspraakBewaar(nieuwYm){ let ym=null; try{ const SP=salPeriode(); ym=SP&&SP.cur&&SP.cur.ym; }catch(_){} if(!ym || !nieuwYm || nieuwYm<=ym) return; const A=salAfspraakVan(ym); if(!A) return;
   const H=SET.salVerdelingOud=SET.salVerdelingOud||{}; const c=Object.assign({}, A); delete c.vorige; delete c.voor; H[ym]=c;
   for(const k of Object.keys(H).sort().slice(0,-SALV_OUD_MAX)) delete H[k]; }
-function salAfspraakPeriode(){ const SV=SET.salVerdeling; if(!SV || !SV.rek) return null; let ym=SV.salYM; if(!ym){ const R=salRegel(); if(R && SV.start) ym=salStortingMaand(SV.start, R); } return ym?salPeriodeVan(ym):null; }
+/* v558b: WAT OVER DE LOPENDE PERIODE GAAT, LEEST DE AFSPRAAK VAN DIE PERIODE; WAT VOORUITKIJKT, LEEST DE NIEUWSTE. GEMETEN op 29 dec: na het
+   vastleggen voor januari (opzij 628, reserveringen 1.664) las alles over 21 dec - 24 jan die bedragen, terwijl daar 98 en 359 bij hoorde.
+   - PERIODE: salAfspraakNu(ym), de afspraak van het salaris van de lopende periode (of van de periode ym). Nooit een latere; null als alleen
+     een latere bekend is (dan is er voor deze periode geen afspraak).
+   - NIEUWSTE: SET.salVerdeling zelf, met salVooruitTekst() als de woorden waarop zo'n vooruitblik rust.
+   Welke functie wat leest staat in de tabel in CLAUDE.md; v558b.spec.js legt die tabel naast de bron, dus een nieuwe lezer zonder plek valt. */
+function salAfspraakNu(ym){ if(!ym){ try{ const SP=salPeriode(); ym=SP&&SP.cur?SP.cur.ym:null; }catch(_){} } return salAfspraakVan(ym||null); }
+/* gaat de nieuwste afspraak over een salaris dat nog moet komen? dan de dag waarop hij ingaat, anders null */
+function salNieuwsteVanaf(){ const SV=SET.salVerdeling; if(!SV || !SV.rek || !SV.start) return null; return String(SV.start).slice(0,10)>vandaagYMD()?String(SV.start).slice(0,10):null; }
+function salNieuwsteNaam(){ const d=salNieuwsteVanaf(); return 'je verdeling'+(d?` vanaf ${dagKort(d)}`:''); }
+/* "bij EUR 628 per maand, je verdeling vanaf 25 jan": waarop een vol-datum rust (planCapacity()). Zonder verdeling of zonder inleg leeg. */
+function salVooruitTekst(){ const SV=SET.salVerdeling; if(!SV || !SV.rek || SV.opzij==null) return ''; let c=0; try{ c=planCapacity(); }catch(_){} return c>0?`bij ${euro0(c)} per maand, ${salNieuwsteNaam()}`:''; }
+function salAfspraakPeriode(SV){ if(SV===undefined) SV=SET.salVerdeling; if(!SV || !SV.rek) return null; let ym=SV.salYM; if(!ym){ const R=salRegel(); if(R && SV.start) ym=salStortingMaand(SV.start, R); } return ym?salPeriodeVan(ym):null; }
 /* de verwachte stand van een rekening vanaf vandaag tot en met tot: het laagste punt en de eerste dag onder nul */
 /* ===== v523 (punt 2): JE AFGESPROKEN OVERBOEKING ALS VERWACHTE BIJSCHRIJVING =====
    GEMETEN (deel 0b): de krap-melding rekende met het saldo van nu min wat er per dag afgaat (r.uitDag) en kende geen enkele bijschrijving;
@@ -16089,7 +16101,7 @@ function salEersteTekort(L, x){ if(!L || !x || !x.nul) return null; let b=x.sald
 /* (4) MOMENT 1: twee dagen na de werkelijke storting (alleen na Akkoord), per rekening het advies tegen wat er na je salaris stond
    (het saldo nu plus wat er sindsdien afging); binnen EUR 25 is een vinkje. De kaart staat er van dag 2 tot en met dag 4 en
    verdwijnt eerder als alles klopt. */
-function salMoment1(){ const SV=SET.salVerdeling, PV=salAfspraakPeriode(); if(!PV || !PV.werkelijk) return null; const vandaag=vandaagYMD(), n=salDagenTussen(PV.werkelijk, vandaag);
+function salMoment1(){ const SV=salAfspraakNu(), PV=salAfspraakPeriode(SV); if(!PV || !PV.werkelijk) return null; const vandaag=vandaagYMD(), n=salDagenTussen(PV.werkelijk, vandaag);
   if(n<SAL_M1_VAN || n>SAL_M1_TOT || vandaag>PV.eind) return null;
   const P=rekVoorstel(), BR=Object.keys(SV.rek), paar=rekParen(TX.filter(t=>t.date.slice(0,10)>=PV.werkelijk), new Set(rekBetaal()));
   const R=BR.map(acc=>{ const advies=+SV.rek[acc]||0, saldo=accBalance(acc); if(saldo==null) return {acc, naam:rekNaam(acc), advies, onbekend:true};
@@ -16111,7 +16123,7 @@ function salMoment1Html(){ const M=salMoment1(); if(!M) return '';
    wordt. Niet tussen de nominale salarisdag en de verwachte storting (0c), en niet na de verwachte storting. */
 /* v436: ALLEEN IN EEN PERIODE DIE BEGON MET EEN GEACCEPTEERDE "ZO VERDEEL JE JE SALARIS" (salTekortActief). Zonder Akkoord is er
    geen verdeling om aan te toetsen: dan staat in Zien de kaart "Je salarisverdeling" met het voorstel (salVoorstelKaartHtml). */
-function salTekortActief(SP){ SP=SP||salPeriode(); const PV=salAfspraakPeriode(); return !!(SP && PV && PV.start===SP.cur.start); }
+function salTekortActief(SP){ SP=SP||salPeriode(); const PV=salAfspraakPeriode(salAfspraakNu()); return !!(SP && PV && PV.start===SP.cur.start); }
 /* v490 (snelheid): salTekortData deelt de memo met rekVoorstel (dezelfde sleutel: dag, _dataGen, salVerdeling, vastDatum). Alle
    lezers (de pop-up, de bel, salTekortBewaar, salKrapKaart, de diagnose) krijgen zo één berekening per draai; een boekhoud-save
    (stil) laat de memo staan. Een gemeten wijziging (sync, keuze) verandert de sleutel en dwingt een herberekening af (test c/d). */
@@ -16149,7 +16161,7 @@ function salTekortStand(){ return salTekortData(); }
    de keuze 'grens' op het patroon "Betaalrekening op"), dan stelt de pop-up geen spaargeld voor - wel een andere rekening
    boven zijn buffer als die er is, anders verlaag je uitgaven of pas je verdeling aan. */
 function salKrapKaart(){ const T=salTekortStand(); if(!T.length) return '';
-  const SV=SET.salVerdeling||{}, rek=rekLaagstePerRek().filter(r=>r.nul || (SV.rek && r.acc in SV.rek));
+  const SV=salAfspraakNu()||{}, rek=rekLaagstePerRek().filter(r=>r.nul || (SV.rek && r.acc in SV.rek));
   const kop=T.length===1?`${T[0].naam} wordt krap`:`${T.length} rekeningen worden krap`;
   const rij=r=>{ const x=T.find(y=>y.acc===r.acc);
     if(!x){ /* v481: een rekening die past toont wat er op het laagste punt overblijft */
@@ -16196,7 +16208,7 @@ function totSalarisData(acc){ const SP=salPeriode(); if(!SP || SP.stil || SP.laa
       let run=bStart; if(order.length) for(const key of order){ const g=pk[key]; run-=g.bedrag; vastRij.push({date:d, bedrag:Math.round(g.bedrag), saldoNa:Math.round(run), onder:run<-0.005, naam:g.naam, key, keys:order.slice(), nonSepa:g.nonSepa}); }
       else vastRij.push({date:d, bedrag:Math.round(u.vast), saldoNa:Math.round(bStart-u.vast), onder:(bStart-u.vast)<-0.005, naam:'vaste last', key:null, keys:[], nonSepa:false}); }
     if(b<laagst-1e-9){ laagst=b; laagstDag=d; } if(nul==null && b<-0.005) nul=d; }
-  const SV=SET.salVerdeling||{}, afspraak=(SV.rek && SV.rek[acc]!=null)?Math.round(SV.rek[acc]):null;
+  const AN=salAfspraakNu(), SV=AN||{}, afspraak=(SV.rek && SV.rek[acc]!=null)?Math.round(SV.rek[acc]):null;
   /* v489 (punt 4): een niet-SEPA vaste last met "Na mijn salaris" valt per constructie NA het eind van deze periode (de toegepaste
      datum is de salarisdatum + VAST_NASAL_DAGEN, dus na het volgende salaris), en staat dus niet in de daling hierboven. Hij hoort toch
      zichtbaar te zijn met zijn toegepaste datum en reden, zodat je ziet waar de huur heen ging; hij telt NIET mee in de stand. */
@@ -16206,7 +16218,7 @@ function totSalarisData(acc){ const SP=salPeriode(); if(!SP || SP.stil || SP.laa
      verschoof (gemeld: EUR 100) werd niet teruggeteld en de stand zakte mee (EUR 1.511 → EUR 1.411). De stand op de salarisdag =
      saldo nu − alles wat er NA de salarisdag nog op deze rekening gebeurde (ELKE boeking, ook intern); dat getal is per constructie
      ongevoelig voor wat er na de salarisdag nog beweegt. */
-  let naSal=null; try{ const PV=salAfspraakPeriode(); if(PV && PV.werkelijk){ const sb=accBalance(acc); if(sb!=null){ let na=0; for(const t of TX){ if(t.pending || t.acc!==acc || vorautWegM(t)) continue; const d=t.date.slice(0,10); if(d>PV.werkelijk && d<=vandaag) na+=t.amount; } naSal=Math.round(sb-na); } } }catch(_){}
+  let naSal=null; try{ const PV=salAfspraakPeriode(AN); if(PV && PV.werkelijk){ const sb=accBalance(acc); if(sb!=null){ let na=0; for(const t of TX){ if(t.pending || t.acc!==acc || vorautWegM(t)) continue; const d=t.date.slice(0,10); if(d>PV.werkelijk && d<=vandaag) na+=t.amount; } naSal=Math.round(sb-na); } } }catch(_){}
   return {acc, naam:r.naam, saldo:Math.round(saldo), saldoExact:saldo, vast:Math.round(T.vast), vastExact:T.vast, vastRij, vastNaSal, pot:Math.round(T.pot), potExact:T.pot, potDelen:r.potDelen||[], potZelden:r.potZelden||[], kas:Math.round(T.kas), kasExact:T.kas, bel:Math.round(T.bel), belExact:T.bel, over:Math.round(T.over), overExact:T.over, overboek:salOverboekVan(acc), eind:Math.round(b), eindExact:b, laagst:Math.round(laagst), laagstDag, nul, eindDag:eind, afspraak, naSal, herkomst:saldoHerkomst(acc), venster:P.venster||null, gat:(()=>{ /* v506: de dagen tussen het saldo van deze rekening en het venster staan niet in het saldo en tellen niet mee */ let sd=null; try{ sd=accBalanceDatum(acc); }catch(_){} if(!sd){ try{ sd=importTotYmd(); }catch(_){} } sd=sd?String(sd).slice(0,10):null; if(!sd || sd>=vandaag) return null; return {van:rekDag(sd,1), tot:vandaag}; })(), sim:(()=>{ const S=voorbeeldSaldoDelen(acc); return {salVerd:S.salVerd, vast:S.vast, ruw:saldo-S.salVerd-S.vast}; })()}; }
 function openTotSalaris(acc){ if(!totSalarisData(acc)){ openSalVerdeling('salverdeling'); return; } window._totsal=acc; window._totsalPot=false; window._totsalKeuze=''; window._totsalPotD=''; renderTotSalaris(); showSheetBg(); }
 /* onderhoud2 (punt 1): de "vaste dag"-vraag staat ALLEEN bij een potje waar elke maand één betaling rond dezelfde dag valt: een
@@ -16434,7 +16446,7 @@ function salVolgendRegelHtml(){ let K=null; try{ K=salKaartStand(); }catch(_){} 
 /* (6) MOMENT 2: einde periode (de dag voor de volgende verwachte storting, of voor de werkelijke als die eerder kwam). Per rekening
    advies, laagste saldo werkelijk tegen verwacht, eindsaldo en onttrekkingen; een oordeel (paste, te krap, te ruim) en een voorstel
    voor de volgende periode, geschaald naar de lengte daarvan. Vervangt "Was het bedrag te laag?" (v432). */
-function salMoment2(){ const SV=SET.salVerdeling, PV=salAfspraakPeriode(); if(!PV) return null; const vandaag=vandaagYMD(); if(vandaag<PV.eind) return null;
+function salMoment2(){ const SV=salAfspraakNu(), PV=salAfspraakPeriode(SV); if(!PV) return null; const vandaag=vandaagYMD(); if(vandaag<PV.eind) return null;
   const BR=Object.keys(SV.rek), O=rekOnttrekkingen(rekBetaal(), PV.start, PV.eind), tot=PV.eind<vandaag?PV.eind:vandaag;
   const volg=salPeriodeVan(nextYM(PV.ym)), schaal=volg && PV.dagen?volg.dagen/PV.dagen:1;
   /* v500 (punt 1/2): de LES per rekening (paste / te ruim / te krap, met de bedragen) blijft hier; het VOORSTEL voor de volgende periode is
@@ -19423,7 +19435,7 @@ function gripSpaardoelEenheid(U){ const vandaag=vandaagYMD(), tot=String(U.eind)
      verdeling bij, dus opzij staat er (gestort, eruit, netto) zonder doel en zonder oordeel. Status 'overgang' telt niet in de score. */
   if(U.korteMaand){ const O=opzijEenheid(U); if(!O) return {s:'onbekend', t:'niet gemeten: geen spaarrekening herkend', overgang:true};
     return {s:'overgang', t:`${opzijEenheidTekst(O)} · overgangsmaand · geen doel`, netto:O.netto, overgang:true}; }
-  let doel=null; try{ const SV=SET.salVerdeling; if(SV && SV.rek && SV.opzij!=null) doel=Math.round(+SV.opzij||0); }catch(_){}
+  let doel=null; try{ const SV=salAfspraakNu(U.ym); if(SV && SV.rek && SV.opzij!=null) doel=Math.round(+SV.opzij||0); }catch(_){}   // v558b: de lat van die periode
   const OV=opzijVenster(U), tot2=String(OV.eind)<vandaag?String(OV.eind):vandaag;   // v523c
   let net=null, tx=[]; try{ net=savedNetRange(OV.start, tot2); tx=savedTxRange(OV.start, tot2); }catch(_){}
   let plan=0; try{ plan=Math.round(monthlySavingTarget()||0); }catch(_){}
@@ -20067,9 +20079,9 @@ function dekking(maanden, opts){
     }
     gedektTot = gat ? vorige : (V.length?V[V.length-1].maand:null);
     /* v510 punt 2: DE LAAGSTE POTSTAND OVER DE HORIZON, INLEG MEEGEREKEND. Per maand (offset 0..H-1) de stand min elke post tot en
-       met die maand plus de inleg vanaf volgende maand (resInlegPerMaand(), je afspraak). De reeks staat op D zodat elke lezer dezelfde
+       met die maand plus de inleg vanaf volgende maand (resInlegVooruit(), je nieuwste afspraak). De reeks staat op D zodat elke lezer dezelfde
        laagste stand leest (v104); gedektTot en gat blijven op de pot alleen, zoals sinds v131. */
-    { const inl=(opts && opts.inleg!=null)?{bedrag:Math.max(+opts.inleg||0,0), bron:opts.bron||'periode'}:resInlegPerMaand(); let min=null;   // onderhoud3 (punt 6): alleen het reserveringen-sheet geeft een eigen inleg mee
+    { const inl=(opts && opts.inleg!=null)?{bedrag:Math.max(+opts.inleg||0,0), bron:opts.bron||'periode'}:resInlegVooruit(); let min=null;   // onderhoud3 (punt 6): alleen het reserveringen-sheet geeft een eigen inleg mee
       for(let m=0;m<H;m++){ const uit=V.filter(x=>x.offset<=m).reduce((a,x)=>a+x.bedrag,0), st=Math.round((stand+inl.bedrag*m-uit)*100)/100;
         reeks.push({maand:resYmPlus(m), offset:m, stand:st}); if(min==null || st<min.stand) min={maand:resYmPlus(m), offset:m, stand:st}; }
       laagste=min?Object.assign({inleg:inl.bedrag, inlegBron:inl.bron}, min):null;
@@ -20117,9 +20129,13 @@ function resNodigPerMaand(V, stand){
 }
 /* v510 punt 2: wat er per maand naar je reserveringsrekening gaat, voor de laagste stand: je afspraak uit de salarisverdeling
    (SET.salVerdeling.reserveringen). Zonder afspraak geen inleg en dat zegt de zin erbij (geen schatting, v59/v73). */
-function resInlegPerMaand(){ const v=SET.salVerdeling&&+SET.salVerdeling.reserveringen; return v>0?{bedrag:v, bron:'verdeling'}:{bedrag:0, bron:'geen'}; }
-function resLaagsteZin(D){ const L=D&&D.laagste; if(!L) return '';
-  return ` Laagste stand ${euro0(L.stand)} in ${resMaandLabel(L.maand)}${L.inleg>0?`, met je inleg van ${euro0(L.inleg)} ${resInlegEenheid()} meegerekend`:', zonder inleg (je verdeling noemt geen bedrag voor je reserveringen)'}.`; }
+/* v558b: TWEE VRAGEN. resInlegPerMaand() is wat er DEZE periode naar Reserveringen hoort (de afspraak van de periode); resInlegVooruit() is wat
+   er vanaf volgende maand heen gaat, voor de reeks van dekking(): die telt pas inleg na het volgende salaris en leest dus de nieuwste. */
+function resInlegUit(SV){ const v=SV&&+SV.reserveringen; return v>0?{bedrag:v, bron:'verdeling'}:{bedrag:0, bron:'geen'}; }
+function resInlegPerMaand(ym){ return resInlegUit(salAfspraakNu(ym)); }
+function resInlegVooruit(){ return resInlegUit(SET.salVerdeling); }
+function resLaagsteZin(D, genoemd){ const L=D&&D.laagste; if(!L) return '';
+  return ` Laagste stand ${euro0(L.stand)} in ${resMaandLabel(L.maand)}${L.inleg>0?`, met je inleg van ${euro0(L.inleg)} ${resInlegEenheid()}${!genoemd&&L.inlegBron==='verdeling'&&salNieuwsteVanaf()?` (${salNieuwsteNaam()})`:''} meegerekend`:', zonder inleg (je verdeling noemt geen bedrag voor je reserveringen)'}.`; }
 /* v521c: je inleg komt uit de salarisverdeling, dus in de era is hij per salarisperiode; daarvoor per maand. Alleen het woord. */
 function resInlegEenheid(){ let e=null; try{ e=eraEenheidNu(); }catch(_){} return e?'per periode':'per maand'; }
 function resMaandLabel(ym){ const m=+String(ym||'').slice(5,7); return m?(MFULL[m-1]+' '+String(ym).slice(0,4)):''; }
@@ -20154,13 +20170,13 @@ function dekkingTekst(D){
      inleg) naast "Laagste stand EUR 0, met je inleg meegerekend" in dezelfde zin. De zin zonder inleg staat alleen nog als er geen
      inleg is. */
   const IL=D.inlegDekt;
-  if(IL){ const per=resInlegEenheid();
+  if(IL){ const per=resInlegEenheid()+(salNieuwsteVanaf()?`, ${salNieuwsteNaam()},`:'');   // v558b: vooruit rekent hij met de nieuwste afspraak
     if(IL.ok){ const e=D.gat;   // de post die je pot alleen niet dekt
       const r=(IL.eerste && e && IL.eerste.maand===e.maand)?IL.eerste:null;
       const stand=r?r.stand:(D.werkelijkeStand||0)+IL.inleg*(doelMaandenTot(e.maand)||0);
-      return `Met je inleg van ${euro0(IL.inleg)} ${per} staat er in ${resMaandLabel(e.maand)} ${euro0(stand)}; ${e.naam} van ${euro0(e.bedrag)} is gedekt. Er is niets extra nodig.${resLaagsteZin(D)}`; }
+      return `Met je inleg van ${euro0(IL.inleg)} ${per} staat er in ${resMaandLabel(e.maand)} ${euro0(stand)}; ${e.naam} van ${euro0(e.bedrag)} is gedekt. Er is niets extra nodig.${resLaagsteZin(D, true)}`; }
     const g=IL.gat, DDi=dekkingDichten(D);
-    return `Met je inleg van ${euro0(IL.inleg)} ${per} staat er in ${resMaandLabel(g.maand)} ${euro0(g.stand)}; daar komt ${g.naam} van ${euro0(g.bedrag)} en dan kom je ${euro0(g.tekort)} tekort. ${dekkingDichtenZin(DDi, D)}${resLaagsteZin(D)}`; }
+    return `Met je inleg van ${euro0(IL.inleg)} ${per} staat er in ${resMaandLabel(g.maand)} ${euro0(g.stand)}; daar komt ${g.naam} van ${euro0(g.bedrag)} en dan kom je ${euro0(g.tekort)} tekort. ${dekkingDichtenZin(DDi, D)}${resLaagsteZin(D, true)}`; }
   const tot=D.gedektTot?`Je bent gedekt tot en met ${resMaandLabel(D.gedektTot)}.`:'Je pot dekt de eerstvolgende post nu al niet.';
   const DD=dekkingDichten(D);
   const jaar=(D.nodigPerMaand>0 && !(DD && DD.perMaand!=null && D.nodigPerMaand<=DD.perMaand))
@@ -20224,6 +20240,9 @@ function openReserveringen(){ renderResSheet(); showSheetBg(); }
    pas als dekking als hij deze periode GESTORT is of zijn moment nog moet komen (het salaris nog niet binnen, of binnen
    OVERBOEK_LAAT_DAGEN werkdagen na de storting): zoals Groeien in v524 een inleg die niet gestort is niet als gedaan telt. Alleen
    dit sheet leest dat bedrag; dekking() zonder opts (Grip, de tegel, maandRegels) is ongewijzigd. */
+/* v558b: "nodig EUR X per periode · je afspraak EUR Y": de behoefte komt uit het voorstel, dus de afspraak is die van het salaris waar het
+   voorstel over gaat (na je storting het volgende), en niet die van de lopende periode ernaast */
+function resAfspraakBij(){ let ym=null; try{ const P=rekVoorstel(); ym=P&&P.ok&&P.per0?P.per0.ym:null; }catch(_){} const SV=salAfspraakNu(ym); return (SV && SV.reserveringen!=null)?Math.max(Math.round(+SV.reserveringen||0),0):null; }
 function resSheetPeriode(){
   let PW=null; try{ PW=lagenPeriode(); }catch(_){}
   let per=null, rijen=[], bron='verdeling';
@@ -22841,7 +22860,7 @@ function lagenReserverenPosten(){ let V=[]; try{ V=verplichtingen(14); }catch(_)
   const seen=new Set(), uit=[]; for(const x of V){ if(seen.has(x.id)) continue; seen.add(x.id); uit.push(x); if(uit.length>=2) break; } return uit; }
 function lagenReserverenSub(){ let n=0; try{ n=new Set(verplichtingen(14).map(x=>x.id)).size; }catch(_){}   // v557: het aantal, geen opsomming; de posten staan in de sheets
   return n?`${n} komende post${n>1?'en':''}`:'Geen komende posten'; }
-function lagenReserverenFlag(PW){ let nodig=0; try{ nodig=Math.round(resInlegPerMaand().bedrag||0); }catch(_){}
+function lagenReserverenFlag(PW){ let nodig=0; try{ nodig=Math.round(resInlegPerMaand(PW&&PW.ym).bedrag||0); }catch(_){}
   if(!(nodig>0)) return ''; let ra=null; try{ ra=resAccId(); }catch(_){}
   const gestort=ra?Math.round(lagenGestortOp(ra, PW)):0;
   /* onderhoud5 (punt 7): het label staat er alleen als er iets afwijkt. Gehaald: geen label. Niets gestort terwijl het moment van de
@@ -22990,7 +23009,7 @@ function lagenKpiKern(k, L, T){
     let label=base, laterDanSnapshot=false;
     try{ const prev=lagenStandLaatste(); if(prev && prev.beschermenVolEta!=null && volEta!=null && volEta>prev.beschermenVolEta){ label='achter'; laterDanSnapshot=true; } }catch(_){}
     const m1=mnd!=null?(Math.round(mnd*10)/10).toLocaleString('nl-NL',{minimumFractionDigits:1,maximumFractionDigits:1}):null;
-    const tekst=m1!=null?`${m1} van ${norm!=null?norm:'?'} ${norm===1?'maand':'maanden'}${vol?` · vol ≈ ${vol}`:''}`:'buffer onbekend';
+    const tekst=m1!=null?`${m1} van ${norm!=null?norm:'?'} ${norm===1?'maand':'maanden'}${vol?` · vol ≈ ${vol}${salNieuwsteVanaf()&&salVooruitTekst()?` ${salVooruitTekst()}`:''}`:''}`:'buffer onbekend';
     return {k, label, tekst, deze, mnd, norm, ess, vol, volEta, laterDanSnapshot, noodfonds:L.beschermen};
   }
   if(k==='reserveren'){
@@ -23070,7 +23089,7 @@ function openLagenKpi(k){
     body=rij('Noodfonds nu', euro0(K.noodfonds))+rij('Essentiële lasten in crisis (per maand)', euro0(K.ess))
       +rij('Buffer', K.mnd!=null?`${(Math.round(K.mnd*10)/10).toLocaleString('nl-NL',{minimumFractionDigits:1,maximumFractionDigits:1})} maanden`:'onbekend')
       +rij('Je norm', K.norm!=null?`${K.norm} ${K.norm===1?'maand':'maanden'}`:'nog niet gekozen')
-      +rij('Vol volgens Plan', K.vol||'nog geen datum')
+      +rij('Vol volgens Plan', K.vol||'nog geen datum')+(K.vol&&salVooruitTekst()?`<div class="small muted" data-volbij style="margin:-2px 0 6px">${esc(salVooruitTekst())}</div>`:'')
       +rij('Deze periode gestort', `${euro0(K.deze.gestort)} van ${euro0(K.deze.plan)} gepland`)
       +(K.laterDanSnapshot?`<div class="small" data-lagenkpisnapshot style="color:var(--warn);margin-top:6px">De vol-datum ligt later dan in de momentopname van de vorige periode.</div>`:'');
   } else if(k==='reserveren'){
@@ -23188,10 +23207,8 @@ function openLagenLog(){
    Som per laag van de vaste bedragen = gestort - surplus, tot op de euro (fout b: de per-doel-afronding die EUR 5 te veel gaf). */
 /* v551y-2 (punt 1): het plan per laag hoort bij de afspraak van het venster. Na een vroeg salaris volgen de lagen tot en met de dag ervoor de
    LOPENDE periode (lagenPeriode), maar SET.salVerdeling is dan al de afspraak voor het nieuwe salaris (op 21 dec "opzij EUR 82"); die liet
-   de inleg zakken en de Marge stijgen. Begint de afspraak na het venster, dan geldt de vorige afspraak (SET.salVerdeling.vorige, v523). */
-function lagenSV(PW){ const SV=SET.salVerdeling||{};
-  if(PW && PW.eind && SV.start && String(SV.start)>String(PW.eind) && SV.vorige && typeof SV.vorige==='object') return Object.assign({}, SV, {rek:SV.vorige.rek||SV.rek, opzij:SV.vorige.opzij, reserveringen:SV.vorige.reserveringen, op:SV.vorige.op, vorigeAfspraak:true});
-  return SV; }
+   de inleg zakken en de Marge stijgen. Sinds v558b de afspraak van de periode van het venster (salAfspraakNu). */
+function lagenSV(PW){ return salAfspraakNu(PW&&PW.ym)||{}; }   // v558b: dezelfde bron als elke andere lezer van de periode
 function lagenGestort(){ return bkMemo('lagenGestort', ()=>{
   const PW=lagenPeriode(); if(!PW) return null;
   const SV=lagenSV(PW);
@@ -23944,7 +23961,7 @@ function renderLaagBeschermen(){
   $('#sheet').innerHTML=`<div class="grab"></div><div id="laagBeschermen" data-laagsheet="beschermen">
     <div style="font-weight:800;font-size:var(--fs-lg)">Beschermen</div>
     <div class="small muted" data-beschermensub style="margin:3px 0 4px;line-height:1.45">${esc(lagenBeschermenSub(L, TL))}</div>
-    <div class="card" style="padding:2px 13px;margin-top:8px">${rij}</div>
+    <div class="card" style="padding:2px 13px;margin-top:8px">${rij}</div>${nf&&nf.eta&&salVooruitTekst()?`<div class="small muted" data-volbij style="margin-top:6px;line-height:1.45">Vol in ${esc(etaDatum(nf.eta))} ${esc(salVooruitTekst())}.</div>`:''}
     <div class="small" style="display:flex;gap:14px;flex-wrap:wrap;margin-top:6px">${act('Norm en opbouwpad ›','openNoodfondsPanel()','data-beschermennorm')}</div>
     ${opnameIngang()}${verschuivingIngang()}
     ${sheetVoet('<button class="btn sec" onclick="closeSheet()">Sluiten</button>','')}</div>`;
@@ -23961,7 +23978,7 @@ function opzijPeriode(){
   if(P && meetbaar){ netto=savedNetRange(P.cur.start, P.cur.eind); tx=savedTxRange(P.cur.start, P.cur.eind); }
   /* v472: dezelfde boekingen in centen, voor de herleiding (de tegel toont het afgeronde netto, de sheet telt de rijen tot op de cent) */
   const nettoExact=netto==null?null:Math.round(tx.reduce((a,t)=>a+Math.round((+t.amount||0)*100),0))/100;
-  let doel=null; const SV=SET.salVerdeling; if(SV && SV.rek && SV.opzij!=null) doel=Math.round(+SV.opzij||0);
+  let doel=null; const SV=salAfspraakNu(); if(SV && SV.rek && SV.opzij!=null) doel=Math.round(+SV.opzij||0);   // v558b: de afspraak van deze periode
   /* v508 (punt 2): IN DE OVERGANGSMAAND (november 1–23, huidigVenster().korteMaand) is het venster van opzij dat ene venster, niet de
      salarisperiode van oktober (26 okt – 23 nov). Geen doel en geen oordeel: november 1–23 wordt betaald uit het oktobersalaris, er
      hoort geen verdeling bij (punt 1). De afspraak blijft bewaard als `afspraak`. */
@@ -23993,16 +24010,18 @@ function eenmaligAlVerdeeld(S){ const van=String(S.datum).slice(0,10), tot=vanda
     for(const t of telbareTx()){ const d=String(t.date).slice(0,10); if(d<van || d>tot) continue;
       if(ra && !sav.has(ra) && t.acc===ra && t.amount>0) res+=t.amount;
       if(t.amount<0 && bezitVan(t)) bel+=-t.amount; } }catch(_){}
-  const SV=SET.salVerdeling||{}, afspraak1=(SV.rek && SV.opzij!=null)?Math.round(+SV.opzij||0):0;
+  /* v558b: elk salaris in het venster telt met de afspraak van DAT salaris */
+  const R=(()=>{ try{ return salRegel(); }catch(_){ return null; } })(), opzVan=d=>{ let ym=null; try{ ym=R?salStortingMaand(String(d).slice(0,10), R):null; }catch(_){} const SV=salAfspraakNu(ym)||SET.salVerdeling||{}; return (SV.rek && SV.opzij!=null)?Math.round(+SV.opzij||0):0; };
+  const per=[opzVan(van)];
   /* v511 (punt 3): het venster loopt van de binnenkomst tot vandaag, ook over de overgangsmaand en een nieuwe periode heen. Elk salaris in
      dat venster (salVolgendeDatum, de periodestart) brengt zijn eigen afspraak mee; zonder die telling las de opzij van 24 nov als
      verdeling van de bonus, of (met het venster alleen in de lopende periode) viel de bonus van 26 okt eruit. */
-  let n=1; try{ let d=salVolgendeDatum(rekDag(van,1)); while(d && d<=tot && n<12){ n++; d=salVolgendeDatum(rekDag(d,1)); } }catch(_){}
-  const afspraak=afspraak1*n;
+  let n=1; try{ let d=salVolgendeDatum(rekDag(van,1)); while(d && d<=tot && n<12){ n++; per.push(opzVan(d)); d=salVolgendeDatum(rekDag(d,1)); } }catch(_){}
+  const afspraak=per.reduce((a,b)=>a+b,0), afspraak1=per[0], gelijk=per.every(x=>x===per[0]);
   const naar=Math.round((spaar||0)+res+bel), boven=Math.max(naar-afspraak,0), een=Math.round(+S.eenmalig||0);
-  return {van, tot, perioden:n, afspraak1, spaar:Math.round(spaar||0), res:Math.round(res), bel:Math.round(bel), naar, afspraak, boven, een, dekt:boven>=een-0.5?'heel':boven>0.5?'deel':null}; }
+  return {van, tot, perioden:n, per, gelijk, afspraak1, spaar:Math.round(spaar||0), res:Math.round(res), bel:Math.round(bel), naar, afspraak, boven, een, dekt:boven>=een-0.5?'heel':boven>0.5?'deel':null}; }
 function eenmaligVerdeeldTekst(EV){ const d=[]; if(EV.spaar) d.push(`${euro0(EV.spaar)} naar je spaarrekening`); if(EV.res) d.push(`${euro0(EV.res)} naar je reserveringen`); if(EV.bel) d.push(`${euro0(EV.bel)} naar je beleggingen`);
-  return `${d.length?d.join(', '):'niets naar opzij'} sinds ${dagKort(EV.van)} (je afspraak ${euro0(EV.afspraak)}${EV.perioden>1?`, ${EV.perioden} × ${euro0(EV.afspraak1)}`:''})`; }
+  return `${d.length?d.join(', '):'niets naar opzij'} sinds ${dagKort(EV.van)} (je afspraak ${euro0(EV.afspraak)}${EV.perioden>1?(EV.gelijk?`, ${EV.perioden} × ${euro0(EV.afspraak1)}`:`, ${EV.per.map(euro0).join(' + ')}`):''})`; }
 function openEenmaligVerdeeld(id){ const S=salSplitStortingen(45).find(x=>String(x.id)===String(id)); if(!S){ closeSheet(); return; } const EV=eenmaligAlVerdeeld(S); if(!EV){ closeSheet(); return; }
   const sq=esc(String(id)).replace(/'/g,"\\'");
   $('#sheet').innerHTML=`<div class="grab"></div><div id="eenmaligVerdeeld" data-eenmaligverdeeld="${esc(String(id))}" data-dekt="${EV.dekt||''}" data-boven="${EV.boven}">
@@ -24078,7 +24097,9 @@ function opzijInhalen(){
   let P=null; try{ P=salPeriode(); }catch(_){}
   const meetbaar=n26SavingsAccounts().length>0;
   if(!P || !meetbaar) return {ok:!!P, meetbaar, inhalen:null, open:null, periodes:[], onttrokkenTot:null, afgelost:null, overschotTot:0, terug:0, doel:null, start:P?P.cur.start:null, eind:P?P.cur.eind:null};
-  const SV=SET.salVerdeling, doel=(SV && SV.opzij!=null)?Math.round(+SV.opzij||0):null, curStart=P.cur.start;
+  /* v558b: elke periode tegen haar eigen afspraak; een periode van voor je eerste afspraak houdt de oudste die bekend is, zoals tot v558b */
+  const doelVan=ym=>{ const SV=salAfspraakNu(ym)||salAfspraakNu()||SET.salVerdeling; return (SV && SV.opzij!=null)?Math.round(+SV.opzij||0):null; };
+  const doel=doelVan(P.cur.ym), curStart=P.cur.start;
   /* v443: HET STARTPUNT. Het grootboek begint bij de periode die eindigt op de dag voor je EERSTE salarisstorting (bij de
      gebruiker 24 aug – 23 sep 2026, de periode vóór het eerste SKF-salaris). Een periode daarvoor telt nooit mee: toen was er
      nog geen salarisperiode, en salPeriodeVan() verzint die alleen uit de verwachte dag. */
@@ -24087,7 +24108,7 @@ function opzijInhalen(){
   for(let i=0;i<24;i++){ ym=prevYM(ym); if(ym<startYm) break; let pv=null; try{ pv=salPeriodeVan(ym); }catch(_){} if(!pv) break; if(pv.start>=curStart) continue;
     const tx=savedTxRange(pv.start, pv.eind); if(!tx.length) continue;   // geen spaaractiviteit: geen periode in het grootboek
     const netto=Math.round(savedNetRange(pv.start, pv.eind)||0);
-    rows.unshift({ym, start:pv.start, eind:pv.eind, netto, tekort:Math.max(-netto,0), overschot:doel!=null?Math.max(netto-doel,0):0, teruggezet:0, open:0, tx}); }
+    rows.unshift({ym, start:pv.start, eind:pv.eind, netto, tekort:Math.max(-netto,0), overschot:doelVan(ym)!=null?Math.max(netto-doelVan(ym),0):0, teruggezet:0, open:0, tx}); }
   const aflos=(bedrag)=>{ let p=Math.max(Math.round(bedrag)||0,0); const voor=p; for(const r of rows){ if(p<=0) break; if(r.open<=0) continue; const x=Math.min(r.open,p); r.open-=x; r.teruggezet+=x; p-=x; } return voor-p; };
   for(const r of rows){ if(r.tekort>0) r.open=r.tekort; if(r.overschot>0) aflos(r.overschot); }   // chronologisch: een overschot lost de OUDERE open af (de latere periodes staan nog niet open)
   let terug=0; for(const k in (SET.watOver||{})) terug+=Math.round(+((SET.watOver[k].delen||{}).inhalen)||0);
@@ -24465,6 +24486,7 @@ function renderPlanDoel(){
      ingang "datum zetten" bij een doel zonder streefdatum stonden in de open rij (v367) en staan nu hier */
   let dat=''; try{ const R=vatRegels(p,false); if(R.regels.length) dat=`<div class="small vat-dat" data-plandetail="${p.id}" style="color:var(--mut);margin-top:8px;line-height:1.45">${R.regels.join('<br>')}</div>`; }catch(_){}
   if(t.warn) dat+=`<div class="small" data-planwaarschuwing="${p.id}" role="button" style="color:var(--amber);margin-top:6px;cursor:pointer" onclick="openPlanTijdlijn()">⚠ streefdatum niet haalbaar in deze volgorde: ${t.vol!=null?`vol ${etaDatum(t.vol)}`:'geen vol-datum'} ›</div>`;
+  if(t.vol>0 && salNieuwsteVanaf() && salVooruitTekst()) dat+=`<div class="small muted" data-volbij style="margin-top:6px;line-height:1.45">Vol in ${esc(etaDatum(t.vol))} ${esc(salVooruitTekst())}.</div>`;   // v558b
   const plek=PLAN_PLEK[i]||`${i+1}e`;
   const act=(t2,fn,attr)=>`<span role="button" ${attr} style="color:var(--teal);font-weight:700;cursor:pointer" onclick="${fn}">${t2}</span>`;
   $('#sheet').innerHTML=`<div class="grab"></div><div id="planDoelSheet" data-doel="${p.id}">
@@ -26076,6 +26098,7 @@ function reisRestsaldo(M){
     ${(groeitNaLbl&&B.groeitNa!==B.groeit)?`<div class="row" data-groeitna style="margin-top:4px"><span class="small muted">Vanaf ${groeitNaLbl}, als Plan vol is</span><span style="font-weight:800;font-size:var(--fs-md);color:var(--teal)">${euro0(B.groeitNa)}/mnd</span></div>`
       :(B.planKlaarK==null&&B.nu>0?`<div class="small mut2" data-plantothorizon style="font-size:var(--fs-xs);margin-top:4px">Plan verdeelt je inleg tot het eind van je horizon, dus er komt geen inleg vrij.</div>`:'')}
     <div class="small mut2" style="font-size:var(--fs-xs);margin-top:3px">${euro0((Oz.bron==='surplus')?surplus:Oz.bedrag)} ${Oz.bron==='surplus'?'restsaldo':'opzij'} min wat er in de stappen van de inleg af gaat. Dit is het bedrag waarmee de projectie rekent.</div>
+    ${(B.nu>0||B.doel>0)&&salVooruitTekst()?`<div class="small mut2" data-volbij style="font-size:var(--fs-xs);margin-top:3px">Je noodfonds en doelen vullen zich ${esc(salVooruitTekst())}.</div>`:''}
     ${vgl.length?`<div data-vrijvgl style="margin-top:8px"><div class="small mut2" style="font-size:11.5px">Wat de ${euro0(vrijNa)}/mnd die dan vrijkomt zou doen:</div>${vgl.join('')}<div class="small mut2" style="font-size:10.5px;margin-top:6px">Twee mogelijkheden ter vergelijking, bij benadering. Jij kiest; dit is geen advies.</div></div>`:''}
   </div>`:'';
   /* v212: klemt de per-bezitting inleg, dan moet je dat weten. Je hebt per bezitting meer
@@ -42501,8 +42524,8 @@ function diagMaandBudget(V, vk, D){ const m=thisYM(), L=['', 'MAANDBUDGET (v436/
     else L.push(`    gedaan ${euro0(O.netto)} (${O.start}..${O.eind}) tegen doel ${O.doel==null?'nog geen doel (geen salarisverdeling gekozen)':euro0(O.doel)+(O.pct!=null?' · '+O.pct+'%':'')}`);
     /* v480 punt 4: OPZIJ BRONNEN — de drie opzij-getallen naast elkaar: de BEVROREN afspraak (de meter op Zien), de LIVE herberekening
        op het salarisdeel (wat "Al gekozen" tegen de afspraak legt) en de GEMETEN netto. Alleen lezen. */
-    { const SV=SET.salVerdeling||{}; let liveO=null; try{ const Pv=rekVoorstel(); if(Pv && Pv.ok) liveO=Math.round(Pv.opzij); }catch(_){}
-      L.push(`  OPZIJ BRONNEN (v480): afspraak ${SV.opzij!=null?euro0(SV.opzij)+(SV.op?' ('+SV.op+')':''):'geen'} · live op het salarisdeel ${liveO==null?'-':euro0(liveO)} · gemeten netto ${(O&&O.netto!=null)?euro0(O.netto):'onbekend'}`); }
+    { const SV=salAfspraakNu()||{}, SVn=SET.salVerdeling||{}; let liveO=null; try{ const Pv=rekVoorstel(); if(Pv && Pv.ok) liveO=Math.round(Pv.opzij); }catch(_){}
+      L.push(`  OPZIJ BRONNEN (v480): afspraak ${SV.opzij!=null?euro0(SV.opzij)+(SV.op?' ('+SV.op+')':''):'geen'}${salNieuwsteVanaf()?` · nieuwste ${euro0(SVn.opzij||0)} (vanaf ${salNieuwsteVanaf()})`:''} · live op het salarisdeel ${liveO==null?'-':euro0(liveO)} · gemeten netto ${(O&&O.netto!=null)?euro0(O.netto):'onbekend'}`); }
     /* v472 (punt 3): OPZIJ HERLEIDING, dezelfde bron als de tegel (opzijHerleiding) */
     let H=null; try{ H=opzijHerleiding(O); }catch(_){}
     if(H){ L.push(`  OPZIJ HERLEIDING (v472) — beginsaldo + som = saldo nu, per spaarrekening (som ${euroC(H.som)}, tegel ${euro0(H.netto)}):`);
@@ -43262,8 +43285,8 @@ function diagRekVerdeling(){ const L=['LATEN STAAN PER REKENING (v432/v435) · a
     const M2=salMoment2(); if(M2) L.push(`  moment 2: voorstellen ${e(M2.som)} + opzij ${e(M2.opzijVolg)} = ${e(M2.som+M2.opzijVolg)} tegen salaris ${e(M2.salaris)}: ${Math.abs(M2.som+M2.opzijVolg-M2.salaris)<0.5?'sluit':'VERSCHIL'}`);
     else L.push('  moment 2: nog niet aan de orde (de periode van je afspraak loopt nog, of er is geen afspraak)'); }
   /* v435: de momenten */
-  const SV=SET.salVerdeling; L.push('', 'MOMENT 1 (na de storting)');
-  const PV=salAfspraakPeriode(); if(!SV || !SV.rek) L.push('  geen afspraak (nog geen Akkoord)'); else if(!PV || !PV.werkelijk) L.push(`  storting van de afspraak (${SV.salYM||'?'}) nog niet binnen`);
+  const SV=salAfspraakNu(); L.push('', 'MOMENT 1 (na de storting)');
+  const PV=salAfspraakPeriode(SV); if(!SV || !SV.rek) L.push('  geen afspraak (nog geen Akkoord)'); else if(!PV || !PV.werkelijk) L.push(`  storting van de afspraak (${SV.salYM||'?'}) nog niet binnen`);
   else { const n=salDagenTussen(PV.werkelijk, vandaagYMD()), M1=salMoment1(); L.push(`  storting ${PV.werkelijk} · dag ${n} erna · de kaart staat er op dag ${SAL_M1_VAN} t/m ${SAL_M1_TOT}${M1?'':' · nu geen kaart'}`);
     const paar1=rekParen(TX.filter(t=>t.date.slice(0,10)>=PV.werkelijk), new Set(rekBetaal()));
     for(const acc of Object.keys(SV.rek)){ const b=accBalance(acc), af=b==null?null:rekAfgegaan(acc, PV.werkelijk, vandaagYMD(), paar1), na=b==null?null:b+af;
@@ -44280,7 +44303,7 @@ function salVoorstelVerdeling(P){ if(!P || !P.ok || !Array.isArray(P.rek)) retur
 /* v510 punt 4: de simulatie stort wat het voorstel zegt (salVoorstelVerdeling), niet de bevroren verdeling. Gemeld: "Bekijk als 26 nov" met
    salaris aan, het voorstel zei opzij EUR 1.750 (verdeling EUR 1.766 min EUR 16 reserveringen) en de Terugblik "gestort EUR 1.766". Zonder
    voorstel blijft het de verdeling. */
-function voorbeeldVerdeling(salAcc, P){ const SV=SET.salVerdeling, out=[]; const VV=salVoorstelVerdeling(P);
+function voorbeeldVerdeling(salAcc, P){ const SV=salAfspraakNu()||SET.salVerdeling, out=[]; const VV=salVoorstelVerdeling(P);
   if(!VV && (!SV || !SV.rek)) return out; const van=(SV&&SV.salAcc)||(VV&&VV.salAcc)||salAcc; if(!van) return out;
   for(const [a,v] of Object.entries(VV?VV.B:SV.rek)){ const b=Math.round(+v||0); if(a===van || !(b>0)) continue; out.push({van, naar:a, bedrag:b, soort:'rekening'}); }
   const res=Math.round(+(VV?VV.res:SV.reserveringen)||0), resAcc=(VV&&VV.resAcc)||(SV&&SV.resAcc); if(res>0 && resAcc && resAcc!==van) out.push({van, naar:resAcc, bedrag:res, soort:'reserveringen'});

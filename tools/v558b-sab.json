@@ -1,0 +1,78 @@
+{
+ "specs": [
+  "tests/v558b.spec.js"
+ ],
+ "timeout": 300,
+ "sabotages": [
+  {
+   "naam": "T1 opzijPeriode leest de nieuwste",
+   "zoek": "let doel=null; const SV=salAfspraakNu(); if(SV",
+   "vervang": "let doel=null; const SV=SET.salVerdeling; if(SV"
+  },
+  {
+   "naam": "T1 resInlegPerMaand leest de nieuwste",
+   "zoek": "return resInlegUit(salAfspraakNu(ym)); }",
+   "vervang": "return resInlegUit(SET.salVerdeling); }"
+  },
+  {
+   "naam": "T1 de lagen en de Marge lezen de nieuwste",
+   "zoek": "function lagenSV(PW){ return salAfspraakNu(PW&&PW.ym)||{}; }",
+   "vervang": "function lagenSV(PW){ return SET.salVerdeling||{}; }"
+  },
+  {
+   "naam": "T1 de Terugblik leest de nieuwste",
+   "zoek": "const SV=salAfspraakNu(U.ym); if(SV && SV.rek && SV.opzij!=null)",
+   "vervang": "const SV=SET.salVerdeling; if(SV && SV.rek && SV.opzij!=null)"
+  },
+  {
+   "naam": "T1 krap-meldingen volgen de nieuwste",
+   "zoek": "const PV=salAfspraakPeriode(salAfspraakNu()); return",
+   "vervang": "const PV=salAfspraakPeriode(); return"
+  },
+  {
+   "naam": "T1 moment 2 leest de nieuwste",
+   "zoek": "function salMoment2(){ const SV=salAfspraakNu(), ",
+   "vervang": "function salMoment2(){ const SV=SET.salVerdeling, "
+  },
+  {
+   "naam": "T2 planCapacity leest de periode",
+   "zoek": "  const SV=SET.salVerdeling; if(SV && SV.rek && SV.opzij!=null) cap=",
+   "vervang": "  const SV=salAfspraakNu(); if(SV && SV.rek && SV.opzij!=null) cap="
+  },
+  {
+   "naam": "T2 dekking leest de periode",
+   "zoek": "function resInlegVooruit(){ return resInlegUit(SET.salVerdeling); }",
+   "vervang": "function resInlegVooruit(){ return resInlegUit(salAfspraakNu()); }"
+  },
+  {
+   "naam": "T2 de tekst noemt geen datum",
+   "zoek": "return 'je verdeling'+(d?` vanaf ${dagKort(d)}`:''); }",
+   "vervang": "return 'je verdeling'; }"
+  },
+  {
+   "naam": "T2 de noodfondstekst noemt niet waarop hij rust",
+   "zoek": "${salNieuwsteVanaf()&&salVooruitTekst()?` ${salVooruitTekst()}`:''}`:''}`:'buffer onbekend'",
+   "vervang": "`:''}`:'buffer onbekend'"
+  },
+  {
+   "naam": "T2 de Vermogensreis noemt niets",
+   "zoek": "${(B.nu>0||B.doel>0)&&salVooruitTekst()?",
+   "vervang": "${false?"
+  },
+  {
+   "naam": "T3 de periode blijft op de oude afspraak hangen",
+   "zoek": "return salAfspraakVan(ym||null); }",
+   "vervang": "return SET.salVerdeling&&SET.salVerdeling.vorige||Object.values(SET.salVerdelingOud||{})[0]||salAfspraakVan(ym||null); }"
+  },
+  {
+   "naam": "T3 de datum blijft staan na de start",
+   "zoek": "return String(SV.start).slice(0,10)>vandaagYMD()?String(SV.start).slice(0,10):null; }",
+   "vervang": "return String(SV.start).slice(0,10); }"
+  },
+  {
+   "naam": "c een nieuwe lezer zonder rij in de tabel",
+   "zoek": "function planCapacity(){",
+   "vervang": "function nieuweLezer(){ return SET.salVerdeling; }\nfunction planCapacity(){"
+  }
+ ]
+}
