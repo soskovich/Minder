@@ -6189,6 +6189,16 @@ function hideTip(){ try{ const p=document.getElementById('tipPop'); if(p) p.clas
 function viaBetaaldienstWeg(s){ return (s||'')
   .replace(/\s+VIA\s+(SEPA|IDEAL|WERO|TIKKIE|PAYPAL|KLARNA|SOFORT|BANCONTACT|APPLE\s*PAY|GOOGLE\s*PAY)\b[A-Za-z0-9/ .&-]*$/i,'')
   .replace(/\s+VIA\s*$/i,''); }
+const NAAM_EIND_RE=/[\s.&\-]+$/;
+/* v558c: EEN BEWAARDE SLEUTEL MET EEN SCHONE NAAM ERIN VOLGT DE OPSCHONING. Antwoorden (SET.kennis 'uit|<naam>', 'benoem|<naam>|<kenmerk>', ...)
+   en koppelregels (partij) zijn geschreven met cleanMerch() van toen, dus soms met " ." achteraan. Zonder deze omzetting komt een vraag terug
+   die je al beantwoordde. Draait bij elke start (een back-up kan de oude vorm terugbrengen); een bestaande sleutel wordt nooit overschreven. */
+function naamEindMigreer(){ let n=0; const K=SET.kennis||{};
+  for(const k of Object.keys(K)){ const d=k.split('|'), i=d[0]==='regel'?2:1; if(!['uit','in','benoem','tikkie','regel'].includes(d[0]) || !d[i]) continue;
+    const s=d[i].replace(NAAM_EIND_RE,''); if(!s || s===d[i]) continue; d[i]=s; const nk=d.join('|'); if(!K[nk]){ K[nk]=K[k]; delete K[k]; n++; } }
+  for(const lijst of ['bezitRegels','bezitKostenRegels','schuldRegels','contantStortRegels']) for(const rg of (Array.isArray(SET[lijst])?SET[lijst]:[])){ if(!rg || !rg.partij) continue;
+    const s=String(rg.partij).replace(NAAM_EIND_RE,''); if(s && s!==rg.partij){ rg.partij=s; n++; } }
+  return n>0; }
 const _merchMemo=new Map(), _titelMemo=new Map();   // v554: de uitkomst volgt alleen uit de tekst
 function cleanMerch(s){ const k=s||''; let v=_merchMemo.get(k); if(v===undefined){ v=cleanMerchKern(k); if(_merchMemo.size>50000) _merchMemo.clear(); _merchMemo.set(k, v); } return v; }
 function titleCase(s){ let v=_titelMemo.get(s); if(v===undefined){ v=titleCaseKern(s); if(_titelMemo.size>50000) _titelMemo.clear(); _titelMemo.set(s, v); } return v; }
@@ -6199,7 +6209,7 @@ function cleanMerchKern(s){ let x=(s||'').replace(/\s+/g,' ')
   x=viaBetaaldienstWeg(x);
   return x.replace(/\b(B\.?V\.?|N\.?V\.?|PURMEREND|PURME|AMSTERDAM|ZAANDAM|WEERWAL|KOOIMANPLEIN|HOUTEN|DE MEERN)\b/gi,'')
   .replace(/BCK\*|CCV\*|SUMUP ?\*|ZTL\*/gi,'')
-  .replace(/[^A-Za-z0-9 &.\-]/g,'').replace(/\s+/g,' ').trim(); }
+  .replace(/[^A-Za-z0-9 &.\-]/g,'').replace(/\s+/g,' ').trim().replace(NAAM_EIND_RE,''); }   // v558c: geen los leesteken achteraan ("Odido Netherlands ."); sw.js (meldSleutel) doet hetzelfde
 /* v350: de naam in Recent op Home: opgeschoond met dezelfde cleanMerch() als elders, de bankomschrijving staat
    ongewijzigd in de details van de boeking (openSheet()). Valt er na het opschonen niets over, dan de naam zoals hij binnenkwam. */
 function txNaam(t){ const c=titleCase(cleanMerch(t&&t.name)||''); return c||String((t&&t.name)||''); }
@@ -6758,12 +6768,13 @@ function noPotLeak(m){   // grootste NETTO uitgave per winkel zonder potje, gesp
      venster (eenheidTx); of een categorie een potje heeft is venster-onafhankelijk en leest het budget van de lopende maand. */
   const win=(m && typeof m==='object')?m:null, bm=win?thisYM():m;
   let EB={}; try{ EB=effectiveBudgets(bm).out; }catch(_){}
-  const byM={}, perCat={};   // v405: perCat is wat de lek-detectie per categorie telt, met dezelfde definitie als elk scherm
+  const laat={}, byM={}, perCat={};   // v405: perCat is wat de lek-detectie per categorie telt, met dezelfde definitie als elk scherm
   const BU=maandPotjes(bm||thisYM()).B;
   const list=win?eenheidTx({start:win.start, eind:win.eind}):txOfMonth(m);
   for(const x of list){
     if(!(isUitgave(x, BU) && !isFixed(x))) continue;   // v405: de ene definitie van uitgave
     if(+EB[catOf(x)]>0 || potjeGepland(catOf(x))) continue;   // categorie heeft al een potje (v535: ook een potje vanaf de volgende maand of later) → valt onder budget-logica
+    { const kl=catOf(x); if(laat[kl]===undefined) laat[kl]=geenBudgetLaat(kl); if(laat[kl]) continue; }   // v558c: "Laten" is een antwoord
     if(geenNormTx(x)) continue;                          // v234 (v453: ook het label eenmalig): een uitgave die je niet kon vermijden is geen impuls en geen lek
     const nm=titleCase(cleanMerch(x.name)||x.name||'een aankoop');
     const e=(byM[nm]=byM[nm]||{name:nm,net:0,k:catOf(x),rec:isRecurringMerchant(x.name)});
@@ -10416,28 +10427,20 @@ function gripLetOpItems(RO, SIG, BV){
   /* v406: EENMALIG ZONDER POTJE. Een categorie zonder potje met uitgaven deze maand (minstens EUR 25) die er in minder dan
      ZONDER_MIN_MAANDEN van de laatste maanden was, houdt een regel met de vraag of de categorie klopt (openCategory); de
      lek-regel zegt dan niets meer over die categorie. */
-  let EM=[]; try{ EM=zonderPotjeStand(thisYM()).rijen.filter(x=>x.telt && x.n<ZONDER_MIN_MAANDEN && Math.round(eenmaligOpen(x))>=25); }catch(_){}
+  let EM=[]; try{ EM=zonderPotjeStand(thisYM()).rijen.filter(x=>x.telt && x.n<ZONDER_MIN_MAANDEN && Math.round(eenmaligOpen(x))>=25 && !geenBudgetLaat(x.k)); }catch(_){}
   const emK=new Set(EM.map(x=>x.k));
-  const zvExtra={}; let lekApart=false;
+  const zvExtra={};
   try{ const m=thisYM(), Lk0=lekSignaal(m, budgetFlaggedCats(m));
     const Lk=Lk0 && !buitenUitgave(Lk0.cat) ? Lk0 : null;
     const em=Lk && emK.has(Lk.cat);   // v406: een eenmalige categorie heeft haar eigen regel; alleen een losse partij erin houdt de zijne   // v402: een persoonlijke overboeking is geen uitgave zonder potje, ook niet in Let op
     if(Lk && zvK.has(Lk.cat)){
     /* Een terugkerende partij in die categorie zijn dezelfde boekingen: EEN regel, met de partij en het bewijs eronder en
        de tik naar de sheet van het lek (potje maken, categorie wijzigen, het gesprek), zodat die ingang blijft (v359). */
-    if(Lk.kind==='missing-pot') zvExtra[Lk.cat]={sub:Lk.kpiLabel!==Lk.catNaam?` · ${Lk.kpiLabel}${Lk.bewijs?' · '+Lk.bewijs.tekst:''}`:'', act:"openGripLetOp('lek')"};
-    else if(Lk.kpiLabel!==Lk.catNaam) L.push({soort:'lek', key:Lk.cat, naam:`${Lk.kpiLabel}: ${Lk.kpiVal}`, sub:Lk.hyp, dot:'let op', act:"openGripLetOp('lek')"}); }
-  else if(em){ if(Lk.kpiLabel!==Lk.catNaam && Lk.kind!=='missing-pot') lekApart=true, L.push({soort:'lek', key:Lk.cat, naam:`${Lk.kpiLabel}: ${Lk.kpiVal}`, sub:Lk.hyp, dot:'let op', act:"openGripLetOp('lek')"}); }
-  else if(Lk){
-    const twee=Lk.kpiLabel!==Lk.catNaam;
-    /* v398: het bewijs staat in de regel zelf ("Lausa Eriksson via Tikkie · 3× in 4 mnd (jul, aug, okt)"); haalt de partij
-       de regel niet (terugkeerBewijs()), dan is het geen terugkerende partij en blijven het twee regels. */
-    if(twee && Lk.kind==='missing-pot' && Lk.bewijs){ L.push({soort:'lek', key:Lk.cat, naam:`${Lk.catNaam} ${Lk.catVal} zonder potje`, sub:`${Lk.kpiLabel} · ${Lk.bewijs.tekst}`, dot:'let op', act:"openGripLetOp('lek')", een:true}); }
-    /* v399: een vaste categorie zonder bewijs van herhaling is EEN regel, "<categorie> EUR X zonder potje", zonder bijzin;
-       de partij staat eronder. */
-    else if(Lk.kind==='missing-pot'){ L.push({soort:'lek', key:Lk.cat, naam:`${Lk.catNaam} ${Lk.catVal} zonder potje`, sub:twee?Lk.kpiLabel:'de boekingen', dot:'let op', act:"openGripLetOp('lek')", een:true}); }
-    else { if(twee) L.push({soort:'lekcat', key:Lk.cat, naam:`${Lk.catNaam} ${Lk.catVal} zonder potje`, sub:'geen potje voor deze categorie · de boekingen', dot:'let op', act:`openCategory('${esc(Lk.cat)}','${esc(m)}')`});
-    L.push({soort:'lek', key:Lk.cat, naam:twee?`${Lk.kpiLabel}: ${Lk.kpiVal}`:`${Lk.catNaam} ${Lk.catVal} zonder potje`, sub:Lk.hyp, dot:'let op', act:"openGripLetOp('lek')"}); } } }catch(_){}
+    if(Lk.kind==='missing-pot') zvExtra[Lk.cat]={sub:Lk.kpiLabel!==Lk.catNaam?` · ${Lk.kpiLabel}${Lk.bewijs?' · '+Lk.bewijs.tekst:''}`:'', act:"openGripLetOp('lek')"}; }
+  /* v558c (foutenlijst 111): EEN CATEGORIE ZONDER BUDGET IS EEN REGEL, in gewone woorden: "<categorie> heeft nog geen budget" met "EUR X betaald aan <partij>"
+     eronder. Tot v558c stond er "Telefonie & Internet EUR 68 zonder potje" (de naam is al een categorie, dus dat las als een tegenspraak), en een
+     losse aankoop gaf twee regels over hetzelfde geld. Heeft de categorie al een regel (vaker, of eenmalig), dan komt er geen tweede bij. */
+  else if(Lk && !em){ const G=geenBudgetStand(Lk.cat); if(G) L.push({soort:'lek', key:Lk.cat, naam:G.titel, sub:G.tekst+(Lk.bewijs?` · ${Lk.bewijs.tekst}`:''), dot:'let op', act:"openGripLetOp('lek')", een:true}); } }catch(_){}
   /* v404: het voorstel is het gemiddelde per maand van de laatste afgeronde maanden (zonderPotjeStand), en het staat in de
      regel en in het formulier; opslaan blijft jouw handeling (potFormZet). */
   /* v406: het voorstel draagt zijn bewijs (de drie maanden), en piekuitgaven krijgen eerst een reservering in Plan. */
@@ -10451,7 +10454,7 @@ function gripLetOpItems(RO, SIG, BV){
   /* v406: gaat de lek-regel over dezelfde categorie, dan opent de tik zijn sheet (categorie wijzigen, potje maken en het
      gesprek, v359), zodat de ingang naar de coach blijft; staat de partij als eigen regel, of gaat het lek over iets
      anders, dan de boekingen van de categorie. */
-  let lekCat=null; try{ const Lk1=lekSignaal(thisYM(), budgetFlaggedCats(thisYM())); lekCat=Lk1&&!lekApart?Lk1.cat:null; }catch(_){}
+  let lekCat=null; try{ const Lk1=lekSignaal(thisYM(), budgetFlaggedCats(thisYM())); lekCat=Lk1?Lk1.cat:null; }catch(_){}
   /* v415: de tik opent de sheet van de eenmalige uitgave, met eerst "Klopt, eenmalig" (sluit het signaal voor die boekingen) */
   for(const x of EM){ const g=eenmaligOpen(x); L.push({soort:'eenmalig', groep:'b', bedrag:g, key:x.k, naam:`${x.naam} ${euro0(g)} zonder potje · ${x.n} van ${x.maanden} mnd`, sub:'eenmalig · categorie klopt? ›', dot:'let op', geenPijl:true, act:`openEenmalig('${esc(x.k)}')`}); }
   try{ for(const x of PBL){
@@ -10524,18 +10527,35 @@ function gripLetOpRij(x, kort){
 function openGripLetOp(soort, key){ window._gripLetOp={soort, key:key||''}; renderGripLetOp(); showSheetBg(); }
 /* v359: de sheet achter de lek-regel: wat er is (spiegel), wat het betekent (gevolg), en de bestaande route
    naar het gesprek (keuze). Hij rekent opnieuw en is leeg als het lek weg is. */
+/* v558c (foutenlijst 111): geenBudgetStand(k) is de ene bron van de regel en de sheet: wat er in die categorie betaald is (deze maand, en anders deze
+   salarisperiode) en aan wie. */
+function geenBudgetStand(k){ const c=CATS[k]; if(!c) return null; const m=thisYM(), BU=maandPotjes(m).B, ok=t=>catOf(t)===k && isUitgave(t, BU) && !geenNormTx(t);
+  let L=txOfMonth(m).filter(ok); if(!L.length){ try{ const P=salPeriode(); if(P) L=txTussen(P.cur.start, vandaagYMD()).filter(ok); }catch(_){} }
+  const per={}; let som=0; for(const t of L){ const v=uitgaveNorm(t), n=geenBudgetNaam(t); som+=v; per[n]=(per[n]||0)+v; }
+  const N=Object.keys(per).filter(n=>per[n]>0.004).sort((a,b)=>per[b]-per[a]), bedrag=Math.round(som); if(!(bedrag>0) || !N.length) return null;
+  const aan=N.length<=2?N.join(' en '):`${N[0]} en ${N.length-1} anderen`;
+  return {k, naam:c.name, titel:`${c.name} heeft nog geen budget`, bedrag, tx:L.filter(t=>t.amount<0), partijen:N, tekst:`${euro0(bedrag)} betaald aan ${aan}`}; }
+function geenBudgetNaam(t){ return (txNaam(t).replace(/\s+(Netherlands|Nederland)$/i,'').replace(NAAM_EIND_RE,''))||'onbekend'; }   // "Odido Netherlands ." is Odido
+/* "Laten": dezelfde opslag als "geen potje nodig" (SET.zonderNee), en dezelfde regel voor terugkomen: een maand die twee keer zo hoog is. */
+function geenBudgetLaat(k){ const N=(SET.zonderNee||{})[k]; if(!N) return false; const max=Math.max(+N.max||0,1), m=thisYM();
+  for(let ym=N.op, i=0; ym<=m && i<60; ym=valtOpYmPlus(ym,1), i++) if(zonderMaandBedrag(k, ym)>=ZONDER_OPNIEUW_FACTOR*max) return false; return true; }
+function geenBudgetLaten(k){ const G=geenBudgetStand(k), herstel=setSnap(['zonderNee']); SET.zonderNee=Object.assign({}, SET.zonderNee||{});
+  SET.zonderNee[k]={op:thisYM(), max:Math.max(G?G.bedrag:0, Math.ceil(zonderMaandBedrag(k, thisYM())))}; save(); window._gripLetOp=null; keuzeKlaar(`${(CATS[k]||{}).name||k}: geen budget`, herstel); }
+/* "Budget maken": het bestaande formulier (openPotForm, een editor, v61) met het betaalde bedrag ingevuld en de keuze vast of variabel erbij. */
+function openGeenBudgetForm(k, bron){ const G=geenBudgetStand(k); window._potForm={cat:k, vast:true, geenBudget:bron==='eenmalig'?'eenmalig':'lek', bedrag:G?G.bedrag:null, aard:null}; renderPotForm(); showSheetBg(); }
+function geenBudgetCat(k){ const G=geenBudgetStand(k); if(G && G.tx.length===1){ openSheet(G.tx[0].id); return; } closeSheet(); openCategory(k, thisYM()); }
+/* De keuzes bij een categorie zonder budget, in beide sheets (de regel in Kloppen mijn gegevens en de eenmalige uitgave). Niets voorgekozen. */
+function geenBudgetKnop(l, sub, f, a){ return `<button class="btn sec" ${a} style="width:100%;text-align:left;min-height:44px;margin-top:8px" onclick="${f}"><b>${l}</b><span class="small muted" style="display:block;font-weight:400">${sub}</span></button>`; }
+function geenBudgetKeuzes(k, bron){ const q=esc(k).replace(/'/g,"\\'"); return geenBudgetKnop('Budget maken','je kiest het bedrag en of het vast of variabel is',`openGeenBudgetForm('${q}','${bron}')`,'data-lekpotje')
+  +geenBudgetKnop('Andere categorie ›','deze betaling hoort ergens anders',`geenBudgetCat('${q}')`,'data-lekcat')
+  +geenBudgetKnop('Laten','Minder vraagt het pas weer als het in een maand twee keer zoveel is',`geenBudgetLaten('${q}')`,'data-leklaten'); }
 function gripLekKaart(){
-  const m=thisYM(), Lk=lekSignaal(m, budgetFlaggedCats(m)); if(!Lk) return '';
-  /* v362: de kop is dezelfde als de regel waarop je tikte (categorie en bedrag), de winkel staat eronder. */
-  const sub=Lk.kpiLabel!==Lk.catNaam ? `waarvan ${Lk.kpiLabel} ${Lk.kpiVal}` : '';
-  return `<div data-lek="${esc(Lk.cat)}"><div style="font-weight:800;font-size:var(--fs-lg)">${esc(Lk.catNaam)} · ${Lk.catVal} zonder potje</div>
-    ${sub?`<div class="small muted" style="margin-top:2px" data-lekwinkel>${esc(sub)}</div>`:''}
-    <div class="small" style="line-height:1.5;margin-top:8px">${esc(Lk.hyp)}</div>
-    ${Lk.imp?`<div class="small" style="line-height:1.5;margin-top:4px;color:var(--mut2)">${esc(Lk.imp)}</div>`:''}
-    <div class="row" style="gap:8px;margin-top:12px;flex-wrap:wrap"><button class="btn" data-lekpotje style="width:auto;padding:9px 14px" onclick="openPotForm('${esc(Lk.cat)}',1)">Potje maken</button><button class="btn sec" data-lekcat style="width:auto;padding:9px 14px" onclick="closeSheet();openCategory('${esc(Lk.cat)}','${esc(m)}')">Categorie wijzigen ›</button></div>
-    <div class="small" data-lekcoach style="margin-top:10px;color:var(--teal);font-weight:700;cursor:pointer" onclick="closeSheet();${Lk.act}">Bespreek het in het gesprek ›</div></div>`;
+  const m=thisYM(), Lk=lekSignaal(m, budgetFlaggedCats(m)), G=Lk?geenBudgetStand(Lk.cat):null; if(!G) return '';
+  return `<div data-lek="${esc(G.k)}" data-geenbudget="${G.bedrag}"><div style="font-weight:800;font-size:var(--fs-lg);line-height:1.3">${esc(G.titel)}</div>
+    <div class="small muted" data-lekwinkel style="margin-top:2px">${esc(G.tekst)}</div>
+    ${geenBudgetKeuzes(G.k, 'lek')}
+    <div class="small" data-lekcoach style="margin-top:10px;color:var(--mut2);cursor:pointer" onclick="closeSheet();${Lk.act}">Bespreek het in het gesprek ›</div></div>`;
 }
-/* De sheet zoekt zijn inhoud opnieuw op (v319/v320) en sluit als het signaal weg is. */
 function renderGripLetOp(){
   const G=window._gripLetOp||{}; let html='';
   try{
@@ -10631,7 +10651,7 @@ function inlegAuto(soort, tot){ if(soort!=='res') return null; const acc=resAccI
     const C=TX.filter(t=>{ const d=String(t.date).slice(0,10); if(t.acc!==acc || t.pending || !(t.amount>0) || d<s || d>eind || d>tot || vorautWegM(t)) return false;
       return auto(t) || catOf(t)==='intern' || uit.some(u=>cent(u)===cent(t) && Math.abs(salDagenTussen(String(u.date).slice(0,10), d))<=INLEG_AUTO_DAGEN); });
     C.sort((a,b)=>auto(b)-auto(a) || String(a.date).localeCompare(String(b.date)) || b.amount-a.amount);
-    if(C.length) return {bedrag:Math.round(C[0].amount), datum:String(C[0].date).slice(0,10), salaris:s, id:C[0].id};
+    if(C.length) return {bedrag:Math.round(C[0].amount), datum:String(C[0].date).slice(0,10), salaris:s, id:C[0].id, autoNaam:auto(C[0])};
     if(eind<tot) return null; }
   return null; }
 /* Een inleg van voor v558a: de basis een keer opnieuw, met de overboeking zoals hij liep toen je hem koos, en de actieregel naar het nieuwe totaal. */
@@ -10702,6 +10722,7 @@ function planInlegVoeg(soort, bedrag, van){
 function overboekActieZet(soort){
   const t=inlegTotaal(soort); if(!(t>0)) return;
   SET.overboekActie=SET.overboekActie||{}; SET.overboekActie[soort]={rekening:inlegRekening(soort), totaal:t, op:vandaagYMD()};
+  if(SET.nietTonen && SET.nietTonen['actie:'+soort]) delete SET.nietTonen['actie:'+soort];   // v558c: een nieuw bedrag is een nieuwe melding
   const A=inlegAuto(soort); if(A && A.bedrag<t) SET.overboekActie[soort].van=A.bedrag;   // v558a: van wat er nu loopt naar het nieuwe totaal
 }
 function overboekActieTx(soort, ym){
@@ -10713,16 +10734,43 @@ function overboekActieGezien(soort){
   const A=(SET.overboekActie||{})[soort]; if(!A) return null;
   let ym=A.op.slice(0,7);
   for(let i=0;i<24 && ym<=thisYM();i++){ const T=overboekActieTx(soort, ym).filter(t=>t.date>=A.op && t.bedrag>=A.totaal-0.5).sort((a,b)=>a.date<b.date?-1:1);
-    if(T.length) return T[0].date; ym=valtOpYmPlus(ym,1); }
+    if(T.length){ if(soort==='res'){ let AU=null; try{ AU=inlegAuto('res'); }catch(_){}   /* v558c: een losse overboeking maakt de rest over, maar je automatische regel staat dan nog te laag */
+        if(AU && AU.autoNaam && AU.datum>=A.op && AU.bedrag<A.totaal-0.5) return null; } return T[0].date; } ym=valtOpYmPlus(ym,1); }
   return null;
 }
 function overboekActiesOpen(){ const A=SET.overboekActie||{};
   return Object.keys(PLANINLEG_NAAM).filter(k=>A[k] && !overboekActieGezien(k)).map(k=>Object.assign({soort:k}, A[k])); }
 /* v555 (deel 4): een tik op de melding zegt wat je doet en wanneer hij verdwijnt; Minder verandert je overboeking niet */
+/* v558c (foutenlijst 109): JE BEVESTIGDE SALARISVERDELING VOOR EEN SALARIS DAT NOG KOMT DEKT DE ACTIE als er minstens het nieuwe totaal naar die rekening
+   gaat: dan is er nu niets te doen, en geen melding. Na dat salaris (plus INLEG_AUTO_DAGEN, zolang je automatische overboeking nog kan komen)
+   geldt de gewone regel weer: staat je automatische overboeking nog onder het totaal, dan komt de melding terug. */
+function overboekActieGedekt(A){ const SV=SET.salVerdeling; if(!A || !SV || !SV.rek) return false; const b=A.soort==='res'?+SV.reserveringen:A.soort==='plan'?+SV.opzij:NaN; if(!(b>=A.totaal-0.5)) return false;
+  let P=null; try{ P=salPeriodeVan(salAfspraakYm(SV)); }catch(_){} if(!P) return false; if(!P.werkelijk) return true;
+  if(vandaagYMD()>rekDag(P.werkelijk, INLEG_AUTO_DAGEN)) return false; let AU=null; try{ AU=inlegAuto(A.soort); }catch(_){} return !(AU && AU.datum>=P.werkelijk); }
+/* De regel bij Reserveringen in de verdeling: hoeveel je regel al doet en wat jij nog doet. */
+function overboekActieRegel(bedrag){ const A=overboekActiesOpen().find(x=>x.soort==='res'); if(!A || !(bedrag>=A.totaal-0.5) || nietTonen('actie:res')==='niet') return '';
+  let AU=null; try{ AU=inlegAuto('res'); }catch(_){} const t=AU&&TX.find(x=>x.id===AU.id), m=t&&AU.autoNaam?INLEG_AUTO_RE.exec((t.name||'')+' '+(t.desc||'')):null;
+  return `${euro0(bedrag)}${AU?` · waarvan automatisch ${m?`via ${titleCase(m[0].toUpperCase())} `:''}${euro0(AU.bedrag)}`:''} · zet je regel op ${euro0(A.totaal)} of maak de rest zelf over`; }
+/* ===== v558c (foutenlijst 109): NIET MEER TONEN =====
+   Elke melding in "Kloppen mijn gegevens?" is weg te zetten, met een reden: je doet het zelf per salaris, of je wilt het niet. SET.nietTonen[id]=
+   {reden:'zelf'|'niet', op, naam}. Terugzetten kan in "Wat Minder van jou weet". Een regel over een ander geval (adm:, hij deelt zijn id) komt
+   terug zodra zijn tekst verandert (v); een nieuw gekozen overboekbedrag is een nieuwe melding (overboekActieZet). */
+const NIETTONEN_REDEN={zelf:'doe ik zelf per salaris', niet:'wil ik niet'};
+function nietTonen(id, v){ const E=(SET.nietTonen||{})[id]; if(!E) return ''; if(String(id).startsWith('adm:') && v!=null && E.v!==v) return ''; return E.reden||'niet'; }
+function nietTonenV(x){ return `${x.naam||''}|${x.reden||''}`; }
+function nietTonenZet(id, reden){ if(!NIETTONEN_REDEN[reden]) return; const T=gegevensTelling(), q=T.Q.find(x=>x.qkey===id)||gegevensVragen().find(x=>x.qkey===id), g=T.G.find(x=>x.id===id), herstel=setSnap(['nietTonen']);
+  let naam=g?g.naam:q?gegevensVraagKort(q):id; if(!g && !q){ const A=overboekActiesOpen().find(a=>'actie:'+a.soort===id); if(A) naam=overboekActieTekst(A); }
+  SET.nietTonen=Object.assign({}, SET.nietTonen||{}); SET.nietTonen[id]={reden, op:vandaagYMD(), naam, v:g?nietTonenV(g):''}; window._nietTonen=''; save(); keuzeKlaar(`Niet meer tonen: ${NIETTONEN_REDEN[reden]}`, herstel); }
+function nietTonenTerug(id){ if(SET.nietTonen){ SET.nietTonen=Object.assign({}, SET.nietTonen); delete SET.nietTonen[id]; } save(); try{ render(); }catch(_){} openKennis(); }
+function nietTonenOpen(id){ window._nietTonen=window._nietTonen===id?'':id; openGegevensVragen(window._gegevensFocus||''); }
+function nietTonenKnoppen(id){ const q=esc(String(id).replace(/'/g,"\\'")); return `<div class="row" data-niettonenkeuze="${esc(id)}" style="gap:8px;margin:4px 0 6px">${Object.keys(NIETTONEN_REDEN).map(k=>`<button class="btn sec" data-niettonenreden="${k}" style="flex:1;min-width:0;min-height:44px" onclick="nietTonenZet('${q}','${k}')">${NIETTONEN_REDEN[k][0].toUpperCase()+NIETTONEN_REDEN[k].slice(1)}</button>`).join('')}</div>`; }
+function nietTonenLink(id){ return `<span class="small" data-niettonen="${esc(id)}" role="button" style="color:var(--mut2);cursor:pointer" onclick="nietTonenOpen('${esc(String(id).replace(/'/g,"\\'"))}')">Niet meer tonen</span>`; }
+function nietTonenLijst(){ const N=SET.nietTonen||{}, K=Object.keys(N); if(!K.length) return ''; return `<div data-niettonenlijst style="margin-top:14px"><div class="small muted" style="font-weight:700;text-transform:uppercase;letter-spacing:.04em">Niet meer tonen (${K.length})</div>${K.map(id=>`<div class="row small" style="gap:8px;padding:6px 0;border-top:1px solid var(--line)"><span style="flex:1;min-width:0">${esc(N[id].naam||id)}<span style="display:block;color:var(--mut2)">${esc(NIETTONEN_REDEN[N[id].reden]||'')} · ${esc(dagKortJ(N[id].op))}</span></span><span data-niettonenterug="${esc(id)}" role="button" style="color:var(--teal);font-weight:700;cursor:pointer" onclick="nietTonenTerug('${esc(String(id).replace(/'/g,"\\'"))}')">Weer tonen</span></div>`).join('')}</div>`; }
 function openOverboekActie(soort){ const A=overboekActiesOpen().find(x=>x.soort===soort); if(!A){ closeSheet(); return; }
   $('#sheet').innerHTML=`<div class="grab"></div><div id="overboekActie" data-overboekactie="${esc(soort)}" data-totaal="${Math.round(A.totaal)}">
     <div style="font-weight:800;font-size:var(--fs-lg);line-height:1.35">${esc(overboekActieTekst(A))}</div>
     <div class="small" style="margin-top:6px;line-height:1.5">Dit doe je zelf bij je bank, Minder maakt niets over. Je koos dit bedrag op ${esc(dagKortJ(A.op))}. De melding verdwijnt zodra Minder een overboeking van minstens ${nwB(euro0(A.totaal))} naar ${esc(A.rekening)} ziet; tot nu is die er niet.</div>
+    <div class="small muted" style="margin-top:10px">Niet meer tonen</div>${nietTonenKnoppen('actie:'+soort)}
     ${sheetVoet('<button class="btn sec" onclick="closeSheet()">Sluiten</button>','')}</div>`; showSheetBg(); }
 function overboekActieTekst(A){ return `Verhoog je automatische overboeking naar ${A.rekening}${A.van!=null?` van ${euro0(A.van)}`:''} naar ${euro0(A.totaal)}`; }
 /* ===== v402: "ZONDER POTJE" ZUIVER (gevraagd door de gebruiker) =====
@@ -10756,11 +10804,10 @@ function eenmaligOpen(x){ return (x.tx||[]).filter(t=>!eenmaligBevestigd(t)).red
 function openEenmalig(k){ let x=null; try{ x=zonderPotjeStand(thisYM()).rijen.find(r=>r.k===k); }catch(_){}
   if(!x){ closeSheet(); return; } const tx=(x.tx||[]).filter(t=>!eenmaligBevestigd(t)), kk=esc(k).replace(/'/g,"\\'");
   $('#sheet').innerHTML=`<div class="grab"></div><div id="eenmaligSheet" data-eenmalig="${esc(k)}">
-    <div style="font-weight:800;font-size:var(--fs-lg)">${esc(x.naam)} ${euro0(eenmaligOpen(x))} zonder potje</div>
+    <div style="font-weight:800;font-size:var(--fs-lg)">${esc(x.naam)} heeft nog geen budget</div>
     ${tx.map(t=>`<div class="small muted" data-eenmaligtx="${esc(t.id)}" style="margin-top:2px">${dagKort(t.date)} \u00b7 ${esc(titleCase(cleanMerch(t.name)||t.name||''))} \u00b7 ${euro0(Math.round(uitgaveNorm(t)))}${(()=>{ const b=benoemTekst(t); return b?` \u00b7 <span data-benoembron role="button" style="cursor:pointer" onclick="event.stopPropagation();openKennis()">${esc(b)}</span>`:''; })()}</div>`).join('')}
-    <div class="small" data-eenmaliguitleg style="line-height:1.5;margin-top:8px">Eenmalige uitgave zonder potje. Klopt dat, dan hoef je niets te doen.</div>
-    <div class="row" style="gap:8px;margin-top:12px;flex-wrap:wrap"><button class="btn" data-eenmaligklopt style="width:auto;padding:9px 14px" onclick="eenmaligKlopt('${kk}')">Klopt, eenmalig</button>
-      <button class="btn sec" data-eenmaligcat style="width:auto;padding:9px 14px" onclick="closeSheet();openCategory('${kk}','${esc(thisYM())}')">Categorie wijzigen</button></div>
+    <div class="small" data-eenmaliguitleg style="line-height:1.5;margin-top:8px">Was dit eenmalig, dan hoef je niets te doen.</div>
+    ${geenBudgetKnop('Klopt, eenmalig','telt niet mee als iets dat terugkomt',`eenmaligKlopt('${kk}')`,'data-eenmaligklopt')}${geenBudgetKeuzes(k, 'eenmalig')}
     ${(()=>{ let Lk=null; try{ Lk=lekSignaal(thisYM(), budgetFlaggedCats(thisYM())); }catch(_){} return Lk&&Lk.cat===k?`<div class="small" data-lekcoach style="margin-top:10px;color:var(--teal);font-weight:700;cursor:pointer" onclick="closeSheet();${Lk.act}">Bespreek het in het gesprek ›</div>`:''; })()}</div>`;
   showSheetBg(); }
 function eenmaligKlopt(k){ let x=null; try{ x=zonderPotjeStand(thisYM()).rijen.find(r=>r.k===k); }catch(_){} if(!x) return;
@@ -13721,7 +13768,7 @@ function renderZonderKeuze(){
     :opt('pot', `Potje maken · voorstel ${euro0(Z.pot)} per maand`, Z.gewoon?'het gemiddelde van de 3 maanden':'het gemiddelde van de 3 maanden; in een piekmaand loopt het potje over');
   const oNee=opt('nee', 'Geen potje nodig \u00b7 niet meer vragen', 'de vraag komt pas terug als een maand minstens twee keer zo hoog is als de hoogste van deze drie');
   $('#sheet').innerHTML=`<div class="grab"></div><div id="zonderKeuzeSheet" data-zkcat="${esc(x.k)}"${TS?' data-zktrend':''}>
-    <div style="font-weight:800;font-size:var(--fs-lg)">${esc(x.naam)} zonder potje</div>
+    <div style="font-weight:800;font-size:var(--fs-lg)">${esc(x.naam)} heeft nog geen budget</div>
     <div class="small muted" data-zkbewijs style="margin:4px 0 6px;line-height:1.45">${TS?'stijgt: ':''}${zonderBewijsTekst(x)}${TS||Z.gewoon?'':` · ${x.n===2?'uitgaven in 2 van de 3 maanden':`een maand draagt ${PK.deel}%`}`}</div>
     ${(TS||Z.gewoon?oPot+oRes:oRes+oPot)+oNee}
     ${sheetVoet(`<button class="btn" data-zkbevestig ${knop?'':'disabled'} onclick="zonderKeuzeZet()">${knop||'Bevestigen'}</button>`, knop?'':'Kies een optie')}</div>`;
@@ -13807,16 +13854,18 @@ function gripKiesTitel(x){ const cn=x.key&&CATS[x.key]?CATS[x.key].name:'';
   switch(x.soort){
     case 'boven': case 'krap': return `${cn||x.naam} herzien`;
     case 'veranderd': return `${cn||x.naam} bijstellen`;
-    case 'zonderpot': return `${cn||x.naam}: potje of reservering`;
-    case 'eenmalig': return `${cn||x.naam}: eenmalig of potje`;
+    case 'zonderpot': case 'eenmalig': case 'lek': return cn?`${cn} heeft nog geen budget`:x.naam;   // v558c (foutenlijst 111)
     case 'sig': return `${x.naam}: bijstellen of grens`;
-    case 'lek': return `${cn||'Categorie'}: potje maken`;
-    case 'lekcat': return `${cn||'Categorie'}: categorie wijzigen`;
     case 'verdeling': return 'Opnieuw verdelen';
     case 'potopen': return `${cn||x.naam}: bedrag instellen`;
     case 'schat': return `${cn||x.naam}: schatting bevestigen of aanpassen`;
     case 'beleg': return 'Bewust doorgaan of inleg stilzetten';
     default: return x.naam; } }
+/* v558c: de reden onder een categorie zonder budget herhaalt de titel niet en zegt "budget", niet "potje" */
+function gripKiesReden(x, t){ const sub=x.sub||'';
+  if(x.soort==='zonderpot'){ const n=/(\d+) van (\d+) mnd/.exec(x.naam); return `${n?`uitgaven in ${n[1]} van de laatste ${n[2]} maanden · `:''}${sub.replace(/potje maken/g,'budget maken')}`; }
+  if(x.soort==='eenmalig'){ const G=geenBudgetStand(x.key); return `${G?G.tekst:euro0(x.bedrag)} · eenmalig?`; }
+  return t===x.naam?sub:x.naam+(sub?' · '+sub:''); }
 /* DE ENE BRON VAN DE CYCLUS: de signalen (symptomen), de keuzes en wat er uit vorige maand meekomt. Zien, Begrijpen, Kiezen
    en blok 21 lezen hem, dus "N keuzes staan open" is per constructie het aantal onder Te kiezen. valtOpSignals() schrijft (de
    log-records, v314): renderMaand() haalt hem een keer op en geeft hem mee; blok 21 rekent zonder te schrijven (gripCyclusLees). */
@@ -13934,7 +13983,7 @@ function gripCyclus(SIG){
   try{ const G=coachGekozenStand(); if(G && G.open){ const RR=G.regel, rq=esc(RR.key).replace(/'/g,"\\'");
     const why={maand:'de maand is voorbij', oud:'te lang geleden', veranderd:'het bedrag is veranderd', geen:'niet vastgelegd'}[G.reden]||'geldt niet meer';
     kies.push({id:'accept:'+RR.key, bron:'accept', naam:`${RR.naam}: accepteren of oplossen`, reden:`je acceptatie van ${dagKort(G.op)} geldt niet meer · ${why}`, act:`openMaandBeslis('${rq}')`}); } }catch(_){}
-  for(const a of A) kies.push({id:'actie:'+a.soort, bron:'actie', naam:overboekActieTekst(a), reden:`bij je bank · sinds ${gripKortDatum(a.op)} · nog niet gezien`, act:`openOverboekActie('${esc(a.soort)}')`, a});
+  for(const a of A) if(!overboekActieGedekt(a)) kies.push({id:'actie:'+a.soort, bron:'actie', naam:overboekActieTekst(a), reden:`bij je bank · sinds ${gripKortDatum(a.op)} · nog niet gezien`, act:`openOverboekActie('${esc(a.soort)}')`, a});
   /* v443: is het potje Huur lager dan de verwachte huur plus de andere vaste posten in Huur vanaf volgende maand, dan een keuze */
   { let HV=null; try{ HV=huurPotjeVoorstel(); }catch(_){}
     if(HV){ const mnd=MFULL[+HV.vanaf.slice(5,7)-1]; kies.push({id:'huurpotje', bron:'huur', naam:`Potje ${HV.naam} verhogen vanaf 1 ${mnd}`, reden:`verwacht ${euro0(HV.verwacht)} (${HV.posten.map(x=>`${x.naam} ${euro0(x.bedrag)}`).join(' + ')}) · potje ${euro0(HV.bud)}`, bedrag:`${euro0(HV.tekort)} te laag`, act:'openHuurVerhogen()', HV}); } }
@@ -13950,7 +13999,7 @@ function gripCyclus(SIG){
       kies.push({id:'sig:'+id, sym:p.id==='spaargeld'?'sig:'+g.k:'pat:'+p.id, k:g.k, bron:'letop', soort:'sig', naam:`${sg.naam}: bijstellen of grens`, reden:`signaal: ${euro0(sg.over)} boven je potje · in ${p.naam}`, act:`openGripLetOp('sig','${esc(id)}')`}); }
     if(g.soort==='inleg' && g.id && BVv.some(v=>v.asset.id===g.id)) kies.push({id:'beleg:'+g.id, sym:'pat:'+p.id, bron:'letop', soort:'beleg', naam:`${g.naam}: bewust doorgaan of inleg stilzetten`, reden:`signaal: ${g.sub||'voorwaarden nog niet gehaald'} · in ${p.naam}`, act:`openBelegVraag('${esc(g.id)}')`}); }
   for(const x of LZ){ if(GRIP_LETOP_TERUG.has(x.soort) || GRIP_LETOP_FEIT.has(x.soort)) continue;
-    const t=gripKiesTitel(x); kies.push({id:lid(x), sym:sym.some(z=>z.id===lid(x))?lid(x):null, k:(x.key && CATS[x.key] && CATS[x.key].type==='expense')?x.key:null, bron:'letop', soort:x.soort, naam:t, reden:t===x.naam?(x.sub||''):x.naam+(x.sub?' · '+x.sub:''), act:x.act, x}); }
+    const t=gripKiesTitel(x); kies.push({id:lid(x), sym:sym.some(z=>z.id===lid(x))?lid(x):null, k:(x.key && CATS[x.key] && CATS[x.key].type==='expense')?x.key:null, bron:'letop', soort:x.soort, naam:t, reden:gripKiesReden(x, t), act:x.act, x}); }
   /* v526 (punt 5): DE KEUZES VAN DE SHEETS LAGEN EN FUNDAMENT, een keer per salarisperiode. Reserveren onder plan (lagenResKeuzeOpen()
      zwijgt als de surplus-vraag van v524 al over Reserveren gaat, of als je deze periode al koos). Per belegging waarvoor de voorwaarden
      gelden een keuze, tenzij er al een keuze over dezelfde belegging (beleg:<id>) of het patroon "Beleggen vóór fundament" in de lijst staat:
@@ -16347,7 +16396,7 @@ function salKrapPopupMisschien(){ try{ if($('#sheetBg')&&$('#sheetBg').classList
 const salKaartKol=(v,attr,st)=>`<span ${attr||''} style="width:74px;text-align:right;white-space:nowrap;${st||''}">${v}</span>`;
 function salKaartVTxt(x){ const e=euro0; return x.klaar?'<span style="color:var(--green);font-weight:700">✓</span>':x.st==='nog'?`<span style="color:var(--amber);font-weight:700">nog ${e(-x.verschil)}</span>`:x.verschil==null?'<span style="color:var(--mut2)">–</span>':x.st==='ok'?`<span style="color:var(--green);font-weight:700">✓ +${e(x.verschil)}</span>`:x.st==='gelijk'?`<span style="font-weight:700">≈ ${x.verschil<0?'−':'+'}${e(Math.abs(x.verschil))}</span>`:`<span style="color:var(--warn,var(--amber));font-weight:700">−${e(-x.verschil)}</span>`; }
 function salKaartRijHtml(x, o){ const e=euro0, kol=salKaartKol, vTxt=salKaartVTxt, aan=!!o.aan;
-  return `<div class="row" data-${o.attr}="${esc(x.k)}" data-voorstel="${x.voorstel==null?'':x.voorstel}" data-nodig="${x.nodig==null?'':x.nodig}" data-saldo="${x.saldo==null?'':x.saldo}" data-verwacht="${x.verwacht==null?'':x.verwacht}" data-basis="${x.basis||''}" data-erbijruw="${x.erbijRuw==null?'':x.erbijRuw}" data-erbij="${x.erbij==null?'':x.erbij}" data-overboeking="${x.overboeking==null?'':x.overboeking}" data-verschil="${x.verschil==null?'':x.verschil}" data-st="${x.st}" role="button" style="gap:6px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--line);cursor:pointer;font-size:var(--fs-sm)" onclick="${o.tik}"><span style="flex:1;min-width:0;font-weight:700">${esc(x.naam)} <span style="color:var(--teal)">${aan?'▴':'▾'}</span>${x.sub?`<span class="small" style="display:block;font-weight:400;color:var(--mut2)">${esc(x.sub)}</span>`:''}</span>${kol(x.erbij==null?'onbekend':e(x.erbij))}${x.sal && x.overboeking!=null?kol(`blijft ${e(x.overboeking)}`,'data-salvblijft','white-space:normal'):kol(x.overboeking==null?'–':e(x.overboeking))}${kol(x.sal && (x.klaar || x.st==='ok' || x.st==='gelijk')?'':vTxt(x),'data-salvverschil')}</div>${aan?`<div data-${o.attr==="salvrekrij"?"salvdetail":"salvsheetdetail"}="${esc(x.k)}" style="padding:0 0 10px">${x.detail}</div>`:''}`; }
+  return `<div class="row" data-${o.attr}="${esc(x.k)}" data-voorstel="${x.voorstel==null?'':x.voorstel}" data-nodig="${x.nodig==null?'':x.nodig}" data-saldo="${x.saldo==null?'':x.saldo}" data-verwacht="${x.verwacht==null?'':x.verwacht}" data-basis="${x.basis||''}" data-erbijruw="${x.erbijRuw==null?'':x.erbijRuw}" data-erbij="${x.erbij==null?'':x.erbij}" data-overboeking="${x.overboeking==null?'':x.overboeking}" data-verschil="${x.verschil==null?'':x.verschil}" data-st="${x.st}" role="button" style="gap:6px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--line);cursor:pointer;font-size:var(--fs-sm)" onclick="${o.tik}"><span style="flex:1;min-width:0;font-weight:700">${esc(x.naam)} <span style="color:var(--teal)">${aan?'▴':'▾'}</span>${x.sub?`<span class="small" style="display:block;font-weight:400;color:var(--mut2)">${esc(x.sub)}</span>`:''}</span>${kol(x.erbij==null?'onbekend':e(x.erbij))}${x.sal && x.overboeking!=null?kol(`blijft ${e(x.overboeking)}`,'data-salvblijft','white-space:normal'):kol(x.overboeking==null?'–':e(x.overboeking))}${kol(x.sal && (x.klaar || x.st==='ok' || x.st==='gelijk')?'':vTxt(x),'data-salvverschil')}</div>${x.regel?`<div class="small" data-salvauto style="color:var(--mut2);line-height:1.45;padding:0 0 8px">${esc(x.regel)}</div>`:''}${aan?`<div data-${o.attr==="salvrekrij"?"salvdetail":"salvsheetdetail"}="${esc(x.k)}" style="padding:0 0 10px">${x.detail}</div>`:''}`; }
 function salVoorstelKaartHtml(){ let P=null; try{ P=rekVoorstel(); }catch(_){} if(!P || !P.ok) return '';
   const PV=salAfspraakPeriode(); if(PV && P.start && PV.start===P.start) return '';
   const K=salKaartStand(), naarVolgend=!!(K && K.soort==='volgend' && P.SP && P.SP.cur && P.start>P.SP.cur.start);
@@ -16407,7 +16456,7 @@ function salKaartData(P, eigen){ if(!P || !P.ok) return null; const GD=eigen&&ei
   let resRij=null;
   if(P.resOk){ const erbij=Math.round(+P.reserveringen||0), afs=heeftA?Math.round(+SV.reserveringen||0):null /* een afspraak zonder reserveringen maakt er niets heen over */, verschil=afs==null?null:(GD?Math.round(+eigen.aanv.res||0):afs)-erbij;
     const det=`<div class="small" data-salvrekensom="__res" style="padding:9px 11px;border-radius:10px;background:var(--card2);line-height:1.55">${(resPeriodeRijen(P)||[]).map(x=>`<div class="row" style="gap:8px;justify-content:space-between"><span>${esc(x.naam)}<span data-salvkaartreswaarom="${esc(x.id)}" style="display:block;color:var(--mut2)">${esc(resRijWaarom(P, x, x.perR))}</span></span><span>${e(x.perR)}</span></div>`).join('')||'<div>Geen post met een termijn in de komende maanden.</div>'}<div class="row" style="gap:8px;justify-content:space-between;font-weight:700;border-top:1px solid var(--line);margin-top:3px;padding-top:3px"><span>Erbij nodig deze periode</span><span>${e(erbij)}</span></div><div data-salvreslink role="button" style="color:var(--teal);font-weight:700;cursor:pointer;margin-top:4px" onclick="event.stopPropagation();openResPeriode()">Per post ›</div></div>`;
-    resRij={k:'__res', naam:'Reserveringen', sub:GD&&GD.res>0?`al gedaan op ${GD.op('__res').replace(/ /g,'\u00a0')}`:'', erbij, erbijRuw:erbij, nodig:null, saldo:null, voorstel:erbij, overboeking:afs, verschil, st:stG(verschil), klaar:!!GD && verschil===0, detail:det}; rijen.push(resRij); }
+    resRij={k:'__res', naam:'Reserveringen', sub:GD&&GD.res>0?`al gedaan op ${GD.op('__res').replace(/ /g,'\u00a0')}`:'', erbij, erbijRuw:erbij, nodig:null, saldo:null, voorstel:erbij, overboeking:afs, verschil, st:stG(verschil), klaar:!!GD && verschil===0, detail:det, regel:(!GD && afs!=null)?overboekActieRegel(afs):''}; rijen.push(resRij); }   // v558c: wat je automatische overboeking al doet
   let groei=null; const belR=P.rek.filter(r=>(+r.belS||0)>0.5); if(belR.length){ const bed=Math.round(belR.reduce((a,r)=>a+(+r.belS||0),0)); groei={bedrag:bed, via:belR.map(r=>r.naam).join(' en '), sub:'zit in het bedrag van '+belR.map(r=>r.naam).join(' en ')}; }
   /* v550 (punt 2): wat er volgens Minder opzij kan is dezelfde bron als de kop en het Gevolg van de sheet (salVerdeelSaldo over het advies:
      te verdelen min erbij nodig per rekening min de reserveringen); negatief = uit je spaargeld nodig */
@@ -17110,7 +17159,7 @@ function gripAfgehandeldTerugHtml(C){
    overboeking die je bij je bank verhoogt), het sheet las alleen Q, was leeg en sloot zonder iets te tonen. */
 function gegevensTelling(C){ let Q=[]; try{ Q=gegevensOpen().slice(0, KENNIS_MAX_OPEN); }catch(_){}
   C=C||(function(){ try{ return document.getElementById('s-maand').classList.contains('active')?gripCyc():gripCyclusLees(); }catch(_){ return null; } })();
-  const G=((C&&C.gegevens)||[]).concat(gripAdminItems(C)); return {Q, G, n:Q.length+G.length}; }
+  const G=((C&&C.gegevens)||[]).concat(gripAdminItems(C)).filter(x=>!nietTonen(x.id, nietTonenV(x))); return {Q, G, n:Q.length+G.length}; }
 function gegevensMeldRij(x, sheet){ const gq=y=>esc(String(y).replace(/'/g,"\\'")), w=!!x.wachtGetal, dicht=sheet?'closeSheet();':'';
   return `<div class="row" data-gegevenskies="${esc(x.id)}"${w?` data-kieswacht="${esc(x.id)}" aria-disabled="true"`:''} role="button" style="gap:8px;padding:7px 0;border-top:1px solid var(--line);${w?'opacity:.55':'cursor:pointer'}"${w||!x.act?'':` onclick="${dicht}${x.act}"`}><span class="small" style="flex:1;min-width:0"><span style="display:block">${esc(x.naam)}</span>${w?`<span style="display:block;color:var(--mut2)">komt terug zodra '${esc(x.wachtGetal.naam||'')}' is nagerekend</span>`:x.reden?`<span style="display:block;color:var(--mut2)">${esc(String(x.reden).replace(/^signaal:\s*/,''))}</span>`:''}${x.bron==='benoem'?`<span data-kiesbenoemgeen role="button" style="display:block;color:var(--mut2);text-decoration:underline;cursor:pointer" onclick="event.stopPropagation();${dicht}benoemGeenRes('${gq(x.x.key)}')">geen reservering</span>`:''}</span>${w?'':gripPijl}</div>`; }
 function gripGegevensKaart(C){ const {Q, G, n}=gegevensTelling(C); if(!n) return '';
@@ -19486,7 +19535,7 @@ function gripTerugblik(ym, U){
      actieregel voor je automatische overboeking: ✓ in de maand waarin hij gezien is. */
   for(const k of ['res','beleg']){ const U=inlegUitkomst(k, ym); if(!U) continue;
     items.push({id:'inleg-'+k, naam:`${PLANINLEG_NAAM[k]} ${euro0(+((SET.planInleg||{})[k]||{}).bedrag||0)}/mnd`, s:U.s, vast:true, sub:`${U.t}${U.gemeten!=null?` · ${{ok:'gehaald', half:'deels gehaald', nee:'niet gehaald', loopt:'loopt nog'}[U.s]}`:''}`, regels:[]}); }
-  for(const k of Object.keys(PLANINLEG_NAAM)){ const A=(SET.overboekActie||{})[k]; if(!A || A.op.slice(0,7)>ym) continue;
+  for(const k of Object.keys(PLANINLEG_NAAM)){ const A=(SET.overboekActie||{})[k]; if(!A || A.op.slice(0,7)>ym || nietTonen('actie:'+k)) continue;   // v558c: weggezet, dus geen meetlat meer
     const g=overboekActieGezien(k); if(g && g.slice(0,7)<ym) continue;
     const s=g&&g.slice(0,7)===ym?'ok':(ym===thisYM()?'loopt':'nee');
     items.push({id:'actie-'+k, naam:`Overboeking naar ${A.rekening} → ${euro0(A.totaal)}`, s, vast:true, sub:s==='ok'?`gezien op ${gripKortDatum(g)}`:(s==='loopt'?'nog niet gezien':'niet gezien in deze maand'), regels:[]}); }
@@ -28904,6 +28953,7 @@ function potFormReden(P, d){
     if(P.res==='ja' && !P.resMaand) return 'Kies de eerste termijn';
     return ''; }
   if(P.bedrag==null) return 'Vul een bedrag in';
+  if(P.aardNodig && !P.aard) return 'Kies vast of variabel';
   if(!P.vanaf) return 'Kies vanaf welke maand';
   if(P.wekNodig && !P.wek && !(P.meer>0 && (!P.bron || (P.bron==='dek' && !P.dek)))) return 'Kies of dit potje meetelt in je weekbedrag';
   if(P.meer>0){ if(!P.bron) return `Kies waar de ${euro0(P.meer)} extra vandaan komt`;
@@ -28931,7 +28981,8 @@ function potFormVoorstel(d){
     return P; }
   /* v382: EEN NIEUW POTJE KRIJGT EEN VERPLICHTE KEUZE: TELT HET MEE IN JE WEEKBEDRAG (SET.potWekelijks)? Geen standaard.
      Niet bij een potje dat helemaal vast is, want dat telt per constructie niet in de week. */
-  P.wekNodig=!d.vast && !(nieuweCat ? d.aard==='vast' : (k && potHeelVast(k)));
+  P.wekNodig=d.geenBudget ? d.aard==='wisselend' : (!d.vast && !(nieuweCat ? d.aard==='vast' : (k && potHeelVast(k))));
+  P.aardNodig=!!d.geenBudget; P.aard=d.aard==='vast'||d.aard==='wisselend'?d.aard:null;   // v558c: vast of variabel, niets voorgekozen
   P.wek=d.wek==='ja'||d.wek==='nee'?d.wek:null;
   if(!vanaf || bedrag==null) return P;
   const B=budgetVoorMaand(vanaf); let tot=0; for(const x in B) tot+=+B[x]||0;
@@ -28964,6 +29015,7 @@ function potFormVoorstel(d){
     P.klaar = catKlaar && !!d.aanpas && P.meer===0;
   }
   if(P.wekNodig && !P.wek) P.klaar=false;
+  if(P.aardNodig && !P.aard) P.klaar=false;
   return P;
 }
 /* Rekent het gevolg van een verhoging uit op de potjes van die maand, in het geheugen en zonder save(). */
@@ -29114,7 +29166,8 @@ function renderPotForm(){
   const d=window._potForm||{}, P=potFormVoorstel(d), ms=potMaandOpties();
   const vast=!!d.vast && P.k;
   let catBlok='';
-  if(vast){ const c=CATS[P.k];
+  if(d.geenBudget){ catBlok=`<div style="font-weight:800;font-size:var(--fs-lg);margin-bottom:8px">Budget voor ${esc(CATS[P.k].name)}</div>`; }
+  else if(vast){ const c=CATS[P.k];
     catBlok=`<div style="font-weight:800;font-size:var(--fs-lg)">${c.icon||''} ${esc(c.name)}: bedrag vanaf een maand</div>
       <div class="small muted" style="margin:4px 0 10px">${potIsOpen(P.k)?'Nu nog niet vastgesteld.':`Nu ${euro0(+(SET.budgets||{})[P.k]||0)} per maand${potSchat(P.k)?', een schatting':''}.`} Eerdere maanden veranderen niet.${P.aanpas?(()=>{ const T=potSchatTx(P.k); return T.length?` De eerste betaling was ${euro0(-Math.round(T[0].amount))}.`:''; })():''}</div>`;
   } else {
@@ -29131,13 +29184,14 @@ function renderPotForm(){
     <label class="fld">Bedrag per maand (€)</label>
     ${vast?'':`<div class="chips" style="margin-bottom:6px"><span class="chip ${d.open?'on':''}" data-potopen onclick="potFormZetVeld('open',${!d.open})">Bedrag nog niet vastgesteld</span></div>`}
     ${d.open&&!vast?potFormResHTML(d, ms):`<input type="text" inputmode="decimal" id="potFormBedrag" value="${esc(d.bedrag==null?'':String(d.bedrag))}" placeholder="0" oninput="potFormZetVeld('bedrag',this.value,false)" style="width:100%">
+    ${d.geenBudget?`<label class="fld">Vast of variabel?</label><div class="chips" data-potgeenbudgetaard>${[['vast','Vast'],['wisselend','Variabel']].map(([v,l])=>`<span class="chip ${d.aard===v?'on':''}" data-potaard="${v}" onclick="potFormZetVeld('aard','${v}')">${l}</span>`).join('')}</div>`:''}
     ${d.voorstel?`<div class="small muted" data-potvoorstel="${d.voorstel.bedrag}" style="margin-top:4px;line-height:1.5">Voorstel: ${d.voorstel.herkomst?`${euro0(d.voorstel.bedrag)} per maand (${esc(d.voorstel.herkomst)}) · `:`gemiddeld ${euro0(d.voorstel.bedrag)} per maand in `}${opsomming(d.voorstel.maanden.map((ym,i)=>`${MNAMES[+ym.slice(5,7)-1]} ${euro0(Math.round(d.voorstel.bedragen[i]))}`))}.</div>`:''}
     <label class="fld">Vanaf</label>
     <select id="potFormVanaf" onchange="potFormZetVeld('vanaf',this.value||null)" style="width:100%"><option value="">Kies een maand</option>${ms.map(ym=>`<option value="${ym}"${d.vanaf===ym?' selected':''}>${esc(ymKort(ym))}${ym===thisYM()?' (deze maand)':''}</option>`).join('')}</select>
     ${P.wekNodig?`<label class="fld">Telt mee in je weekbedrag?</label><div class="chips" data-potformwek>${[['ja','wekelijks'],['nee','niet']].map(([v,l])=>`<span class="chip ${d.wek===v?'on':''}" data-potwek="${v}" onclick="potFormZetVeld('wek','${v}')">${l}</span>`).join('')}</div>`:''}
     ${potFormBronHTML()}`}
     ${potFormGevolgHTML()}
-    ${sheetVoet(`<button class="btn" data-potformsave style="flex:1"${P.klaar?'':' disabled'} onclick="potFormZet()">Vastzetten</button><button class="btn sec" onclick="${vast?`openPotje('${esc(P.k)}')`:'closeSheet()'}">Terug</button>`, potFormReden(P, d))}</div>`;
+    ${sheetVoet(`<button class="btn" data-potformsave style="flex:1"${P.klaar?'':' disabled'} onclick="potFormZet()">Vastzetten</button><button class="btn sec" onclick="${d.geenBudget?(d.geenBudget==='eenmalig'?`openEenmalig('${esc(P.k)}')`:`openGripLetOp('lek')`):vast?`openPotje('${esc(P.k)}')`:'closeSheet()'}">Terug</button>`, potFormReden(P, d))}</div>`;
 }
 function potFormZet(){ window._bwKeuze='ander bedrag';
   const P=potFormVoorstel(); if(!P.klaar) return;   // opnieuw gelezen (v319); zonder keuze geen opslag (v238)
@@ -29161,6 +29215,7 @@ function potFormZet(){ window._bwKeuze='ander bedrag';
   const cur=potHuidigeMaand(), voor=+(SET.budgets||{})[k]||0;
   const herstel=P.nieuweCat?null:setSnapAlles();
   if(P.wekNodig){ SET.potWekelijks=Object.assign({}, SET.potWekelijks||{}); SET.potWekelijks[k]=P.wek==='ja'; }   // v382
+  if(P.aardNodig){ SET.potAard=Object.assign({}, SET.potAard||{}); SET.potAard[k]=P.aard; }   // v558c
   potPlanZet(k, P.vanaf, P.bedrag);
   if(SET.potSchat && SET.potSchat[k]) delete SET.potSchat[k];   // v360: een bedrag uit dit formulier is vastgesteld
   if(P.meer<0) bestemSchrijf(P.B, P.vanaf, cur);
@@ -32520,11 +32575,40 @@ function liqStapStand(k, start, K, bedrag){ const vd=vandaagYMD(); let G=null; t
   if(k==='potjes') return K.potjesVoor?{stand:'klaar', tekst:`klaar · budget lager gezet op ${liqDag(K.potjesOp)}`, datum:K.potjesOp}:{stand:'bevestig', tekst:'nog niet: bevestig hieronder'};
   return {stand:'geen', tekst:'niets te controleren'}; }
 /* Wat nu opvalt: een inleg die hoger binnenkwam dan je koos (bij EUR 0: toch binnenkwam) */
-function liqTochItems(){ const uit=[]; if(!Object.keys(SET.periodeKeuze||{}).length) return uit; let G=null; try{ G=lagenTegelData(); }catch(_){} if(!G || !G.PW) return uit; const start=G.PW.perStart, K=start?periodeKeuze(start):null; if(!K) return uit;
-  for(const k of LIQ_INLEG_LAGEN){ const b=periodeInleg(start, k); if(b==null) continue; const S=liqStapStand(k, start, K, b); if(S.stand!=='toch') continue;
-    const rek=k==='beschermen'?(liqSpaarDoelRek()?rekNaam(liqSpaarDoelRek()):'je spaarrekening'):((liqInleg(G.PW.start).groeienNamen||[])[0]||'je belegging');
-    uit.push({soort:'liqtoch', k:'liqtoch:'+k, naam:b>0?`Je overboeking naar ${esc(rek)} was hoger dan je koos (${euro0(b)})`:`Je overboeking naar ${esc(rek)} kwam toch binnen`, sub:'Telt als inleg.', act:'openKanIkBetalen()', chev:'›'}); }
+/* v558c (foutenlijst 108): EEN INLEG DIE TOCH BINNENKWAM HEEFT ZIJN EIGEN SHEET. liqTochStand() is de ene bron van de melding en het sheet: per laag de
+   boekingen van deze periode die Minder niet verwachtte, met de reden: je had de inleg in je plan overgeslagen of lager gezet (periodeInleg),
+   of de belegging staat op pauze (inlegGepauzeerd, geboekt op of na de dag van de pauze). Tot v558c opende de tik "Kan ik dit betalen?" zonder
+   de boeking en zonder keuze. Het antwoord staat in SET.liqToch: 'klopt' geldt voor die periode of die pauze, 'eenmalig' en 'pauze' voor de
+   getoonde boekingen; er wordt niets omgerekend, de inleg telt al. */
+function liqTochSleutel(k, x){ return x.pauze?`p|${x.asset}|${x.pauze}`:`s|${k}|${x.start}`; }
+function liqTochStand(){ const uit=[], heeft=Object.keys(SET.periodeKeuze||{}).length>0, pauze=(SET.assets||[]).some(a=>a && a.pauze); if(!heeft && !pauze) return uit;
+  let G=null; try{ G=lagenTegelData(); }catch(_){} if(!G || !G.PW) return uit; const PW=G.PW, start=PW.perStart, K=start?periodeKeuze(start):null, A=SET.liqToch||{}, T=A.tx||{}, S=A.stil||{};
+  const D=()=>txTussen(String(PW.start), String(PW.eind)).filter(t=>!t.pending);
+  for(const k of LIQ_INLEG_LAGEN){ const b=K?periodeInleg(start, k):null, over=b!=null && liqStapStand(k, start, K, b).stand==='toch'; let L=[];
+    if(k==='groeien') for(const t of D()){ if(!(t.amount<0)) continue; const id=bezitVan(t), a=id&&(SET.assets||[]).find(x=>x&&x.id===id); if(!a) continue;
+        const op=a.pauze?String(a.pauze.op||a.pauze.sinds||'').slice(0,10):'', stil=op && String(t.date).slice(0,10)>=op && inlegGepauzeerd(a, String(t.date).slice(0,7));
+        if(stil) L.push({t, asset:id, naam:a.naam||'je belegging', pauze:op}); else if(over) L.push({t, asset:id, naam:a.naam||'je belegging', start}); }
+    else if(over){ const sav=new Set(n26SavingsAccounts()); for(const t of D()) if(t.amount>0 && sav.has(t.acc) && !spaarTussenEigen(t, sav)) L.push({t, naam:rekNaam(t.acc), start}); }
+    L=L.filter(x=>!T[x.t.id] && !S[liqTochSleutel(k, x)]); if(!L.length) continue;
+    uit.push({k, b:b||0, lijst:L, namen:[...new Set(L.map(x=>x.naam))]}); }
   return uit; }
+function liqTochTitel(x){ const n=opsomming(x.namen), hoger=x.b>0 && x.lijst.every(y=>!y.pauze); return hoger?`Je overboeking naar ${n} was hoger dan je koos (${euro0(x.b)})`:`Je overboeking naar ${n} kwam toch binnen`; }
+function liqTochItems(){ return liqTochStand().map(x=>({soort:'liqtoch', k:'liqtoch:'+x.k, naam:esc(liqTochTitel(x)), sub:'Telt als inleg.', act:`openLiqToch('${x.k}')`, chev:'›'})); }
+function liqTochReden(x, y){ return y.pauze?'deze inleg staat op pauze':x.b>0?`je had deze inleg in je plan op ${euro0(x.b)} gezet`:'je had deze inleg overgeslagen in je plan'; }
+function openLiqToch(k){ const x=liqTochStand().find(y=>y.k===k); if(!x){ closeSheet(); return; } const bel=k==='groeien', ids=[...new Set(x.lijst.map(y=>y.asset).filter(Boolean))];
+  const knop=(l,sub,f,a)=>`<button class="btn sec" data-liqtochkeuze="${a}" style="width:100%;text-align:left;min-height:44px;margin-top:8px" onclick="${f}"><b>${l}</b><span class="small muted" style="display:block;font-weight:400">${sub}</span></button>`;
+  const redenen=[...new Set(x.lijst.map(y=>liqTochReden(x, y)))], een=redenen.length===1;
+  const pz=bel?(ids.length>1 && window._liqTochPz?`<div data-liqtochwelke style="margin-top:8px"><div class="small muted">Welke inleg pauzeren?</div>${ids.map(id=>`<button class="btn sec" data-liqtochasset="${esc(id)}" style="width:100%;min-height:44px;margin-top:6px;text-align:left" onclick="liqTochPauze('${esc(id).replace(/'/g,"\\'")}')">${esc((x.lijst.find(y=>y.asset===id)||{}).naam||'')} ›</button>`).join('')}</div>`
+      :knop('Inleg pauzeren ›','Minder rekent hem dan niet mee; de overboeking stop je zelf',ids.length>1?`window._liqTochPz=1;openLiqToch('${k}')`:`liqTochPauze('${esc(ids[0]||'').replace(/'/g,"\\'")}')`,'pauze'))
+    :knop('Inleg aanpassen ›','kies per salaris wat er naar deze laag gaat',`liqTochZet('${k}','pauze');openKanIkBetalen()`,'pauze');
+  $('#sheet').innerHTML=`<div class="grab"></div><div id="liqToch" data-laag="${k}"><div style="font-weight:800;font-size:var(--fs-lg);line-height:1.3">${esc(liqTochTitel(x))}</div>
+    <div class="small" data-liqtochreden style="margin-top:4px;line-height:1.45;color:var(--mut)">Minder verwachtte hem niet${een?`: ${esc(redenen[0])}`:''}.</div>
+    <div style="margin-top:6px">${x.lijst.map(y=>`<div class="row small" data-liqtochtx="${esc(y.t.id)}" style="gap:8px;padding:6px 0;border-top:1px solid var(--line);align-items:flex-start"><span style="flex:1;min-width:0"><b>${esc(txNaam(y.t))}</b><span class="muted" style="display:block">${esc(dagKortJ(String(y.t.date).slice(0,10)))} · ${bel?'van':'op'} ${esc(rekNaam(y.t.acc))}${bel?` · ${esc(y.naam)}`:''}${een?'':` · ${esc(liqTochReden(x, y))}`}</span></span><span style="font-weight:700;white-space:nowrap">${euro(Math.abs(y.t.amount))}</span></div>`).join('')}</div>
+    ${knop('Klopt, telt als inleg',x.lijst.some(y=>y.pauze)?'Minder vraagt het tijdens deze pauze niet meer':'Minder vraagt het deze periode niet meer',`liqTochZet('${k}','klopt',1)`,'klopt')}${pz}${knop('Eenmalig',x.lijst.length>1?'alleen deze boekingen; bij een volgende vraagt Minder het weer':'alleen deze boeking; bij een volgende vraagt Minder het weer',`liqTochZet('${k}','eenmalig',1)`,'eenmalig')}</div>`; showSheetBg(); }
+function liqTochZet(k, keuze, klaar, asset){ const x=liqTochStand().find(y=>y.k===k); if(!x) return; const herstel=setSnap(['liqToch']), A=SET.liqToch=JSON.parse(JSON.stringify(SET.liqToch||{})), op=vandaagYMD(); A.tx=A.tx||{}; A.stil=A.stil||{}; window._liqTochPz=0;
+  for(const y of x.lijst){ if(asset && y.asset!==asset) continue; A.tx[y.t.id]={keuze, op}; if(keuze==='klopt') A.stil[liqTochSleutel(k, y)]=op; }
+  save(); if(klaar) keuzeKlaar(keuze==='klopt'?'Klopt, telt als inleg':'Eenmalig, telt als inleg', herstel); else try{ render(); }catch(_){} }
+function liqTochPauze(id){ liqTochZet('groeien','pauze',0,id); openAsset(id); const e=document.getElementById('aPauzeBlok'); if(e) try{ e.scrollIntoView({block:'center'}); }catch(_){} }
 /* Jouw stappen: per afwijkende inlegcel en per gekozen optie wat jij buiten Minder doet en wat Minder doet */
 function liqStappen(L, K, opts){ const uit=[], O=K.opties||{}; let salAcc=null; try{ salAcc=salBron().sl.acc; }catch(_){}
   for(const c of liqInlegCellen(L)){ if(!c.afwijk) continue; const KK=periodeKeuze(c.start)||{opties:{}, inleg:{}};
@@ -36803,7 +36887,7 @@ function gegevensVragen(){ const out=[];
       if(gedekt.has(t.id) && !['lening','restant','poststop','eigenreksparen','eenmterug','belegvw'].includes(q.soort) && !(q.soort==='benoem' && q.laag==='a')) continue;
       gezien.add(t.id); for(const i of (q.ids||[])) gezien.add(i); }
     o.push(q); }
-  return out.filter(q=>o.includes(q)); }
+  return out.filter(q=>o.includes(q) && !nietTonen(q.qkey)); }   // v558c
 /* v427: dezelfde persoon, dezelfde dag, hetzelfde bedrag de andere kant op: dat is heen en terug, geen vraag waard. */
 function kennisPartijSchoon(t){ return String(isTikkie(t)?tikkiePersoon(t):benoemPartij(t)).toLowerCase().replace(/\s+via\s+tikk\w*$/,'').trim(); }
 function kennisTerugZelfdeDag(t){ if(!t || !t.amount) return false; const c=Math.round(t.amount*100), p=kennisPartijSchoon(t);
@@ -37506,7 +37590,7 @@ function openKennis(){ const L=kennisLijst().filter(x=>!(x.soort==='voraut' && x
   const wacht=Q.length?`<div data-kennisvragen style="margin-top:14px"><div class="small muted" style="font-weight:700;text-transform:uppercase;letter-spacing:.04em">Vragen (${Q.length})</div>${Q.map(q=>{ const S=kennisLaterStand(q.qkey);
       return `<div class="row small" data-kenniswacht="${esc(q.qkey)}" style="gap:8px;padding:6px 0;border-top:1px solid var(--line);cursor:pointer" onclick="openGegevensVragen('${kk(q.qkey)}')"><span style="flex:1;min-width:0">${esc(gegevensVraagKort(q))}<span style="display:block;color:var(--mut2)">${S.n?`${S.n}x later${S.wacht&&S.n>=KENNIS_LATER_MAX?' · komt pas terug als jij hem opent':S.wacht?' · tot '+esc(dagKort(S.tot)):''}`:'staat open'}</span></span><span style="color:var(--teal);font-weight:700">›</span></div>`; }).join('')}</div>`:'';
   $('#sheet').innerHTML=`<div class="grab"></div><div id="kennisSheet"><div style="font-weight:800;font-size:var(--fs-lg)">Wat Minder van jou weet</div>
-    <div class="small muted" style="margin:4px 0 2px;line-height:1.45">Wat de app niet zelf kan zien: wat iets is, voor wie, en of het terugkomt. Elk antwoord met zijn bron.</div>${blok}${wacht}</div>`;
+    <div class="small muted" style="margin:4px 0 2px;line-height:1.45">Wat de app niet zelf kan zien: wat iets is, voor wie, en of het terugkomt. Elk antwoord met zijn bron.</div>${blok}${wacht}${nietTonenLijst()}</div>`;
   showSheetBg(); }
 /* een vraag in een regel (het scherm hierboven en blok 20) */
 function gegevensVraagKort(q){ const d=q.datum?' · '+dagKort(String(q.datum).slice(0,10)):'';
@@ -37627,9 +37711,9 @@ function openGegevensVragen(focus){
       <div class="small muted" style="margin-top:2px">${esc(dagKort(t.date))} \u00b7 lening aan ${esc(q.l.naam)} ${euro(+q.l.bedrag||0)}, nog open ${euro(+q.l.open||0)}</div>
       <div class="row" style="gap:8px;margin-top:6px"><button class="btn" style="flex:1" data-leningja onclick="loanVraagJa('${esc(t.id)}','${esc(q.l.id)}')">Ja</button><button class="btn sec" style="flex:1" data-leningnee onclick="loanVraagNee('${esc(t.id)}')">Nee</button></div></div>`; };
   const rij=q=>{ const S=kennisLaterStand(q.qkey), kq=esc(q.qkey).replace(/'/g,"\\'");
-    return `<div data-vraagwrap="${esc(q.qkey)}">${rij0(q)}<div class="small" data-later role="button" style="margin:2px 0 4px;color:var(--mut2);cursor:pointer" onclick="kennisLater('${kq}')">Later${S.n?` \u00b7 al ${S.n}x`:''}</div></div>`; };
+    return `<div data-vraagwrap="${esc(q.qkey)}">${rij0(q)}<div class="row" style="gap:16px;justify-content:flex-start;margin:2px 0 4px"><span class="small" data-later role="button" style="color:var(--mut2);cursor:pointer" onclick="kennisLater('${kq}')">Later${S.n?` \u00b7 al ${S.n}x`:''}</span>${nietTonenLink(q.qkey)}</div>${window._nietTonen===q.qkey?nietTonenKnoppen(q.qkey):''}</div>`; };
   $('#sheet').innerHTML=`<div class="grab"></div><div id="gegevensSheet" data-gegevensn="${Q.length+G.length}"><div style="font-weight:800;font-size:var(--fs-lg)">Kloppen mijn gegevens?</div>
-    <div class="small muted" style="margin:4px 0 6px;line-height:1.45">Wat de app niet zelf beslist. Er verandert niets tot je kiest.</div>${Q.map(rij).join('')}${G.map(x=>gegevensMeldRij(x, true)).join('')}
+    <div class="small muted" style="margin:4px 0 6px;line-height:1.45">Wat de app niet zelf beslist. Er verandert niets tot je kiest.</div>${Q.map(rij).join('')}${G.map(x=>`<div data-meldwrap="${esc(x.id)}">${gegevensMeldRij(x, true)}<div style="margin:0 0 4px">${nietTonenLink(x.id)}</div>${window._nietTonen===x.id?nietTonenKnoppen(x.id):''}</div>`).join('')}
     ${wacht>0?`<div class="small" data-gegevenswacht role="button" style="margin-top:10px;color:var(--teal);font-weight:700;cursor:pointer" onclick="openKennis()">nog ${wacht} ${wacht===1?'vraag wacht':'vragen wachten'} ›</div>`:''}
     <div class="small" data-kennisingang role="button" style="margin-top:8px;color:var(--mut2);cursor:pointer" onclick="openKennis()">Wat Minder van jou weet ›</div></div>`;
   showSheetBg(); }
@@ -44497,7 +44581,7 @@ function restoreBackup(file){
     SET=Object.assign({limit:70,income:0,autoIncome:true}, d.set||{});
     try{ eigenCatsLaad(); }catch(_){}   // v351
     try{ planInlegMigreer(); }catch(_){}   // v399
-    save(); try{ TX.forEach(categorize); applyOwnAccounts(); buildAccMeta(); }catch(_){} try{ if(inlegBasisMigreer()) save(); }catch(_){}   // v558a
+    save(); try{ naamEindMigreer(); TX.forEach(categorize); applyOwnAccounts(); buildAccMeta(); }catch(_){} try{ if(inlegBasisMigreer()) save(); }catch(_){}   // v558a
     curMonth=null; render(); closeSheet&&closeSheet();
     toast(`${ICON('check')} Hersteld: ${TX.length} transacties`);
   }catch(e){ toast('Kon de back-up niet lezen'); } };
@@ -46308,16 +46392,29 @@ function vvMaandItems(ym, vandaag){ const out=[]; let SCH=[]; try{ SCH=recurring
   return out; }
 /* de afschrijving die op de eerste termijn lijkt: na de eerste datum (een week speling ervoor), bedrag binnen de helft, en een woord
    uit de naam in de tegenpartij of omschrijving; zonder naamtreffer alleen binnen 10% en binnen 5 dagen van een termijn */
-function vvKandidaat(x){ if(!x || x.koppel || !x.eerste) return null; const vandaag=vandaagYMD(), b=+x.bedrag||0; if(!(b>0)) return null;
-  const nee=new Set(x.nee||[]), woorden=String(x.naam||'').toUpperCase().split(/[^A-Z0-9]+/).filter(w=>w.length>=3);
-  const T=vvAlleTermijnen(x, rekDag(vandaag, 31)); let best=null;
-  for(const t of telbareTx()){ if(t.pending || !(t.amount<0) || nee.has(t.id) || String(t.src)==='voorbeeld' || t.vbVast) continue; const d=String(t.date).slice(0,10); if(d<rekDag(x.eerste,-7) || d>vandaag) continue;   // v511: een gesimuleerde termijn is geen kandidaat
-    const a=-t.amount; if(a<b*0.5 || a>b*1.5) continue; if((CATS[catOf(t)]||{}).type!=='expense') continue;
-    const tekst=String((t.name||'')+' '+(t.desc||'')).toUpperCase(), naamOk=woorden.some(w=>tekst.includes(w));
-    const dicht=T.some(td=>Math.abs(salDagenTussen(td, d))<=5), bedragOk=Math.abs(a-b)<=b*0.1;
-    if(!naamOk && !(dicht && bedragOk)) continue;
-    const score=(naamOk?0:1000)+Math.abs(a-b); if(!best || score<best.score) best={t, score, naamOk}; }
-  return best?best.t:null; }
+/* v558c (foutenlijst 110): WANNEER IS EEN BOEKING EEN KANDIDAAT. Tot v558c telde ook een boeking met alleen het bedrag en de datum: EUR 50 bij Action op
+   29 dec werd "Is dit Boetes cjib?". Nu: (1) de naam komt overeen met de post (een woord uit de naam, een vaste schrijfwijze uit VV_ALIAS, of een
+   ontvanger die je eerder aan een post met die naam koppelde), of (2) de ontvanger is onbekend (vvOnbekend) en bedrag en datum kloppen. Een
+   winkel die al in een potje valt is dus nooit een kandidaat, en niets van meer dan VV_VOOR_DAGEN dagen voor de startdatum. "Nee, iets
+   anders" onthoudt de ontvanger (x.neePartij). vvKandidaten() is de hele lijst, op volgorde; gevraagd wordt er een tegelijk. */
+const VV_VOOR_DAGEN=3, VV_ALIAS={CJIB:['CENTRAAL JUSTITIEEL']};
+function vvNaamWoorden(x){ return String((x&&x.naam)||'').toUpperCase().split(/[^A-Z0-9]+/).filter(w=>w.length>=3); }
+function vvNaamOk(x, t){ const T=String((t.name||'')+' '+(t.desc||'')).toUpperCase(), W=vvNaamWoorden(x), rk=recurKey(t);
+  if(W.some(w=>T.includes(w) || (VV_ALIAS[w]||[]).some(a=>T.includes(a)))) return true;
+  const n=W.join(' '); return !!n && vvLijst().some(y=>y && y.koppel && y.koppel.key===rk && vvNaamWoorden(y).join(' ')===n); }
+/* Onbekend: jij en geen enkele regel gaven hem een categorie (een persoon telt als onbekend), en hij kwam niet eerder voor in een categorie met budget. */
+function vvOnbekend(t){ if(OVR[t.id] || !['overig','persoonlijk'].includes(t.ruleCat) || !['overig','persoonlijk'].includes(catOf(t))) return false;
+  const rk=recurKey(t), B=SET.budgets||{}; return !telbareTx().some(u=>u.id!==t.id && u.amount<0 && String(u.date)<String(t.date) && recurKey(u)===rk && +B[catOf(u)]>0); }
+function vvKandidaten(x){ if(!x || x.koppel || !x.eerste) return []; const vandaag=vandaagYMD(), b=+x.bedrag||0; if(!(b>0)) return [];
+  const nee=new Set(x.nee||[]), neeP=new Set(x.neePartij||[]), van=rekDag(x.eerste,-VV_VOOR_DAGEN), T=vvAlleTermijnen(x, rekDag(vandaag, 31)), uit=[];
+  if(nee.size) for(const t of TX) if(nee.has(t.id)) neeP.add(recurKey(t));
+  for(const t of telbareTx()){ if(t.pending || !(t.amount<0) || nee.has(t.id) || String(t.src)==='voorbeeld' || t.vbVast) continue; const d=String(t.date).slice(0,10); if(d<van || d>vandaag) continue;   // v511: een gesimuleerde termijn is geen kandidaat
+    const a=-t.amount; if(a<b*0.5 || a>b*1.5) continue; if((CATS[catOf(t)]||{}).type!=='expense' || neeP.has(recurKey(t))) continue;
+    const naamOk=vvNaamOk(x, t);
+    if(!naamOk && !(Math.abs(a-b)<=b*0.1 && T.some(td=>Math.abs(salDagenTussen(td, d))<=5) && vvOnbekend(t))) continue;
+    uit.push({t, score:(naamOk?0:1000)+Math.abs(a-b), naamOk}); }
+  return uit.sort((p,q)=>p.score-q.score); }
+function vvKandidaat(x){ const L=vvKandidaten(x); return L.length?L[0].t:null; }
 function vvVragen(){ const out=[]; for(const x of vvLijst()){ const t=vvKandidaat(x); if(!t) continue;
   out.push({soort:'vastverw', qkey:'vastverw|'+x.id+'|'+t.id, t, x, bedrag:Math.abs(t.amount), datum:t.date}); } return out; }
 function vvVraagRij(q){ const xid=esc(q.x.id).replace(/'/g,"\\'"), tid=esc(q.t.id).replace(/'/g,"\\'");
@@ -46325,11 +46422,11 @@ function vvVraagRij(q){ const xid=esc(q.x.id).replace(/'/g,"\\'"), tid=esc(q.t.i
   return `<div data-gegevensvraag="vastverw" data-tx="${esc(q.t.id)}" data-vvid="${esc(q.x.id)}" style="padding:9px 0;border-top:1px solid var(--line)"><div class="small muted">${euro0(Math.abs(q.t.amount))} · ${esc(dagKort(q.t.date))} · ${esc(titleCase(cleanMerch(q.t.name)||q.t.name||''))}</div>
     <div style="font-weight:600">Is dit ${esc(q.x.naam)}? Je verwachtte ${euro0(q.x.bedrag)}${q.x.schatting!==false?' (een schatting)':''} vanaf ${esc(dagKort(q.x.eerste))}.</div>
     ${knop('Ja, dit is hem','daarna geldt het echte bedrag en is deze termijn betaald',`vvKoppel('${xid}','${tid}',true)`,'data-vvantw="ja"')}
-    ${knop('Nee, iets anders','de boeking blijft zoals hij is, de verwachte last ook',`vvKoppel('${xid}','${tid}',false)`,'data-vvantw="nee"')}</div>`; }
+    ${knop('Nee, iets anders','Minder stelt deze ontvanger niet meer voor bij deze last',`vvKoppel('${xid}','${tid}',false)`,'data-vvantw="nee"')}</div>`; }
 function vvKoppel(xid, tid, ja){ const x=vvLijst().find(v=>v.id===xid), t=TX.find(y=>y.id===tid); if(!x || !t) return;
   const herstel=setSnap(['vastVerwacht']);
   if(ja){ x.koppel={tx:t.id, key:recurKey(t), datum:String(t.date).slice(0,10), bedrag:Math.round(-t.amount*100)/100, op:vandaagYMD()}; x.schatting=false; }
-  else { x.nee=(x.nee||[]).concat([t.id]); }
+  else { x.nee=(x.nee||[]).concat([t.id]); const rk=recurKey(t); if(!(x.neePartij||[]).includes(rk)) x.neePartij=(x.neePartij||[]).concat([rk]); }   // v558c: de ontvanger, niet alleen deze boeking
   save(); keuzeKlaar(ja?`${x.naam}: ${euro0(-t.amount)} gekoppeld · dit is nu het bedrag`:`${x.naam}: niet gekoppeld`, herstel); }
 /* het formulier: toevoegen, wijzigen, of verplaatsen uit een reservering (vanRes). Niets voorgekozen: naam en bedrag komen uit de
    reservering als je die verplaatst, de eerste datum, de rekening en de categorie kies je zelf. */
@@ -46364,7 +46461,7 @@ function vvZet(){ const S=window._vv; if(!S || vvReden(S)) return;   // leest op
   const herstel=setSnap(['vastVerwacht','reserveringen']); SET.vastVerwacht=vvLijst().slice();
   const rest=numIn(S.rest), rec={id:S.id||('vv'+Date.now().toString(36)), naam:String(S.naam).trim(), bedrag:Math.round(numIn(S.bedrag)*100)/100, ritme:+S.ritme, eerste:S.eerste, laatste:S.laatste||'', rest:rest>0?Math.round(rest*100)/100:null,
     cat:S.cat, acc:S.acc, schatting:!!S.schatting, op:vandaagYMD()};
-  const i=SET.vastVerwacht.findIndex(v=>v.id===rec.id), oudRec=i>=0?SET.vastVerwacht[i]:null; if(i>=0){ const oud=SET.vastVerwacht[i]; rec.koppel=oud.koppel; rec.nee=oud.nee; rec.bronRes=oud.bronRes; SET.vastVerwacht[i]=rec; } else SET.vastVerwacht.push(rec);
+  const i=SET.vastVerwacht.findIndex(v=>v.id===rec.id), oudRec=i>=0?SET.vastVerwacht[i]:null; if(i>=0){ const oud=SET.vastVerwacht[i]; rec.koppel=oud.koppel; rec.nee=oud.nee; rec.neePartij=oud.neePartij; rec.bronRes=oud.bronRes; SET.vastVerwacht[i]=rec; } else SET.vastVerwacht.push(rec);
   if(S.vanRes){ rec.bronRes=S.vanRes; SET.reserveringen=resLijst().filter(v=>String(v.id)!==String(S.vanRes)); }
   window._vv=null; save(); keuzeKlaar(`${rec.naam}: ${euro0(rec.bedrag)} ${VV_RITME[rec.ritme]||''} vanaf ${dagKort(rec.eerste)}${S.vanRes?' · uit je reserveringen':''}`, herstel);
   /* v553a (deel 4): dekt het potje van die categorie hem? zo niet, dan een vraag (bij een nieuwe last, een ander bedrag of een andere categorie) */
@@ -46509,7 +46606,7 @@ document.addEventListener('drop',async e=>{
 });
 
 /* ---------- start ---------- */
-load(); try{applyTheme();}catch(_){} try{requestPersist();}catch(_){} rolloverBudgets(); try{ if(maandBudgetDeInleg()) save(); }catch(_){} try{ if(viaRegelMigreer()) save(); }catch(_){} try{ if(maandBudget437()) save(); }catch(_){} try{ if(!(SET.maandBudget||{})[thisYM()] && maandBudgetLogs(thisYM()).length && maandBudgetZorg(thisYM())) save(); }catch(_){} if(TX.length){ TX.forEach(categorize); applyOwnAccounts(); buildAccMeta(); } try{migrateSavingsAcc();}catch(_){} try{migrateAcctNames();}catch(_){} try{migrateNfToegewezen();}catch(_){} try{ if(onderhoud5Migreer()) save(); }catch(_){} try{ if(verhuisZaai()) save(); }catch(_){} try{planVerdelingOvergang();}catch(_){} try{eigenAutoMeldingCheck();}catch(_){} try{ if(salRegelZaai()) save(); }catch(_){} try{ if(inlegBasisMigreer()) save(); }catch(_){} try{ if(afsprakenSamenvoegen()) save(); }catch(_){} try{grendelStartVastleggen();}catch(_){} try{valtOpAfsluiten();}catch(_){} try{ if(lagenStandSnapshotMisschien()) save(); }catch(_){} try{controlesBijStart();}catch(_){} render(); // hercategoriseer met actuele regels
+load(); try{applyTheme();}catch(_){} try{requestPersist();}catch(_){} rolloverBudgets(); try{ if(maandBudgetDeInleg()) save(); }catch(_){} try{ if(viaRegelMigreer()) save(); }catch(_){} try{ if(naamEindMigreer()) save(); }catch(_){} try{ if(maandBudget437()) save(); }catch(_){} try{ if(!(SET.maandBudget||{})[thisYM()] && maandBudgetLogs(thisYM()).length && maandBudgetZorg(thisYM())) save(); }catch(_){} if(TX.length){ TX.forEach(categorize); applyOwnAccounts(); buildAccMeta(); } try{migrateSavingsAcc();}catch(_){} try{migrateAcctNames();}catch(_){} try{migrateNfToegewezen();}catch(_){} try{ if(onderhoud5Migreer()) save(); }catch(_){} try{ if(verhuisZaai()) save(); }catch(_){} try{planVerdelingOvergang();}catch(_){} try{eigenAutoMeldingCheck();}catch(_){} try{ if(salRegelZaai()) save(); }catch(_){} try{ if(inlegBasisMigreer()) save(); }catch(_){} try{ if(afsprakenSamenvoegen()) save(); }catch(_){} try{grendelStartVastleggen();}catch(_){} try{valtOpAfsluiten();}catch(_){} try{ if(lagenStandSnapshotMisschien()) save(); }catch(_){} try{controlesBijStart();}catch(_){} render(); // hercategoriseer met actuele regels
 try{ if(TX.length && !new URLSearchParams(location.search).get('code')) afsluitHerstel(); }catch(_){}   // v556: voor go(), zodat geen andere pop-up zijn plek neemt
 // blijf na een refresh op de actieve pagina (niet terug naar Home), behalve bij terugkeer van de bank-consent
 try{ const _v=localStorage.getItem('minder_view'); if(_v && TX.length && document.getElementById('s-'+_v) && !new URLSearchParams(location.search).get('code')) go(_v); }catch(_){}

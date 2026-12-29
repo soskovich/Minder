@@ -2512,3 +2512,17 @@ ook voor de periode van 21 dec tot en met 24 jan, waar 98 en 359 bij horen.
 
 Gemigreerd na de volle suite: `v440-kiezen` d (de keuze voor het salaris van 26 okt is pas het doel zodra dat salaris binnen is; ervoor geen doel) en
 `v499` c (de Terugblik van 24 nov – 23 dec leest de afspraak van dat salaris; de stand droeg alleen de afspraak van 24 dec).
+
+## v558c · Meldingen opschonen: alleen vragen wat ertoe doet, in begrijpelijke woorden
+Gevraagd door de gebruiker ("Ik wil niet onnodig meldingen ontvangen"), gemeten op een back-up van 29 dec (foutenlijst 108 t/m 111).
+- **Verwachte vaste last**: "€50,05: is dit Boetes cjib?" bij een winkel, twee dagen voor de startdatum. `vvKandidaten()` vraagt nu alleen op naam of bij een
+  onbekende ontvanger, en niet eerder dan drie dagen ervoor. Nee geldt voor de ontvanger.
+- **Categorie zonder budget**: "Telefonie & Internet heeft nog geen budget", "€68 betaald aan Odido", met Budget maken, Andere categorie en Laten
+  (`geenBudgetStand()`, `gripLekKaart()`). Een regel per categorie; de losse regel over de winkel ernaast is weg. Namen eindigen niet meer op een los leesteken.
+- **Overboek-actie**: geen melding zolang je bevestigde verdeling het nieuwe bedrag al dekt (`overboekActieGedekt()`), met een regel in die verdeling. Een losse
+  overboeking maakt de actie niet meer klaar. Elke melding in Kloppen mijn gegevens heeft "Niet meer tonen", met een reden.
+- **Inleg die toch binnenkwam**: een eigen sheet met de boeking, de reden en drie keuzes (`openLiqToch()`). Bijvangst: ook een belegging op pauze waar toch
+  geld heen ging wordt nu gemeld.
+- Tests: `tests/v558c.spec.js` op `tests/v558c-stand.js` (geconstrueerd), sabotages `tools/v558c-sab.json`. Cache `minder-v558c`.
+
+Gemigreerd: `grip-v415` d en `lek-categorie` (de nieuwe woorden), `periode-groepen` "lek 1" (de ingang naar het gesprek zit bij een eenmalige uitgave in die sheet).

@@ -44,7 +44,8 @@ test.describe('lek-regel · categorie en bedrag', () => {
     expect(t.split('\n')[0]).toBe('Uit eten & café zonder potje · 3 van 3 mnd');   // v402: het bedrag staat in de sheet
     await page.evaluate(() => { go('maand'); gripKiesTab('zien'); document.querySelector('#gripGegevens [data-gegevenskies^="lo:zonderpot:"]').click(); });
     const sh = page.locator('#gripLetOpSheet[data-soort="lek"]');
-    await expect(sh).toContainText('Uit eten & café · €105 zonder potje');
-    await expect(sh.locator('[data-lekwinkel]')).toHaveText('waarvan Restaurant Lona €75');
+    /* v558c: in gewone woorden, elk feit een keer; de grootste partij eerst */
+    await expect(sh).toContainText('Uit eten & café heeft nog geen budget');
+    await expect(sh.locator('[data-lekwinkel]')).toHaveText('€105 betaald aan Restaurant Lona en Cafe De Zwaan');
   });
 });

@@ -2,7 +2,7 @@
    Network-first voor de app-pagina (altijd verse versie als je online bent),
    cache-first voor statische assets (iconen). Werkt offline via de cache.
    v3: backend-/cross-origin-aanroepen (PSD2) NOOIT cachen — altijd live van het netwerk. */
-const CACHE='minder-v558b';
+const CACHE='minder-v558c';
 const ASSETS = [
   './',
   './index.html',
@@ -148,7 +148,7 @@ function meldSleutel(s) { let x = (s || '').replace(/\s+/g, ' ')
   x = meldViaBetaaldienstWeg(x);
   return x.replace(/\b(B\.?V\.?|N\.?V\.?|PURMEREND|PURME|AMSTERDAM|ZAANDAM|WEERWAL|KOOIMANPLEIN|HOUTEN|DE MEERN)\b/gi, '')
     .replace(/BCK\*|CCV\*|SUMUP ?\*|ZTL\*/gi, '')
-    .replace(/[^A-Za-z0-9 &.\-]/g, '').replace(/\s+/g, ' ').trim().toUpperCase(); }
+    .replace(/[^A-Za-z0-9 &.\-]/g, '').replace(/\s+/g, ' ').trim().replace(/[\s.&\-]+$/, '').toUpperCase(); }   // v558c: geen los leesteken achteraan, zoals cleanMerch
 /* ===== v517b: DE REST KLOPT =====
    Drie fouten in v517: (1) een boeking die de app al in `nog` had verwerkt werd nog een keer afgetrokken, (2) een boeking uit een
    EERDERE push (ook een die niet getoond werd door de stille uren of de dag-grens) telde bij de volgende niet meer mee, en (3) een

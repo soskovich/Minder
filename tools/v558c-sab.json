@@ -1,0 +1,78 @@
+{
+ "specs": [
+  "tests/v558c.spec.js"
+ ],
+ "timeout": 300,
+ "sabotages": [
+  {
+   "naam": "T1 zonder naamcontrole: elke ontvanger telt als onbekend",
+   "zoek": "!(Math.abs(a-b)<=b*0.1 && T.some(td=>Math.abs(salDagenTussen(td, d))<=5) && vvOnbekend(t))",
+   "vervang": "!(Math.abs(a-b)<=b*0.1 && T.some(td=>Math.abs(salDagenTussen(td, d))<=5))"
+  },
+  {
+   "naam": "T1 ook ruim voor de startdatum",
+   "zoek": "const VV_VOOR_DAGEN=3",
+   "vervang": "const VV_VOOR_DAGEN=30"
+  },
+  {
+   "naam": "T1 Nee onthoudt de ontvanger niet",
+   "zoek": "!=='expense' || neeP.has(recurKey(t))) continue;",
+   "vervang": "!=='expense') continue;"
+  },
+  {
+   "naam": "T2 zonder potje terug in de kop",
+   "zoek": "titel:`${c.name} heeft nog geen budget`",
+   "vervang": "titel:`${c.name} zonder potje`"
+  },
+  {
+   "naam": "T2 losse punt na de naam",
+   "zoek": ".replace(/\\s+(Netherlands|Nederland)$/i,'').replace(NAAM_EIND_RE,'')",
+   "vervang": ""
+  },
+  {
+   "naam": "T2 vast voorgekozen",
+   "zoek": "bedrag:G?G.bedrag:null, aard:null}",
+   "vervang": "bedrag:G?G.bedrag:null, aard:'vast'}"
+  },
+  {
+   "naam": "T3 melding ondanks de verdeling",
+   "zoek": "for(const a of A) if(!overboekActieGedekt(a)) kies.push(",
+   "vervang": "for(const a of A) kies.push("
+  },
+  {
+   "naam": "T3 een lagere verdeling dekt ook",
+   "zoek": "if(!(b>=A.totaal-0.5)) return false;",
+   "vervang": "if(!(b>0)) return false;"
+  },
+  {
+   "naam": "T3 na het salaris blijft hij weg",
+   "zoek": "if(vandaagYMD()>rekDag(P.werkelijk, INLEG_AUTO_DAGEN)) return false; let AU",
+   "vervang": "return true; let AU"
+  },
+  {
+   "naam": "T3 Niet meer tonen verbergt niet",
+   "zoek": ".filter(x=>!nietTonen(x.id, nietTonenV(x)));",
+   "vervang": ";"
+  },
+  {
+   "naam": "T4 de tik opent Kan ik dit betalen",
+   "zoek": "act:`openLiqToch('${x.k}')`",
+   "vervang": "act:'openKanIkBetalen()'"
+  },
+  {
+   "naam": "T4 de keuze wordt niet onthouden",
+   "zoek": "L=L.filter(x=>!T[x.t.id] && !S[liqTochSleutel(k, x)]);",
+   "vervang": ""
+  },
+  {
+   "naam": "T4 klopt geldt alleen voor deze boeking",
+   "zoek": "if(keuze==='klopt') A.stil[liqTochSleutel(k, y)]=op;",
+   "vervang": ""
+  },
+  {
+   "naam": "T4 pauze geeft geen melding",
+   "zoek": "if(stil) L.push({t, asset:id,",
+   "vervang": "if(false) L.push({t, asset:id,"
+  }
+ ]
+}

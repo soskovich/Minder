@@ -102,9 +102,9 @@ test.describe('3 · eenmalig: "Klopt, eenmalig" sluit het signaal voor die boeki
     const z = (await letOp(page)).find(x => x.soort === 'eenmalig');
     expect(z.act).toBe("openEenmalig('zorg')");
     await page.evaluate(() => { go('maand'); openEenmalig('zorg'); });
-    const r = await page.evaluate(() => ({ eerste: document.querySelector('#eenmaligSheet button').innerText.trim(), uitleg: document.querySelector('[data-eenmaliguitleg]').innerText, alles: document.querySelector('#sheet').innerText }));
+    const r = await page.evaluate(() => ({ eerste: document.querySelector('#eenmaligSheet button b').innerText.trim(), uitleg: document.querySelector('[data-eenmaliguitleg]').innerText, alles: document.querySelector('#sheet').innerText }));
     expect(r.eerste).toBe('Klopt, eenmalig');
-    expect(r.uitleg).toBe('Eenmalige uitgave zonder potje. Klopt dat, dan hoef je niets te doen.');
+    expect(r.uitleg).toBe('Was dit eenmalig, dan hoef je niets te doen.')   /* v558c: zonder "potje" */;
     expect(r.alles).not.toContain('valt buiten elke grens');
     await page.locator('[data-eenmaligklopt]').click();
     expect(await open(page)).toBe(false);
