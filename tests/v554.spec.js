@@ -5,10 +5,15 @@ const S = require('./v554-stand');
 /* alle vier de schermen (Grip met al zijn tabs) en de twee sheets, als zichtbare tekst */
 const lees = (page) => page.evaluate(() => {
   const uit = {}; closeSheet();
+  /* v561: de Marge-tegel draagt "vorige periode" en de ring is kleiner (tests/v561.spec.js). De regel gaat eruit, en de tegels krijgen aan beide kanten
+     dezelfde hoogte: anders past er op Zien een andere melding voluit en meet de vergelijking de ruimte. */
+  document.head.insertAdjacentHTML('beforeend', '<style>#gripMeters{height:118px!important;overflow:hidden}</style>');
   /* v558: de vergelijking loopt tegen main 8dc6852, waar v555 t/m v557 in zitten, dus hun blokken doen weer mee. Wat v558 bewust veranderde gaat er aan beide
      kanten uit en staat in tests/v558.spec.js: de inhoud van Kiezen, het getal op die tab en op Zien, Kloppen mijn gegevens (met de administratie erbij) en
      in Terugblik de rij Eerdere keuzes. */
-  const weg = (kiezen) => { for (const q of ['#gripGegevens', '[data-keuzesopen]', '[data-tabkeuzes]', '[data-terugeerder]']) for (const e of document.querySelectorAll('#s-maand ' + q)) e.remove();
+  const weg = (kiezen) => { /* v561: de regels per post onder de staaf vaste lasten; de kop met het totaal blijft vergeleken */
+    for (const o of document.querySelectorAll('#s-maand [data-begrow="vast"] [data-begvastoverig]')) { while (o.previousElementSibling && !o.previousElementSibling.classList.contains('hlabel')) o.previousElementSibling.remove(); o.remove(); }
+    for (const q of ['#gripGegevens', '[data-keuzesopen]', '[data-tabkeuzes]', '[data-terugeerder]', '[data-margevorige]']) for (const e of document.querySelectorAll('#s-maand ' + q)) e.remove();
     const tab = [...document.querySelectorAll('#gripTabs *')].filter((e) => !e.children.length || /^Kiezen/.test(e.textContent.trim())).find((e) => /^Kiezen/.test(e.textContent.trim())); if (tab) tab.textContent = 'Kiezen';
     if (kiezen) document.getElementById('gripInhoud').innerHTML = ''; document.getElementById('gripInhoud').classList.remove('zien-krap'); };
   /* v560: wat die ronde bewust veranderde gaat er aan beide kanten uit en staat in tests/v560.spec.js: de kaart Uitgegeven op Inzichten, en het woord voor
@@ -24,7 +29,7 @@ const lees = (page) => page.evaluate(() => {
   return uit;
 });
 
-test.describe('T6 · elk scherm en elke sheet is byte voor byte gelijk aan main ' + S.REF + ' (zonder wat v560 veranderde)', () => {
+test.describe('T6 · elk scherm en elke sheet is byte voor byte gelijk aan main ' + S.REF + ' (zonder wat v560 en v561 veranderden)', () => {
   for (const dag of S.DAGEN) test(dag, async ({ page }) => {
     test.setTimeout(120000);
     await page.setViewportSize({ width: 390, height: 844 });

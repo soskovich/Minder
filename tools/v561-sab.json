@@ -1,0 +1,16 @@
+{"specs": ["tests/v561.spec.js"], "timeout": 300, "sabotages": [
+ {"naam": "T1: de uitgave uit het doel telt mee in uit inkomen", "zoek": "uit:c.potjes+c.terug+c.zonder+c.buiten, eenmalig:c.eenmalig", "vervang": "uit:c.potjes+c.terug+c.zonder+c.buiten+c.doel, eenmalig:c.eenmalig"},
+ {"naam": "T1: de nabetaling telt als salaris", "zoek": "salaris=r2(I.salaris+I.verg); if(!(salaris>0))", "vervang": "salaris=r2(I.salaris+I.verg+I.eenmalig); if(!(salaris>0))"},
+ {"naam": "T1b: de inleg leest altijd de nieuwste afspraak", "zoek": "let SV=null; try{ SV=salAfspraakNu(P.ym); }catch(_){} if(SV && SV.rek){ const L=lagenPlan", "vervang": "let SV=null; try{ SV=SET.salVerdeling; }catch(_){} if(SV && SV.rek){ const L=lagenPlan"},
+ {"naam": "T2: de laatste staaf laat de inleg weg", "zoek": "inleg:M.inleg, inlegBron:'plan', marge:M.marge,", "vervang": "inleg:M.inleg, inlegBron:'plan', marge:M.marge+M.inleg,"},
+ {"naam": "T2b: margeData kent het doeldeel van een eenmalige uitgave niet", "zoek": "for(const t of geboekt){ const b=uitDoelDeel(t); if(b>0){ uitDoel+=b;", "vervang": "for(const t of geboekt){ const b=uitDoelBedrag(t); if(b>0){ uitDoel+=b;"},
+ {"naam": "T3: een afgesloten periode wordt live herberekend", "zoek": "const V=(SET.margeVast||{})[P.start]; if(V) return", "vervang": "const V=null; if(V) return"},
+ {"naam": "T4: de lopende periode telt mee in het gemiddelde", "zoek": "function margeVastheid(R){ const A=R.filter(x=>!x.loopt);", "vervang": "function margeVastheid(R){ const A=R.slice();"},
+ {"naam": "b: de tegel noemt de vorige periode niet", "zoek": "try{ vp=margeVoorbij(1)[0]||null; }catch(_){}", "vervang": ""},
+ {"naam": "T5: de oude naamregel terug (geen opvolger, elk tekort is een restant)", "zoek": "if(begOpvolger(key, dd, -last.amount, LP)) continue;", "vervang": ""},
+ {"naam": "T5: een lopende post die minder vraagt is een restant", "zoek": ".filter(x=>x.oud || x.fc<=0).sort((a,b)=>a.d-b.d);", "vervang": ".sort((a,b)=>a.d-b.d);"},
+ {"naam": "T5: de terugbetaling maakt de huur weer goedkoper", "zoek": "tb=tr.reduce((a,y)=>a+y.bedrag,0);\n    const bud=", "vervang": "tb=0;\n    const bud="},
+ {"naam": "T5b: geen drempel voor overige", "zoek": "BEG_VAST_KLEIN=5,", "vervang": "BEG_VAST_KLEIN=1,"},
+ {"naam": "pasvorm: het bedrag onder een staaf breekt af", "zoek": "font-weight:800;white-space:nowrap;color:${kl}\">${m}</div>", "vervang": "font-weight:800;word-break:break-all;padding:0 12px;color:${kl}\">${m}</div>"},
+ {"naam": "memo: elke render rekent opnieuw", "zoek": "const M=_margePMemo.m; if(M.has(naam)) return M.get(naam);", "vervang": "const M=_margePMemo.m;"}
+]}

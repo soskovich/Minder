@@ -2545,3 +2545,14 @@ Na de volle suite ook `grip-eigen-budget` C, `v428` 1g en `valt-op-signalen` (ee
   (`vastEerstTxt()`). `v546-export` leest op 16 dec "11 dec · nog niet gezien", de tekst van het sheet.
 - Tests: `tests/v560.spec.js` op `tests/v560-stand.js` (geconstrueerd), sabotages `tools/v560-sab.json`. Cache `minder-v560`.
 - **v562 · Een vaste last die over zijn datum is, verdwijnt niet meer uit "Tot je volgende salaris"** (`minder-v562`): het dagmodel per rekening begon morgen, dus een vaste last viel er op zijn eigen betaaldag uit, terwijl Grip en `rekLaagstePerRek()` hem vasthielden. Nieuw `vastOpenTermijnen()` (de ene bron), `vastLateTermijnen()`, `vvTermijnBij()`, `liqPotGewicht()`, `liqPotKeuze()`. `totSalarisData()` leest nu dezelfde projectie als `rekLaagstePerRek()` en draagt daarom ook je reserveringen en betaalplan. Na de speling: "komt niet meer? ›". Bewust anders: "Potjes" in dit sheet is wat er van je budget over is, en de regel "kan komen ... dan kom je tekort" is weg, want dat budget zit al in de ruimte erboven. `afPerSleutel()` is de gedeelde index per `recurKey` (`postFamilie()`, `rekVoorstelRuw()`), zodat de extra herkenning geen extra lus over je boekingen kost (`v492` a). Spec `v562.spec.js`, 12 van 12 sabotages rood. Gemigreerd: `v435` 5, `v483` c, `v506` a en b, `v527` (kandidaat telt als termijn), `v553b-stand`, `v554` T6, `v555` T4; per test staat de reden erbij.
+
+## v561 · Marge per periode, en de rest van de budgetbrug
+- **Marge per salarisperiode** (foutenlijst 105): de Marge-tegel noemt de vorige periode, en het sheet toont hooguit zes periodes naast elkaar: de marge en wat
+  uit je reserves kwam, "Hoe vast ben je?" en per periode een opbouw. Een afgesloten periode wordt vastgelegd (`SET.margeVast`) en verandert daarna niet meer; de lopende
+  is `margeData()`.
+- **`margeData()`**: een uitgave uit een doel die ook het label eenmalig draagt telt nu als "uit je spaardoel" en drukt niet meer op de marge (`uitDoelDeel()`).
+- **Een bron erbij, geen tweede**: het inkomen per periode (`periodeInk()`) en het inlegplan per laag (`lagenPlan()`) zijn uit `periodeTegelData()` en
+  `lagenGestort()` gelicht; beide lezen ze.
+- **Staaf vaste lasten** (foutenlijst 91): per post verwacht, budget en verschil; kleine verschillen samen als "overige". "oude <potje> (gestopt)" staat er alleen bij
+  een gestopte post zonder opvolger. Een terugbetaling op een gestopte post maakt de lopende post in dat potje niet meer goedkoper en is een eigen regel.
+- Tests: `tests/v561.spec.js` op `tests/v561-stand.js` (geconstrueerd), sabotages `tools/v561-sab.json`. Cache `minder-v561`.
