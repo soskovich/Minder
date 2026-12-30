@@ -2541,4 +2541,6 @@ Na de volle suite ook `grip-eigen-budget` C, `v428` 1g en `valt-op-signalen` (ee
 - **Welke bezitting**: passen er meer bezittingen bij een boeking, dan vraagt Minder welke, per boeking bewaard en voor hetzelfde kenmerk overgenomen
   (`bezitTwijfel()`, `bezitKenmerkKeuze()`).
 - **Woorden**: "zonder potje" heet overal "zonder budget".
+- **Ronde 2**: in Uitgegeven blijven bedrag, datum en › van de eerstvolgende vaste last bij elkaar; past de regel niet, dan wordt de naam ingekort
+  (`vastEerstTxt()`). `v546-export` leest op 16 dec "11 dec · nog niet gezien", de tekst van het sheet.
 - Tests: `tests/v560.spec.js` op `tests/v560-stand.js` (geconstrueerd), sabotages `tools/v560-sab.json`. Cache `minder-v560`.

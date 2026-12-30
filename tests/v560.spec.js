@@ -2,7 +2,7 @@
    tools/v560-sab.json. De verwachting komt uit de bedragen van de fixture en de boekingen, niet uit de functie die het scherm tekent. */
 const { test, expect } = require('./klok');
 const S = require('./v560-stand');
-const D = '2026-12-29', plat = (t) => String(t || '').replace(/\u00a0/g, ' ').replace(/\s+/g, ' ').trim();
+const LANG = 'Verzekeringsmaatschappij Voorbeeld Nederland', D = '2026-12-29', plat = (t) => String(t || '').replace(/\u00a0/g, ' ').replace(/\s+/g, ' ').trim();
 const tekst = (page, q) => page.evaluate((q) => { const e = document.querySelector(q); return e && e.innerText; }, q);
 const uitgegeven = (page, open) => page.evaluate((open) => { eruitZetOpen(!!open); go('ins'); renderIns(); const e = document.getElementById('insEruit'), b = e.querySelector('[data-eruitbrug]');
   return { t: e.innerText, totaal: allesEruitGing().totaal, brug: b && b.innerText, som: b && +b.dataset.eruitbrug, delen: [...e.querySelectorAll('[data-eruitbrugdeel]')].map((x) => [x.dataset.eruitbrugdeel, +x.dataset.bedrag]) }; }, open);
@@ -61,6 +61,22 @@ test.describe('T3 · d: komende vaste lasten op een plek, een terugbetaling apar
     const x = await page.evaluate(() => { const T = periodeTegelData(), S = allesEruitGing().soort, vast = document.querySelector('#insEruit [data-eruitrij="vast"]'), terug = document.querySelector('#insEruit [data-eruitrij="terug"]'); openInsVast(); return { bet: T.vastBet, S, vast: vast && vast.innerText, terug: terug && terug.innerText, s: document.getElementById('sheet').innerText }; });
     expect(x.bet).toBe(14); expect(x.S.vast).toBe(14); expect(x.S.terug).toBe(-37); expect(plat(x.vast)).toContain('€14'); expect(plat(x.terug)).toContain('Terugbetaling Opslag Voorbeeld'); expect(plat(x.terug)).toContain('+€37');
     expect(plat(x.s)).toContain('€14 betaald'); expect(plat(x.s)).toContain('Terugbetaling Opslag Voorbeeld'); expect(r.totaal, 'de som blijft gelijk aan alle regels').toBe(Object.values(x.S).reduce((a, b) => a + b, 0));
+  });
+  /* ronde 2: de synthetische tegenhanger van v546-export (punt 78 op 16 dec en punt 78/79 op 360 en 390px) */
+  test('een post die 5 dagen over zijn datum is: nog op plan in Uitgegeven, en in het sheet "nog niet gezien"', async ({ page }) => {
+    await S.boot(page, '2027-01-11', { laat: true }); const r = await uitgegeven(page, true);
+    const x = await page.evaluate(() => { const P = vastPlanStand(allesEruitGing()), lijst = (a) => a.map((v) => v.naam); openInsVast(); return { items: P.items.map((v) => [v.naam, v.datum, v.soort]), achter: lijst(P.achter), nog: lijst(P.nog), s: document.getElementById('sheet').innerText }; });
+    expect(x.items.find((v) => v[0] === 'Kabel Voorbeeld'), 'de invoer: 5 dagen, drie werkdagen').toEqual(['Kabel Voorbeeld', '2027-01-06', 'verwacht']); expect(x.achter).not.toContain('Kabel Voorbeeld'); expect(x.nog).toContain('Kabel Voorbeeld');
+    expect(plat(x.s)).toMatch(/Kabel Voorbeeld 6 jan · nog niet gezien €50/); expect(plat(r.t), 'de eerstvolgende is wat nog komt, niet wat over zijn datum is').toMatch(/eerstvolgende Hiltermann\D* €537 \(12 jan\) ›/); expect(plat(r.t)).not.toContain('Kabel Voorbeeld');
+  });
+  for (const w of [360, 390]) for (const naam of [LANG, 'Sport Aap']) test(`${w}px · ${naam}: bedrag, datum en › staan op een regel, alleen de naam wordt ingekort`, async ({ page }) => {
+    await page.setViewportSize({ width: w, height: 800 }); await S.boot(page, D, { naam }); await uitgegeven(page, true);
+    const x = await page.evaluate(() => { const q = (k) => document.querySelector('#insEruit [' + k + ']'), e = q('data-vasteerst'), n = q('data-vasteerstnaam'), v = q('data-vasteerstvast'), kol = e.closest('[data-eruitverh]');
+      const regels = (el) => { const r = document.createRange(); r.selectNodeContents(el); return new Set([...r.getClientRects()].filter((c) => c.width > 0).map((c) => Math.round(c.bottom))).size; }, R = (el) => el.getBoundingClientRect();
+      const kaart = document.getElementById('insEruit'), breekt = [...kaart.querySelectorAll('span[style*="nowrap"], .ins-eruitvak .v')].filter((s) => s.getClientRects().length > 1 || R(s).height > 26).map((s) => s.textContent);
+      return { vast: v.textContent, regels: regels(v), geheel: R(e).height, regel: parseFloat(getComputedStyle(kol).lineHeight), buiten: R(v).right - R(kol).right, kort: n.scrollWidth > n.clientWidth, naamB: R(n).width, title: e.title, breekt, over: kaart.scrollWidth - kaart.clientWidth }; });
+    expect(plat(x.vast)).toBe('€240 (30 dec) ›'); expect(x.regels).toBe(1); expect(x.geheel, 'naam, bedrag en datum samen op een regel').toBeLessThan(x.regel * 1.5); expect(x.buiten).toBeLessThanOrEqual(0.5);
+    expect(x.kort, 'de invoer: de lange naam past niet').toBe(naam === LANG); expect(x.naamB).toBeGreaterThan(40); expect(x.title).toBe(naam); expect(x.breekt).toEqual([]); expect(x.over).toBeLessThanOrEqual(0);
   });
   test('een teruggave op een post die deze periode is betaald, verrekent gewoon', async ({ page }) => {
     await S.boot(page, D, { vast: true }); await page.evaluate(() => { const b = TX.find((t) => t.name === 'Muziek Voorbeeld' && t.date === '2026-12-26'), t = Object.assign({}, b, { amount: 4, desc: b.desc + ' RETOUR', id: '' }); categorize(t); TX.push(t); OVR[t.id] = 'abonnement'; const k = recurKey(t); SET.fixOvrM = Object.assign({}, SET.fixOvrM, { [k]: 'fixed' }); }); await S.vers(page);

@@ -6,6 +6,8 @@
      doel als bron, dus EUR 16 meer eruit dan besteed; o.weg: daarna verwijderd met de knop van de app; o.kwijt: verwijderd zoals voor v560 (geen archief);
    - o.vast: Opslag Voorbeeld (SEPA-incasso, drie maanden EUR 70, door jou gestopt) stort op 26 dec EUR 36,65 terug, en Muziek Voorbeeld schrijft op
      26 dec EUR 13,99 af;
+   - o.laat: Kabel Voorbeeld, elke 6e EUR 50, in januari niet betaald: op klok 11 jan 5 dagen over zijn datum, en dat is de derde werkdag (nog op
+     plan, wel "nog niet gezien"), net als 11 dec op 16 dec; o.naam: een post op de 30e van EUR 240 met die naam (lang of kort);
    - o.toch: twee beleggingen (Peaks Aap en Peaks Noot, EUR 100 per maand), een regel op de naam van de stichting voor Peaks Aap en op 29 dec twee
      boekingen met dezelfde machtiging en hetzelfde IBAN en een ander kenmerk; de inleg Groeien staat op 0; o.eerder: het kenmerk AAA kreeg in november
      al jouw keuze Peaks Noot. */
@@ -29,6 +31,7 @@ async function boot(page, dag, o) {
       for (const d of ['2026-09-10', '2026-10-10', '2026-11-10']) inc(d, -70, 'Opslag Voorbeeld');
       for (const d of ['2026-09-26', '2026-10-26', '2026-11-26', '2026-12-26']) add(BET, d, -13.99, 'Muziek Voorbeeld', 'abonnement', 'SEPA INCASSO ALGEMEEN DOORLOPEND MUZIEK VOORBEELD ' + d);
       const t = inc('2026-12-26', 36.65, 'Opslag Voorbeeld'), k = recurKey(t); SET.fixOvrM = Object.assign({}, SET.fixOvrM, { [k]: 'fixed' }); SET.postStatus = Object.assign({}, SET.postStatus, { [k]: { status: 'gestopt', op: '2026-12-01', laatste: '2026-11-10' } }); window._v560k = k; }
+    for (const [n, dg, b] of [o.laat && ['Kabel Voorbeeld', '06', 50], o.naam && [o.naam, '30', 240]].filter(Boolean)) for (const m of ['09', '10', '11', '12']) add(BET, `2026-${m}-${dg}`, -b, n, 'abonnement', `SEPA INCASSO ALGEMEEN DOORLOPEND ${n.toUpperCase()} 2026-${m}`);
     if (o.toch) { SET.assets = [{ id: 'aap', naam: 'Peaks Aap', waarde: 1000, grow: true, per: 100, soort: 'beleggen' }, { id: 'noot', naam: 'Peaks Noot', waarde: 500, grow: true, per: 100, soort: 'beleggen' }]; SET.bezitKoppel = {}; SET.bezitRegels = [];
       const b = (d, k) => add(BET, d, -100, 'Stichting Derden Voorbeeld', 'sparen', `SEPA INCASSO NAAM: STICHTING DERDEN VOORBEELD MACHTIGING: M123 OMSCHRIJVING: INLEG IBAN: NL00TEST0123456789 KENMERK: ${k}`);
       if (o.eerder) SET.bezitKoppel[b('2026-11-29', 'AAA').id] = 'noot';

@@ -191,7 +191,7 @@ genoemde versietag.)*
   afgerond" met "besteed uit dit doel €X deze periode ›" (`openDoelBesteed()`). "Nog geen doelen" alleen als er ook geen afgerond doel is; zonder doelen geen
   "vrij van €0". (c) `lagenStortTekst(gestort, plan)` is de ENE tekst van gestort tegen plan: onder nul "€16 opgenomen · geen storting gepland", nooit "−€16
   van €0". (d) De lijst van komende vaste lasten staat alleen achter de tegel (`openInsVast()`); Uitgegeven zegt "nog €X in N posten · eerstvolgende <naam> €Y
-  (<datum>) ›". `vastTerugLijst()`: een bijschrijving op een gestopte of verlopen post, of op een post zonder afschrijving deze periode en zonder termijn die
+  (<datum>) ›". Ronde 2: `vastEerstTxt()` is een geheel op een regel; bedrag, datum en › breken nooit en alleen de naam wordt ingekort. `vastTerugLijst()`: een bijschrijving op een gestopte of verlopen post, of op een post zonder afschrijving deze periode en zonder termijn die
   nog komt, is een eigen regel ("Terugbetaling X +€37") en gaat niet van de vaste lasten af; ze telt wel in Uit inkomen, dat dus gelijk blijft aan "uit" op
   Grip. (e) `planCapacityNu()` (zie de tabel hierboven); `p.allocNu` is wat een doel deze periode krijgt, `p.alloc` blijft het maandtempo. (f) `bezitTwijfel(t)`
   geeft de bezittingen die passen bij dezelfde partij, machtiging en IBAN (`bezitBank()`); dan vraagt het liqtoch-sheet "Peaks · welke? ›" en staat de keuze per

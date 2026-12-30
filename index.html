@@ -34291,6 +34291,9 @@ function vastPlanDeltaTxt(D){ return D.soort==='achter'?euro0(D.bedrag)+' achter
 function vastPlanLijstTxt(items){ const G=new Map(); for(const x of items){ const k=x.datum+'|'+x.soort; if(!G.has(k)) G.set(k, []); G.get(k).push(x); }
   return [...G.values()].map(g=>{ const nm=g.map(x=>`${esc(x.naam)} ${nwB(euro0(x.bedrag))}`), d=g[0];
     return `${nm.length<2?nm[0]:nm.slice(0,-1).join(', ')+' en '+nm[nm.length-1]} (${d.soort==='komt'?'':'verwacht '}${nwB(esc(dagKortJ(d.datum)))})`; }).join(', '); }
+/* v560 (ronde 2): de eerstvolgende post is EEN geheel dat in zijn geheel naar de volgende regel gaat. Bedrag, datum en › breken nooit (de nowrap houdt
+   dat deel op zijn volle breedte); is de regel te smal, dan krimpt de naam met een ellipsis, met de volle naam in de title. */
+function vastEerstTxt(v){ return `<span data-vasteerst title="${esc(v.naam)}" style="display:inline-flex;max-width:100%;vertical-align:bottom"><span data-vasteerstnaam style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(v.naam)}</span><span data-vasteerstvast style="white-space:nowrap">&nbsp;${euro0(v.bedrag)} (${esc(dagKortJ(v.datum))}) <span style="color:var(--teal);font-weight:700">›</span></span></span>`; }
 function vastPlanSub(D, sal){ const p=(a)=>sal>0?nwB(pctTxt(a, sal)):'';
   const delen=[];
   if(sal>0) delen.push(`${p(D.bet)} van salaris`);
@@ -34298,7 +34301,7 @@ function vastPlanSub(D, sal){ const p=(a)=>sal>0?nwB(pctTxt(a, sal)):'';
   if(D.achter.length) delen.push(`${nwB(euro0(D.achterSom)+' achter')} · ${vastPlanLijstTxt(D.achter)}`);
   /* v560 (deel d, foutenlijst 97): de lijst van wat nog komt staat op een plek, het sheet achter de tegel Vaste lasten; hier alleen de eerstvolgende */
   if(D.nog.length){ const S=D.nog.slice().sort((a,b)=>a.datum<b.datum?-1:a.datum>b.datum?1:b.bedrag-a.bedrag), v=S.find(x=>x.datum>=vandaagYMD())||S[0];
-    delen.push(`<span data-eruitvastnog="${D.nog.length}" role="button" onclick="event.stopPropagation();openInsVast()" style="cursor:pointer">nog ${nwB(euro0(D.nogSom))} in ${D.nog.length} ${D.nog.length===1?'post':'posten'} · eerstvolgende ${esc(v.naam)} ${nwB(euro0(v.bedrag))} ${nwB(`(${esc(dagKortJ(v.datum))}) <span style="color:var(--teal);font-weight:700">›</span>`)}</span>`); }
+    delen.push(`<span data-eruitvastnog="${D.nog.length}" role="button" onclick="event.stopPropagation();openInsVast()" style="cursor:pointer">nog ${nwB(euro0(D.nogSom))} in ${D.nog.length} ${D.nog.length===1?'post':'posten'} · eerstvolgende ${vastEerstTxt(v)}</span>`); }
   return delen.join(' · '); }
 function insEruitGing(){
   let E=null; try{ E=allesEruitGing(); }catch(_){ return ''; } if(!E) return '';
