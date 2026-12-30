@@ -271,8 +271,12 @@ test('v527c punt 2: "nog niet gezien" en de patroon-aftrek lezen dezelfde lijst'
   await S.boot(page, { cjib: true });
   const c = await page.evaluate(() => { const t = { id: 'v527cvk1126', date: '2026-11-25', amount: -50, acc: TX[0].acc, name: 'CJIB Verkeersboetes', desc: 'CJIB Verkeersboetes november', typ: '', ref: '', src: 'csv', accName: '', refNums: [] }; categorize(t); TX.push(t); OVR[t.id] = 'belasting';
     save(); telbaarVergeten(); window._rekV = null; try { runMemoVergeten(); } catch (_) {} const x = vvLijst()[0]; return { gezien: vvBetaald(x, '2026-11-26'), cjib: maandVooruit().vastNogLijst.filter((y) => /cjib/i.test(y.naam)).length }; });
-  expect(c.gezien).toBe(false);
-  expect(c.cjib).toBe(1);
+  /* v562 (gemigreerd): zolang Minder vraagt "Is dit Boetes cjib?" telt die boeking als de termijn, anders staat hij er twee keer; na Nee weer niet */
+  expect(c.gezien).toBe(true);
+  expect(c.cjib).toBe(0);
+  const n = await page.evaluate(() => { vvLijst()[0].nee = ['v527cvk1126']; for (const t of TX) if (t.name === 'CJIB Verkeersboetes' && t.date === '2026-11-25') vvLijst()[0].nee.push(t.id); save(); window._rekV = null; runMemoVergeten();
+    const x = vvLijst()[0]; return { gezien: vvBetaald(x, '2026-11-26'), cjib: maandVooruit().vastNogLijst.filter((y) => /cjib/i.test(y.naam)).length }; });
+  expect(n).toEqual({ gezien: false, cjib: 1 });
 });
 
 test('v527c punt 2: een vaste last met dezelfde tegenpartij maar een andere reeks (servicekosten naast de hoofdpost) koppelt niet', async ({ page }) => {

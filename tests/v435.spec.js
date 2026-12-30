@@ -201,7 +201,10 @@ test.describe('v435 · 4/5/6. de momenten', () => {
     /* v481: de regel toont het tekort (laagste punt) en de leeg-datum (eerste dag onder nul) apart */
     await expect(rij).toContainText(/Leefgeld · tekort €\d+/);
     await expect(rij).toContainText(/leeg vanaf \d+ okt/);
-    await expect(rij).toContainText(/kan uit .*je spaargeld · Minder verplaatst niets/);
+    /* v562 (gemigreerd): twee vaste lasten van deze stand zijn over hun datum en niet betaald (10 en 12 okt). Ze tellen nu mee, dus de Salarisrekening
+       heeft niets over om Leefgeld aan te vullen; tot v562 stond hier "kan uit ... je spaargeld" */
+    expect(await page.evaluate(() => rekVoorstel().laat.map(l => l.datum))).toEqual(['2026-10-10', '2026-10-12']);
+    await expect(rij).toContainText(/niet te dekken zonder je noodfonds: €\d+ uit je noodfonds · Minder verplaatst niets/);
     await page.evaluate(() => closeSheet());
     /* de bewaar-regel, nu voor de bekeken-reset: hetzelfde tekort herschrijft niet, +EUR 100 wel, en dat wist bekeken */
     const t = await page.evaluate(acc => salTekortData().find(x => x.acc === acc).tekort, LEEF);

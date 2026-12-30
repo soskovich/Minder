@@ -30,7 +30,8 @@ const meet = (page) => page.evaluate((BET) => {
   rekenIn(); try {
     const P = rekVoorstel(), D = totSalarisData(BET), M = margeData(), T = lagenTegelData(), L = liqVooruit({}), B = betaalPlan();
     const lg = T.lagen.find((l) => l.k === 'groeien'), r = P.rekAlle.find((x) => x.acc === BET);
-    return { totBel: Math.round(D.belExact * 100) / 100, totEind: Math.round(D.eindExact != null ? D.eindExact * 100 : D.eind * 100) / 100, stil: totBelegStil(BET, D.eindDag),
+    return { totBel: Math.round(D.belExact * 100) / 100, totEind: Math.round((D.eindExact - D.planExact) * 100) / 100,   // v562: zonder de stappen van het betaalplan, dat bij meer geld een andere bron kiest
+      stil: totBelegStil(BET, D.eindDag),
       marge: M.marge, lagen: lg.plan, periode: [T.PW.perStart, T.PW.perEind], belS: r.belS, laten: r.laten, opzij: P.opzij, start: P.start, eind: P.eind,
       groei: L.inleg.map((x) => [x.s, x.I.groeien]), groeiStap: L.stappen ? L.stappen.filter((x) => x.soort === 'groeien').map((x) => [x.d, x.betaal]) : null,
       vakken: liqVakken(L).map((v) => [v.van, v.tot, v.laag || v.bedrag, v.krap && v.krap.betaal]), krap: L.krap && L.krap.betaal, plan: B && B.laag,

@@ -1,0 +1,68 @@
+{
+ "specs": [
+  "tests/v562.spec.js"
+ ],
+ "timeout": 300,
+ "sabotages": [
+  {
+   "naam": "T1 het venster begint morgen, zonder late posten",
+   "zoek": "if(!fut && !achter) continue; if(achter) open--;\n      uit.push({x, datum:ds",
+   "vervang": "if(!fut) continue; if(achter) open--;\n      uit.push({x, datum:ds"
+  },
+  {
+   "naam": "T1 een late post staat op zijn oude plek zonder tekst",
+   "zoek": "const lq=x.laat?`verwacht",
+   "vervang": "const lq=false?`verwacht"
+  },
+  {
+   "naam": "T1 een post van vlak voor de periode valt weg",
+   "zoek": "if(rekDag(vandaag, -tol)<start) (per[tol]",
+   "vervang": "if(false) (per[tol]"
+  },
+  {
+   "naam": "T2 de kandidaat telt naast de verwachting",
+   "zoek": "if(t && vvTermijnBij(x, t.date)===d) return true;",
+   "vervang": "if(false) return true;"
+  },
+  {
+   "naam": "T2 een betaling hoort bij haar kalendermaand",
+   "zoek": "postBetaling(t, it) && vvTermijnBij(x, t.date)===d",
+   "vervang": "postBetaling(t, it) && t.date.slice(0,7)===d.slice(0,7)"
+  },
+  {
+   "naam": "T2 na Ja telt de koppeling per kalendermaand",
+   "zoek": "const b=vvTermijnBij(x, K.datum); if(b?d<=b:",
+   "vervang": "const b=null; if(b?d<=b:"
+  },
+  {
+   "naam": "T3 het sheet laat de late post weg",
+   "zoek": "const v=+(y.rek||{})[acc]||0; if(!v) continue; (opDag",
+   "vervang": "const v=+(y.rek||{})[acc]||0; if(!v || y.laat) continue; (opDag"
+  },
+  {
+   "naam": "T3 je keuze per potje geldt niet in de projectie",
+   "zoek": "function liqPotKeuze(){ const uit={n:0, per:{}}; if(",
+   "vervang": "function liqPotKeuze(){ const uit={n:0, per:{}}; if(true || "
+  },
+  {
+   "naam": "T3 ruimte zonder potje verdwijnt",
+   "zoek": "potRest=T.pot-potDelen.reduce",
+   "vervang": "potRest=0*potDelen.reduce"
+  },
+  {
+   "naam": "T4 een verlopen post verdwijnt stil",
+   "zoek": "if(!S || S.status!=='verlopen' || S.oud6 || !S.verwachtNa",
+   "vervang": "if(true || !S || S.status!=='verlopen' || S.oud6 || !S.verwachtNa"
+  },
+  {
+   "naam": "T4 een post die jij stopte wordt nog gevraagd",
+   "zoek": "if(x.acc!==acc || x.woning || (x.reden && x.reden!=='verlopen') || String(x.key).indexOf('vverw|')===0) continue; let S=null; try{ S=postStatus(x.key); }catch(_){} if(!S || S.status!=='verlopen'",
+   "vervang": "if(x.acc!==acc || x.woning || String(x.key).indexOf('vverw|')===0) continue; let S=null; try{ S=postStatus(x.key); }catch(_){} if(!S || false"
+  },
+  {
+   "naam": "T4 de vraag noemt een andere dag",
+   "zoek": "datum:dw||S.verwachtNa",
+   "vervang": "datum:S.verwachtNa"
+  }
+ ]
+}

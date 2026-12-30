@@ -1210,3 +1210,10 @@ De versietag bij elke regel verwijst naar de volledige onderbouwing in `CHANGELO
 - **Moment 1 weg van Zien:** de kaart zette je saldo naast "het advies", terwijl de afspraak sinds v523 je echte overboeking is en v525 per
   rekening toont wat er binnenkwam. Twee kaarten over hetzelfde moment in twee eenheden.
 
+
+## v562 · een late vaste last blijft tellen
+- **Waarom het sheet de projectie leest:** alleen de late post toevoegen gaf nog twee getallen. Het sheet rekende zijn potjes met je patroon en kende je
+  reserveringen niet; de projectie rekent met je budget en kent ze wel. Een bron is de enige vorm waarin ze gelijk blijven.
+- **Waarom op morgen:** het geld is er vandaag nog, en wanneer de afschrijving komt weet de app niet. De voorzichtige kant is de eerstvolgende dag (v547, v168).
+- **Waarom een verwachte vaste last geen speling heeft:** hij heeft geen reeks om aan te meten dat hij stopte. Alleen jij weet dat.
+- **Waarom ook een post van voor de periodestart telt:** 23 dec en 24 dec verschillen voor je saldo niets. In de vaste lasten van de nieuwe periode hoort hij niet.

@@ -24,14 +24,17 @@ test('v506 a: de potjes van Leefgeld tellen alleen het venster tot je salaris', 
   await bootVaak(page); await vb(page, true);
   const r = await page.evaluate(({ LEEF }) => { const D = totSalarisData(LEEF), P = rekVoorstel(), x = P.rekAlle.find(y => y.acc === LEEF);
     openTotSalaris(LEEF); const el = document.getElementById('totSalaris');
-    return { pot: D.potExact, potS: x.potS, vaak: x.potDelen.some(p => p.ritme === 'vaak'), venster: D.venster, gat: D.gat, dagen: P.SP.cur.dagen,
+    const st = betaalPlan().Lp.stappen.filter((y) => y.soort === 'potjes' && y.d <= D.eindDag);
+    return { pot: D.potExact, kas: D.kasExact, stap: -st.reduce((a, y) => a + (y.rek[LEEF] || 0), 0), buiten: st.filter((y) => y.d <= vandaagYMD()).length, potS: x.potS, vaak: x.potDelen.some(p => p.ritme === 'vaak'), venster: D.venster, gat: D.gat, dagen: P.SP.cur.dagen,
       vensterTxt: (el.querySelector('[data-totvenster]') || {}).innerText || '', gatTxt: (el.querySelector('[data-totgat]') || {}).innerText || '',
       dagenOver: maandDagenOver(thisYM()), el: daysElapsed(thisYM()).elapsed }; }, { LEEF: S.LEEF });
   expect(r.el, 'het voorbeeld is dag 26 van november, ook voor daysElapsed').toBe(26); expect(r.dagenOver).toBe(4);
   expect(r.vaak, 'invoer: Leefgeld draagt een vaak-potje').toBe(true);
   expect(r.dagen).toBe(30);
   expect(r.pot).toBeGreaterThan(0);
-  expect(r.pot).toBeLessThanOrEqual(r.potS * 28 / 30 + 0.01);
+  /* v562 (gemigreerd): het potjesbedrag is de ruimte uit de projectie (budget min wat er uit ging), niet meer het patroon x 28/30; dat het alleen
+     het venster telt staat hier als: precies de stappen van morgen t/m de dag voor je salaris */
+  expect(r.pot + r.kas).toBeCloseTo(r.stap, 1); expect(r.buiten).toBe(0);
   expect(r.venster).toEqual({ van: '2026-11-27', tot: '2026-12-23', dagen: 27 });
   expect(r.vensterTxt).toContain('27 nov – 23 dec');
   expect(r.gat).toEqual({ van: '2026-11-01', tot: '2026-11-26' });
@@ -44,15 +47,16 @@ test('v506 b: een venster voor elke rekening, voor vaste lasten en potjes', asyn
   const r = await page.evaluate(() => { const P = rekVoorstel(), va = vandaagYMD(), eind = P.SP.cur.eind, out = [];
     for (const x of P.rekAlle) { const D = totSalarisData(x.acc); if (!D) continue; let potVoor = 0, vastVoor = 0, potIn = 0;
       for (let d = P.SP.cur.start; d <= va; d = rekDag(d, 1)) { const u = x.uitDagDelen(d); potVoor += u.pot; vastVoor += u.vast; }
-      for (let d = rekDag(va, 1); d <= eind; d = rekDag(d, 1)) potIn += x.uitDagDelen(d).pot;
-      const teVeel = x.potDelen.filter(p => (p.periode || 0) > p.bedrag * D.venster.dagen / P.SP.cur.dagen + 0.01).map(p => p.k);
-      out.push({ acc: x.naam, venster: D.venster, potVoor, vastVoor, potIn: Math.round(potIn * 100), pot: Math.round(D.potExact * 100), vastVan: D.vastRij.map(v => v.date).sort()[0] || null, teVeel }); }
+      /* v562 (gemigreerd): uit de projectie, en de potjes tellen samen op tot dat bedrag */
+      for (const y of betaalPlan().Lp.stappen) if (y.soort === 'potjes' && y.d > va && y.d <= eind) potIn -= y.rek[x.acc] || 0;
+      const somP = D.potDelen.reduce((a, p) => a + p.periode, 0), teVeel = D.potDelen.length && Math.abs(somP - D.potExact) > 0.01 ? [somP, D.potExact] : [];
+      out.push({ acc: x.naam, venster: D.venster, potVoor, vastVoor, potIn: Math.round(potIn * 100), pot: Math.round((D.potExact + D.kasExact) * 100), vastVan: D.vastRij.map(v => v.date).sort()[0] || null, teVeel }); }
     return out; });
   expect(r.length).toBeGreaterThanOrEqual(3);
   for (const x of r) {
     expect(x.venster, x.acc).toEqual(r[0].venster);
     expect(x.potVoor, x.acc).toBe(0); expect(x.vastVoor, x.acc).toBe(0);
-    expect(x.potIn, x.acc).toBe(x.pot);
+    expect(Math.abs(x.potIn - x.pot), x.acc).toBeLessThan(5);
     if (x.vastVan) expect(x.vastVan >= x.venster.van, x.acc).toBe(true);
     expect(x.teVeel, x.acc).toEqual([]);
   }

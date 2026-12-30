@@ -125,7 +125,7 @@ test('T4 · je antwoord werkt: betaald en gestopt halen de termijn weg, komt lat
   await open(page, 390, 844, '2026-12-30', {});
   const K = 'ZORGPOLIS VOORBEELD';
   const stand = () => page.evaluate((K) => { const T = periodeTegelData(), x = T.vastLijst.filter((y) => y.key === K).map((y) => [y.datum, y.bedrag]); return { x, nog: T.vastNog, sig: nietGezienLijst().some((y) => y.key === K), krap: rekVoorstel().rekAlle.flatMap((r) => r.termAlle.filter((t) => t.key === K).map((t) => t.date)).filter((d) => d < '2027-01-25') }; }, K);
-  const voor = await stand(); expect(voor).toMatchObject({ x: [['2026-12-27', 164]], sig: true, krap: [] });
+  const voor = await stand(); expect(voor).toMatchObject({ x: [['2026-12-27', 164]], sig: true, krap: ['2026-12-31'] });   // v562 (gemigreerd): de late termijn staat in het dagmodel op morgen
   await page.evaluate((K) => { openNietGezien(K, '2026-12-27'); window._ng.stap = 'later'; renderNietGezien(); document.querySelector('[data-nglaterdatum]').value = '2027-01-08'; nietGezienLater(); }, K);
   let r = await stand(); expect(r).toEqual({ x: [['2027-01-08', 164]], nog: voor.nog, sig: false, krap: ['2027-01-08'] });
   await page.evaluate(() => keuzeOngedaan()); expect(await stand(), 'ongedaan maken').toEqual(voor);

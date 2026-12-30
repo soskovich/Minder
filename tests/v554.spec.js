@@ -29,7 +29,10 @@ test.describe('T6 · elk scherm en elke sheet is byte voor byte gelijk aan main 
     test.setTimeout(120000);
     await page.setViewportSize({ width: 390, height: 844 });
     await S.laad(page, dag, S.mainHtml()); const oud = await lees(page);
-    await S.laad(page, dag, null); const nu = await lees(page);
+    await S.laad(page, dag, null);
+    /* v562: een vaste last die over zijn datum is telt mee in de standen per rekening (tests/v562.spec.js); de rest van elk scherm blijft gelijk */
+    await page.evaluate(() => { window.vastLateTermijnen = () => []; window._rekV = null; runMemoVergeten(); });
+    const nu = await lees(page);
     expect(Object.keys(nu)).toEqual(Object.keys(oud));
     for (const k in oud) { expect(oud[k].length, k + ' is leeg op main, dus de vergelijking zegt niets').toBeGreaterThan(40); expect(nu[k], k).toBe(oud[k]); }
   });
