@@ -27,7 +27,7 @@ test('a · de storting krijgt een bestemming; daarna niet toegewezen EUR 0 en ge
   await stand(page);
   const voor = await meet(page);
   expect(voor.vrij, 'de storting staat als niet toegewezen').toBeCloseTo(86.47, 2);
-  expect(voor.lab + ' ' + voor.plan).toMatch(/storting achter/);
+  expect(voor.lab + ' ' + voor.plan, 'v560 (deel c): netto eruit bij een plan van nul').toMatch(/€\d+ opgenomen · geen storting gepland/);
   await page.evaluate(() => openSpaarPlanAansl());
   await expect(page.locator('#spaarPlanSheet [data-spaarwijstoe]')).toHaveCount(1);
   await page.click('#spaarPlanSheet [data-spaarwijstoe]');

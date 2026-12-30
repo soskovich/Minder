@@ -45,8 +45,10 @@ test.describe('punt 78 · vaste lasten tegen het plan', () => {
     const K = await lees(page, true);
     expect([K.vast.vorig, K.vast.delta, K.vast.stand]).toEqual([null, null, 'op']);
     expect(K.vast.tekst).toContain('op plan');
-    expect(K.vast.sub).toContain('(verwacht 11 dec)');
-    expect(K.vast.sub).toMatch(/Hiltermann Lease €537/);
+    /* v560 (deel d): de lijst staat alleen achter de tegel; in Uitgegeven een regel met het aantal en de eerstvolgende */
+    expect(K.vast.sub).toMatch(/nog €[\d.]+ in \d+ post(en)? · eerstvolgende /);
+    const tegel = await page.evaluate(() => { openInsVast(); const t = document.getElementById('sheet').innerText.replace(/\s+/g, ' '); closeSheet(); return t; });
+    expect(tegel).toMatch(/Hiltermann Lease 11 dec · verwacht vandaag €537/);
     expect([K.ui.vorig, K.ui.delta, K.totaal.vorig, K.totaal.delta]).toEqual([null, null, null, null]);
     expect(K.potjes.vorig).not.toBeNull();
     expect(K.onder).toBe('Potjes en spaardoelen: dag 1–18 tegen dag 1–18 vorige periode. Vaste lasten: tegen het plan, want ze vallen op hun eigen datum.');

@@ -167,9 +167,9 @@ test('f: deel 4 · Beschermen op plan binnen de marge, "achter" bij Doelen noemt
   expect(b).toBe(false);
   const d = await page.evaluate(() => { go('vooruit'); render(); const e = document.querySelector('[data-lagenkpi="doelen"] [data-lagenkpilabel]'); const K = lagenKpi('doelen');
     const tl = (lagenTegelData().lagen || []).find((l) => l.k === 'doelen') || {};
-    return { label: K.label, achter: (K.achterL || []).map((a) => a.naam), tekst: e ? e.innerText : null, st: `${euro0(tl.gestort)} van ${euro0(tl.plan)}` }; });
+    return { label: K.label, achter: (K.achterL || []).map((a) => a.naam), tekst: e ? e.innerText : null, st: `${euro0(tl.gestort)} van ${euro0(tl.plan)}`, g: tl.gestort, gA: euro0(-tl.gestort) }; });
   /* "achter" staat nooit zonder wat er achter ligt: het doel, of anders de storting met zijn bedrag */
-  if (d.label === 'achter') expect(d.tekst).toBe(d.achter.length ? `${d.achter.join(' en ')} achter` : `storting achter · ${d.st}`);
+  if (d.label === 'achter') expect(d.tekst).toBe(d.achter.length ? `${d.achter.join(' en ')} achter` : d.g < -0.5 ? `${d.gA} opgenomen · geen storting gepland` : `storting achter · ${d.st}`);   // v560 (deel c): onder nul is een opname
   expect(d.tekst).not.toBe('achter');
   const n = await page.evaluate(() => { const t = TX.find((x) => /Beautystories/i.test(x.name)); return [txNaam(t), cleanMerch('BEA, Betaalpas Albert Heijn'), cleanMerch('GEA Geldmaat'), cleanMerch('eCom, Betaalpas Bol')]; });
   expect(n[0]).toBe('Beautystories');

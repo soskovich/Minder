@@ -11,15 +11,20 @@ const lees = (page) => page.evaluate(() => {
   const weg = (kiezen) => { for (const q of ['#gripGegevens', '[data-keuzesopen]', '[data-tabkeuzes]', '[data-terugeerder]']) for (const e of document.querySelectorAll('#s-maand ' + q)) e.remove();
     const tab = [...document.querySelectorAll('#gripTabs *')].filter((e) => !e.children.length || /^Kiezen/.test(e.textContent.trim())).find((e) => /^Kiezen/.test(e.textContent.trim())); if (tab) tab.textContent = 'Kiezen';
     if (kiezen) document.getElementById('gripInhoud').innerHTML = ''; document.getElementById('gripInhoud').classList.remove('zien-krap'); };
-  const tekst = (id, kiezen) => { if (id === 's-maand') weg(kiezen); return document.getElementById(id).innerText; };
+  /* v560: wat die ronde bewust veranderde gaat er aan beide kanten uit en staat in tests/v560.spec.js: de kaart Uitgegeven op Inzichten, en het woord voor
+     een categorie zonder bedrag ("zonder potje" heet "zonder budget"). */
+  const woord = (t) => t.replace(/zonder potje/gi, 'zonder budget').replace(/z\. potje/g, 'z. budget').replace(/geen potje/g, 'geen budget')
+    /* deel c: een opname bij een plan van nul, met zijn status; het bedrag blijft vergeleken */
+    .replace(/storting achter · -(€[\d.]+) van €0/g, '$1 opgenomen · geen storting gepland').replace(/(Doelen\s+\d+%\s+)achter(?=[\s\S]*?opgenomen · geen storting gepland)/, '$1opgenomen');
+  const tekst = (id, kiezen) => { if (id === 's-maand') weg(kiezen); if (id === 's-ins') { const e = document.getElementById('insEruit'); if (e) e.remove(); } return woord(document.getElementById(id).innerText); };
   for (const s of ['dash', 'ins', 'vooruit', 'maand']) { go(s); uit[s] = tekst('s-' + s); closeSheet(); }
-  for (const t of ['begrijpen', 'kiezen', 'terugblik', 'zien']) { gripKiesTab(t); uit['maand-' + t] = tekst('s-maand', t === 'kiezen') + '\n#\n' + document.getElementById('s-maand').textContent; }
+  for (const t of ['begrijpen', 'kiezen', 'terugblik', 'zien']) { gripKiesTab(t); uit['maand-' + t] = tekst('s-maand', t === 'kiezen') + '\n#\n' + woord(document.getElementById('s-maand').textContent); }
   openPeriodeStart(); uit.periode = tekst('sheet'); closeSheet();
   openKanIkBetalen(); uit.betalen = tekst('sheet'); closeSheet();
   return uit;
 });
 
-test.describe('T6 · elk scherm en elke sheet is byte voor byte gelijk aan main ' + S.REF + ' (zonder wat v558 veranderde)', () => {
+test.describe('T6 · elk scherm en elke sheet is byte voor byte gelijk aan main ' + S.REF + ' (zonder wat v560 veranderde)', () => {
   for (const dag of S.DAGEN) test(dag, async ({ page }) => {
     test.setTimeout(120000);
     await page.setViewportSize({ width: 390, height: 844 });

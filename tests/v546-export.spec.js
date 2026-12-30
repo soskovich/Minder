@@ -32,9 +32,10 @@ test('punt 78 · 11 dec: vaste lasten tegen het plan, Hiltermann verwacht 11 dec
   expect(O.vast.sub).toContain('9% van salaris');
   expect(O.vast.sub).toContain('plan €1.041 (20%)');
   expect(O.vast.sub).toContain('nog €577');
-  expect(O.vast.sub).toContain('Hiltermann');
-  expect(O.vast.sub).toContain('(verwacht 11 dec)');
-  expect(O.vast.sub).toContain('SportCity €40 (20 dec)');
+  /* v560 (deel d): de lijst staat alleen achter de tegel Vaste lasten; in Uitgegeven het aantal en de eerstvolgende */
+  expect(O.vast.sub).toMatch(/in \d+ posten · eerstvolgende /);
+  const tegel = await page.evaluate(() => { openInsVast(); const t = document.getElementById('sheet').textContent.replace(/\s+/g, ' '); closeSheet(); return t; });
+  expect(tegel).toContain('Hiltermann'); expect(tegel).toContain('11 dec · verwacht'); expect(tegel).toContain('SportCity');
   expect([O.uitinkomen.bedrag, O.uitinkomen.vorig, O.uitinkomen.delta]).toEqual([1373, null, null]);
   expect([O.totaal.vorig, O.totaal.delta]).toEqual([null, null]);
   expect([O.potjes.bedrag, O.potjes.vorig, O.potjes.delta]).toEqual([910, 1052, -142]);

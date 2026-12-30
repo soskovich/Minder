@@ -23059,7 +23059,8 @@ function lagenGeenOpPlan(tl){ if(!tl) return false; const g=+tl.gestort||0, p=+t
 function lagenBesteedRegels(tl){ const B=(tl&&tl.besteedPer)||{}; return Object.keys(B).filter(id=>B[id]>0.5).map(id=>{ const g=(SET.goals||[]).find(x=>x&&x.id===id); return {id, naam:doelNaamVan(id)||(g?'je doel':'een verwijderd doel'), bedrag:B[id], weg:!g && id!==PLAN_NF, afgerond:id!==PLAN_NF && (!g || (!!g.besteden && planToeVan(id)<0.5))}; }); }
 /* v560 (deel b): DE AFGERONDE DOELEN VAN DEZE PERIODE: er ging deze periode geld uit een doel dat nu verwijderd of op is, of je verwijderde deze periode een
    doel waar je ooit uit betaalde. Een doel dat je weghaalt zonder er iets uit te betalen is niet afgerond, en dan staat er weer "Nog geen doelen". */
-function doelenAfgerond(){ let T=null; try{ T=lagenTegelData(); }catch(_){} if(!T) return []; const tl=(T.lagen||[]).find(l=>l.k==='doelen')||{}, uit=lagenBesteedRegels(tl).filter(b=>b.afgerond), start=String((T.PW||{}).start||''), bij=(id,b)=>{ const g=(SET.goals||[]).find(x=>x && x.id===id); if(id===PLAN_NF || uit.some(x=>x.id===id) || (g && !(g.besteden && planToeVan(id)<0.5))) return; uit.push({id, naam:doelNaamVan(id)||'een verwijderd doel', bedrag:Math.round(b*100)/100, weg:!g, afgerond:true, zonderOpname:true}); };
+function doelenAfgerond(){ return bkMemo('doelAf', doelenAfgerondKern, L=>L.map(x=>Object.assign({}, x))); }
+function doelenAfgerondKern(){ let T=null; try{ T=lagenTegelData(); }catch(_){} if(!T) return []; const tl=(T.lagen||[]).find(l=>l.k==='doelen')||{}, uit=lagenBesteedRegels(tl).filter(b=>b.afgerond), start=String((T.PW||{}).start||''), bij=(id,b)=>{ const g=(SET.goals||[]).find(x=>x && x.id===id); if(id===PLAN_NF || uit.some(x=>x.id===id) || (g && !(g.besteden && planToeVan(id)<0.5))) return; uit.push({id, naam:doelNaamVan(id)||'een verwijderd doel', bedrag:Math.round(b*100)/100, weg:!g, afgerond:true, zonderOpname:true}); };
   /* ook zonder opname van je spaarrekening: betaald uit het doel telt */
   if(start){ const per=doelBetaaldPer(T.PW); for(const id of Object.keys(per)) if(per[id]>0.5) bij(id, per[id]); }
   for(const id in (SET.doelArchief||{})){ const A=SET.doelArchief[id]; if(uit.some(x=>x.id===id) || (SET.goals||[]).some(g=>g && g.id===id) || !(start && String(A.op)>=start) || !(uitDoelSom(id)>0.5)) continue; uit.push({id, naam:doelNaamVan(id)||'een verwijderd doel', bedrag:0, weg:true, afgerond:true}); }
@@ -30724,7 +30725,7 @@ function bezitRegelBotsing(t){
 function bezitBank(t){ const d=String(t.desc||''), g=(re)=>{ const m=re.exec(d); return m?m[1].replace(/\s+/g,'').toUpperCase():''; };
   return {m:g(/(?:\bMARF\/|\bMachtiging:\s*)([A-Z0-9][^\s\/]*)/i), i:g(/\bIBAN(?:\/|:\s*)([A-Z]{2}\d{2}[A-Z0-9]{8,30})/i), k:g(/(?:\bEREF\/|\bKenmerk:\s*)([A-Z0-9][^\s\/]*)/i)}; }
 function bezitGelijk(t, u, metK){ if(bezitPartij(t)!==bezitPartij(u)) return false; const a=bezitBank(t), b=bezitBank(u); return a.m===b.m && a.i===b.i && (!metK || (!!a.k && a.k===b.k)); }
-function bezitKeuzeTx(){ const K=SET.bezitKoppel||{}; if(!Object.keys(K).length) return []; return TX.filter(u=>K[u.id] && bezitBestaat(K[u.id])); }
+function bezitKeuzeTx(){ const K=SET.bezitKoppel||{}; if(!Object.keys(K).length) return []; return bkMemo('bezitKeuze', ()=>TX.filter(u=>K[u.id] && bezitBestaat(K[u.id])), L=>L.slice()); }
 function bezitKenmerkKeuze(t){ if(!bezitBank(t).k) return null; const L=bezitKeuzeTx().filter(u=>u.id!==t.id && bezitGelijk(t, u, true)).sort((a,b)=>String(b.date).localeCompare(String(a.date))); return L.length?SET.bezitKoppel[L[0].id]:null; }
 function bezitWoord(n){ return String(n||'').trim().split(/[\s(]+/)[0]||''; }
 function bezitTwijfel(t){ if(!bezitKandidaat(t) || Object.prototype.hasOwnProperty.call(SET.bezitKoppel||{}, t.id) || bezitKenmerkKeuze(t)) return null;
@@ -34297,7 +34298,7 @@ function vastPlanSub(D, sal){ const p=(a)=>sal>0?nwB(pctTxt(a, sal)):'';
   if(D.achter.length) delen.push(`${nwB(euro0(D.achterSom)+' achter')} · ${vastPlanLijstTxt(D.achter)}`);
   /* v560 (deel d, foutenlijst 97): de lijst van wat nog komt staat op een plek, het sheet achter de tegel Vaste lasten; hier alleen de eerstvolgende */
   if(D.nog.length){ const S=D.nog.slice().sort((a,b)=>a.datum<b.datum?-1:a.datum>b.datum?1:b.bedrag-a.bedrag), v=S.find(x=>x.datum>=vandaagYMD())||S[0];
-    delen.push(`<span data-eruitvastnog="${D.nog.length}" role="button" onclick="event.stopPropagation();openInsVast()" style="cursor:pointer">nog ${nwB(euro0(D.nogSom))} in ${D.nog.length} ${D.nog.length===1?'post':'posten'} · eerstvolgende ${esc(v.naam)} ${nwB(euro0(v.bedrag))} (${nwB(esc(dagKortJ(v.datum)))}) <span style="color:var(--teal);font-weight:700">›</span></span>`); }
+    delen.push(`<span data-eruitvastnog="${D.nog.length}" role="button" onclick="event.stopPropagation();openInsVast()" style="cursor:pointer">nog ${nwB(euro0(D.nogSom))} in ${D.nog.length} ${D.nog.length===1?'post':'posten'} · eerstvolgende ${esc(v.naam)} ${nwB(euro0(v.bedrag))} ${nwB(`(${esc(dagKortJ(v.datum))}) <span style="color:var(--teal);font-weight:700">›</span>`)}</span>`); }
   return delen.join(' · '); }
 function insEruitGing(){
   let E=null; try{ E=allesEruitGing(); }catch(_){ return ''; } if(!E) return '';
