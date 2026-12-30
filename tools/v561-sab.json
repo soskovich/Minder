@@ -1,16 +1,138 @@
-{"specs": ["tests/v561.spec.js"], "timeout": 300, "sabotages": [
- {"naam": "T1: de uitgave uit het doel telt mee in uit inkomen", "zoek": "uit:c.potjes+c.terug+c.zonder+c.buiten, eenmalig:c.eenmalig", "vervang": "uit:c.potjes+c.terug+c.zonder+c.buiten+c.doel, eenmalig:c.eenmalig"},
- {"naam": "T1: de nabetaling telt als salaris", "zoek": "salaris=r2(I.salaris+I.verg); if(!(salaris>0))", "vervang": "salaris=r2(I.salaris+I.verg+I.eenmalig); if(!(salaris>0))"},
- {"naam": "T1b: de inleg leest altijd de nieuwste afspraak", "zoek": "let SV=null; try{ SV=salAfspraakNu(P.ym); }catch(_){} if(SV && SV.rek){ const L=lagenPlan", "vervang": "let SV=null; try{ SV=SET.salVerdeling; }catch(_){} if(SV && SV.rek){ const L=lagenPlan"},
- {"naam": "T2: de laatste staaf laat de inleg weg", "zoek": "inleg:M.inleg, inlegBron:'plan', marge:M.marge,", "vervang": "inleg:M.inleg, inlegBron:'plan', marge:M.marge+M.inleg,"},
- {"naam": "T2b: margeData kent het doeldeel van een eenmalige uitgave niet", "zoek": "for(const t of geboekt){ const b=uitDoelDeel(t); if(b>0){ uitDoel+=b;", "vervang": "for(const t of geboekt){ const b=uitDoelBedrag(t); if(b>0){ uitDoel+=b;"},
- {"naam": "T3: een afgesloten periode wordt live herberekend", "zoek": "const V=(SET.margeVast||{})[P.start]; if(V) return", "vervang": "const V=null; if(V) return"},
- {"naam": "T4: de lopende periode telt mee in het gemiddelde", "zoek": "function margeVastheid(R){ const A=R.filter(x=>!x.loopt);", "vervang": "function margeVastheid(R){ const A=R.slice();"},
- {"naam": "b: de tegel noemt de vorige periode niet", "zoek": "try{ vp=margeVoorbij(1)[0]||null; }catch(_){}", "vervang": ""},
- {"naam": "T5: de oude naamregel terug (geen opvolger, elk tekort is een restant)", "zoek": "if(begOpvolger(key, dd, -last.amount, LP)) continue;", "vervang": ""},
- {"naam": "T5: een lopende post die minder vraagt is een restant", "zoek": ".filter(x=>x.oud || x.fc<=0).sort((a,b)=>a.d-b.d);", "vervang": ".sort((a,b)=>a.d-b.d);"},
- {"naam": "T5: de terugbetaling maakt de huur weer goedkoper", "zoek": "tb=tr.reduce((a,y)=>a+y.bedrag,0);\n    const bud=", "vervang": "tb=0;\n    const bud="},
- {"naam": "T5b: geen drempel voor overige", "zoek": "BEG_VAST_KLEIN=5,", "vervang": "BEG_VAST_KLEIN=1,"},
- {"naam": "pasvorm: het bedrag onder een staaf breekt af", "zoek": "font-weight:800;white-space:nowrap;color:${kl}\">${m}</div>", "vervang": "font-weight:800;word-break:break-all;padding:0 12px;color:${kl}\">${m}</div>"},
- {"naam": "memo: elke render rekent opnieuw", "zoek": "const M=_margePMemo.m; if(M.has(naam)) return M.get(naam);", "vervang": "const M=_margePMemo.m;"}
-]}
+{
+ "specs": [
+  "tests/v561.spec.js"
+ ],
+ "timeout": 300,
+ "sabotages": [
+  {
+   "naam": "T1: de uitgave uit het doel telt mee in uit inkomen",
+   "zoek": "uit:c.potjes+c.terug+c.zonder+c.buiten, eenmalig:c.eenmalig",
+   "vervang": "uit:c.potjes+c.terug+c.zonder+c.buiten+c.doel, eenmalig:c.eenmalig"
+  },
+  {
+   "naam": "T1: de nabetaling telt als salaris",
+   "zoek": "salaris:som('salaris'), salEenm:som('eenmalig')",
+   "vervang": "salaris:som('bedrag'), salEenm:som('eenmalig')"
+  },
+  {
+   "naam": "T6: een voorbije periode leest de nieuwste verdeling",
+   "zoek": "try{ SV=salAfspraakBewaard(P.ym); }catch(_){}",
+   "vervang": "try{ SV=SET.salVerdeling; }catch(_){}"
+  },
+  {
+   "naam": "T2: de laatste staaf laat de inleg weg",
+   "zoek": "inleg:M.inleg, inlegBron:'plan', marge:M.marge,",
+   "vervang": "inleg:M.inleg, inlegBron:'plan', marge:M.marge+M.inleg,"
+  },
+  {
+   "naam": "T2b: margeData kent het doeldeel van een eenmalige uitgave niet",
+   "zoek": "for(const t of geboekt){ const b=uitDoelDeel(t); if(b>0){ uitDoel+=b;",
+   "vervang": "for(const t of geboekt){ const b=uitDoelBedrag(t); if(b>0){ uitDoel+=b;"
+  },
+  {
+   "naam": "T3: een afgesloten periode wordt live herberekend",
+   "zoek": "const V=(SET.margeVast||{})[P.start]; if(!V) return",
+   "vervang": "const V=null; if(!V) return"
+  },
+  {
+   "naam": "T4: de lopende periode telt mee in het gemiddelde",
+   "zoek": "function margeVastheid(R){ const A=R.filter(x=>!x.loopt);",
+   "vervang": "function margeVastheid(R){ const A=R.slice();"
+  },
+  {
+   "naam": "b: de tegel noemt de vorige periode niet",
+   "zoek": "try{ vp=margeVoorbij(1)[0]||null; }catch(_){}",
+   "vervang": ""
+  },
+  {
+   "naam": "T5: de oude naamregel terug (geen opvolger, elk tekort is een restant)",
+   "zoek": "if(begOpvolger(key, dd, -last.amount, LP)) continue;",
+   "vervang": ""
+  },
+  {
+   "naam": "T5: een lopende post die minder vraagt is een restant",
+   "zoek": ".filter(x=>x.oud || x.fc<=0).sort((a,b)=>a.d-b.d);",
+   "vervang": ".sort((a,b)=>a.d-b.d);"
+  },
+  {
+   "naam": "T5: de terugbetaling maakt de huur weer goedkoper",
+   "zoek": "tb=tr.reduce((a,y)=>a+y.bedrag,0);\n    const bud=",
+   "vervang": "tb=0;\n    const bud="
+  },
+  {
+   "naam": "T5b: geen drempel voor overige",
+   "zoek": "BEG_VAST_KLEIN=5,",
+   "vervang": "BEG_VAST_KLEIN=1,"
+  },
+  {
+   "naam": "pasvorm: het bedrag onder een staaf breekt af",
+   "zoek": "font-weight:800;white-space:nowrap;color:${kl}\">${m}</div>",
+   "vervang": "font-weight:800;word-break:break-all;padding:0 12px;color:${kl}\">${m}</div>"
+  },
+  {
+   "naam": "memo: elke render rekent opnieuw",
+   "zoek": "const M=_margePMemo.m; if(M.has(naam)) return M.get(naam);",
+   "vervang": "const M=_margePMemo.m;"
+  },
+  {
+   "naam": "T6: de terugval van salAfspraakVan (vorige zonder salarismaand)",
+   "zoek": "try{ SV=salAfspraakBewaard(P.ym); }catch(_){}",
+   "vervang": "try{ SV=salAfspraakVan(P.ym); }catch(_){}"
+  },
+  {
+   "naam": "T6: beleggen volgens de instelling van nu",
+   "zoek": "bedrag:r2(G.sparen+G.beleggen), bron:'gemeten'",
+   "vervang": "bedrag:r2(G.sparen+lagenGroeienInleg({ym:P.ym, perStart:P.start, perEind:P.eind}).nu), bron:'gemeten'"
+  },
+  {
+   "naam": "T6: geld van een andere laag-rekening telt als inleg",
+   "zoek": "&& catOf(t)!=='rente' && !spaarTussenEigen(t, laag))",
+   "vervang": "&& catOf(t)!=='rente')"
+  },
+  {
+   "naam": "T6b: de vervangen verdeling gaat verloren",
+   "zoek": "SET.salVerdelingOud=Object.assign({}, SET.salVerdelingOud||{}, {[y]:c}); } }",
+   "vervang": "} }"
+  },
+  {
+   "naam": "T7: vastleggen bij het laden",
+   "zoek": "try{ if(margeVastMigreer()) save(); }catch(_){}",
+   "vervang": "try{ let Q=periodeVan(vandaagYMD()); for(let i=0;i<5;i++){ Q=vorigePeriode(Q); if(!Q) break; margeVastLeg(Q.start); } save(); }catch(_){}"
+  },
+  {
+   "naam": "T7b: de migratie laat alles staan",
+   "zoek": "if(!a || a.op!==V[k].op) delete V[k];",
+   "vervang": ""
+  },
+  {
+   "naam": "T8: de verwachting is het salaris",
+   "zoek": "if(salVroeg){ let v=0;",
+   "vervang": "if(salVroeg) salVroeg=null; if(salVroeg){ let v=0;"
+  },
+  {
+   "naam": "T8: het meerdere boven je vaste salaris is zonder vraag eenmalig",
+   "zoek": "if(S) return uit(0, (S.regel==='b' || S.regel==='e') && S.bedrag-S.vast>=SALSPLIT_MELD_MIN);",
+   "vervang": "if(S) return uit(S.eenmalig, false);"
+  },
+  {
+   "naam": "T8: het veld stelt een bedrag voor",
+   "zoek": "<input id=\"margeSalVeld\" type=\"text\"",
+   "vervang": "<input id=\"margeSalVeld\" value=\"${Math.round(t.amount-inkVast())}\" type=\"text\""
+  },
+  {
+   "naam": "T8b: je antwoord bereikt een afgesloten periode niet",
+   "zoek": "if(!(V.salVraag||[]).length) return uit;",
+   "vervang": "return uit;"
+  },
+  {
+   "naam": "T9: alleen het totaal",
+   "zoek": "const L=x.vastPosten||[]; if(!L.length) return '';",
+   "vervang": "const L=[]; if(!L.length) return '';"
+  },
+  {
+   "naam": "T9: twee posten in plaats van drie",
+   "zoek": "const L=x.vastPosten||[]; if(!L.length) return ''; const top=L.slice(0, MARGE_POSTEN)",
+   "vervang": "const L=x.vastPosten||[]; if(!L.length) return ''; const top=L.slice(0, 2)"
+  }
+ ]
+}

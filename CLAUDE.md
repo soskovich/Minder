@@ -141,7 +141,7 @@ rij zonder functie, en op een periode-lezer die `SET.salVerdeling` rechtstreeks 
 | `lagenReserverenFlag` | periode | deze periode nodig tegen gestort |
 | `lagenSV` | periode | het plan per laag: Plan, Lagen, Fundament en de Marge, elke "deze periode EUR X van EUR Y" |
 | `gripSpaardoelEenheid` | periode | de lat van een periode in de Terugblik (de afspraak van DIE periode) |
-| `margeInlegVan` | periode | de inleg van een voorbije periode in de marge per periode (v561) |
+| `salAfspraakBewaard` | bron | de verdeling die aantoonbaar bij een salaris hoort, voor een voorbije periode in de marge (`margeInlegVan`, v561) |
 | `opzijInhalen` | periode | elke periode in het grootboek tegen haar eigen afspraak |
 | `eenmaligAlVerdeeld` | periode | elk salaris in het venster met zijn eigen afspraak |
 | `overboekVerwacht` | periode | de verwachte overboekingen na het salaris van deze periode |
@@ -183,6 +183,17 @@ rij zonder functie, en op een periode-lezer die `SET.salVerdeling` rechtstreeks 
 ## Staande regels
 *(De redenering, de gemeten aanleiding en de valkuil per regel staan in `BESLISSINGEN.md` onder de
 genoemde versietag.)*
+- **v561 RONDE 2: EEN VOORBIJE PERIODE TOONT WAT ER TOEN GEBEURDE, NIET WAT HET PLAN NU ZEGT** (`v561`, gemeten door de gebruiker op zijn back-ups van 27
+  en 29 dec: de inleg van drie voorbije perioden schoof mee met een nieuwe verdeling; cache blijft `minder-v561`). VERVANGT in de regel hieronder de inleg, het
+  vastleggen en het salaris. (a) `margeInlegVan()`: alleen een verdeling met een eigen salarismaand telt (`salAfspraakBewaard()`), anders gemeten
+  (`margeInlegGestort()`: bijschrijvingen op spaar- en reserveringsrekening, ook van een automatische regel, zonder rente en zonder geld van een andere
+  laag-rekening); beleggen is altijd gemeten. De terugval van `salAfspraakVan()` (`SET.salVerdeling.vorige` zonder `salYM`) geldt voor elke eerdere maand en is
+  dus geen historie. `salAfspraakBewaar()` bewaart ook de verdeling die je vervangt bij zijn eigen salaris. (b) Vastleggen gebeurt ALLEEN in
+  `periodeAfsluiten()` en alleen voor die periode (`margeVastLeg(start)`), nooit bij het laden; `margeVastMigreer()` haalt een keer weg wat het laden in ronde 1
+  vastlegde. (c) Salaris = de boeking min het HERKENDE eenmalige deel (`margeSalarisVan()`: je antwoord of de vlag onregelmatig), ook als het salaris voor
+  de start binnenkwam (`M.salVroeg` in `margeData()`, tot dan je vaste salaris). Niet herkend: het hele bedrag telt en de periode vraagt een keer "zat hier iets
+  eenmaligs in?" (`openMargeSal()`, `margeSalAntw()`, `SET.salEenmalig`), zonder voorstel. Je vaste salaris bepaalt alleen OF er iets te vragen valt. Een antwoord na
+  het afsluiten verandert alleen salaris en eenmalig. (d) `margeVastRegel()`: de drie grootste vaste posten in de opbouw. Spec `v561.spec.js` T6 t/m T9.
 - **v561: DE MARGE STAAT PER SALARISPERIODE, EN DE STAAF VASTE LASTEN TOONT PER POST VERWACHT TEGEN BUDGET** (`v561`, gevraagd door de gebruiker, foutenlijst 105
   en 91, mockup "Minder marge per periode"; cache `minder-v561`). (a) marge = salaris − vaste lasten − uit inkomen − inleg − eenmalig zonder dekking. Wat uit een
   reservering, een doel of je spaargeld kwam staat apart ("uit je reserves", `margeUitgaven()`), eenmalig inkomen ook. `margePerioden()` is de lijst (hooguit

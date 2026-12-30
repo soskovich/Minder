@@ -28,7 +28,7 @@ test.describe('v561', () => {
     await S.boot(page);
     const r = await page.evaluate(({ SPAAR }) => { SET.salVerdelingOud = {}; SET.salVerdeling = Object.assign({}, SET.salVerdeling, { salYM: '2026-12' }); const t = { id: '', date: '2026-09-25', amount: 350, acc: SPAAR, name: 'Eigen overboeking', desc: 'OVERBOEKING V561', typ: '', ref: '', src: 'csv', accName: '', refNums: [] }; categorize(t); OVR[t.id] = 'intern'; TX.push(t); save(); buildAccMeta();
       const x = margePerioden().find((y) => y.start === '2026-09-24'); openMarge(); return { x, t: document.querySelector('[data-margeopbouw="2026-09-24"] [data-opbouw="inleg"]').textContent }; }, { SPAAR: S.SPAAR });
-    expect(r.x.inlegBron).toBe('gemeten'); expect(r.x.inleg).toBe(350); expect(r.x.marge).toBe(5000 - 1120 - 1300 - 350); expect(r.t).toContain('gemeten');
+    expect(r.x.inlegBron).toBe('gemeten'); expect(r.x.inleg).toBe(450); expect(r.x.marge).toBe(5000 - 1120 - 1300 - 450);   /* 350 gestort en 100 belegd */ expect(r.t).toContain('gemeten');
   });
 
   test('T2 · de laatste staaf is margeData() en het getal van de tegel, en de opbouw telt daar precies op uit', async ({ page }) => {
@@ -53,10 +53,69 @@ test.describe('v561', () => {
     const r = await page.evaluate(() => { const nov = () => margePerioden().find((x) => x.start === '2026-11-24'), voor = nov(); const leeg = !SET.margeVast;
       periodeAfsluiten('P:2026-11-24'); const vast = Object.keys(SET.margeVast || {}).sort(), na = nov();
       const t = TX.find((x) => x.name === 'Winkel Voorbeeld 11'); OVR[t.id] = 'intern'; save(); render();
-      return { leeg, voor: voor.marge, vast, na: na.marge, later: nov().marge, live: margePeriodeKern(vorigePeriode(periodeVan(vandaagYMD()))).marge, nogEens: margeVastLeg() }; });
+      return { leeg, voor: voor.marge, vast, na: na.marge, later: nov().marge, live: margePeriodeKern(vorigePeriode(periodeVan(vandaagYMD()))).marge, nogEens: margeVastLeg('2026-11-24') }; });
     expect(r.leeg).toBe(true); expect(r.voor).toBe(1280); expect(r.na).toBe(1280);
     expect(r.live, 'de herindeling verandert de som wel').toBe(1280 + 1300);
-    expect(r.later).toBe(1280); expect(r.vast).toContain('2026-11-24'); expect(r.vast).toContain('2026-08-24'); expect(r.vast).not.toContain('2026-12-24'); expect(r.nogEens).toBe(false);
+    expect(r.later).toBe(1280); expect(r.vast, 'alleen de periode die je afsluit').toEqual(['2026-11-24']); expect(r.nogEens).toBe(false);
+  });
+
+  test('T6 · zonder bewaarde verdeling is de inleg gemeten, en een ander plan verandert een voorbije periode niet', async ({ page }) => {
+    await S.boot(page, null, { gemeten: true });
+    const r = await page.evaluate(() => { const af = () => margePerioden().filter((x) => !x.loopt).map((x) => ({ start: x.start, bron: x.inlegBron, inleg: x.inleg, marge: x.marge })), voor = af();
+      SET.salVerdeling.opzij = 1500; SET.salVerdeling.reserveringen = 900; SET.salVerdeling.vorige.opzij = 250; SET.assets[0].per = 400; SET.savingAmount = 77; save(); buildAccMeta(); return { voor, na: af() }; });
+    for (const s in S.GEM) expect(r.voor.find((x) => x.start === s), s).toEqual({ start: s, bron: 'gemeten', inleg: S.GEM[s], marge: PER[s].salaris - PER[s].vast - PER[s].uit - S.GEM[s] });
+    expect(r.na).toEqual(r.voor);
+  });
+  test('T6 b · een verdeling die je vervangt blijft bij zijn eigen salaris staan', async ({ page }) => {
+    await S.boot(page);
+    const r = await page.evaluate(() => { SET.salVerdelingOud = {}; SET.salVerdeling = Object.assign({}, SET.salVerdeling, { salYM: '2026-11', opzij: 640, reserveringen: 60 }); delete SET.salVerdeling.vorige;
+      const inleg = () => margePerioden().find((x) => x.start === '2026-11-24').inleg, voor = inleg();
+      for (const ym of ['2026-12', '2027-01']) { salAfspraakBewaar(ym); SET.salVerdeling = Object.assign({}, SET.salVerdeling, { salYM: ym, opzij: 10, reserveringen: 5 }); save(); } return { voor, na: inleg(), k: Object.keys(SET.salVerdelingOud).sort() }; });
+    expect(r).toEqual({ voor: 800, na: 800, k: ['2026-11', '2026-12'] });
+  });
+
+  test('T7 · opstarten legt niets vast, ook niet met een eerder afgesloten periode; afsluiten wel', async ({ page }) => {
+    await S.boot(page);
+    await page.evaluate(() => { SET.maandAfsluiting = { 'P:2026-10-26': { op: '2026-11-25', start: '2026-10-26', eind: '2026-11-23' } }; SET.margeVast561 = '2026-12-29'; });
+    await S.herlaad(page);
+    const r = await page.evaluate(() => { const n = margePerioden().length, voor = SET.margeVast || null; periodeAfsluiten('P:2026-11-24'); return { n, voor, na: Object.keys(SET.margeVast || {}) }; });
+    expect(r.n).toBeGreaterThan(2); expect(r.voor).toBe(null); expect(r.na).toEqual(['2026-11-24']);
+  });
+  test('T7 b · eenmalig: een vastlegging zonder afsluiting, of van een andere dag, gaat weg; die van het afsluiten zelf blijft', async ({ page }) => {
+    await S.boot(page);
+    await page.evaluate(() => { const v = (s, op) => ({ start: s, marge: 1, reserves: 0, salaris: 1, vast: 0, uit: 0, eenmalig: 0, inleg: 0, op }); delete SET.margeVast561;
+      SET.margeVast = { '2026-08-24': v('2026-08-24', '2026-12-29'), '2026-10-26': v('2026-10-26', '2026-12-29'), '2026-11-24': v('2026-11-24', '2026-12-28') };
+      SET.maandAfsluiting = { 'P:2026-10-26': { op: '2026-11-25' }, 'P:2026-11-24': { op: '2026-12-28' } }; });
+    await S.herlaad(page);
+    expect(await page.evaluate(() => ({ k: Object.keys(SET.margeVast), okt: margePerioden().find((x) => x.start === '2026-10-26').marge, nogEens: margeVastMigreer() }))).toEqual({ k: ['2026-11-24'], okt: PER['2026-10-26'].marge, nogEens: false });
+  });
+
+  /* het salaris van 21 dec (de periode begint 24 dec) wordt 6.450; met een vast salaris van 5.000 ligt dat er 1.450 boven */
+  const vroeg = (page, cfg) => page.evaluate((cfg) => { const s = TX.find((t) => t.name === 'Werkgever' && t.date.slice(0, 10) === '2026-12-21'); SET.manualBal[s.acc] += 6450 - s.amount; s.amount = 6450; categorize(s); if (cfg) SET.salSplit = { vast: 5000, key: recurKey(s), naam: 'Werkgever', marge: 0, vergAan: true, vergMax: 300 }; else delete SET.salSplit; delete SET.salSplitAntw; save(); buildAccMeta(); window._rekV = null; return s.id; }, cfg);
+  for (const cfg of [true, false]) test(`T8 · salaris is de boeking min het bevestigde eenmalige deel; zonder antwoord een vraag zonder voorstel (${cfg ? 'met' : 'zonder'} vast salaris)`, async ({ page }) => {
+    await S.boot(page); const id = await vroeg(page, cfg);
+    const kijk = () => page.evaluate(() => { openMarge(); const x = margePerioden().slice(-1)[0]; return { sal: x.salaris, eenm: x.eenmInk, marge: x.marge, md: margeData().marge, vragen: [...document.querySelectorAll('[data-margesalvraag]')].map((e) => [e.dataset.margesalvraag, e.innerText.replace(/\s+/g, ' ').trim()]) }; });
+    const voor = await kijk(); expect(voor.sal, 'de boeking, niet je vaste salaris').toBe(6450); expect(voor.eenm).toBe(0); expect(voor.marge).toBe(voor.md);
+    expect(voor.vragen).toEqual([[id, '€6.450 salaris · zat hier iets eenmaligs in? bedrag ›']]);
+    await page.locator('[data-margesalvraag]').click();
+    expect(await page.locator('#margeSalVeld').inputValue()).toBe(''); expect(await page.locator('#margeSalSheet').innerText()).not.toMatch(/1\.450|1450/);
+    await page.locator('[data-margesalzet]').click(); expect(await page.locator('#margeSalSheet').count(), 'een leeg veld legt niets vast').toBe(1);
+    await page.locator('#margeSalVeld').fill('1.150,00'); await page.locator('[data-margesalzet]').click();
+    const na = await kijk(); expect(na.sal).toBe(5300); expect(na.eenm).toBe(1150); expect(na.vragen).toEqual([]); expect(na.marge).toBe(na.md); expect(na.marge).toBeCloseTo(voor.marge - 1150, 2);
+    await S.herlaad(page); expect((await kijk()).vragen, 'het antwoord is bewaard').toEqual([]);
+  });
+  test('T8 b · "niets eenmaligs" is ook een antwoord; na het afsluiten verandert je antwoord alleen salaris en eenmalig', async ({ page }) => {
+    await S.boot(page);
+    const r = await page.evaluate(() => { const s = TX.find((t) => t.name === 'Werkgever' && t.date.slice(0, 7) === '2026-11'); s.amount += 900; categorize(s); SET.salSplit = { vast: 5000, key: recurKey(s), naam: 'Werkgever', marge: 0 }; save();
+      const nov = () => { const x = margePerioden().find((y) => y.start === '2026-11-24'); return [x.salaris, x.eenmInk, x.marge, x.salVraag.length]; }, a = nov(); periodeAfsluiten('P:2026-11-24'); margeSalAntw(s.id, '900'); const b = nov(); margeSalAntw(s.id, 0); return { a, b, c: nov() }; });
+    expect(r).toEqual({ a: [5900, 0, 2180, 1], b: [5000, 900, 1280, 0], c: [5900, 0, 2180, 0] });
+  });
+
+  test('T9 · de opbouw noemt de drie grootste vaste posten, en samen met de rest zijn ze de regel', async ({ page }) => {
+    await S.boot(page);
+    const r = await page.evaluate(({ BET }) => { let i = 0; for (const [n, a] of [['Lease Voorbeeld', -430], ['Krant Voorbeeld', -15]]) { const t = { id: '', date: '2026-11-2' + (6 + i++), amount: a, acc: BET, name: n, desc: 'SEPA INCASSO ALGEMEEN DOORLOPEND ' + n.toUpperCase(), typ: '', ref: '', src: 'csv', accName: '', refNums: [] }; categorize(t); OVR[t.id] = 'sport'; SET.fixOvrM = Object.assign({}, SET.fixOvrM, { [recurKey(t)]: 'fixed' }); TX.push(t); } save(); buildAccMeta(); openMarge();
+      const e = document.querySelector('[data-margeopbouw="2026-11-24"] [data-opbouw="vast"]'); return { t: e.querySelector('[data-margevastposten]').textContent.replace(/\s+/g, ' '), som: [...e.querySelectorAll('[data-vastpost]')].reduce((a, x) => a + +x.dataset.bedrag, 0) + +e.querySelector('[data-vastrest]').dataset.vastrest, vast: +e.dataset.bedrag, loopt: document.querySelectorAll('[data-margeopbouw="2026-12-24"] [data-vastpost]').length }; }, { BET: S.BET });
+    expect(r.t).toBe('Huur Voorbeeld €1.000, Lease Voorbeeld €430, Sportclub Voorbeeld €120, 1 andere €15'); expect(r.som).toBe(r.vast); expect(r.vast).toBe(1565); expect(r.loopt).toBeGreaterThan(0);
   });
 
   test('T4 · "Hoe vast ben je?" telt alleen de voorbije periodes; met een periode "nog te weinig perioden"', async ({ page }) => {

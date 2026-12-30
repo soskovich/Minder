@@ -10109,7 +10109,7 @@ function openAfsluiting(M){ renderAfsluitSheet(M); showSheetBg(); }
    met de indeling, en wat er in de periode uitging), met één knop. De volledige punten-lijst per periode is een vervolg; november
    (1–23) en de maanden lopen nog via de maand-machinerie hierboven. */
 function periodeAfsluiten(key){ if(!afsluitPeriodeKey(key)) return; SET.maandAfsluiting=SET.maandAfsluiting||{};
-  let P=null; try{ P=periodeVan(key.slice(2)); }catch(_){} SET.maandAfsluiting[key]={op:vandaagYMD(), start:key.slice(2), eind:P?P.eind:''}; try{ margeVastLeg(); }catch(_){} save(); closeSheet(); render(); }
+  let P=null; try{ P=periodeVan(key.slice(2)); }catch(_){} SET.maandAfsluiting[key]={op:vandaagYMD(), start:key.slice(2), eind:P?P.eind:''}; try{ margeVastLeg(key.slice(2)); }catch(_){} save(); closeSheet(); render(); }
 function renderAfsluitPeriode(key){ let P=null; try{ P=periodeVan(key.slice(2)); }catch(_){} if(!P){ closeSheet(); return; }
   let BP=null; try{ BP=budgetVoorPeriode({ym:P.ym, dagen:P.dagen}); }catch(_){}
   const AU=afsluitUitgegeven(key); let spend=AU?AU.r.potjes+AU.r.zonder:0;   // v510 punt 3: dezelfde bron en hetzelfde venster als Inzichten
@@ -14514,7 +14514,7 @@ function salWeekdag(ymd){ return new Date(String(ymd).slice(0,10)+'T12:00:00').g
 /* de bron van je salaris: de partij van salarisBetalingLaatst() (blok 20), met zijn betalingen, een per dag */
 function salBron(){ return bkMemo('salBron', ()=>{ let sl=null; try{ sl=salarisBetalingLaatst(nextYM(thisYM())); }catch(_){} if(!sl) return null;
   if(holdingPartij(sl)) return null;   // v510b punt 4: de holding is nooit je salarisbron (salarisKandidaat() laat hem al weg; dit is de tweede lezer)
-  const key=recurKey(sl), dagen=[...new Set(TX.filter(t=>!t.pending && t.amount>0 && recurKey(t)===key && (CATS[catOf(t)]||{}).type==='income' && !(SET.onregelmatig&&SET.onregelmatig[t.id])).map(t=>t.date.slice(0,10)))].sort();
+  const key=recurKey(sl), dagen=[...new Set(TX.filter(t=>!t.pending && t.amount>0 && recurKey(t)===key && (CATS[catOf(t)]||{}).type==='income' && !(onregelmatigBedrag(t)>=t.amount-0.005)).map(t=>t.date.slice(0,10)))].sort();   // v561 ronde 2: een salaris waarvan een DEEL eenmalig is blijft een salarisdag
   let naam=String(txNaam(sl)||'').replace(/[\s.,;:\u00b7-]+$/,'').trim(); if(!naam) naam=titleCase(cleanMerch(sl.name||'')||sl.name||key);   // zonder losse leestekens, zoals inkomenBron() (v365)
   return {sl, key, naam, dagen, acc:sl.acc}; }, r=>r?{...r, dagen:r.dagen.slice()}:r); }
 /* de regel: jouw antwoord, anders de dag die het vaakst voorkomt bij betalingen op een werkdag (di-vr; een maandag kan een
@@ -16111,7 +16111,15 @@ function salAfspraakVan(ym){ const SV=SET.salVerdeling; if(!SV || !SV.rek) retur
   const H=SET.salVerdelingOud||{}, k=Object.keys(H).filter(x=>x<=ym && H[x] && H[x].rek).sort().pop(); if(k) return H[k];
   const V=SV.vorige; if(!V || !V.rek || (V.salYM && V.salYM>ym)) return null;
   return {op:V.op, salYM:V.salYM||ym, rek:V.rek, opzij:V.opzij, reserveringen:V.reserveringen, salAcc:SV.salAcc, resAcc:SV.resAcc}; }
-function salAfspraakBewaar(nieuwYm){ let ym=null; try{ const SP=salPeriode(); ym=SP&&SP.cur&&SP.cur.ym; }catch(_){} if(!ym || !nieuwYm || nieuwYm<=ym) return; const A=salAfspraakVan(ym); if(!A) return;
+/* v561 ronde 2: DE VERDELING DIE AANTOONBAAR BIJ DIT SALARIS HOORT, voor wat achteraf over een voorbije periode gaat (margeInlegVan). GEMETEN door de
+   gebruiker: drie voorbije perioden zonder bewaarde verdeling lazen de terugval van salAfspraakVan() (SET.salVerdeling.vorige zonder salYM, voor elke maand
+   goed gekeurd) en verschoven dus met elke nieuwe verdeling. Hier telt alleen een afspraak met een eigen salarismaand, op of voor ym; anders null. */
+function salAfspraakBewaard(ym){ if(!ym) return null; const H=SET.salVerdelingOud||{}, L=Object.keys(H).filter(k=>H[k] && H[k].rek).map(k=>({ym:k, A:H[k]})), SV=SET.salVerdeling;
+  if(SV && SV.rek){ const y=salAfspraakYm(SV); if(y) L.push({ym:y, A:SV}); const V=SV.vorige; if(V && V.rek && V.salYM && !H[V.salYM]) L.push({ym:V.salYM, A:V}); }
+  const k=L.filter(x=>x.ym<=ym).sort((a,b)=>a.ym<b.ym?-1:a.ym>b.ym?1:0).pop(); return k?k.A:null; }
+function salAfspraakBewaar(nieuwYm){ let ym=null;
+  /* v561 ronde 2: de verdeling die je vervangt blijft bij zijn eigen salaris staan, anders verliest een voorbije periode haar afspraak bij de tweede nieuwe */
+  { const S0=SET.salVerdeling, y=salAfspraakYm(S0); if(S0 && S0.rek && y && nieuwYm && y<nieuwYm){ const c=Object.assign({}, S0, {salYM:y}); delete c.vorige; delete c.voor; SET.salVerdelingOud=Object.assign({}, SET.salVerdelingOud||{}, {[y]:c}); } } try{ const SP=salPeriode(); ym=SP&&SP.cur&&SP.cur.ym; }catch(_){} if(!ym || !nieuwYm || nieuwYm<=ym) return; const A=salAfspraakVan(ym); if(!A) return;
   const H=SET.salVerdelingOud=SET.salVerdelingOud||{}; const c=Object.assign({}, A); delete c.vorige; delete c.voor; H[ym]=c;
   for(const k of Object.keys(H).sort().slice(0,-SALV_OUD_MAX)) delete H[k]; }
 /* v558b: WAT OVER DE LOPENDE PERIODE GAAT, LEEST DE AFSPRAAK VAN DIE PERIODE; WAT VOORUITKIJKT, LEEST DE NIEUWSTE. GEMETEN op 29 dec: na het
@@ -32211,7 +32219,7 @@ function periodeStandNu(){
 /* v561: het inkomen van een salarisperiode t/m tot, in centen: salaris, vergoedingen, eenmalig (salEenm: het deel daarvan dat in de salarisstorting zat) en
    overig. Lezers: periodeTegelData() (de lopende periode) en margePeriode() (elke periode). */
 function periodeInk(P, tot){
-  const ink={salaris:0, verg:0, eenmalig:0, overig:0, totaal:0, salEenm:0}; let salKey=null; try{ const B=salBron(); salKey=B?B.key:null; }catch(_){}
+  const ink={salaris:0, verg:0, eenmalig:0, overig:0, totaal:0, salEenm:0, salTx:[]}; let salKey=null; try{ const B=salBron(); salKey=B?B.key:null; }catch(_){}
   /* v551y (punt 1): HET SALARIS VAN DE VOLGENDE PERIODE DAT AL BINNEN IS hoort bij de volgende periode. Gemeten op de back-up van 21 dec (salaris
      op 21 dec, de periode loopt tot 23 dec): "Binnen deze periode" telde twee salarissen en "Uit inkomen" rekende zijn percentage daarmee.
      salVolgendBinnen(P) is de ene bron (de storting die salStortingen aan de maand van de volgende periode toewijst, binnen deze periode en voor de
@@ -32221,7 +32229,7 @@ function periodeInk(P, tot){
   let vroegD=null; try{ vroegD=salVroegVoor(P.ym); }catch(_){} if(!(vroegD && vroegD<P.start)) vroegD=null;
   for(const t of telbareTx()){ const d=String(t.date).slice(0,10); if(!(t.amount>0) || d>tot) continue; if(d<P.start && !(vroegD && d===vroegD && salKey && recurKey(t)===salKey)) continue; if(volgIds.has(t.id)) continue; const c=CATS[catOf(t)]; if(!c || c.type!=='income') continue;
     let S=null; try{ S=salSplitsing(t); }catch(_){}
-    if(S){ ink.salaris+=S.salaris; ink.verg+=S.verg; ink.eenmalig+=S.eenmalig; ink.salEenm+=S.eenmalig; } else { const e=inkomenEenmalig(t); ink.eenmalig+=e; if(salKey && recurKey(t)===salKey){ ink.salaris+=t.amount-e; ink.salEenm+=e; } else ink.overig+=t.amount-e; }
+    if(S){ ink.salaris+=S.salaris; ink.verg+=S.verg; ink.eenmalig+=S.eenmalig; ink.salEenm+=S.eenmalig; ink.salTx.push(t); } else { const e=inkomenEenmalig(t); ink.eenmalig+=e; if(salKey && recurKey(t)===salKey){ ink.salaris+=t.amount-e; ink.salEenm+=e; ink.salTx.push(t); } else ink.overig+=t.amount-e; }
     ink.totaal+=t.amount; }
   return ink; }
 function periodeTegelData(){ return bkMemo('periodeTegelData', ()=>{
@@ -33178,7 +33186,10 @@ function margeDataKern(){
   const salVolg=S.sal&&S.sal.binnen?S.sal.datum:null;
   const salTx=geboekt.filter(t=>t.amount>0 && salK && recurKey(t)===salK && String(t.date).slice(0,10)!==salVolg);
   let salaris=salTx.reduce((a,t)=>a+t.amount,0), salVerwacht=false, salExtra=0;
-  if(!salTx.length){ let v=0; try{ v=+inkVast()||0; }catch(_){} if(!(v>0)){ try{ v=+baseIncome()||0; }catch(_){} } salaris=v; salExtra=v; salVerwacht=true; }
+  /* v561 ronde 2: kwam het salaris van deze periode voor de start binnen, dan telt die boeking zonder haar eenmalige deel, en niet je vaste salaris */
+  let salVroeg=null; if(!salTx.length){ try{ const d=salVroegVoor(P.ym); if(d && d<P.start) salVroeg=d; }catch(_){} }
+  if(salVroeg){ let v=0; for(const t of TX) if(t.amount>0 && !t.pending && salK && recurKey(t)===salK && String(t.date).slice(0,10)===salVroeg && (CATS[catOf(t)]||{}).type==='income') v+=margeSalarisVan(t).salaris; if(v>0){ salaris=v; salExtra=v; salVerwacht=true; } else salVroeg=null; }
+  if(!salTx.length && !salVroeg){ let v=0; try{ v=+inkVast()||0; }catch(_){} if(!(v>0)){ try{ v=+baseIncome()||0; }catch(_){} } salaris=v; salExtra=v; salVerwacht=true; }
   const nu=S.start;   // zonder het salaris van de volgende periode (periodeStandEind)
   /* de benoemde delen */
   let uitDoel=0, res=0, uitgeleend=0, terug=0; const uitDoelPer={}, uitDoelDag={}, uitgeleendTx=[], terugTx=[], resTx=[];
@@ -33205,14 +33216,14 @@ function margeDataKern(){
     koppel={budget:B.Bud, projectie:B.P, buiten, onder:onderB, rest, xG, bb, afr, vast:r2(vastS), vastNa, extra}; }
   const stand=margeStand(marge, aanvoer);
   return {S, T, P, vd, begin:r2(begin), rekBegin:r2(rekNu-sinds), contantNu:r2(contantNu), contantBegin:r2(contantBegin), opn:r2(opn), opnTx, kasUit:r2(kasUit),
-    salaris:r2(salaris), salTx, salVerwacht, salVolg, vastBet:r2(vastBet), potGemeten:r2(potGemeten), uitDoel:r2(uitDoel), uitDoelPer, uitDoelDag, res:r2(res), resTx,
+    salaris:r2(salaris), salTx, salVerwacht, salVroeg, salVolg, vastBet:r2(vastBet), potGemeten:r2(potGemeten), uitDoel:r2(uitDoel), uitDoelPer, uitDoelDag, res:r2(res), resTx,
     uitgeleend:r2(uitgeleend), uitgeleendTx, terug:r2(terug), terugTx, groeien:r2(groeien), nu:r2(nu), vastNog, potNog, eind:r2(eind), onder:r2(onder),
     netto:r2(netto), aanvoer:r2(aanvoer), lagen, inleg:r2(inleg), marge:r2(marge), stand, ring:aanvoer>0?Math.min(Math.max(marge/aanvoer,0),1):0, koppel, geboekt, act}; }
 /* ===== v561 · DE MARGE PER SALARISPERIODE (foutenlijst 105, mockup "Minder marge per periode") =====
    marge = salaris − vaste lasten − uit inkomen − inleg − eenmalig zonder dekking. Wat uit een reservering, een doel of je spaargeld betaald is drukt
    niet op de marge en staat apart als "uit je reserves"; eenmalig inkomen (nabetaling, vakantiegeld) telt niet in het salaris en is een eigen regel.
    EEN VOORBIJE PERIODE (margePeriodeKern) telt uit je boekingen: uitgegevenStand() en eruitVenster() (dezelfde groepen als Inzichten), periodeInk() en de
-   inleg volgens de afspraak van DIE periode (lagenPlan(); zonder afspraak wat er werkelijk opzij ging, gemeten). DE LOPENDE PERIODE (margeLopend)
+   inleg die toen gold of gebeurde (margeInlegVan()). DE LOPENDE PERIODE (margeLopend)
    is margeData(): de laatste staaf en de tegel zijn hetzelfde getal. Bij het afsluiten legt margeVastLeg() de uitkomst vast in SET.margeVast[start];
    daarna leest margePeriode() die, dus een latere herindeling verandert hem niet. Tijdens het tekenen wordt niets geschreven. */
 const MARGE_PERIODEN=6, MARGE_MIN_AF=2, MARGE_POSTEN=3;
@@ -33220,18 +33231,34 @@ const MARGE_PERIODEN=6, MARGE_MIN_AF=2, MARGE_POSTEN=3;
 let _margePMemo={k:'', m:new Map()};
 function margePMemo(naam, fn){ const k=_dataGen+'|'+vandaagYMD()+'|'+voorbeeldSleutel()+'|'+JSON.stringify(SET.salVerwachtDatum||{});
   if(_margePMemo.k!==k) _margePMemo={k, m:new Map()}; const M=_margePMemo.m; if(M.has(naam)) return M.get(naam); const v=fn(); M.set(naam, v); return v; }
-/* de inleg van een voorbije periode: volgens de afspraak van die periode, anders gemeten (stortingen op je spaar- en reserveringsrekening en naar je
-   beleggingen, zonder het eenmalige inkomen dat je opzij zette) */
-function margeInlegVan(P, eenmalig){ const OV=opzijVenster(P), PW={start:OV.start, eind:OV.eind, ym:P.ym, perStart:P.start, perEind:P.eind};
-  let SV=null; try{ SV=salAfspraakNu(P.ym); }catch(_){} if(SV && SV.rek){ const L=lagenPlan(PW, SV); return {bedrag:L.som, bron:'plan'}; }
-  const sav=new Set(n26SavingsAccounts()); let ra=''; try{ ra=resAccId()||''; }catch(_){}
-  /* de rijen van savedTxRange() en resStortingen(), geen eigen telling over je spaarrekening (spaarinleg-netto) */
-  let c=savedTxRange(OV.start, OV.eind).filter(t=>t.amount>0 && !t.pending && !spaarTussenEigen(t, sav)).reduce((a,t)=>a+t.amount,0);
-  if(ra && !sav.has(ra)) c+=resStortingen(OV.start, OV.eind);
-  for(const t of txTussen(OV.start, OV.eind)) if(t.amount<0 && !t.pending && bezitVan(t)) c-=t.amount;
-  return {bedrag:Math.round(Math.max(c-Math.max(+eenmalig||0,0),0)*100)/100, bron:'gemeten'}; }
+/* DE INLEG VAN EEN VOORBIJE PERIODE IS WAT ER TOEN GOLD OF GEBEURDE (ronde 2), nooit je plan van nu. Is er een verdeling die bij dat salaris bewaard is
+   (salAfspraakBewaard), dan opzij en reserveringen volgens die verdeling; anders gemeten: de stortingen op je spaar- en reserveringsrekening
+   (margeInlegGestort). Wat naar je beleggingen ging is altijd gemeten, want het bedrag bij een belegging is een instelling van nu. */
+function margeInlegVan(P){ const OV=opzijVenster(P), r2=x=>Math.round(x*100)/100, G=margeInlegGestort(OV.start, OV.eind);
+  let SV=null; try{ SV=salAfspraakBewaard(P.ym); }catch(_){}
+  if(SV){ const L=lagenPlan({start:OV.start, eind:OV.eind, ym:P.ym, perStart:P.start, perEind:P.eind}, SV); return {bedrag:r2(L.som-Math.round(L.pG)+G.beleggen), bron:'plan'}; }
+  return {bedrag:r2(G.sparen+G.beleggen), bron:'gemeten'}; }
+/* gemeten: elke bijschrijving op een laag-rekening (spaar of reserveringen; ook die van een automatische regel zoals Income Sorter), zonder rente en
+   zonder geld dat van een andere laag-rekening kwam; en elke afschrijving naar een belegging, zonder wat van zo'n laag-rekening ging (dat telde al) */
+function margeInlegGestort(van, tot){ const laag=new Set(n26SavingsAccounts()); try{ const ra=resAccId(); if(ra) laag.add(ra); }catch(_){}
+  const L=txTussen(van, tot).filter(t=>!t.pending), som=X=>X.reduce((a,t)=>a+Math.abs(t.amount),0);
+  return {sparen:som(L.filter(t=>t.amount>0 && laag.has(t.acc) && catOf(t)!=='rente' && !spaarTussenEigen(t, laag))), beleggen:som(L.filter(t=>t.amount<0 && !laag.has(t.acc) && bezitVan(t)))}; }
+/* HET SALARIS VAN EEN PERIODE IS DE BOEKING, min het HERKENDE eenmalige deel (ronde 2, deel c): je antwoord op de salarissplitsing, of de vlag onregelmatig.
+   Je vaste salaris uit de instellingen maakt van het meerdere geen eenmalig inkomen; het zegt alleen dat er iets te vragen valt. Zonder vast salaris is
+   die maat de mediaan van je andere salarisboekingen. Een vraag per boeking; het antwoord staat waar de app het al las (salSplitAntw, onregelmatig). */
+const MARGE_SAL_AFWIJK=0.1;
+function margeSalarisVan(t){ const r2=x=>Math.round(x*100)/100, uit=(e, vraag)=>({id:t.id, datum:String(t.date).slice(0,10), bedrag:r2(t.amount), eenmalig:r2(e), salaris:r2(t.amount-e), vraag:!!vraag});
+  if((SET.salEenmalig||{})[t.id]) return uit(Math.min(Math.max(+SET.salEenmalig[t.id].eenmalig||0,0), t.amount), false);
+  let S=null; try{ S=salSplitsing(t); }catch(_){} if(S && S.antw && salSplitAntwVerg(S.antw)!=null) return uit(S.eenmalig, false);
+  const o=onregelmatigBedrag(t); if(o>0) return uit(o, false);
+  if(S) return uit(0, (S.regel==='b' || S.regel==='e') && S.bedrag-S.vast>=SALSPLIT_MELD_MIN);
+  const A=telbareTx().filter(x=>x!==t && x.amount>0 && catOf(x)===catOf(t) && recurKey(x)===recurKey(t)).map(x=>x.amount-onregelmatigBedrag(x)); if(A.length<2) return uit(0, false);
+  const m=mediaan(A), d=t.amount-m; return uit(0, d>=SALSPLIT_MELD_MIN && d>m*MARGE_SAL_AFWIJK); }
+/* salaris, eenmalig inkomen en de open vraag van een periode; de boekingen kiest periodeInk() (dezelfde als "Binnen deze periode") */
+function margeSalaris(P, tot){ const I=periodeInk(P, tot), D=I.salTx.map(margeSalarisVan), som=k=>Math.round(D.reduce((a,x)=>a+x[k]*100,0))/100;
+  return {salaris:som('salaris'), salEenm:som('eenmalig'), los:Math.round((I.eenmalig-I.salEenm)*100)/100, overig:Math.round(I.overig*100)/100, vraag:D.filter(x=>x.vraag).map(x=>({id:x.id, datum:x.datum, bedrag:x.bedrag}))}; }
 /* de uitgaven van een venster: vast, uit inkomen en eenmalig drukken op de marge, uit een doel en uit een reservering niet */
-function margeUitgaven(P, tot, U, terugL){ U=U||uitgegevenStand({start:P.start, eind:tot}); const E=eruitVenster(P.start, tot, U, terugL||vastTerugLijst(U, [])), c=E.cent, r2=x=>Math.round(x*100)/100;
+function margeUitgaven(P, tot, U, terugL, nogL){ U=U||uitgegevenStand({start:P.start, eind:tot}); const E=eruitVenster(P.start, tot, U, terugL||vastTerugLijst(U, [])), c=E.cent, r2=x=>Math.round(x*100)/100;
   const o={vast:c.vast, uit:c.potjes+c.terug+c.zonder+c.buiten, eenmalig:c.eenmalig, doel:c.doel, res:c.reservering}, resPer={};
   const bij=(t,v)=>{ const n=txNaam(t); (resPer[n]=resPer[n]||{naam:n, soort:'res', n:0, bedrag:0}).n++; resPer[n].bedrag+=v; };
   for(const t of E.resTx) bij(t, uitReserveringBedrag(t));
@@ -33241,21 +33268,28 @@ function margeUitgaven(P, tot, U, terugL){ U=U||uitgegevenStand({start:P.start, 
     o.res+=x; if(inVast.has(t)) o.vast-=x; else if(geenNormTx(t) && eenmaligLabel(t)) o.eenmalig-=x; else o.uit-=x; bij(t, x); }
   const posten=Object.keys(E.perDoel).map(id=>({naam:id===PLAN_NF?'Noodfonds':doelNaamVan(id)||'een verwijderd doel', soort:id===PLAN_NF?'spaar':'doel', n:E.perDoel[id].tx.length, bedrag:r2(E.perDoel[id].c)}))
     .concat(Object.values(resPer).map(x=>Object.assign(x, {bedrag:r2(x.bedrag)}))).sort((a,b)=>b.bedrag-a.bedrag || (a.naam<b.naam?-1:1));
-  for(const k in o) o[k]=r2(o[k]); return Object.assign(o, {reserves:r2(o.doel+o.res), posten}); }
-function margePeriodeKern(P){ const I=periodeInk(P, P.eind), r2=x=>Math.round(x*100)/100, salaris=r2(I.salaris+I.verg); if(!(salaris>0)) return null;
-  const G=margeUitgaven(P, P.eind), L=margeInlegVan(P, I.eenmalig);
-  return {start:P.start, eind:P.eind, ym:P.ym, salaris, eenmInk:r2(I.eenmalig), overigInk:r2(I.overig), vast:G.vast, uit:G.uit, eenmalig:G.eenmalig, inleg:L.bedrag, inlegBron:L.bron,
-    marge:r2(salaris-G.vast-G.uit-L.bedrag-G.eenmalig), reserves:G.reserves, posten:G.posten}; }
-/* een voorbije periode: vastgelegd, anders live */
-function margePeriode(P){ if(!P) return null; const V=(SET.margeVast||{})[P.start]; if(V) return Object.assign({}, V, {vast_:true});
-  return margePMemo('p|'+P.start, ()=>margePeriodeKern(P)); }
+  for(const k in o) o[k]=r2(o[k]);
+  /* ronde 2 (deel d): de vaste posten, per partij, grootste eerst; een lopende periode telt ook wat er nog komt */
+  const vp={}, vast=(key,naam,v)=>{ const x=vp[key]=vp[key]||{naam, bedrag:0}; x.bedrag+=v; };
+  for(const t of U.tx.vast) vast(recurKey(t), txNaam(t), uitgaveNorm(t)-Math.max(margeReservering(t)-(+uitReserveringBedrag(t)||0),0)); for(const x of nogL||[]) vast(x.key||x.naam, x.naam, +x.bedrag||0);
+  const vastPosten=Object.values(vp).map(x=>({naam:x.naam, bedrag:r2(x.bedrag)})).filter(x=>x.bedrag>0.004).sort((a,b)=>b.bedrag-a.bedrag || (a.naam<b.naam?-1:1));
+  return Object.assign(o, {reserves:r2(o.doel+o.res), posten, vastPosten}); }
+function margePeriodeKern(P){ const S=margeSalaris(P, P.eind), r2=x=>Math.round(x*100)/100; if(!(S.salaris>0)) return null;
+  const G=margeUitgaven(P, P.eind), L=margeInlegVan(P);
+  return {start:P.start, eind:P.eind, ym:P.ym, salaris:S.salaris, eenmInk:r2(S.salEenm+S.los), overigInk:S.overig, vast:G.vast, uit:G.uit, eenmalig:G.eenmalig, inleg:L.bedrag, inlegBron:L.bron,
+    marge:r2(S.salaris-G.vast-G.uit-L.bedrag-G.eenmalig), reserves:G.reserves, posten:G.posten, vastPosten:G.vastPosten, salVraag:S.vraag}; }
+/* een voorbije periode: vastgelegd, anders live. Stond bij het afsluiten je salarisvraag nog open, dan verandert je antwoord alleen salaris en eenmalig. */
+function margePeriode(P){ if(!P) return null; const V=(SET.margeVast||{})[P.start]; if(!V) return margePMemo('p|'+P.start, ()=>margePeriodeKern(P));
+  const uit=Object.assign({}, V, {vast_:true}); if(!(V.salVraag||[]).length) return uit;
+  return margePMemo('v|'+P.start, ()=>{ let af=0; const open=[]; for(const x of V.salVraag){ const t=TX.find(y=>y.id===x.id), S=t?margeSalarisVan(t):null; if(!S || S.vraag) open.push(x); else af+=S.eenmalig; }
+    const r2=x=>Math.round(x*100)/100; return Object.assign(uit, {salaris:r2(V.salaris-af), eenmInk:r2(V.eenmInk+af), marge:r2(V.marge-af), salVraag:open}); }); }
 /* de lopende periode, uit margeData(): dezelfde termen, zodat de regels precies op de marge van de tegel uitkomen. Eenmalig inkomen dat al in deze
-   verwachting zit (het saldo kent geen verschil) staat apart; het salaris dat voor de start binnenkwam rekent margeData() met je vaste salaris. */
-function margeLopend(){ return margePMemo('lopend', ()=>{ const M=margeData(); if(!M) return null; const r2=x=>Math.round(x*100)/100, P=M.P, I=periodeInk(P, M.T.tot), G=margeUitgaven(P, M.T.tot, M.T.U, M.T.vastTerug);
-  const buiten=M.salVerwacht?I.salEenm:0, inSal=M.salVerwacht?0:I.salEenm, los=I.eenmalig-I.salEenm, mee=inSal+los+I.overig;
-  let vroeg=null; try{ vroeg=salVroegVoor(P.ym); }catch(_){}
-  return {loopt:true, start:P.start, eind:P.eind, ym:P.ym, salaris:r2(M.salaris-inSal), salVerwacht:M.salVerwacht && !vroeg, vroeg, eenmInk:r2(buiten), eenmMee:r2(mee), overigInk:0, vast:r2(M.vastBet+M.vastNog),
-    uit:r2(M.potGemeten+M.potNog-G.eenmalig+los+I.overig), eenmalig:G.eenmalig, inleg:M.inleg, inlegBron:'plan', marge:M.marge, reserves:G.reserves, posten:G.posten}; }); }
+   verwachting zit (het saldo kent geen verschil) staat apart. */
+function margeLopend(){ return margePMemo('lopend', ()=>{ const M=margeData(); if(!M) return null; const r2=x=>Math.round(x*100)/100, P=M.P, S=margeSalaris(P, M.T.tot), G=margeUitgaven(P, M.T.tot, M.T.U, M.T.vastTerug, (M.T.V&&M.T.V.vastNogLijst)||[]);
+  /* een salaris van voor de start zit al zonder zijn eenmalige deel in margeData(); een salaris in de periode zit er met dat deel in (het saldo) */
+  const inSal=M.salVerwacht?0:S.salEenm, mee=inSal+S.los+S.overig;
+  return {loopt:true, start:P.start, eind:P.eind, ym:P.ym, salaris:r2(M.salaris-inSal), salVerwacht:M.salVerwacht && !M.salVroeg, vroeg:M.salVroeg, eenmInk:M.salVroeg?S.salEenm:0, eenmMee:r2(mee), overigInk:0, vast:r2(M.vastBet+M.vastNog),
+    uit:r2(M.potGemeten+M.potNog-G.eenmalig+S.los+S.overig), eenmalig:G.eenmalig, inleg:M.inleg, inlegBron:'plan', marge:M.marge, reserves:G.reserves, posten:G.posten, vastPosten:G.vastPosten, salVraag:S.vraag}; }); }
 /* de voorbije periodes, nieuwste eerst: terug zolang er een periode met een salarisstorting is */
 function margeVoorbij(n){ const vd=vandaagYMD(), uit=[]; let P=null; try{ P=periodeVan(vd); }catch(_){} if(!P || P.soort!=='periode') return uit;
   for(let i=0; i<n; i++){ P=vorigePeriode(P); if(!P) break; const R=margePeriode(P); if(!R) break; uit.push(R); } return uit; }
@@ -33264,12 +33298,30 @@ function margePerioden(){ return margePMemo('lijst', ()=>{ const L=margeLopend()
 /* "Hoe vast ben je?": alleen voorbije periodes, de lopende telt nooit mee */
 function margeVastheid(R){ const A=R.filter(x=>!x.loopt); if(A.length<MARGE_MIN_AF) return {genoeg:false, n:A.length};
   return {genoeg:true, n:A.length, positief:A.filter(x=>x.marge>0).length, gemiddeld:Math.round(A.reduce((a,x)=>a+x.marge,0)/A.length)}; }
-/* vastleggen: een voorbije periode die is afgesloten, of die voor een afgesloten periode ligt. Geeft true als er iets bij kwam. */
-function margeVastLeg(){ const A=Object.keys(SET.maandAfsluiting||{}).filter(k=>k.slice(0,2)==='P:').map(k=>k.slice(2)).sort(), laatst=A[A.length-1]; if(!laatst || voorbeeldSleutel()) return false;
-  let P=null, bij=false; try{ P=periodeVan(vandaagYMD()); }catch(_){} if(!P || P.soort!=='periode') return false;
-  for(let i=0; i<MARGE_PERIODEN-1; i++){ P=vorigePeriode(P); if(!P) break; if(P.start>laatst || (SET.margeVast||{})[P.start]) continue; const R=margePeriodeKern(P); if(!R) break;
-    SET.margeVast=SET.margeVast||{}; SET.margeVast[P.start]=Object.assign(R, {op:vandaagYMD()}); bij=true; }
-  return bij; }
+/* VASTLEGGEN GEBEURT ALLEEN BIJ HET AFSLUITEN (periodeAfsluiten: de pop-up en de Terugblik), en alleen de periode die je afsluit. In ronde 1 riep het
+   opstarten dit ook aan, en dat legde bij een afgesloten periode ook elke periode ervoor vast, met de verdeling van dat moment. */
+function margeVastLeg(start){ if(!start || voorbeeldSleutel() || (SET.margeVast||{})[start]) return false;
+  let P=null; try{ P=periodeVan(start); }catch(_){} if(!P || P.soort!=='periode' || P.start!==start){ P=null; let Q=null; try{ Q=periodeVan(vandaagYMD()); }catch(_){} for(let i=0; i<MARGE_PERIODEN && Q; i++){ Q=vorigePeriode(Q); if(Q && Q.start===start){ P=Q; break; } } } if(!P) return false;
+  const R=margePeriodeKern(P); if(!R) return false; SET.margeVast=Object.assign({}, SET.margeVast||{}, {[start]:Object.assign(R, {op:vandaagYMD()})}); return true; }
+/* eenmalig: een vastlegging uit ronde 1 zonder afsluiting, of van een andere dag dan die afsluiting, is bij het opstarten gemaakt en gaat weg */
+function margeVastMigreer(){ if(SET.margeVast561) return false; SET.margeVast561=vandaagYMD(); const V=SET.margeVast||{}, A=SET.maandAfsluiting||{};
+  for(const k of Object.keys(V)){ const a=A['P:'+k]; if(!a || a.op!==V[k].op) delete V[k]; } if(!Object.keys(V).length) delete SET.margeVast; return true; }
+/* ----- de vraag over het eenmalige deel van een salarisboeking (ronde 2, deel c) ----- */
+function openMargeSal(id){ const t=TX.find(x=>x.id===id); if(!t) return; const q=esc(id).replace(/'/g,"\\'");
+  $('#sheet').innerHTML=`<div class="grab"></div><div id="margeSalSheet"><div class="htitle" style="margin:0">Zat hier iets eenmaligs in?</div>
+    <div class="small" style="margin:6px 0 10px;line-height:1.5">Je salaris van ${esc(dagKort(t.date))} was ${nwB(euroC(t.amount))}. Vakantiegeld, een bonus of een nabetaling telt niet mee in je marge.</div>
+    <label class="fld">Eenmalig deel (€)</label><input id="margeSalVeld" type="text" inputmode="decimal" placeholder="bedrag" style="width:100%;padding:8px">
+    <button class="btn sec" data-margesalzet style="margin-top:10px" onclick="margeSalAntw('${q}', document.getElementById('margeSalVeld').value)">Dit deel was eenmalig</button>
+    <button class="btn sec" data-margesalniets style="margin-top:8px" onclick="margeSalAntw('${q}', 0)">Niets eenmaligs</button>
+    <button class="btn sec" style="margin-top:8px" onclick="openMarge()">Terug</button></div>`; showSheetBg(); }
+/* het antwoord geldt voor de hele app: met een ingesteld vast salaris is het de salarissplitsing (wat boven je vaste salaris uitkomt en niet eenmalig is,
+   zijn vergoedingen), anders de vlag onregelmatig. salEenmalig[id] zegt dat je antwoordde, ook bij niets. */
+function margeSalAntw(id, w){ const t=TX.find(x=>x.id===id); if(!t) return; const v=typeof w==='number'?w:bedragIn(w);
+  if(v==null || (typeof w!=='number' && !(v>0))){ toast('Vul het eenmalige bedrag in, of kies Niets eenmaligs'); return; } if(v<0 || v>t.amount){ toast(`Meer dan ${euroC(t.amount)} kan niet`); return; }
+  const e=Math.round(v*100)/100, S=salSplitsing(t);
+  if(S){ SET.salSplitAntw=Object.assign({}, SET.salSplitAntw||{}, {[id]:{verg:Math.round(Math.max(S.bedrag-S.vast-e,0)*100)/100, eenmalig:e, regel:S.regel==='c'?'b':S.regel, door:'jij', op:vandaagYMD()}}); salSplitLogZet({id, datum:S.datum, bedrag:S.bedrag, actie:'antwoord', eenmalig:e}); }
+  else if(e>0) SET.onregelmatig=Object.assign({}, SET.onregelmatig||{}, {[id]:e});
+  SET.salEenmalig=Object.assign({}, SET.salEenmalig||{}, {[id]:{eenmalig:e, op:vandaagYMD()}}); save(); try{ render(); }catch(_){} openMarge(); }
 /* ----- het sheet ----- */
 function margePM(v){ const r=Math.round(+v||0); return r===0?euro0(0):(r<0?'−':'+')+euro0(Math.abs(r)); }
 function margeMaandLabel(x){ const m=d=>MNAMES[+String(d).slice(5,7)-1], a=m(x.start), b=m(x.eind); return a===b?a:`${a}–${b}`; }
@@ -33281,15 +33333,19 @@ function margeStaafjes(R){ const H=92, hi=Math.max(1, ...R.map(x=>Math.max(x.mar
       <div data-margeb style="font-size:var(--fs-xs);margin-top:3px;white-space:nowrap;color:var(--mut)">${esc(margeMaandLabel(x))}</div><div data-margeb style="font-size:var(--fs-xs);font-weight:800;white-space:nowrap;color:${kl}">${m}</div><div data-margeb style="font-size:var(--fs-xs);white-space:nowrap;color:var(--mut2)">${r}</div></div>`; }).join('')}</div>
     <div class="small" data-margelegenda style="color:var(--mut2);margin-top:6px;line-height:1.5;font-size:var(--fs-xs)"><i style="display:inline-block;width:9px;height:9px;border-radius:2px;background:var(--green)"></i> marge · <i style="display:inline-block;width:9px;height:9px;border-radius:2px;background:var(--mut2)"></i> uit je reserves · <i style="display:inline-block;width:9px;height:9px;border-radius:2px;border:1px dashed var(--green)"></i> loopt</div>`; }
 function margePeriodeToggle(s){ const e=document.querySelector(`#margeSheet [data-margeopbouw="${s}"]`), p=document.querySelector(`#margeSheet [data-margepijl="${s}"]`); if(!e) return; const open=e.style.display==='none'; e.style.display=open?'':'none'; if(p) p.textContent=open?'▴':'▾'; }
+/* de drie grootste vaste posten, zodat een sprong tussen twee periodes te plaatsen is; de rest als een bedrag, samen de regel erboven */
+function margeVastRegel(x){ const L=x.vastPosten||[]; if(!L.length) return ''; const top=L.slice(0, MARGE_POSTEN), rest=Math.round((x.vast-top.reduce((a,p)=>a+p.bedrag,0))*100)/100, n=L.length-top.length;
+  return `<span data-margevastposten="${top.length}" style="display:block;overflow-wrap:anywhere">${top.map(p=>`<span data-vastpost data-bedrag="${p.bedrag}">${esc(p.naam)} <span data-margeb style="white-space:nowrap">${euro0(p.bedrag)}</span></span>`).join(', ')}${n>0?`, <span data-vastrest="${rest}">${n} andere <span data-margeb style="white-space:nowrap">${euro0(rest)}</span></span>`:''}</span>`; }
+function margeVraagRegel(x){ return (x.salVraag||[]).map(v=>`<div class="small" data-margesalvraag="${esc(v.id)}" role="button" onclick="openMargeSal('${esc(v.id).replace(/'/g,"\\'")}')" style="padding:0 0 9px;cursor:pointer;line-height:1.45"><span data-margeb style="white-space:nowrap">${euro0(v.bedrag)}</span> salaris · zat hier iets eenmaligs in? <span style="color:var(--teal);font-weight:700;white-space:nowrap">bedrag ›</span></div>`).join(''); }
 function margeOpbouw(x){ const rij=(k,l,v,sub,vet)=>`<div class="row small" data-opbouw="${k}" data-bedrag="${v.b}" style="justify-content:space-between;gap:8px;padding:3px 0;align-items:baseline"><span style="min-width:0;${vet?'font-weight:700':''}">${l}${sub?`<span style="display:block;color:var(--mut2);line-height:1.35">${sub}</span>`:''}</span><b data-margeb style="white-space:nowrap${v.uit?';color:var(--mut2)':''}">${v.t}</b></div>`;
   const plus=b=>({b, t:euro0(b)}), min=b=>({b, t:margePM(-b)}), kop=t=>`<div class="hlabel" style="margin:6px 0 2px">${t}</div>`;
   const P=x.posten||[], top=P.slice(0, MARGE_POSTEN), rest=P.slice(MARGE_POSTEN), SRT={doel:'uit spaardoel', spaar:'uit je spaargeld', res:'uit reservering'};
   return `<div data-margeopbouw="${esc(x.start)}" style="display:none;padding:0 0 8px 10px">${kop('Waar je salaris heen ging')}
-    ${rij('salaris', 'Salaris', plus(x.salaris), x.vroeg?`je vaste salaris, binnen op ${esc(dagKort(x.vroeg))}`:x.salVerwacht?'verwacht, nog niet binnen':'')}
+    ${rij('salaris', 'Salaris', plus(x.salaris), x.vroeg?`binnen op ${esc(dagKort(x.vroeg))}`:x.salVerwacht?'verwacht, nog niet binnen':'')}
     ${x.eenmMee?rij('eenmaligmee', 'Eenmalig en overig inkomen', plus(x.eenmMee), 'zit in deze verwachting; na het afsluiten telt het niet in je marge'):''}
-    ${rij('vast', 'Vaste lasten', min(x.vast), x.loopt?'betaald plus wat er nog komt':'')}
+    ${rij('vast', 'Vaste lasten', min(x.vast), (x.loopt?'betaald plus wat er nog komt':'')+margeVastRegel(x))}
     ${rij('uit', 'Uit inkomen', min(x.uit), x.loopt?'potjes en contant, met wat je nog verwacht':'potjes en contant')}
-    ${rij('inleg', 'Inleg', min(x.inleg), x.inlegBron==='gemeten'?'gemeten: van deze periode is geen verdeling bekend':'volgens je verdeling')}
+    ${rij('inleg', 'Inleg', min(x.inleg), x.inlegBron==='gemeten'?'gemeten: wat er naar sparen, reserveringen en beleggen ging':x.loopt?'volgens je verdeling':'volgens je verdeling van toen; beleggen gemeten')}
     ${rij('eenmalig', 'Eenmalig zonder dekking', min(x.eenmalig))}
     <div style="border-top:1px solid var(--line);margin-top:3px"></div>${rij('marge', 'Marge', {b:x.marge, t:margePM(x.marge)}, '', true)}
     ${x.eenmInk || x.overigInk?kop('Telt niet mee in je marge')+(x.eenmInk?rij('eenmink', 'Eenmalig inkomen', {b:x.eenmInk, t:margePM(x.eenmInk), uit:true}, 'nabetaling, vakantiegeld'):'')+(x.overigInk?rij('overigink', 'Overig inkomen', {b:x.overigInk, t:margePM(x.overigInk), uit:true}):''):''}
@@ -33298,7 +33354,7 @@ function margePeriodenHtml(){ let R=[]; try{ R=margePerioden(); }catch(_){} if(!
   const vast=V.genoeg?`<span data-vastheid="${V.positief}" data-n="${V.n}" data-gemiddeld="${V.gemiddeld}"><b>${V.positief} van de ${V.n} perioden positief</b> · gemiddeld <b data-margeb style="white-space:nowrap">${margePM(V.gemiddeld)}</b></span>`:`<span data-vastheid="" data-n="${V.n}">nog te weinig perioden</span>`;
   return `<div class="card" id="margePerioden" data-n="${R.length}" style="padding:11px 12px;margin-top:10px"><div class="hlabel" style="margin:0">Per salarisperiode</div>${margeStaafjes(R)}
     <div class="small" style="margin-top:9px;padding-top:8px;border-top:1px solid var(--line);line-height:1.5">Hoe vast ben je? ${vast}</div>
-    <div style="margin-top:6px">${R.slice().reverse().map(x=>`<div style="border-top:1px solid var(--line)"><div class="row" data-margeperiode="${esc(x.start)}"${x.loopt?' data-loopt':''}${x.vast_?' data-vastgelegd':''} role="button" onclick="margePeriodeToggle('${esc(x.start)}')" style="gap:8px;min-height:44px;align-items:center;cursor:pointer"><span class="small" style="flex:1;min-width:0"><b>${esc(dagKort(x.start))} – ${esc(dagKort(x.eind))}</b>${x.loopt?' · loopt':''}<span style="display:block;color:var(--mut2)">uit je reserves ${euro0(x.reserves)}</span></span><b data-margeb style="white-space:nowrap;color:${x.marge>0?'var(--green)':'var(--amber)'}">${margePM(x.marge)}</b><span data-margepijl="${esc(x.start)}" style="color:var(--teal);font-weight:700">▾</span></div>${margeOpbouw(x)}</div>`).join('')}</div></div>`; }
+    <div style="margin-top:6px">${R.slice().reverse().map(x=>`<div style="border-top:1px solid var(--line)"><div class="row" data-margeperiode="${esc(x.start)}"${x.loopt?' data-loopt':''}${x.vast_?' data-vastgelegd':''} role="button" onclick="margePeriodeToggle('${esc(x.start)}')" style="gap:8px;min-height:44px;align-items:center;cursor:pointer"><span class="small" style="flex:1;min-width:0"><b>${esc(dagKort(x.start))} – ${esc(dagKort(x.eind))}</b>${x.loopt?' · loopt':''}<span style="display:block;color:var(--mut2)">uit je reserves ${euro0(x.reserves)}</span></span><b data-margeb style="white-space:nowrap;color:${x.marge>0?'var(--green)':'var(--amber)'}">${margePM(x.marge)}</b><span data-margepijl="${esc(x.start)}" style="color:var(--teal);font-weight:700">▾</span></div>${margeVraagRegel(x)}${margeOpbouw(x)}</div>`).join('')}</div></div>`; }
 /* de melding "Tempo boven plan": tempo = uitgegeven aan potjes ÷ verstreken dagen × 7, plan = potjes-budget ÷ dagen × 7, op hele euro's */
 function margeTempo(potUit, potBud, el, dagen){ const tempo=Math.round((+potUit||0)/Math.max(+el||1,1)*7), plan=Math.round((+potBud||0)/Math.max(+dagen||1,1)*7);
   return {tempo, plan, verschil:tempo-plan, toon:plan>0 && tempo-plan>=MARGE_TEMPO_DREMPEL}; }
@@ -33351,7 +33407,7 @@ function margeGrafiek(M){ const R=margeDagReeks(M), W=320, H=150, padL=4, padR=5
 function margeWaterval(M){ const stap=[]; let s=M.begin;
   const add=(k,l,v,extra)=>{ const van=s; s+=v; stap.push(Object.assign({k, l, v, van, tot:s}, extra||{})); };
   stap.push({k:'begin', l:`Begin ${dagKort(M.P.start)}`, v:M.begin, van:0, tot:M.begin, totaal:true});
-  add('salaris', M.salVerwacht?'Salaris · verwacht':'Salaris', M.salaris);
+  add('salaris', M.salVroeg?`Salaris ${dagKort(M.salVroeg)}`:M.salVerwacht?'Salaris · verwacht':'Salaris', M.salaris);
   add('vast', 'Vaste lasten', -M.vastBet);
   add('potjes', 'Potjes en contant', -M.potGemeten);
   for(const n of Object.keys(M.uitDoelPer)) add('doel', `${n} · uit je spaardoel, gepland`, -M.uitDoelPer[n], {doel:n, kl:'var(--blue)'});
@@ -33394,8 +33450,8 @@ function margeSheetHtml(M){ const st=MARGE_STAND[M.stand], K=M.koppel;
     <div class="row" style="justify-content:space-between;gap:8px;align-items:baseline"><div class="htitle" style="margin:0">Marge</div><span data-margestandlabel style="font-weight:700;color:${st.kl}">${st.t}</span></div>
     ${margePeriodenHtml()}
     <div class="card" data-margedagen style="padding:11px 12px;margin-top:10px"><div class="hlabel" style="margin:0 0 6px">Je geld per dag · ${esc(dagKort(M.P.start))} – ${esc(dagKort(M.P.eind))}</div>${margeGrafiek(M)}
-      ${M.salVerwacht?`<div class="small" data-margesalverwacht style="color:var(--mut2);margin-top:4px">salaris verwacht${salDat?` rond ${esc(dagKort(salDat))}`:''}</div>`:''}
-      ${salDat && !M.salVerwacht?`<div class="small" data-margevolgendsalaris="${esc(salDat)}" style="color:var(--mut2);margin-top:4px">Volgend salaris rond ${esc(dagKort(salDat))}</div>`:''}</div>
+      ${M.salVerwacht && !M.salVroeg?`<div class="small" data-margesalverwacht style="color:var(--mut2);margin-top:4px">salaris verwacht${salDat?` rond ${esc(dagKort(salDat))}`:''}</div>`:''}
+      ${salDat && (!M.salVerwacht || M.salVroeg)?`<div class="small" data-margevolgendsalaris="${esc(salDat)}" style="color:var(--mut2);margin-top:4px">Volgend salaris rond ${esc(dagKort(salDat))}</div>`:''}</div>
     <div class="card" data-margewaterval style="padding:11px 12px"><div class="hlabel" style="margin:0 0 4px">Kasstroom deze periode</div>${margeWaterval(M)}
       <div style="margin-top:10px;border-top:2px solid var(--line);padding-top:4px">
         ${som('Netto kasstroom', pm(M.netto), '', 'data-margesom="netto"')}${doelen}
@@ -38356,7 +38412,7 @@ function rekSamenvoegPlan(van, naar){
    SET. Een vijfde soort erbij is een regel erbij, en dan valt de spec die deze lijst leest. */
 /* v332: de koppeling van een boeking aan een bezitting hangt ook aan t.id, dus hij verhuist mee bij een
    samenvoeging; anders is hij na de boot-sweep wees (v281). */
-const VLAG_MAPS=['onregelmatig','uitReservering','resPostVraag','fixOvr','bezitKoppel','schuldKoppel','bezitKosten','contantStort','txVerdeling','resHerken'];   // v553: een verdeling en een herkenning hangen ook aan de boeking
+const VLAG_MAPS=['onregelmatig','uitReservering','resPostVraag','fixOvr','bezitKoppel','schuldKoppel','bezitKosten','contantStort','txVerdeling','resHerken','salEenmalig'];   // v553: een verdeling en een herkenning hangen ook aan de boeking
 function _vlagAantal(id){
   let n=0;
   if(typeof OVR!=='undefined' && OVR && Object.prototype.hasOwnProperty.call(OVR,id)) n++;
@@ -46907,7 +46963,7 @@ document.addEventListener('drop',async e=>{
 });
 
 /* ---------- start ---------- */
-load(); try{applyTheme();}catch(_){} try{requestPersist();}catch(_){} rolloverBudgets(); try{ if(maandBudgetDeInleg()) save(); }catch(_){} try{ if(viaRegelMigreer()) save(); }catch(_){} try{ if(naamEindMigreer()) save(); }catch(_){} try{ if(maandBudget437()) save(); }catch(_){} try{ if(!(SET.maandBudget||{})[thisYM()] && maandBudgetLogs(thisYM()).length && maandBudgetZorg(thisYM())) save(); }catch(_){} if(TX.length){ TX.forEach(categorize); applyOwnAccounts(); buildAccMeta(); } try{migrateSavingsAcc();}catch(_){} try{migrateAcctNames();}catch(_){} try{migrateNfToegewezen();}catch(_){} try{ if(onderhoud5Migreer()) save(); }catch(_){} try{ if(verhuisZaai()) save(); }catch(_){} try{planVerdelingOvergang();}catch(_){} try{eigenAutoMeldingCheck();}catch(_){} try{ if(salRegelZaai()) save(); }catch(_){} try{ if(inlegBasisMigreer()) save(); }catch(_){} try{ if(afsprakenSamenvoegen()) save(); }catch(_){} try{ if(margeVastLeg()) save(); }catch(_){} try{grendelStartVastleggen();}catch(_){} try{valtOpAfsluiten();}catch(_){} try{ if(lagenStandSnapshotMisschien()) save(); }catch(_){} try{controlesBijStart();}catch(_){} render(); // hercategoriseer met actuele regels
+load(); try{applyTheme();}catch(_){} try{requestPersist();}catch(_){} rolloverBudgets(); try{ if(maandBudgetDeInleg()) save(); }catch(_){} try{ if(viaRegelMigreer()) save(); }catch(_){} try{ if(naamEindMigreer()) save(); }catch(_){} try{ if(maandBudget437()) save(); }catch(_){} try{ if(!(SET.maandBudget||{})[thisYM()] && maandBudgetLogs(thisYM()).length && maandBudgetZorg(thisYM())) save(); }catch(_){} if(TX.length){ TX.forEach(categorize); applyOwnAccounts(); buildAccMeta(); } try{migrateSavingsAcc();}catch(_){} try{migrateAcctNames();}catch(_){} try{migrateNfToegewezen();}catch(_){} try{ if(onderhoud5Migreer()) save(); }catch(_){} try{ if(verhuisZaai()) save(); }catch(_){} try{planVerdelingOvergang();}catch(_){} try{eigenAutoMeldingCheck();}catch(_){} try{ if(salRegelZaai()) save(); }catch(_){} try{ if(inlegBasisMigreer()) save(); }catch(_){} try{ if(afsprakenSamenvoegen()) save(); }catch(_){} try{ if(margeVastMigreer()) save(); }catch(_){} try{grendelStartVastleggen();}catch(_){} try{valtOpAfsluiten();}catch(_){} try{ if(lagenStandSnapshotMisschien()) save(); }catch(_){} try{controlesBijStart();}catch(_){} render(); // hercategoriseer met actuele regels
 try{ if(TX.length && !new URLSearchParams(location.search).get('code')) afsluitHerstel(); }catch(_){}   // v556: voor go(), zodat geen andere pop-up zijn plek neemt
 // blijf na een refresh op de actieve pagina (niet terug naar Home), behalve bij terugkeer van de bank-consent
 try{ const _v=localStorage.getItem('minder_view'); if(_v && TX.length && document.getElementById('s-'+_v) && !new URLSearchParams(location.search).get('code')) go(_v); }catch(_){}

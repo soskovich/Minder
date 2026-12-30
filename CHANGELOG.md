@@ -2556,3 +2556,10 @@ Na de volle suite ook `grip-eigen-budget` C, `v428` 1g en `valt-op-signalen` (ee
 - **Staaf vaste lasten** (foutenlijst 91): per post verwacht, budget en verschil; kleine verschillen samen als "overige". "oude <potje> (gestopt)" staat er alleen bij
   een gestopte post zonder opvolger. Een terugbetaling op een gestopte post maakt de lopende post in dat potje niet meer goedkoper en is een eigen regel.
 - Tests: `tests/v561.spec.js` op `tests/v561-stand.js` (geconstrueerd), sabotages `tools/v561-sab.json`. Cache `minder-v561`.
+
+### v561 ronde 2 · Wat er toen gebeurde, niet wat het plan nu zegt
+- **Inleg van een voorbije periode**: volgens de verdeling die bij dat salaris bewaard is, anders gemeten uit de boekingen. Een nieuw plan verandert een voorbije periode niet
+  meer. Een verdeling die je vervangt blijft bij zijn eigen salaris bewaard.
+- **Vastleggen** gebeurt alleen bij het afsluiten, voor die ene periode. Ronde 1 deed het ook bij het opstarten; `margeVastMigreer()` haalt dat een keer weg.
+- **Salaris** is de boeking min het herkende eenmalige deel, ook in de lopende periode na een vroeg salaris. Herkent Minder dat deel niet, dan vraagt het een keer.
+- **Opbouw**: de drie grootste vaste posten met bedrag. Tests T6 t/m T9 in `tests/v561.spec.js`.
