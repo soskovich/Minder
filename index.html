@@ -401,7 +401,7 @@ h1,h2,h3,.hlabel,.inssec,.homehero .hh-big,.hero2 .hbig,.gc-bighead,.hdj-kn,.gr-
 .gm-ring::before{content:'';position:absolute;inset:5px;border-radius:50%;background:var(--card)}
 .gm-ring span{position:relative;font-size:12px;font-weight:800}
 .gm-v{font-weight:800;font-size:var(--fs-md);line-height:1.2}
-.gm-s{font-size:var(--fs-xs);color:var(--mut2);line-height:1.2;overflow-wrap:anywhere}
+.gm-s{font-size:var(--fs-xs);color:var(--mut2);line-height:1.25;overflow-wrap:anywhere}
 .gm-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;background:var(--card2);border-radius:12px;padding:3px;margin-bottom:8px}
 .gm-tabs span{text-align:center;font-size:var(--fs-sm);font-weight:600;padding:7px 2px;border-radius:9px;cursor:pointer;color:var(--mut);white-space:nowrap}
 .gm-tabs span.on{background:var(--card);color:var(--txt);font-weight:800}
@@ -33224,10 +33224,11 @@ function margePMemo(naam, fn){ const k=_dataGen+'|'+vandaagYMD()+'|'+voorbeeldSl
    beleggingen, zonder het eenmalige inkomen dat je opzij zette) */
 function margeInlegVan(P, eenmalig){ const OV=opzijVenster(P), PW={start:OV.start, eind:OV.eind, ym:P.ym, perStart:P.start, perEind:P.eind};
   let SV=null; try{ SV=salAfspraakNu(P.ym); }catch(_){} if(SV && SV.rek){ const L=lagenPlan(PW, SV); return {bedrag:L.som, bron:'plan'}; }
-  let c=0; const sav=new Set(n26SavingsAccounts()); let ra=''; try{ ra=resAccId()||''; }catch(_){}
-  for(const t of txTussen(OV.start, OV.eind)){ if(t.pending) continue;
-    if(t.amount>0 && ((sav.has(t.acc) && !spaarTussenEigen(t, sav)) || (ra && t.acc===ra))) c+=t.amount;
-    else if(t.amount<0 && bezitVan(t)) c-=t.amount; }
+  const sav=new Set(n26SavingsAccounts()); let ra=''; try{ ra=resAccId()||''; }catch(_){}
+  /* de rijen van savedTxRange() en resStortingen(), geen eigen telling over je spaarrekening (spaarinleg-netto) */
+  let c=savedTxRange(OV.start, OV.eind).filter(t=>t.amount>0 && !t.pending && !spaarTussenEigen(t, sav)).reduce((a,t)=>a+t.amount,0);
+  if(ra && !sav.has(ra)) c+=resStortingen(OV.start, OV.eind);
+  for(const t of txTussen(OV.start, OV.eind)) if(t.amount<0 && !t.pending && bezitVan(t)) c-=t.amount;
   return {bedrag:Math.round(Math.max(c-Math.max(+eenmalig||0,0),0)*100)/100, bron:'gemeten'}; }
 /* de uitgaven van een venster: vast, uit inkomen en eenmalig drukken op de marge, uit een doel en uit een reservering niet */
 function margeUitgaven(P, tot, U, terugL){ U=U||uitgegevenStand({start:P.start, eind:tot}); const E=eruitVenster(P.start, tot, U, terugL||vastTerugLijst(U, [])), c=E.cent, r2=x=>Math.round(x*100)/100;
