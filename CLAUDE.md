@@ -196,7 +196,7 @@ genoemde versietag.)*
   uit de marge. Een uitgave zonder vlag staat onder uit inkomen en gaat wel van de inleg af: beide geven dezelfde marge. `terug-aansluiting` "openen schrijft niets"
   wacht op `_boekhoudOpen` en `_boekPlan`; een test die de opslag voor en na vergelijkt doet dat ook. Spec `v561.spec.js` T10 t/m T12.
 - **v561 RONDE 2: EEN VOORBIJE PERIODE TOONT WAT ER TOEN GEBEURDE, NIET WAT HET PLAN NU ZEGT** (`v561`, gemeten door de gebruiker op zijn back-ups van 27
-  en 29 dec: de inleg van drie voorbije perioden schoof mee met een nieuwe verdeling; cache blijft `minder-v561`). VERVANGT in de regel hieronder de inleg, het
+  en 29 dec: de inleg van drie voorbije perioden schoof mee met een nieuwe verdeling; cache `minder-v562a`). VERVANGT in de regel hieronder de inleg, het
   vastleggen en het salaris. (a) `margeInlegVan()`: alleen een verdeling met een eigen salarismaand telt (`salAfspraakBewaard()`), anders gemeten
   (`margeInlegGestort()`: bijschrijvingen op spaar- en reserveringsrekening, ook van een automatische regel, zonder rente en zonder geld van een andere
   laag-rekening); beleggen is altijd gemeten. De terugval van `salAfspraakVan()` (`SET.salVerdeling.vorige` zonder `salYM`) geldt voor elke eerdere maand en is
@@ -207,7 +207,7 @@ genoemde versietag.)*
   eenmaligs in?" (`openMargeSal()`, `margeSalAntw()`, `SET.salEenmalig`), zonder voorstel. Je vaste salaris bepaalt alleen OF er iets te vragen valt. Een antwoord na
   het afsluiten verandert alleen salaris en eenmalig. (d) `margeVastRegel()`: de drie grootste vaste posten in de opbouw. Spec `v561.spec.js` T6 t/m T9.
 - **v561: DE MARGE STAAT PER SALARISPERIODE, EN DE STAAF VASTE LASTEN TOONT PER POST VERWACHT TEGEN BUDGET** (`v561`, gevraagd door de gebruiker, foutenlijst 105
-  en 91, mockup "Minder marge per periode"; cache `minder-v561`). (a) marge = salaris − vaste lasten − uit inkomen − inleg − eenmalig zonder dekking. Wat uit een
+  en 91, mockup "Minder marge per periode"; cache `minder-v562a`). (a) marge = salaris − vaste lasten − uit inkomen − inleg − eenmalig zonder dekking. Wat uit een
   reservering, een doel of je spaargeld kwam staat apart ("uit je reserves", `margeUitgaven()`), eenmalig inkomen ook. `margePerioden()` is de lijst (hooguit
   `MARGE_PERIODEN` 6 met de lopende): een voorbije periode telt uit de boekingen (`margePeriodeKern()`: `uitgegevenStand()`, `eruitVenster()`, `periodeInk()`) met de inleg
   volgens de afspraak van DIE periode (`margeInlegVan()`, `lagenPlan()`; zonder afspraak gemeten, en dat staat erbij); de lopende (`margeLopend()`) IS `margeData()`,

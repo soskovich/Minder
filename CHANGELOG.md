@@ -2555,7 +2555,7 @@ Na de volle suite ook `grip-eigen-budget` C, `v428` 1g en `valt-op-signalen` (ee
   `lagenGestort()` gelicht; beide lezen ze.
 - **Staaf vaste lasten** (foutenlijst 91): per post verwacht, budget en verschil; kleine verschillen samen als "overige". "oude <potje> (gestopt)" staat er alleen bij
   een gestopte post zonder opvolger. Een terugbetaling op een gestopte post maakt de lopende post in dat potje niet meer goedkoper en is een eigen regel.
-- Tests: `tests/v561.spec.js` op `tests/v561-stand.js` (geconstrueerd), sabotages `tools/v561-sab.json`. Cache `minder-v561`.
+- Tests: `tests/v561.spec.js` op `tests/v561-stand.js` (geconstrueerd), sabotages `tools/v561-sab.json`. Cache `minder-v562a`.
 
 ### v561 ronde 2 · Wat er toen gebeurde, niet wat het plan nu zegt
 - **Inleg van een voorbije periode**: volgens de verdeling die bij dat salaris bewaard is, anders gemeten uit de boekingen. Een nieuw plan verandert een voorbije periode niet
