@@ -106,8 +106,8 @@
   },
   {
    "naam": "T8: de verwachting is het salaris",
-   "zoek": "if(salVroeg){ let v=0;",
-   "vervang": "if(salVroeg) salVroeg=null; if(salVroeg){ let v=0;"
+   "zoek": "if(salVroeg){ const v=",
+   "vervang": "if(salVroeg) salVroeg=null; if(salVroeg){ const v="
   },
   {
    "naam": "T8: het meerdere boven je vaste salaris is zonder vraag eenmalig",

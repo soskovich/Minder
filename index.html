@@ -33188,7 +33188,7 @@ function margeDataKern(){
   let salaris=salTx.reduce((a,t)=>a+t.amount,0), salVerwacht=false, salExtra=0;
   /* v561 ronde 2: kwam het salaris van deze periode voor de start binnen, dan telt die boeking zonder haar eenmalige deel, en niet je vaste salaris */
   let salVroeg=null; if(!salTx.length){ try{ const d=salVroegVoor(P.ym); if(d && d<P.start) salVroeg=d; }catch(_){} }
-  if(salVroeg){ let v=0; for(const t of TX) if(t.amount>0 && !t.pending && salK && recurKey(t)===salK && String(t.date).slice(0,10)===salVroeg && (CATS[catOf(t)]||{}).type==='income') v+=margeSalarisVan(t).salaris; if(v>0){ salaris=v; salExtra=v; salVerwacht=true; } else salVroeg=null; }
+  if(salVroeg){ const v=margeSalaris(P, T.tot).salaris; if(v>0){ salaris=v; salExtra=v; salVerwacht=true; } else salVroeg=null; }
   if(!salTx.length && !salVroeg){ let v=0; try{ v=+inkVast()||0; }catch(_){} if(!(v>0)){ try{ v=+baseIncome()||0; }catch(_){} } salaris=v; salExtra=v; salVerwacht=true; }
   const nu=S.start;   // zonder het salaris van de volgende periode (periodeStandEind)
   /* de benoemde delen */
