@@ -11051,9 +11051,13 @@ function postNaamNorm(n){ let s=String(n||'').toUpperCase().replace(/[0-9]/g,' '
   for(let i=0;i<3;i++){ const k=s.replace(/\s+(AB|BV|B V|NL|NV|N V)$/,''); if(k===s) break; s=k.trim(); } return s; }
 function postNaamWoord(n){ const W=postNaamNorm(n).split(' ').filter(w=>w.length>=3 && !POST_NAAM_STOP.has(w)); return W[0]||''; }
 const postNaamBedrag=(a,b)=>Math.abs(a-b)<=POST_NAAM_DEEL*Math.max(a,b);
+/* v562: de afschrijvingen per recurKey, een keer per datastand; lezers: postFamilie() en de SCH-lus van rekVoorstelRuw (v492) */
+let _negSl=null, _negSlSl='', _negSlTX=null;
+function afPerSleutel(){ const sl=_dataGen+'|'+vandaagYMD()+'|'+TX.length; if(_negSl && _negSlSl===sl && _negSlTX===TX) return _negSl;
+  const U={}; for(const t of TX){ if(t.pending || !(t.amount<0)) continue; const k=recurKey(t); (U[k]=U[k]||[]).push(t); } _negSl=U; _negSlSl=sl; _negSlTX=TX; return U; }
 let _postFam=null, _postFamSl='';
-function postFamilie(key){ const sl=_dataGen+'|'+vandaagYMD(); if(!_postFam || _postFamSl!==sl){ _postFamSl=sl;
-    const I={sleutel:{}, norm:{}, woord:{}}; for(const t of TX){ if(t.pending || !(t.amount<0) || t.vbVast) continue; const k=recurKey(t); if(!k) continue;
+function postFamilie(key){ const sl=_dataGen+'|'+vandaagYMD()+'|'+TX.length; if(!_postFam || _postFamSl!==sl){ _postFamSl=sl;
+    const I={sleutel:{}, norm:{}, woord:{}}; const U=afPerSleutel(); for(const k in U) if(k) for(const t of U[k]){ if(t.vbVast) continue;
       const v={t, k, n:postNaamNorm(t.name), w:postNaamWoord(t.name), a:-t.amount}; (I.sleutel[k]=I.sleutel[k]||[]).push(v); if(v.n) (I.norm[v.n]=I.norm[v.n]||[]).push(v); if(v.w) (I.woord[v.w]=I.woord[v.w]||[]).push(v); }
     _postFam={I, F:{}}; }
   const C=_postFam; if(C.F[key]) return C.F[key]; const I=C.I;
@@ -11068,10 +11072,10 @@ function postFamilie(key){ const sl=_dataGen+'|'+vandaagYMD(); if(!_postFam || _
 function postBetaling(t, x){ if(!t || !x || !(t.amount<0) || t.pending) return false; const key=String(x.key||''); if(!key) return false;
   if(t.vbVast) return String(t.vbVast)===key;
   if(key.indexOf('woning|')===0){ try{ return woningPaymentIds().has(t.id); }catch(_){ return false; } }
-  if(key.indexOf('vverw|')===0){ let rk=x.reeks; if(rk===undefined){ const id=key.slice(6); rk=vvReeksKey(vvLijst().find(v=>String(v.id)===id)); } return !!rk && (recurKey(t)===rk || postFamilie(rk).has(t.id)); }
+  if(key.indexOf('vverw|')===0){ let rk=x.reeks; if(rk===undefined){ const id=key.slice(6); rk=vvReeksKey(vvLijst().find(v=>String(v.id)===id)); } return !!rk && postFamilie(rk).has(t.id); }
   let R=null; try{ R=postReeksVan(key); }catch(_){} if(R && R.ids && R.ids.has(t.id)) return true;
-  if(!R && recurKey(t)===key) return true;
-  return postFamilie(key).has(t.id); }
+  return postFamilie(key).has(t.id); }   // v562: de familie draagt elke afschrijving met de sleutel van de post zelf al
+
 /* v562: DE OPEN TERMIJNEN VAN JE VASTE LASTEN IN EEN VENSTER [start, eind]: wat nog komt, en wat al voorbij is (tot en met vandaag) maar niet
    betaald (achter). DE ENE BRON, uit periodeVooruitKern() gelicht, met twee lezers: de vooruitblik van de periode (vastNogLijst: Grip, Inzichten en
    de projectie van liqVooruit) en het dagmodel per rekening (rekVoorstelRuw: termAlle, uitDagDelen). Tot v562 begon dat dagmodel morgen, dus een
@@ -11104,7 +11108,11 @@ function vastOpenTermijnen(VA, start, eind, vandaag){ const uit=[]; if(!Array.is
 /* v562: DE LATE TERMIJNEN VOOR HET GELD OP JE REKENING: voorbij, niet betaald. Uit de lopende periode, en uit de dagen ervoor zolang de speling van
    de post (postTolerantie) nog loopt: een post van 23 dec verdwijnt niet op 24 dec omdat er een nieuwe periode begint (`voor`; die telt alleen in
    de standen per rekening, niet in de vaste lasten van de nieuwe periode). De woning houdt haar eigen generator (genWoning, v503). */
-function vastLateTermijnen(VA, start, vandaag){ const A=(VA||[]).filter(x=>!x.woning), uit=[]; if(!A.length || !start || start>vandaag) return uit;
+function vastLateTermijnen(VA, start, vandaag){
+  /* v492: een post waarvan de termijn na zijn laatste betaling nog moet komen kan niet laat zijn; die hoeft zijn boekingen niet na te lopen. Een post zonder
+     gemeten cadans kan per week lopen (vastWeekSchema), en je eigen antwoord kan een datum toevoegen: die twee gaan altijd mee. */
+  const kan=x=>!x.s || x.genW || !(x.s.cadans==='maand' || x.s.cadans==='4w' || (+x.s.intervalM||1)>1) || termijnAntwoorden(x.key).length>0 || rekTermijnen(x.s, x.last, '', vandaag).length>0;
+  const A=(VA||[]).filter(x=>!x.woning && kan(x)), uit=[]; if(!A.length || !start || start>vandaag) return uit;
   const telt=(x,d)=>{ try{ return verwachtInMaandVooruit(x.key, d.slice(0,7), start); }catch(_){ return true; } };
   const zet=(o,voor)=>{ if(voor && String(o.x.key).indexOf('vverw|')!==0 && !postTelt(o.x.key)) return; if(o.achter && telt(o.x, o.datum)) uit.push({x:o.x, key:o.x.key, naam:o.x.naam, acc:o.x.acc, cat:o.x.cat, bedrag:o.x.termijn, datum:o.verw||o.datum, voor}); };
   for(const o of vastOpenTermijnen(A, start, vandaag, vandaag)) zet(o, false);
@@ -15217,7 +15225,7 @@ function rekVoorstelRuw(opts){ const BR=rekBetaal(), set=new Set(BR); if(!BR.len
   /* v492 (punt 1): ÉÉN index recurKey → afschrijvingen (aflopend op datum), zodat de SCH-lus niet per vaste post opnieuw ALLE
      boekingen doorloopt (gemeten: recurKey 25.000× in één rekVoorstelRuw → ~1 per boeking). Zelfde boekingen, zelfde volgorde als
      de oude filter, dus geen gedrag en geen getal verandert. */
-  const negPerKey={}, eersteMaandPerAcc={}; for(const t of TX){ const ym=t.date.slice(0,7); if(!eersteMaandPerAcc[t.acc] || ym<eersteMaandPerAcc[t.acc]) eersteMaandPerAcc[t.acc]=ym; if(t.pending || !(t.amount<0) || vorautWegM(t)) continue; const rk=recurKey(t); (negPerKey[rk]=negPerKey[rk]||[]).push(t); }
+  const negPerKey={}, eersteMaandPerAcc={}; for(const t of TX){ const ym=t.date.slice(0,7); if(!eersteMaandPerAcc[t.acc] || ym<eersteMaandPerAcc[t.acc]) eersteMaandPerAcc[t.acc]=ym; } { const U=afPerSleutel(); for(const rk in U){ const L=U[rk].filter(t=>!vorautWegM(t)); if(L.length) negPerKey[rk]=L; } }
   for(const _k in negPerKey) negPerKey[_k].sort((a,b)=>b.date.localeCompare(a.date));
   for(const x of SCH){ const L=negPerKey[x.key]||[];
     /* v441 (1a): de rekening is die van de EXTERNE betaling, nooit een interne tussenstap (noodfonds → Salarisrekening →
