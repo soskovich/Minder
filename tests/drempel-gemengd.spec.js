@@ -41,7 +41,7 @@ test.describe('A · onder de drempel', () => {
       return { som: B.stappen.slice(1, -1).reduce((a, x) => a + x.waarde, B.stappen[0].waarde), eind: Math.round(V.projectie), budget: V.budget, verwacht: gripMeterBudget(V).verwacht }; });   // v398: vanaf het maandbudget
     expect(r.som).toBe(r.eind); expect(r.verwacht).toBe(r.eind);
   });
-  test('zonder potje onder de drempel geen noot', async ({ page }) => {
+  test('zonder budget onder de drempel geen noot', async ({ page }) => {
     await grip(page);
     const n = await page.evaluate(() => { SET.budgets.vices = 60; save(); renderMaand(); return document.querySelectorAll('[data-brugnoot]').length; });
     expect(n).toBe(0);

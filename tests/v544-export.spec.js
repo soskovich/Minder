@@ -58,7 +58,7 @@ test('punt 73 · 9 dec: dicht EUR 3.473, Uit inkomen EUR 1.278 (−EUR 51), Uit 
   expect(R.dicht.in).toMatch(/^Uit inkomen €1\.278 25% van je salaris · plan \d+% potjes −€10 tegen vorige$/);
   expect(Object.assign({}, R.dicht, { in: '' })).toEqual({ totaal: '€3.473', in: '', doel: 'Uit spaargeld €2.195 57% van je spaargeld op 24 nov Inrichting woning', tab: false, balk: false, zin: false, kop2: false });
   expect(R.open.tab).toBe(true); expect(R.open.balk).toBe(true); expect(R.open.ls).toBe('1');
-  expect(R.open.uitIn).toBe(1278);   // 861 + 417, zonder Zonder potje
+  expect(R.open.uitIn).toBe(1278);   // 861 + 417, zonder Zonder budget
   expect(R.open.volg.slice(0, 4)).toEqual(['potjes', 'vast', 'uitinkomen', 'zonder']);
   expect(R.open.tot).toBe('Uitgegeven');
   expect(R.sheetOpen).toBe(true); expect(R.nogOpen).toBe(true);

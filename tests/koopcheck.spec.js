@@ -122,7 +122,7 @@ test.describe('b - binnen en buiten je ruimte, en wat er wordt opgeslagen', () =
 });
 
 test.describe('c1 - de omweg langs een nieuw potje komt terug in de check', () => {
-  // buyFlow() biedt bij een categorie zonder potje aan er eerst een te maken. openPotje() neemt de
+  // buyFlow() biedt bij een categorie zonder budget aan er eerst een te maken. openPotje() neemt de
   // sheet over, dus de draad is daarna weg; de terugkeer moet hem opnieuw laten bouwen.
   test('een potje maken en dan opnieuw checken', async ({ page }) => {
     await open(page, seed());

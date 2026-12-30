@@ -14,7 +14,7 @@ const b20 = (page) => page.evaluate(() => diagSalarisVerdeling().join('\n'));
 const regel = (b, re) => b.split('\n').find((l) => re.test(l)) || '';
 
 test.describe('1 · historie', () => {
-  test('a. zonder potje blijven de opnames voor de grens intern (de invoer draagt het geval)', async ({ page }) => {
+  test('a. zonder budget blijven de opnames voor de grens intern (de invoer draagt het geval)', async ({ page }) => {
     await S.boot(page, { potje: false });
     const r = await page.evaluate(() => ({ cat: catOf(TX.find((t) => t.date === '2026-09-23' && t.amount === -200)), sep: +(catSpendMap('2026-09')[CONTANT_CAT] || 0), kas: TX.filter((t) => t.kasGrens).length }));
     expect(r.cat).toBe('intern');

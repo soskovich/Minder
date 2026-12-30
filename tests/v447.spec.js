@@ -108,7 +108,7 @@ test.describe('2 · contant gaat meestal naar', () => {
 });
 
 test.describe('3 · blok 23: te pinnen uit het budget', () => {
-  test('e. zonder stand het hele budget × dagen/31 in plaats van de mediaan; tegenproef zonder potje de mediaan', async ({ page }) => {
+  test('e. zonder stand het hele budget × dagen/31 in plaats van de mediaan; tegenproef zonder budget de mediaan', async ({ page }) => {
     await boot(page, '2026-10-19');
     const zonder = await page.evaluate(() => { const P = rekVoorstel(); return { bron: P.kasBron, kasP: P.kasP, med: P.kasMed }; });
     /* een opname in oktober, zodat het potje Contant in maandVooruit een verwacht eind draagt en dubbeltellen in het voorstel te zien is */

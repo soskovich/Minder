@@ -275,7 +275,7 @@ test.describe('e - geen bedrag waar er geen bedrag is', () => {
 
   test('een structureel signaal draagt rechts niets, en de oorzaak komt uit l1', async ({ page }) => {
     await boot(page, { boodschappen: 1500, w: 360,
-      /* v406: boodschappen zonder potje, zodat geen potje-regel (potBovenLijst) het structurele signaal vervangt */
+      /* v406: boodschappen zonder budget, zodat geen potje-regel (potBovenLijst) het structurele signaal vervangt */
       set: { budgets: { huur: 900 }, limit: 20, reserveringen: [], goals: [] } });
     const invoer = await page.evaluate(() => { const s = maandStructureel();
       return s.map((r) => ({ key: r.key, status: r.status, naam: r.naam, oorzaak: r.oorzaak,

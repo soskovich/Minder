@@ -75,7 +75,7 @@ test('v531 deel 0: meting a–e op 29 nov', async ({ page }) => {
         o.d.onder = B.ondP.map(x => ({ k: x.k, naam: x.naam, b: r(x.b), v: r(x.v), d: r(x.v - x.b) }));
         o.d.vastDet = B.vastDet.map(x => ({ k: x.k, naam: x.naam, bud: x.bud, fc: x.fc, d: x.d }));
       } else o.d.brug = null;
-      // zonder-potje: de categorieën zonder potje (Verzorging verwacht)
+      // zonder-potje: de categorieën zonder budget (Verzorging verwacht)
       o.d.zonderStand = V && V.zonderStand ? { geboekt: r(V.zonderStand.geboekt), verwacht: r((V.zonderStand.verwacht != null ? V.zonderStand.verwacht : 0)) } : null;
       try { const Z = zonderPotjeStand(thisYM()); o.d.zonderDelen = Z && Z.rijen ? Z.rijen.map(x => ({ k: x.k, naam: x.naam || (CATS[x.k] ? CATS[x.k].name : x.k), geboekt: r(x.geboekt), verwacht: r(x.verwacht) })) : Z; } catch (e) { o.d.zonderDelenErr = String(e); }
     } catch (e) { o.d.brugErr = String(e); }

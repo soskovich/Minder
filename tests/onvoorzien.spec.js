@@ -1,4 +1,4 @@
-// v234: een categorie Onvoorzien, zonder potje, buiten alles wat tegen een norm of tegen je historie
+// v234: een categorie Onvoorzien, zonder budget, buiten alles wat tegen een norm of tegen je historie
 // meet. Een wegsleep van €500 is geen keuze en geen patroon: in het vervoerpotje leest hij als
 // overbesteding, en in het maandbudget net zo. Hij blijft een uitgave (netSpend, maandtotaal), maar
 // budgetnaleving leest spendNorm en zegt erbij wat er buiten de potjes viel, zodat het getal niet stil
@@ -55,7 +55,7 @@ const meet = async (page, m) => {
   return Object.assign(r, { blok });
 };
 
-test.describe('a - de categorie bestaat, zonder potje', () => {
+test.describe('a - de categorie bestaat, zonder budget', () => {
   test('type expense met geenNorm; geen tegel meer, wel bestaand en instelbaar', async ({ page }) => {
     await boot(page);
     const c = await page.evaluate(() => ({ cat: CATS.onvoorzien, gn: geenNorm('onvoorzien'), andere: geenNorm('vervoer') }));
@@ -164,7 +164,7 @@ test.describe('c - buiten de signalen die tegen een norm of je historie meten', 
     await boot(page, metWegsleep());
     await zetCat(page, 'overig');
     expect(JSON.stringify((await meet(page, CUR)).lek)).toMatch(/sleep/i);
-    // zonder potje op uit eten, want anders neemt het budgetsignaal het ene loss-frame van de dag
+    // zonder budget op uit eten, want anders neemt het budgetsignaal het ene loss-frame van de dag
     // (MECHANISM_SPEC.lossAversion.maxFramesPerDag) en is de afwezigheid van big niets bewijzend
     /* Het big-signaal is in een gevulde maand niet los te zien: het is een loss-frame met een lage
        score, en MECHANISM_SPEC.lossAversion laat er één per dag door (budget, discr of tempo winnen).

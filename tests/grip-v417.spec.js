@@ -76,14 +76,14 @@ test.describe('fit 390x844', () => {
   });
 });
 
-/* Punt 3: EEN BRON VOOR "ZONDER POTJE", een keer afgerond na het optellen. GEMELD op het toestel: Zien 206 (168 + 37) tegen
+/* Punt 3: EEN BRON VOOR "ZONDER BUDGET", een keer afgerond na het optellen. GEMELD op het toestel: Zien 206 (168 + 37) tegen
    205 (204,69) in de controleregel; de oorzaak was een "n boven" onder BRUG_KLEIN die bij de laatste stap aan dezelfde kant
-   aanschoof, en dat was de stap "z. potje". Op grip-v409-stand: geboekt 159 + verwacht 188,33 = 347. */
+   aanschoof, en dat was de stap "z. budget". Op grip-v409-stand: geboekt 159 + verwacht 188,33 = 347. */
 const zonder = page => page.evaluate(() => { const V = maandVooruit(), Z = V.zonderStand, B = gripZienBrug(V), st = B.stappen.find(s => s.soort === 'zonder') || B.stappen.find(s => s.soort === 'overig' && s.zonderIn);
   const blok = diagZonderPotje(V).join('\n'); openZonderPotje(); const sh = +document.getElementById('zonderPotjeSheet').dataset.zonder; closeSheet();
   return { zonder: V.zonder, exact: V.zonderExact, som: Z.geboekt + Z.verwacht + (V.zonderLosPosten || []).reduce((a, x) => a + x.bedrag, 0),
     stap: st ? (st.soort === 'zonder' ? st.waarde : st.zonderIn) : null, sheet: sh, blok }; });
-test.describe('3 · een bron voor zonder potje', () => {
+test.describe('3 · een bron voor zonder budget', () => {
   test('geboekt + verwacht, een keer afgerond: Zien, de sheet en blok 19 lezen hetzelfde getal', async ({ page }) => {
     await S.boot(page); const r = await zonder(page);
     expect(r.exact).toBe(r.som);
@@ -105,8 +105,8 @@ test.describe('3 · een bron voor zonder potje', () => {
     expect(r.zonder).toBe(348);   // per deel zou 159 + 188 = 347 zijn
     expect(r.stap).toBe(348); expect(r.sheet).toBe(348);
   });
-  test('een kleine "n boven" schuift niet bij de stap zonder potje aan', async ({ page }) => {
-    await require('./grip-v406-stand').boot(page);   // daar staat zonder potje als eigen stap
+  test('een kleine "n boven" schuift niet bij de stap zonder budget aan', async ({ page }) => {
+    await require('./grip-v406-stand').boot(page);   // daar staat zonder budget als eigen stap
     const r = await page.evaluate(() => { const V = maandVooruit(), los = new Set(uitschieters(V).map(x => x.k));
       const x = V.potjes.find(p => !los.has(p.k) && p.overR < -20 && !teRuim(V).some(t => t.k === p.k)); const d = x.bud + 4.3 - x.eindR;
       x.eindR += d; x.overR += d; x.eind = Math.round(x.eindR); V.projectie += d;

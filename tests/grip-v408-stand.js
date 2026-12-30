@@ -4,7 +4,7 @@
      tegen een budget van EUR 700, in september EUR 137 (Shurgard): een breuk.
    - Online shopping: juli EUR 99 tegen EUR 95 (onder de uitschieter-drempel), augustus EUR 160 (wel erboven).
    - Uit eten: deze maand ruim boven zijn budget, dus een uitschieter (en daarmee een patroon in Begrijpen).
-   - Kinderen (een eigen categorie zonder potje): juli EUR 4, augustus EUR 35, september EUR 136, een stijgende trend.
+   - Kinderen (een eigen categorie zonder budget): juli EUR 4, augustus EUR 35, september EUR 136, een stijgende trend.
    GECONSTRUEERD EN NIET GEMETEN: de boekingen van het toestel staan alleen daar. */
 const K6 = require('./grip-v406-stand');
 async function boot(page, o) {

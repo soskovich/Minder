@@ -107,7 +107,7 @@ test.describe('b · vastgelegde gesprekken', () => {
   });
 
   test('komen wél naar voren als het onderwerp opnieuw je grootste lek is', async ({ page }) => {
-    // een flinke aankoop zonder potje maakt een lek; daar zetten we de afspraak op
+    // een flinke aankoop zonder budget maakt een lek; daar zetten we de afspraak op
     const p = metAfspraak();
     const tx = JSON.parse(p.minder_tx);
     const nu = new Date(); const ym = nu.getFullYear() + '-' + String(nu.getMonth() + 1).padStart(2, '0');

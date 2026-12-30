@@ -16,7 +16,7 @@ function seed(opts = {}) {
     add('ah-' + m, m + '-04', -200, 'Albert Heijn', 'BEA, BETAALPAS ALBERT HEIJN');
   }
   add('ah-okt2', '2026-10-06', -120, 'Albert Heijn', 'BEA, BETAALPAS ALBERT HEIJN');
-  add('vice-okt', '2026-10-07', -40, 'Coffeeshop', 'BEA, BETAALPAS COFFEESHOP');   // vices: geen potje -> zonder potje, zodat potjes-verwacht de zonder-potje absorbeert
+  add('vice-okt', '2026-10-07', -40, 'Coffeeshop', 'BEA, BETAALPAS COFFEESHOP');   // vices: geen potje -> zonder budget, zodat potjes-verwacht de zonder-potje absorbeert
   add('tk', '2026-10-19', -300, 'Nathaniel Cathalina via SEPA iDEAL/Wero', 'SEPA IDEAL TIKKIE NATHANIEL CATHALINA VIA SEPA IDEAL/WERO NL77ABNA0599037806 OKTOBER', MAIN, ['506417344']);
   if (opts.spaarIn) { add('sp-uit', '2026-10-08', -opts.spaarIn, 'Spaarpot', 'NAAR SPAREN'); add('sp-in', '2026-10-08', opts.spaarIn, 'Spaarpot', 'NAAR SPAREN', SAV); }
   const set = { budgetMonth: '2026-10', income: 3000, autoIncome: false, limit: 70, limitMode: 'pct',

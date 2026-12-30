@@ -1,8 +1,8 @@
 /* v405: EEN DEFINITIE VAN UITGAVE VOOR ALLE SCHERMEN EN DE COACH (isUitgave). Op de stand van grip-kring-stand (10 oktober
    2026), met in september en oktober:
-   - Persoonlijke overboeking zonder potje (Tikkie): telt nergens als uitgave, ook niet bij de coach en de lek-detectie;
+   - Persoonlijke overboeking zonder budget (Tikkie): telt nergens als uitgave, ook niet bij de coach en de lek-detectie;
    - een overboeking "From Main to Buffer" die de bank als uitgave levert (OVR overig): een eigen overboeking, dus intern;
-   - Vakantie & reizen zonder potje en Uit eten met een losse uitgave: tellen overal gelijk.
+   - Vakantie & reizen zonder budget en Uit eten met een losse uitgave: tellen overal gelijk.
    GECONSTRUEERD EN NIET GEMETEN: de stand van het toestel staat alleen daar. */
 const { test, expect } = require('./klok');
 const K = require('./grip-kring-stand');
@@ -41,7 +41,7 @@ for (const m of ['2026-10', '2026-09']) {
     for (const k of Object.keys(L.coach).filter(k => !geenNormNode(k))) expect([k, L.ins[k]]).toEqual([k, L.coach[k]]);
     expect(Object.keys(L.ins).sort()).toEqual(Object.keys(L.coach).filter(k => !geenNormNode(k)).sort());
     expect(L.coach.persoonlijk).toBeUndefined(); expect(L.lek.persoonlijk).toBeUndefined(); expect(L.ins.persoonlijk).toBeUndefined();
-    expect(L.lek.vakantie).toBeTruthy();   // invoermeting: de lek-detectie ziet een categorie zonder potje
+    expect(L.lek.vakantie).toBeTruthy();   // invoermeting: de lek-detectie ziet een categorie zonder budget
     if (m === '2026-10') expect(L.lek.vakantie).toBe(49.99);   // netto na het deel uit een reservering
     for (const k of Object.keys(L.lek)) expect([k, L.lek[k]]).toEqual([k, L.insZonder[k]]);
     for (const k of Object.keys(L.grip)) expect([k, L.grip[k]]).toEqual([k, L.insZonder[k]]);
@@ -65,7 +65,7 @@ test('b2: de grootste hefboom van de coach volgt dezelfde definitie, met de potj
     const zonder = (grootsteHefboom() || {}).cat;
     SET.budgetHist = SET.budgetHist || {}; SET.budgetHist['2026-08'] = Object.assign({}, SET.budgets, { persoonlijk: 6000 }); save();
     return { zonder, met: (grootsteHefboom() || {}).cat }; });
-  expect(r.zonder).not.toBe('persoonlijk');   // zonder potje is het geen uitgave
+  expect(r.zonder).not.toBe('persoonlijk');   // zonder budget is het geen uitgave
   expect(r.met).toBe('persoonlijk');          // met een potje in augustus wel, ook al heeft hij er nu geen
 });
 

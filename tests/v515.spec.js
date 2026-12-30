@@ -93,14 +93,14 @@ test('v515 f: "In je maandtotaal" is EUR 171 = data-inswaarde, en potjessom plus
   expect(r.gripLink).toBe(true);
 });
 
-test('v515 g: met drie potjes geen samenvoegregel; een rest boven nul heet "Zonder potje"', async ({ page }) => {
+test('v515 g: met drie potjes geen samenvoegregel; een rest boven nul heet "Zonder budget"', async ({ page }) => {
   await open(page, { nog: { boodschappen: 199, vervoer: 124, zorg: 62 }, zonderContant: true });
   const r = await lees(page);
   expect(r.balken.map((b) => b.k)).toEqual(['boodschappen', 'vervoer', 'zorg']);
   expect(r.ander).toBeNull();
   expect(r.tekst).toContain('3 potjes zijn samen €385');
   expect(r.rest.soort).toBe('zonder');
-  expect(r.rest.tekst).toMatch(/^Zonder potje\nvalt buiten je potjes/);
+  expect(r.rest.tekst).toMatch(/^Zonder budget\nvalt buiten je potjes/);
 });
 
 test('v515 h: elk bedrag in de sheet is gelijk aan d62e105 in dezelfde fixture', async ({ page }) => {

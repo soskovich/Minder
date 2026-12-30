@@ -1,8 +1,8 @@
-/* v402: "ZONDER POTJE" ZUIVER. Op de stand van grip-kring-stand (10 oktober 2026), met vier categorieen zonder potje:
+/* v402: "ZONDER BUDGET" ZUIVER. Op de stand van grip-kring-stand (10 oktober 2026), met vier categorieen zonder budget:
    - Zorg & apotheek: uitgaven in juli en augustus na dag 10 (2 van 3 mnd), EUR 25 geboekt in oktober: telt geboekt EN verwacht.
    - Vakantie & reizen: alleen september (1 van 3 mnd), EUR 50 geboekt: telt geboekt, verwacht niets.
    - Goede doelen: juli en augustus netto uitgaven, met een terugboeking na dag 10, dus een NEGATIEVE verwachting: op 0.
-   - Persoonlijke overboeking: elke maand, en EUR 150 in oktober: telt nergens in zonder potje.
+   - Persoonlijke overboeking: elke maand, en EUR 150 in oktober: telt nergens in zonder budget.
    GECONSTRUEERD EN NIET GEMETEN: de stand van het toestel staat alleen daar. */
 const { test, expect } = require('./klok');
 const K = require('./grip-kring-stand');
@@ -22,7 +22,7 @@ async function boot(page) {
 }
 const stand = page => page.evaluate(() => { const V = maandVooruit(); const Z = V.zonderStand;
   const Br = gripZienBrug(V); let st = Br.stappen.find(s => s.soort === 'zonder');
-  /* v408: bij ruimtegebrek zit zonder potje in "n boven"; dan draagt die stap geboekt en verwacht */
+  /* v408: bij ruimtegebrek zit zonder budget in "n boven"; dan draagt die stap geboekt en verwacht */
   if (!st) { const ob = Br.stappen.find(s => s.soort === 'overig' && s.k === 'boven' && s.zonderIn); if (ob) st = { waarde: ob.zonderIn, geboekt: ob.zonderInG, verwacht: ob.zonderIn - ob.zonderInG, deel: ob.zonderInG, in: ob.label }; }
   let run = Br.stappen[0].waarde; for (const s of Br.stappen.slice(1, -1)) run += s.waarde;
   return { som: run, eind: Br.stappen[Br.stappen.length - 1].waarde, P: Math.round(V.projectie), st, Z: { geboekt: Z.geboekt, verwacht: Z.verwacht, uitgesloten: Z.uitgesloten,
@@ -34,12 +34,12 @@ test('a: de stand draagt de vier gevallen (invoermeting)', async ({ page }) => {
   expect(r('persoonlijk').n).toBe(3); expect(Math.round(r('persoonlijk').geboekt)).toBe(150);
 });
 
-test('b: de brug-som blijft budget plus stappen is verwacht, en z. potje is geboekt plus verwacht', async ({ page }) => {
+test('b: de brug-som blijft budget plus stappen is verwacht, en z. budget is geboekt plus verwacht', async ({ page }) => {
   await boot(page); const S = await stand(page);
   expect(S.som).toBe(S.eind); expect(S.eind).toBe(S.P);
   expect(S.st).toBeTruthy(); expect(S.st.waarde).toBe(S.st.geboekt + S.st.verwacht); expect(S.st.deel).toBe(S.st.geboekt);
   expect(S.st.verwacht).toBeGreaterThan(0);
-  /* v408: met ruimte (Vervoer niet meer te ruim) staat zonder potje als eigen stap, in twee kleuren */
+  /* v408: met ruimte (Vervoer niet meer te ruim) staat zonder budget als eigen stap, in twee kleuren */
   await page.evaluate(() => { SET.budgets.vervoer = teRuim(maandVooruit()).find(x => x.k === 'vervoer').voorstel; save(); go('maand'); gripKiesTab('begrijpen'); });   // v428: de brug staat in Begrijpen (groepbrug)
   await expect(page.locator('#gripGroepBrug [data-brugstap="zonder"] [data-brugdicht]')).toHaveCount(1);
   await expect(page.locator('#gripGroepBrug [data-brugstap="zonder"] [data-bruglicht]')).toHaveCount(1);
@@ -54,10 +54,10 @@ test('c: het geboekte deel is de som van de boekingen in blok 19', async ({ page
   expect(Math.abs(S.st.geboekt - som)).toBeLessThan(1);
   expect(Math.abs(S.Z.geboekt - som)).toBeLessThan(0.01);
   // de tik op de stap zegt dezelfde twee getallen
-  /* v428: in de groepbrug staat zonder potje altijd als eigen stap; de tik opent de sheet per groep, en de regel zonder potje
+  /* v428: in de groepbrug staat zonder budget altijd als eigen stap; de tik opent de sheet per groep, en de regel zonder budget
      opent dezelfde sheet als voorheen */
   await page.evaluate(() => { go('maand'); gripKiesTab('begrijpen'); });
-  await page.locator('#gripGroepBrug [data-brugstap="zonder"]').click();   // v438: de staaf zonder potje opent zijn sheet zelf
+  await page.locator('#gripGroepBrug [data-brugstap="zonder"]').click();   // v438: de staaf zonder budget opent zijn sheet zelf
   await expect(page.locator('#zonderPotjeSheet [data-zondergeboekt]')).toHaveAttribute('data-zondergeboekt', String(S.st.geboekt));
   await expect(page.locator('#zonderPotjeSheet [data-zonderverwacht]')).toHaveAttribute('data-zonderverwacht', String(S.st.verwacht));
   await expect(page.locator('#zonderPotjeSheet')).toContainText(`€${S.st.geboekt} geboekt`);
@@ -76,7 +76,7 @@ test('d: geen negatieve verwachting, en alleen bij minstens 2 van 3 maanden', as
   expect(S.Z.verwacht).toBeCloseTo(S.Z.rijen.reduce((a, x) => a + x.verwacht, 0), 6);
 });
 
-test('e: Persoonlijke overboeking telt niet mee in zonder potje, niet geboekt en niet verwacht', async ({ page }) => {
+test('e: Persoonlijke overboeking telt niet mee in zonder budget, niet geboekt en niet verwacht', async ({ page }) => {
   await boot(page); const S = await stand(page); const p = S.Z.rijen.find(x => x.k === 'persoonlijk');
   expect(p.telt).toBe(false); expect(p.verwacht).toBe(0); expect(Math.round(S.Z.uitgesloten)).toBe(150);
   const zonderZonderP = S.Z.rijen.filter(x => x.telt).reduce((a, x) => a + x.geboekt, 0);
@@ -100,7 +100,7 @@ test('g: Let op draagt een regel per categorie die er vaker is, met potje maken'
   await boot(page);
   const L = await page.evaluate(() => gripLetOpItems([], [], []).filter(x => x.soort === 'zonderpot').map(x => ({ naam: x.naam, sub: x.sub, act: x.act })));
   const namen = L.map(x => x.naam);
-  expect(namen).toContain('Zorg & apotheek zonder potje · 2 van 3 mnd');
+  expect(namen).toContain('Zorg & apotheek zonder budget · 2 van 3 mnd');
   expect(namen.join('|')).not.toContain('Vakantie');
   expect(namen.join('|')).not.toContain('Persoonlijke');
   const z = L.find(x => x.naam.startsWith('Zorg'));
@@ -109,12 +109,12 @@ test('g: Let op draagt een regel per categorie die er vaker is, met potje maken'
   expect(z.act).toBe("openZonderKeuze('zorg')");
 });
 
-test('h: Let op noemt een persoonlijke overboeking niet als uitgave zonder potje', async ({ page }) => {
+test('h: Let op noemt een persoonlijke overboeking niet als uitgave zonder budget', async ({ page }) => {
   await boot(page);
   const r = await page.evaluate(() => { const Lk = lekSignaal(thisYM(), budgetFlaggedCats(thisYM()));
     return { lek: Lk && Lk.cat, namen: gripLetOpItems([], [], []).map(x => x.naam + ' ' + (x.sub || '')) }; });
   /* v405: de lek-detectie leest zelf de ene definitie van uitgave (isUitgave), dus hij noemt de persoonlijke overboeking niet
-     meer; de invoermeting is dat die overboeking de grootste uitgave zonder potje zou zijn als hij meetelde. */
+     meer; de invoermeting is dat die overboeking de grootste uitgave zonder budget zou zijn als hij meetelde. */
   expect(r.lek).not.toBe('persoonlijk');
   const groot = await page.evaluate(() => { const o = {}; for (const t of txOfMonth(thisYM())) { const c = catOf(t); if (CATS[c].type === 'expense' && !((+SET.budgets[c] || 0) > 0) && !isFixed(t)) o[c] = (o[c] || 0) - t.amount; } return Object.keys(o).sort((a, b) => o[b] - o[a])[0]; });
   expect(groot).toBe('persoonlijk');

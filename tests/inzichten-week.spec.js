@@ -101,7 +101,7 @@ test.describe('c · het weekbedrag', () => {
       return { som, tegel: +document.querySelector('#insWeek').dataset.weekbedrag }; });
     expect(n.tegel).toBe(n.som);
   });
-  test('niet-wekelijkse potjes en vaste lasten tellen niet, zonder potje wel', async ({ page }) => {
+  test('niet-wekelijkse potjes en vaste lasten tellen niet, zonder budget wel', async ({ page }) => {
     await boot(page, '2026-10-10'); await kies(page);
     const r = await page.evaluate(() => {
       const t0 = (cat, amount) => ({ amount, date: '2026-10-08', desc: 'BEA, BETAALPAS TEST', name: 'Test', _cat: cat });
@@ -229,9 +229,9 @@ test.describe('d · het trap-tempo', () => {
 });
 
 test.describe('e · de maandkaart', () => {
-  /* v440 sectie 8: de kop is de potjes-uitgave (potjes + zonder potje); de vaste lasten staan in de context eronder, niet in
-     de balk. De balk draagt dus potjes, zonder potje en nog in potjes. insMaandStand.uit blijft de hele uitgave (= spendNorm). */
-  test('de kop is de potjes-uitgave, en de balk draagt potjes, zonder potje en nog in potjes', async ({ page }) => {
+  /* v440 sectie 8: de kop is de potjes-uitgave (potjes + zonder budget); de vaste lasten staan in de context eronder, niet in
+     de balk. De balk draagt dus potjes, zonder budget en nog in potjes. insMaandStand.uit blijft de hele uitgave (= spendNorm). */
+  test('de kop is de potjes-uitgave, en de balk draagt potjes, zonder budget en nog in potjes', async ({ page }) => {
     await boot(page, '2026-10-10');
     const r = await page.evaluate(() => { const M = insMaandStand(); const k = document.querySelector('#insMaand').dataset;
       return { M, puit: +k.insuit, spend: Math.round(totals(thisYM()).spendNorm), segs: [...document.querySelectorAll('#insMbBalk [data-insseg]')].map((e) => e.dataset.insseg) }; });
@@ -240,7 +240,7 @@ test.describe('e · de maandkaart', () => {
     expect(r.puit).toBe(r.M.potjes + r.M.zonder);                      // de kop is alleen de potjes
     expect(r.segs).toEqual(['potjes', 'zonder', 'nogpot']);            // geen vast/nogvast meer in de balk
   });
-  test('in potjes opent de potjeslijst, zonder potje de boekingen', async ({ page }) => {
+  test('in potjes opent de potjeslijst, zonder budget de boekingen', async ({ page }) => {
     await S.boot(page, { dag: '2026-10-10', extraTx: [{ id: 'kap1', date: '2026-10-08', amount: -45, name: 'Kapper Jan', desc: 'BEA, BETAALPAS KAPPER JAN' }] });
     await page.evaluate(() => { const t = TX.find((x) => x.name === 'Kapper Jan'); OVR[t.id] = 'zorg'; save(); render(); go('ins'); });
     const z = +(await page.locator('[data-insleg="zonder"]').getAttribute('data-v'));
@@ -252,8 +252,8 @@ test.describe('e · de maandkaart', () => {
     await page.locator('[data-insleg="nogpot"]').click();
     await expect(page.locator('#insTegelSheet[data-instegelsheet="potjes"]')).toHaveCount(1);   // v443: in zijn forecast-vorm (data-insfc)
   });
-  /* v383: de regel "boven budget" is weg; zonder potje zegt "EUR X · buiten budget". Eén getal, niet twee. */
-  test('geen regel boven budget; zonder potje zegt buiten budget, ook als een potje erboven gaat', async ({ page }) => {
+  /* v383: de regel "boven budget" is weg; zonder budget zegt "EUR X · buiten budget". Eén getal, niet twee. */
+  test('geen regel boven budget; zonder budget zegt buiten budget, ook als een potje erboven gaat', async ({ page }) => {
     await S.boot(page, { dag: '2026-10-10', extraTx: [{ id: 'kap1', date: '2026-10-08', amount: -45, name: 'Kapper Jan', desc: 'BEA, BETAALPAS KAPPER JAN' }] });
     await page.evaluate(() => { const t = TX.find((x) => x.name === 'Kapper Jan'); OVR[t.id] = 'zorg'; save(); render(); go('ins'); });
     const rij = page.locator('[data-insleg="zonder"]');
@@ -266,7 +266,7 @@ test.describe('e · de maandkaart', () => {
     expect(s.txt).toMatch(/buiten budget/);
   });
   /* v383: de cel zelf mag niet overlopen; een meting op de kaart zag niet dat "buiten budget" over de buurkolom liep. */
-  for (const w of [360, 390]) test(`zonder potje met buiten budget blijft in zijn eigen kolom op ${w}px, ook bij een groot bedrag`, async ({ page }) => {
+  for (const w of [360, 390]) test(`zonder budget met buiten budget blijft in zijn eigen kolom op ${w}px, ook bij een groot bedrag`, async ({ page }) => {
     await page.setViewportSize({ width: w, height: 844 });
     await S.boot(page, { dag: '2026-10-10', extraTx: [{ id: 'kap1', date: '2026-10-08', amount: -1188, name: 'Kapper Jan', desc: 'BEA, BETAALPAS KAPPER JAN' }] });
     await page.evaluate(() => { const t = TX.find((x) => x.name === 'Kapper Jan'); OVR[t.id] = 'zorg'; save(); render(); go('ins'); });

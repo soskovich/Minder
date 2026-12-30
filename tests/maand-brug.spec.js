@@ -236,7 +236,7 @@ test.describe('e - afronding: de afgeronde stappen tellen precies op', () => {
   });
 });
 
-test.describe('f - vaste lasten en uitgaven zonder potje', () => {
+test.describe('f - vaste lasten en uitgaven zonder budget', () => {
   test('een vaste last boven zijn potje is een eigen stap, en de bridge sluit nog steeds', async ({ page }) => {
     const sep = Object.assign({}, SEP, { huur: 1250 });
     await boot(page, { sep });
@@ -249,7 +249,7 @@ test.describe('f - vaste lasten en uitgaven zonder potje', () => {
     expect(await page.locator('[data-brugzin]').innerText()).toContain('Je vaste lasten kwamen samen €79 boven hun potjes.');
   });
 
-  test('een uitgave zonder potje is een eigen stap', async ({ page }) => {
+  test('een uitgave zonder budget is een eigen stap', async ({ page }) => {
     const sep = Object.assign({}, SEP, { vakantie: 60 });
     await boot(page, { sep });
     await page.evaluate(() => { for (const t of TX) if (/Winkel vakantie/.test(t.name)) OVR[t.id] = 'vakantie'; save(); });
@@ -257,7 +257,7 @@ test.describe('f - vaste lasten en uitgaven zonder potje', () => {
     const s = await stappen(page);
     expect(s.find((x) => x.soort === 'zonder').w).toBe(60);
     expect(s[s.length - 1].w).toBe(3155);
-    expect(await page.locator('[data-brugzin]').innerText()).toContain('Zonder potje gaf je €60 uit.');
+    expect(await page.locator('[data-brugzin]').innerText()).toContain('Zonder budget gaf je €60 uit.');
   });
 });
 
@@ -320,7 +320,7 @@ for (const breed of [360, 390]) {
       expect(m).toEqual({ overlap: 0, links: true, rechts: true, scroll: true });
     });
 
-    /* Het zwaarste geval: vier losse potjes, de rest, een vaste last en een uitgave zonder potje,
+    /* Het zwaarste geval: vier losse potjes, de rest, een vaste last en een uitgave zonder budget,
        dus negen kolommen. De bedragen boven de staven en de namen eronder blijven binnen de kaart
        en lopen niet over elkaar heen (de meetles van v318 over absoluut geplaatste labels). */
     test('negen kolommen: geen overlappende bedragen, geen naam buiten de kaart', async ({ page }) => {

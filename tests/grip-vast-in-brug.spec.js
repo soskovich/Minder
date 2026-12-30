@@ -1,6 +1,6 @@
 /* v357: DE VASTE LASTEN STAAN WEER IN DE BRIDGE, EN GRIP EN INZICHTEN NOEMEN WAARUIT HET BEDRAG BESTAAT
    (gevraagd door de gebruiker). De bridge op Grip loopt van het hele budget via de potjes die boven eindigen, de
-   ruimte in de andere potjes, EEN stap vaste lasten en wat er zonder potje uitgaat naar de uitkomst van de maand.
+   ruimte in de andere potjes, EEN stap vaste lasten en wat er zonder budget uitgaat naar de uitkomst van de maand.
    Een tik op de stap vaste lasten opent de sheet vaste lasten; de regel onder de bridge is vervallen.
    De sheet vaste lasten en de post "Nog te betalen · vast" op Inzichten lezen dezelfde bron (vasteLastenStand()).
    Fixtures: tests/deze-maand-stand.js (de stand van 6 oktober) en tests/vast-variabel-stand.js (het toestel, met
@@ -14,7 +14,7 @@ const Toe = require('./vast-variabel-stand');
 const { kaalUit } = require('./bron-kaal');
 
 /* v428: de brug staat in Begrijpen, in groepen (#gripGroepKaart, #gripGroepBrug); een tik opent de sheet per groep, met per
-   groep de sheet die er was (vast: de sheet vaste lasten, zonder potje: geboekt en verwacht). Alleen de plek veranderde. */
+   groep de sheet die er was (vast: de sheet vaste lasten, zonder budget: geboekt en verwacht). Alleen de plek veranderde. */
 const grip = (page) => page.evaluate(() => { closeSheet(); go('maand'); gripKiesTab('begrijpen'); });
 const tik = async (page, sel) => { await page.waitForTimeout(350); await page.click(sel); await page.waitForTimeout(150); };
 const vastPost = (page) => page.evaluate(() => { const p = nogDezeMaandPosten().find((x) => /Nog te betalen · vast/.test(x.lab));
@@ -29,7 +29,7 @@ test.describe('a. de bridge loopt van het budget naar de uitkomst, met de vaste 
         vast: Math.round(V.vaste.eind - V.vaste.budget), varDiff: Math.round(V.variabel.eind - V.variabel.budget) }; });
     expect(r.st).toEqual([
       ['begin', 'budget', 3375], ['potje', 'Vices', 83], ['potje', 'Boodschappen', 61], ['rest', 'ruimte', -1122],   // v368: +61 haalt de EUR 50
-      ['vast', 'vaste lasten', 0], ['zonder', 'zonder potje', 275], ['eind', 'okt', 2672]]);
+      ['vast', 'vaste lasten', 0], ['zonder', 'zonder budget', 275], ['eind', 'okt', 2672]]);
     expect(r.st[0][2]).toBe(r.budget);
     expect(r.st[r.st.length - 1][2]).toBe(r.proj);
     expect(r.st.slice(1, -1).reduce((a, s) => a + s[2], r.st[0][2])).toBe(r.proj);
@@ -76,10 +76,10 @@ test.describe('b. een tik op de stap', () => {
     expect(await page.evaluate(() => localStorage.getItem('minder_set'))).toBe(voor);
   });
   /* v402: de stap opent de sheet die geboekt en verwacht per categorie noemt (openZonderPotje), met "Alle potjes" eronder. */
-  test('zonder potje opent geboekt en verwacht, met de volle lijst eronder', async ({ page }) => {
+  test('zonder budget opent geboekt en verwacht, met de volle lijst eronder', async ({ page }) => {
     await Zes.boot(page); await grip(page);
-    /* v408: bij ruimtegebrek zit zonder potje in "n boven"; de tik daarop toont hem, met dezelfde ingang naar zijn sheet */
-    await tik(page, '#gripGroepBrug [data-brugstap="zonder"]');   // v438: de staaf zonder potje opent zijn sheet zelf
+    /* v408: bij ruimtegebrek zit zonder budget in "n boven"; de tik daarop toont hem, met dezelfde ingang naar zijn sheet */
+    await tik(page, '#gripGroepBrug [data-brugstap="zonder"]');   // v438: de staaf zonder budget opent zijn sheet zelf
     expect(await page.evaluate(() => !!document.getElementById('zonderPotjeSheet'))).toBe(true);
     expect(await page.evaluate(() => !!document.querySelector('#zonderPotjeSheet [data-allepotjes]'))).toBe(true);
   });
@@ -93,7 +93,7 @@ test.describe('c. Grip en Inzichten noemen waaruit het bedrag bestaat, uit dezel
     expect(S.totaal).toBe(S.betaald + S.nog + S.geen);
     expect(await uitleg(page)).toBe('€1.703 deze maand · €1.450 betaald, €253 komt nog');
     expect(await vastPost(page)).toEqual({ val: '€253', sub: 'van €1.703 deze maand' });
-    // het getal op Inzichten is wat er nog komt: het deel in je potjes plus wat er zonder potje komt
+    // het getal op Inzichten is wat er nog komt: het deel in je potjes plus wat er zonder budget komt
     expect(await page.evaluate(() => monthLiquidity().fixDue)).toBe(S.nog + S.buiten);
   });
   test('het toestel met Huur op vast: het bedrag zonder betaling staat bij beide, en telt op Inzichten niet mee', async ({ page }) => {
@@ -113,10 +113,10 @@ test.describe('c. Grip en Inzichten noemen waaruit het bedrag bestaat, uit dezel
 });
 
 test.describe('d. hooguit zeven kolommen, elk minstens 40px breed op 360px', () => {
-  // drie uitschieters (Uit eten, Boodschappen op een potje van 400, Vices) EN een uitgave zonder potje (Bol.com op Online shopping)
+  // drie uitschieters (Uit eten, Boodschappen op een potje van 400, Vices) EN een uitgave zonder budget (Bol.com op Online shopping)
   const DRIE = { set: { budgets: Object.assign({}, Zes.BUDGETS, { uiteten: 100, boodschappen: 400 }) },
     extraTx: [{ id: 'bolx', date: '2026-10-03', amount: -90, name: 'Bol.com', desc: 'BEA, BETAALPAS BOL.COM' }] };
-  test('met een stap zonder potje gaan er twee potjes los, en de zin noemt alleen die twee (v367)', async ({ page }) => {
+  test('met een stap zonder budget gaan er twee potjes los, en de zin noemt alleen die twee (v367)', async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 800 });
     await Zes.boot(page, DRIE); await grip(page);
     const r = await page.evaluate(() => { const V = maandVooruit(), Br = dezeMaandBrug(V);
@@ -134,7 +134,7 @@ test.describe('d. hooguit zeven kolommen, elk minstens 40px breed op 360px', () 
     expect(r.zin).toContain('Uit eten');
     expect(r.zin).not.toContain('Vices');   // de derde uitschieter staat in de rest, en de zin noemt alleen de rode stappen
   });
-  test('zonder stap zonder potje staan er drie los', async ({ page }) => {
+  test('zonder stap zonder budget staan er drie los', async ({ page }) => {
     await Zes.boot(page, { set: DRIE.set }); await grip(page);
     const st = await page.evaluate(() => dezeMaandBrug(maandVooruit()).stappen.map((s) => s.soort));
     expect(st).toEqual(['begin', 'potje', 'potje', 'potje', 'rest', 'vast', 'eind']);

@@ -11,7 +11,7 @@
    bridge (de oorzaak, de as, de losse stappen) draaien op SMAL: dezelfde stand met potjes die gelijk zijn aan hun
    incasso, zodat de bridge de vorm van v354 houdt (550 naar 694).
    v357: DE BRIDGE LOOPT WEER VAN HET HELE BUDGET NAAR DE UITKOMST (3.375 naar 2.672), met de vaste lasten als EEN
-   stap en wat er zonder potje uitgaat als eigen stap; de kop is de uitkomst tegen het budget.
+   stap en wat er zonder budget uitgaat als eigen stap; de kop is de uitkomst tegen het budget.
    v387: DE KAART IS WEG (Grip als regelkring). dezeMaandBrug() en dezeMaandZin() bestaan nog: de zin staat op Begrijpen en
    de rest-stap voedt de sheet "Ruimte in andere potjes". Deze spec toetst die twee als functie; wat er op het scherm staat
    is de bridge van Zien (gripZienBrug(), grip-kring.spec.js), en die leest dezelfde maandVooruit(). */
@@ -50,7 +50,7 @@ test.describe('a. de bridge loopt van de variabele potjes naar wat er daar verwa
     expect(r.label).toBe('ruimte');
     expect(r.zin).toBe('Vices en Boodschappen passen niet in hun potje; je andere potjes houden samen €1.122 ruimte.');
   });
-  test('met potjes gelijk aan hun incasso staan alleen de losse potjes, de vaste lasten en zonder potje ertussen', async ({ page }) => {
+  test('met potjes gelijk aan hun incasso staan alleen de losse potjes, de vaste lasten en zonder budget ertussen', async ({ page }) => {
     await boot(page, smal()); await grip(page);
     const st = await stappenVan(page);
     expect(st).toEqual([
@@ -286,7 +286,7 @@ test.describe('e. potje bijstellen volgt de dekkingsregel: een ander potje lever
     expect(r.nu).toEqual([50, 675]);
     expect(r.tot).toBe(3375);
   });
-  test('zonder potje met genoeg ruimte is er geen kandidaat en blijft de knop uit', async ({ page }) => {
+  test('zonder budget met genoeg ruimte is er geen kandidaat en blijft de knop uit', async ({ page }) => {
     await boot(page, { set: { budgets: { huur: 1450, verzekering: 160, abonnement: 40, sport: 80, vices: 50, boodschappen: 500 } } });
     await grip(page);
     await bijstel(page);

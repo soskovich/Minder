@@ -10,10 +10,10 @@
      dezelfde dagen, dus het tempo ligt ACHTER, en toch eindigt hij boven zijn potje, want het gewone
      patroon (79 plus 512 in de rest) is EUR 591 tegen een potje van EUR 500. Ook "past niet in je
      potje" en NIET "loopt voor". Een potje dat wel voorloopt staat als variant in de spec.
-   DE REST KOMT UIT DE VASTE LASTEN EN UIT EEN CATEGORIE ZONDER POTJE, en dat is een keuze van de
+   DE REST KOMT UIT DE VASTE LASTEN EN UIT EEN CATEGORIE ZONDER BUDGET, en dat is een keuze van de
    fixture: met een derde potje dat afwijkt zou dat potje een eigen stap krijgen (hooguit drie los) en
    zou de rest een ander getal zijn. Verzekeringen (potje 675, incasso 150), abonnementen (100 tegen 30)
-   en sport (600 tegen 73) staan samen EUR 1.122 onder, uit eten zonder potje komt op EUR 275, en dat
+   en sport (600 tegen 73) staan samen EUR 1.122 onder, uit eten zonder budget komt op EUR 275, en dat
    is samen EUR 847 onder.
    DE OPTELLING: uitgegeven 1.574 (huur 1.450, boodschappen 49, uit eten 75), vast nog 253 (150 + 30 +
    73), variabel verwacht 845 (vices 133, boodschappen 512, uit eten 200): 2.672. */

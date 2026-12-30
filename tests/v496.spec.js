@@ -92,7 +92,7 @@ test('d. Plan toont het doel per periode niet meer (dat is Grip), Zien "opzij vo
   expect(r.zienPerPeriode).toBe(false);
 });
 
-test('e. het budget = budgetVoorPeriode + vaste lasten zonder potje, vast deel één keer', async ({ page }) => {
+test('e. het budget = budgetVoorPeriode + vaste lasten zonder budget, vast deel één keer', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await S.boot(page, { dag: '2026-11-24' });   // de salarisdag: de voorstel-periode en de te bevestigen periode vallen samen
   const r = await page.evaluate((MAIN) => {

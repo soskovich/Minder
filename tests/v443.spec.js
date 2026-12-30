@@ -1,5 +1,5 @@
 /* v443 (gevraagd door de gebruiker): (1) Inzichten opgeschoond: de kaart "Opzij · netto naar je spaarrekening" is weg, de vaste
-   lasten staan weer in het overzicht van de maandkaart (Uitgegeven: vast · potjes · zonder potje; Nog te gaan: vast · in potjes),
+   lasten staan weer in het overzicht van de maandkaart (Uitgegeven: vast · potjes · zonder budget; Nog te gaan: vast · in potjes),
    het tempo gaat alleen over je potjes, en per groep is uitgegeven + nog te gaan de forecast van die groep (blok 20 punt 7).
    (2) Terug te zetten begint bij de periode vóór je eerste salarisstorting; een tekort daarvoor telt nooit mee, en het deel boven
    het doel van de lopende periode lost pas af als die periode is afgesloten. (3) De woning: een vorige woning zonder bedrag ging
@@ -82,7 +82,7 @@ test('1c. per groep: uitgegeven + nog te gaan = forecast van die groep (blok 20 
   expect(r.vast + (r.nogvast || 0)).toBe(r.fcVast);
   expect(r.potjes + r.zonder + r.nogpot).toBe(r.fcPot);
   expect(r.diag).toMatch(/CONTROLE Inzichten vast: .* → klopt/);
-  expect(r.diag).toMatch(/CONTROLE Inzichten potjes \(met zonder potje\): .* → klopt/);
+  expect(r.diag).toMatch(/CONTROLE Inzichten potjes \(met zonder budget\): .* → klopt/);
 });
 
 test('1d. "in potjes" opent een sheet die optelt tot het getal waarop je tikte (de forecast-rest)', async ({ page }) => {

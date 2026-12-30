@@ -39,7 +39,7 @@ test.describe('v419: blok 20 sluit', () => {
     expect(aug).toBe('      aug: 03-08 -100.00 Western Union -> persoonlijke overboeking (omgezet), 06-08 -60.00 Sandra Sumter -> persoonlijke overboeking');
     expect(W).toContain('        05-08 -40.00 Renate Galdeij -> potjes (variabel) [Overig]');
     expect(L.find(x => x.startsWith('      waarvan overboeking aan een ander'))).toContain('aug 60');
-    expect(L.find(x => x.startsWith('      waarvan persoonlijke overboeking zonder potje'))).toContain('aug 100');   // v422: zonder de Tikkie
+    expect(L.find(x => x.startsWith('      waarvan persoonlijke overboeking zonder budget'))).toContain('aug 100');   // v422: zonder de Tikkie
     /* de 300 aan jezelf heeft geen tegenkant: het verschil, bij naam, en het sluit */
     const C = sectie(L, 'CONTROLE'), r = C.find(x => x.startsWith('  aug:'));
     expect(r).toMatch(/VERSCHILT -300$/);

@@ -50,7 +50,7 @@ test('a · blok 1 "Laat je budget kloppen": vier correcties en het effect (perio
     let dBzu = 0; for (const x of (B.bzuP || [])) dBzu += R(+vastDeel[x.k] || 0) - R(+SB[x.k] || 0);
     // 3. onder je potje: de 2e-keer-te-ruim-post naar het voorstel, basis = begBrug onder.b
     let dOnder = 0; for (const t of gripTeRuimHerzien()) { const ob = (B.ondP || []).find(x => x.k === t.k); if (!ob) continue; dOnder += R(t.voorstel) - R(ob.b); }
-    // 4. zonder potje: de grootste categorie zonder potje → een eigen potje (was 0)
+    // 4. zonder budget: de grootste categorie zonder budget → een eigen potje (was 0)
     const zrij = ((V.zonderStand && V.zonderStand.rijen) || []).filter(x => x.telt && R((+x.geboekt || 0) + (+x.verwacht || 0)) > 0)
       .map(x => R((+x.geboekt || 0) + (+x.verwacht || 0))).sort((a, b) => b - a)[0] || 0;
     const dZonder = zrij;
@@ -79,7 +79,7 @@ test('a · blok 1 "Laat je budget kloppen": vier correcties en het effect (perio
   expect(byStaaf.vast, 'oude huur').toBe(-300);
   expect(byStaaf.bzu, 'budget zonder uitgave').toBe(-185);
   expect(byStaaf.onder, 'onder je potje (Overig), periodeBudgetKern').toBe(-243);
-  expect(byStaaf.zonder, 'zonder potje (Verzorging), periodeBudgetKern').toBe(65);
+  expect(byStaaf.zonder, 'zonder budget (Verzorging), periodeBudgetKern').toBe(65);
   // onafhankelijke herberekening van de OUDE staaf-projectie (€2.991), ter documentatie van het €3-verschil
   expect([r.dVast, r.dBzu, r.dOnder, r.dZonder], 'staaf-deltas los nagerekend').toEqual([-300, -185, -241, 66]);
   expect(r.budgetHer, '€2.991 was de staaf-projectie; het effect gebruikt hem niet meer').toBe(2991);

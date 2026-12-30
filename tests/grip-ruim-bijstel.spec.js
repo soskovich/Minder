@@ -121,7 +121,7 @@ test('f. opslaan staat uit tot de vrije ruimte verdeeld is, en de schrijver eist
   expect(await page.evaluate(() => localStorage.getItem('minder_set'))).toBe(voor);
 });
 
-test('g. zonder potjekeuze of zonder maand geen opslag', async ({ page }) => {
+test('g. zonder budgetkeuze of zonder maand geen opslag', async ({ page }) => {
   await boot(page); await open(page);
   await kies(page, 'verzekering', 'voorstel');
   await vul(page, 'verlagen', 370);   // v411: het voorstel is potNodig() 330 (324 op tien euro naar boven), dus 700-330

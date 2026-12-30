@@ -1,10 +1,10 @@
 /* v401 (gevraagd door de gebruiker, optie 1 met transparantie): een overboeking tussen je eigen rekeningen telt NOOIT
-   als uitgave, niet in je potjes, niet in "zonder potje" en niet in de Budget-meter, ook als de tegenrekening niet
+   als uitgave, niet in je potjes, niet in "zonder budget" en niet in de Budget-meter, ook als de tegenrekening niet
    gekoppeld is of de tegenboeking ontbreekt. Herkend aan de HELE omschrijving "From <A> to <B>" (de N26-vorm) en aan de
    IBAN van een gekoppelde rekening. Niet stil: de namen staan in "Dit is mijn rekening" met "automatisch herkend" en
    "klopt niet"; een eenmalige melding bij de eerste herkenning; een eigen keuze (OVR) wint. Een losse naam ("Leefgeld")
    wordt niet automatisch herkend.
-   Plus blok 19 (de boekingen achter "zonder potje") en de fade onder een lange sheet.
+   Plus blok 19 (de boekingen achter "zonder budget") en de fade onder een lange sheet.
    Fixture grip-kring-stand (10 okt 2026). GETALLEN VAN DE FIXTURE, NIET VAN HET TOESTEL. */
 const { test, expect } = require('./klok');
 const K = require('./grip-kring-stand');
@@ -19,16 +19,16 @@ const meet = page => page.evaluate(() => { const S = catSpendMap(thisYM()) || {}
   return { potjes: Math.round(Object.keys(S).filter(k => (+(SET.budgets || {})[k] || 0) > 0).reduce((a, k) => a + (+S[k] || 0), 0)),
     alles: Math.round(Object.values(S).reduce((a, v) => a + (+v || 0), 0)), zonder: Math.round(V.zonder), verwacht: Math.round(M.verwacht), spend: Math.round(totals(thisYM()).spendNorm) }; });
 const cat = (page, id) => page.evaluate(id => catOf(TX.find(t => t.id === id)), id);
-/* De categorie die de boeking zonder de herkenning krijgt, en die zonder potje: de test zet hem in "zonder potje". */
+/* De categorie die de boeking zonder de herkenning krijgt, en die zonder budget: de test zet hem in "zonder budget". */
 const zonderPotje = (page, id) => page.evaluate(id => { const t = TX.find(x => x.id === id), c = t.ruleCat || t.autoCat; if (SET.budgets) delete SET.budgets[c]; TX.forEach(categorize); applyOwnAccounts(); save(); return c; }, id);
 
 test.describe('E7 · een overboeking tussen eigen rekeningen telt nooit als uitgave', () => {
-  test('"From Instant Savings to Leefgeld" telt niet: potjes, zonder potje en Budget-meter gelijk', async ({ page }) => {
+  test('"From Instant Savings to Leefgeld" telt niet: potjes, zonder budget en Budget-meter gelijk', async ({ page }) => {
     await grip(page);
     const v = await meet(page);
     const id = await voeg(page, 'From Instant Savings to Leefgeld', -150);
     expect(await cat(page, id)).toBe('intern');
-    const id2 = await voeg(page, 'From Reservering to Leefgeld', -150);   // zonder herkenning Overig, een uitgave zonder potje
+    const id2 = await voeg(page, 'From Reservering to Leefgeld', -150);   // zonder herkenning Overig, een uitgave zonder budget
     expect(await page.evaluate(id => { const t = TX.find(x => x.id === id); return CATS[t.ruleCat].type; }, id2)).toBe('expense');
     expect(await cat(page, id2)).toBe('intern');
     const n = await meet(page);
@@ -43,7 +43,7 @@ test.describe('E7 · een overboeking tussen eigen rekeningen telt nooit als uitg
     await page.evaluate(() => eigenAutoZet('leefgeld', 'nee'));
     expect(await cat(page, id)).toBe('sparen');
   });
-  test('ook als de categorie geen potje heeft: "zonder potje" blijft gelijk; na "klopt niet" telt hij weer', async ({ page }) => {
+  test('ook als de categorie geen potje heeft: "zonder budget" blijft gelijk; na "klopt niet" telt hij weer', async ({ page }) => {
     await grip(page);
     const id = await voeg(page, 'From Reservering to Leefgeld', -150);
     const c = await zonderPotje(page, id);
@@ -115,21 +115,21 @@ test.describe('E7 · een overboeking tussen eigen rekeningen telt nooit als uitg
   });
 });
 
-test.describe('E8 · blok 19 toont de boekingen achter "zonder potje"', () => {
+test.describe('E8 · blok 19 toont de boekingen achter "zonder budget"', () => {
   test('datum, partij, bedrag, categorie en eigen keuze; de herkende overboeking staat er niet in', async ({ page }) => {
     await grip(page);
     const id = await voeg(page, 'Kiosk Centraal', -42);
     await zonderPotje(page, id);
     await voeg(page, 'From Reservering to Leefgeld', -150);
     const L = await page.evaluate(() => diagZonderPotje(maandVooruit()).join('\n'));
-    expect(L).toContain('ZONDER POTJE deze maand');
+    expect(L).toContain('ZONDER BUDGET deze maand');
     expect(L).toMatch(/2026-10-05 \| Kiosk Centraal \| 42 \| [^|]+ \| nee/);
     expect(L).not.toContain('Reservering');
     expect(L).toMatch(/als eigen overboeking herkend en dus NIET hierin \(v401\): 1/);
     const r = await page.evaluate(() => { const V = maandVooruit(); const l = diagZonderPotje(V).find(x => x.includes('V.zonder '))   /* v402: de aansluiting staat op een eigen regel */; return { l, z: Math.round(V.zonder) }; });
     expect(r.l).toContain('V.zonder ' + r.z);
     const blok = await page.evaluate(() => diagTeRuim().join('\n'));
-    expect(blok).toContain('ZONDER POTJE deze maand');
+    expect(blok).toContain('ZONDER BUDGET deze maand');
   });
 });
 

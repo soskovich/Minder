@@ -234,7 +234,7 @@ test('Begrijpen: de groepbrug past op 390px, kolommen minstens 40px, koopknop bo
 
 /* C · "komt vaker terug" staat er alleen met bewijs (terugkeerBewijs()): dezelfde opgeschoonde naam in minstens 2 van de
    laatste 4 maanden met boekingen, de lopende maand meegeteld. Fixture deze-maand-stand (6 okt): Restaurant Lona in juni
-   tot en met oktober, zonder potje voor Uit eten. */
+   tot en met oktober, zonder budget voor Uit eten. */
 test.describe('C · signalen met bewijs', () => {
   const DM = require('./deze-maand-stand');
   /* v406: Let op toont er hooguit twee, met eerst wat je kunt doen; de rest staat achter "nog n", en die telt hier mee */
@@ -253,7 +253,7 @@ test.describe('C · signalen met bewijs', () => {
        met de partij en het bewijs eronder; een lek-regel over dezelfde boekingen staat er niet naast. */
     expect(r.soorten.filter(s => s.startsWith('lek'))).toEqual([]);
     expect(r.soorten).toContain('zonderpot');
-    expect(r.tekst).toContain('Uit eten & café zonder potje · 3 van 3 mnd\npotje maken · Restaurant Lona · 4× in 4 mnd (jul, aug, sep, okt)');
+    expect(r.tekst).toContain('Uit eten & café zonder budget · 3 van 3 mnd\npotje maken · Restaurant Lona · 4× in 4 mnd (jul, aug, sep, okt)');
   });
   test('een partij in een maand: geen "komt vaker terug", en een regel voor de categorie', async ({ page }) => {
     await DM.boot(page);
@@ -272,13 +272,13 @@ test.describe('C · signalen met bewijs', () => {
     expect(L.lek.hyp).not.toContain('komt vaker terug');
     const r = await letop(page);
     expect(r.tekst).not.toContain('komt vaker terug');
-    /* v399: een vaste categorie zonder bewijs is EEN regel "<categorie> EUR X zonder potje", zonder bijzin */
+    /* v399: een vaste categorie zonder bewijs is EEN regel "<categorie> EUR X zonder budget", zonder bijzin */
     /* v406: eenmalig in de categorie: EEN regel met "eenmalig · categorie klopt?", geen lek-regel ernaast */
     expect(r.soorten.filter(s => s.startsWith('lek') || s === 'eenmalig')).toEqual(['eenmalig']);
     const cat = await page.evaluate(() => CATS[catOf(TX.find(x => x.name === 'Apotheek Centrum'))].name);
-    expect(r.tekst).toMatch(new RegExp(`${cat.replace(/[&]/g, '\\&')} €150 zonder potje · \\d van 3 mnd\\neenmalig · categorie klopt\\?`));
+    expect(r.tekst).toMatch(new RegExp(`${cat.replace(/[&]/g, '\\&')} €150 zonder budget · \\d van 3 mnd\\neenmalig · categorie klopt\\?`));
     expect(r.tekst).not.toContain('hoort bij een vaste categorie');
-    expect(L.lek.hyp).toBe(`${cat} €150 zonder potje.`);
+    expect(L.lek.hyp).toBe(`${cat} €150 zonder budget.`);
     await page.evaluate(() => openGripLetOp('lek'));
     expect(await page.locator('#sheet').innerText()).not.toContain('komt vaker terug');
   });

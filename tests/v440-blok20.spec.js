@@ -1,7 +1,7 @@
 /* v440 punt 8 + item 6 punt 6: twee read-only regels in blok 20 (diagMaandBudget).
    (1) OPZIJ — wat er netto naar je spaarrekening ging deze salarisperiode (opzijPeriode), tegen het doel uit Kiezen
        (SET.salVerdeling.opzij). De ENE bron voor opzij; de regel leest opzijPeriode() en rekent niets zelf.
-   (2) "vaste lasten zonder potje" — een herkende vaste last (incasso, EUR 0 budget, zonderPotje in maandSplitsing) valt op;
+   (2) "vaste lasten zonder budget" — een herkende vaste last (incasso, EUR 0 budget, zonderPotje in maandSplitsing) valt op;
        elke vaste last hoort een eigen potje te hebben. Een vaste last MET potje staat er niet. Beide regels zijn uitlezing
        (v244): ze schrijven niets. GETALLEN VAN DE FIXTURE, niet van het toestel. */
 const { test, expect } = require('./klok');
@@ -76,16 +76,16 @@ test.describe('blok 20: OPZIJ', () => {
   });
 });
 
-test.describe('blok 20: vaste lasten zonder potje', () => {
-  test('c. een herkende incasso zonder potje valt op, een potje met budget niet', async ({ page }) => {
+test.describe('blok 20: vaste lasten zonder budget', () => {
+  test('c. een herkende incasso zonder budget valt op, een potje met budget niet', async ({ page }) => {
     await boot(page);
     const r = await page.evaluate(() => {
       const zp = (maandSplitsing(thisYM()).vastePotjes || []).filter((x) => x.zonderPotje).map((x) => x.naam);
       return { diag: diagMaandBudget(null, false, null).join('\n'), zp };
     });
-    expect(r.zp).toEqual(['Verzekeringen']);                 // de incasso zonder potje
-    expect(r.diag).toContain('vaste lasten zonder potje: Verzekeringen ');
-    expect(r.diag).not.toMatch(/vaste lasten zonder potje:[^\n]*Boodschappen/);   // het potje mét budget valt niet op
+    expect(r.zp).toEqual(['Verzekeringen']);                 // de incasso zonder budget
+    expect(r.diag).toContain('vaste lasten zonder budget: Verzekeringen ');
+    expect(r.diag).not.toMatch(/vaste lasten zonder budget:[^\n]*Boodschappen/);   // het potje mét budget valt niet op
   });
   test('d. met een potje voor de verzekering valt er niets op', async ({ page }) => {
     await boot(page, { budgetVerzekering: true });
@@ -94,6 +94,6 @@ test.describe('blok 20: vaste lasten zonder potje', () => {
       return { diag: diagMaandBudget(null, false, null).join('\n'), n: zp.length };
     });
     expect(r.n).toBe(0);
-    expect(r.diag).toContain('vaste lasten zonder potje: geen (elke vaste last heeft een potje)');
+    expect(r.diag).toContain('vaste lasten zonder budget: geen (elke vaste last heeft een potje)');
   });
 });

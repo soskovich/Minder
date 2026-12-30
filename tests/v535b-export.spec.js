@@ -42,7 +42,7 @@ for (const dag of ['2026-11-29', '2026-12-02']) test(`a (${dag}): blok 1 alleen 
   for (const x of r.rijen) { expect(x[1], x[0]).toBeTruthy(); expect(x[2], x[0]).toBe(false); }
   expect(r.blok).toBe(r.G.length > 0);
   expect(r.kies.filter((id) => PUNT1.test(id))).toEqual([]);
-  expect(r.t).not.toMatch(/Stilstaand geld naast rente|Overig herzien|Verzorging zonder potje|Uitgesloten incasso|Vaste lasten gestegen|Na je salaris|Beleggen vóór fundament|Betaalrekening op/);
+  expect(r.t).not.toMatch(/Stilstaand geld naast rente|Overig herzien|Verzorging zonder budget|Uitgesloten incasso|Vaste lasten gestegen|Na je salaris|Beleggen vóór fundament|Betaalrekening op/);
   if (dag === '2026-11-29') expect(r.G.length, 'v532 a: vier correcties').toBe(4);
 });
 

@@ -4,7 +4,7 @@
  * hierheen. GECONSTRUEERD op periode-stand (2 dec, salarisperiode 24 nov – 23 dec), met eigen namen en bedragen:
  *   - een opname van EUR 480 van de spaarrekening naar de salarisrekening op 28 nov, zonder bron;
  *   - een verwachte vaste last "Testpolis" EUR 45, verwacht op 25 nov, nog niet gezien (en een boeking "Polis Betaling" EUR 45 om aan te wijzen);
- *   - Goede doelen zonder potje: 4 x EUR 90 (sep, okt, nov, 27 nov), het potje per dag. Het potjebedrag is EUR 129, het effect op het
+ *   - Goede doelen zonder budget: 4 x EUR 90 (sep, okt, nov, 27 nov), het potje per dag. Het potjebedrag is EUR 129, het effect op het
  *     periodebudget EUR 127 (per dag x 30/30,4): de correctie moet het effect noemen. */
 const { test, expect } = require('./klok');
 const P = require('./periode-stand');
@@ -134,7 +134,7 @@ test.describe('"nog niet gezien" (v533-aanvulling 1a/1b)', () => {
   });
 });
 
-test.describe('"zonder potje"-correctie (v533b item 3)', () => {
+test.describe('"zonder budget"-correctie (v533b item 3)', () => {
   test('noemt het effect op het periodebudget (€127), niet het potjebedrag (€129)', async ({ page }) => {
     test.setTimeout(90000);
     await boot(page);

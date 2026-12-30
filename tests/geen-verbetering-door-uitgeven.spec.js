@@ -177,6 +177,6 @@ test.describe('b · het samengestelde getal is weg en komt niet terug', () => {
     /* v308: hier stond r.bron, de tempo-som. Het getal op die regel is sinds v250 de AFTREKKING,
        en die twee waren hetzelfde zolang een potje met ruimte zijn hele onbestede deel in de
        tempo-som droeg. De vierde tegel leest dus varBudget min gebruikt. */
-    expect(r.varPlan).toBe(r.G.pot.nog);   // v443: de forecast van de potjes (met zonder potje) min wat er al uit is
+    expect(r.varPlan).toBe(r.G.pot.nog);   // v443: de forecast van de potjes (met zonder budget) min wat er al uit is
   });
 });

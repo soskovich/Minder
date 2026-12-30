@@ -70,7 +70,7 @@ test('item1 · 2 dec (het gemelde geval): Uit eten/Vices/Kinderen staan alleen i
   expect(r.b2k, 'Uit eten in blok 2').toContain('uiteten');
 });
 
-/* item 3: het label van een "zonder potje"-correctie noemt hetzelfde bedrag als het effect op het periodebudget (+€X). */
+/* item 3: het label van een "zonder budget"-correctie noemt hetzelfde bedrag als het effect op het periodebudget (+€X). */
 async function meetZonderCorrectie(page) {
   return await page.evaluate(() => {
     const G = gripBudgetCorrecties();
@@ -81,7 +81,7 @@ async function meetZonderCorrectie(page) {
   });
 }
 function keurZonder(z) {
-  expect(z, 'een "zonder potje"-correctie aanwezig').toBeTruthy();
+  expect(z, 'een "zonder budget"-correctie aanwezig').toBeTruthy();
   expect(z.pbKern, 'effect via periodeBudgetKern').toBe(true);
   // label, knop en placeholder noemen hetzelfde bedrag als de +€X eronder (het echte periode-effect)
   expect(z.naamBedrag, 'bedrag in de naam == delta').toBe(Math.abs(z.delta));
@@ -89,14 +89,14 @@ function keurZonder(z) {
   expect(z.target, 'placeholder == delta').toBe(z.delta);
 }
 
-test('item3 · 29 nov: de "zonder potje"-correctie noemt het periode-budget-effect, niet het potjebedrag', async ({ page }) => {
+test('item3 · 29 nov: de "zonder budget"-correctie noemt het periode-budget-effect, niet het potjebedrag', async ({ page }) => {
   const p = process.env.MINDER_EXPORT; if (!p) { test.skip(); return; }
   test.setTimeout(120000);
   await laad(page, JSON.parse(fs.readFileSync(p, 'utf8')), '2026-11-29');
   keurZonder(await meetZonderCorrectie(page));
 });
 
-test('item3 · 2 dec: de "zonder potje"-correctie noemt het periode-budget-effect (€65), niet €66', async ({ page }) => {
+test('item3 · 2 dec: de "zonder budget"-correctie noemt het periode-budget-effect (€65), niet €66', async ({ page }) => {
   test.skip(true, 'back-up van 2 dec bestaat niet meer in die stand; gedrag getoetst in v533-gedrag.spec.js · onderhoud 11');
   const p = process.env.MINDER_EXPORT_1202; if (!p) { test.skip(); return; }
   test.setTimeout(120000);

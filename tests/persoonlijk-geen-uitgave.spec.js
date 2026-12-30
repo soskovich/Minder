@@ -1,4 +1,4 @@
-/* v403: EEN PERSOONLIJKE OVERBOEKING ZONDER POTJE TELT NIET ALS UITGAVE, OP GRIP EN OP INZICHTEN, uit een definitie
+/* v403: EEN PERSOONLIJKE OVERBOEKING ZONDER BUDGET TELT NIET ALS UITGAVE, OP GRIP EN OP INZICHTEN, uit een definitie
    (buitenUitgave). Stand: die van zonder-potje-zuiver (grip-kring-stand, 10 oktober 2026) met EUR 150 aan Tikkie Dirk op
    Persoonlijke overboeking in oktober. GECONSTRUEERD EN NIET GEMETEN. */
 const { test, expect } = require('./klok');
@@ -30,7 +30,7 @@ test('b: Inzichten en Grip tonen hetzelfde uitgaventotaal, zonder de persoonlijk
   expect(S.gripP).toBe(S.gripSom);   // de uitkomst op Grip trekt hem niet nog eens af
   await naarIns(page);
   await expect(page.locator('#insMaand')).toHaveAttribute('data-insuit', String(S.grip));
-  // de boeking staat niet in "zonder potje"
+  // de boeking staat niet in "zonder budget"
   const z = await page.evaluate(() => insMaandStand().zTx.map(t => t.name));
   expect(z).not.toContain('Tikkie Dirk');
 });

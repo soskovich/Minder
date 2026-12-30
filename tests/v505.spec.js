@@ -1,5 +1,5 @@
 /* v505: de voorbeeldbalk bedekt niets, een totaal "uitgegeven", "onder budget" telt buiten budget mee, en het weekbedrag heeft een vaste
-   basis die alleen inhaalt. Fixture v504-stand (echte dag 31 okt) met erbij: een uitgave zonder potje met centen, een uitgave buiten je
+   basis die alleen inhaalt. Fixture v504-stand (echte dag 31 okt) met erbij: een uitgave zonder budget met centen, een uitgave buiten je
    potjes (onvoorzien) en een eenmalig gelabelde uitgave. GECONSTRUEERD, niet gemeten: de getallen van het toestel staan alleen daar (blok 27). */
 const { test, expect } = require('./klok');
 const S = require('./v504-stand');
@@ -10,14 +10,14 @@ async function boot(page, o) {
     const B = SET.budgets || {};
     const zonderCat = Object.keys(CATS).find(k => CATS[k].type === 'expense' && !geenNorm(k) && !((+B[k] || 0) > 0) && !ZONDER_UIT.includes(k) && !potHeelVast(k) && k !== CONTANT_CAT);
     const add = (d, a, n, cat) => { const t = { id: 'v505' + d + n, date: d, amount: a, acc: MAIN, name: n, desc: n, typ: '', ref: '', src: 'csv', accName: '', refNums: [] }; categorize(t); t.id = 'v505' + d + n; OVR[t.id] = cat; TX.push(t); return t; };
-    add('2026-10-14', -41.37, 'Winkel zonder potje', zonderCat);
+    add('2026-10-14', -41.37, 'Winkel zonder budget', zonderCat);
     add('2026-10-15', -60.55, 'Onvoorzien iets', 'onvoorzien');
     save(); try { buildAccMeta(); } catch (_) {} try { runMemoVergeten(); } catch (_) {} render();
     window._zonderCat = zonderCat;
   }, { MAIN: S.MAIN });
 }
 
-// a. Inzichten: het totaal bovenaan is vast + potjes + zonder potje + buiten je potjes, en de rijen eronder tellen er in centen toe op.
+// a. Inzichten: het totaal bovenaan is vast + potjes + zonder budget + buiten je potjes, en de rijen eronder tellen er in centen toe op.
 test('v505 a: een totaal uitgegeven bovenaan Inzichten, de delen tellen er in centen toe op', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await boot(page);
@@ -33,7 +33,7 @@ test('v505 a: een totaal uitgegeven bovenaan Inzichten, de delen tellen er in ce
   });
   expect(r.n).toBe(1);
   expect(r.tekst).toMatch(/Uitgegeven oktober/);
-  expect(Math.round(r.Uc.zonder * 100)).toBe(r.zon);   // zonder potje is de som van zijn eigen boekingen, geen rest
+  expect(Math.round(r.Uc.zonder * 100)).toBe(r.zon);   // zonder budget is de som van zijn eigen boekingen, geen rest
   expect(r.zon).toBe(4137);
   expect(Math.round(r.Uc.buiten * 100)).toBe(r.bui);
   expect(r.delen.reduce((a, v) => a + v, 0)).toBe(r.tot);

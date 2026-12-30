@@ -123,7 +123,7 @@ test.describe('c - de potjes-tegel is een voortgang', () => {
 
   /* v359: 'de zin onder de balk noemt zijn eigen noemer, en de kop herhaalt hem niet' is vervallen: v359: de stand-kaart is de tegel Nog in potjes; dit staat in potjesregel-aansluiting.spec.js en inzichten-dashboard.spec.js */
 
-  test('zonder potjes staat de tegel er niet · voor de salarisperiode', async ({ page }) => {
+  test('zonder budgets staat de tegel er niet · voor de salarisperiode', async ({ page }) => {
     await open(page, zonderPotjes());
     expect(await potjesTegel(page)).toBeNull();
     const r = await page.evaluate(() => varPotjeStand(curMonth || months()[months().length - 1]));
@@ -166,7 +166,7 @@ test.describe('d - de tegel leidt naar het instrument', () => {
     expect(r.voet).toMatch(/verlaag je hier een potje/);
   });
 
-  test('zonder potjes wijst de lege staat naar het maken van een potje', async ({ page }) => {
+  test('zonder budgets wijst de lege staat naar het maken van een potje', async ({ page }) => {
     await open(page, zonderPotjes());
     const r = await page.evaluate(() => { openReservedPotjes(); return $('#sheet').innerHTML; });
     expect(r).toContain('openPotjePick()');

@@ -132,7 +132,7 @@ test.describe('v54 liquiditeit: plan naast forecast', () => {
        v309: de post is naar het HOOFDGETAL van de stand-kaart verhuisd en heet daar "nog in je
        potjes". Het bedrag staat nu VOOR het label in plaats van erachter, want het is het grote
        getal geworden; de bron is onveranderd varBudget() min varPotjeStand().gebruikt. */
-    /* v359: de tegel "Nog in potjes" staat er altijd; zonder potjes zegt hij dat. */
+    /* v359: de tegel "Nog in potjes" staat er altijd; zonder budgets zegt hij dat. */
     expect(t).not.toContain('Verwacht over einde maand');
     /* v382: de tegel is weg; wat er nog in je potjes zit is de rij [data-insleg="nogpot"] in de legenda van de
        maandkaart, met het getal van varPotjeStand().nog. Een nulrij staat er niet. */

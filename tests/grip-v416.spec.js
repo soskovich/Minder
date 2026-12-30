@@ -3,7 +3,7 @@
       past, en gewone maand + post gaat er met de uitschieter-drempel overheen. Gaat de gewone maand er zelf overheen: boven.
    A2 potNodig() telt een periodieke post bij de gewone variabele maand (mediaan), niet bij de hoogste.
    B3 de herzien-sheet van een te krap potje begint met "<post> is gestopt · telt niet meer mee".
-   C4 herzien, zonder potje (reservering), te ruim verlagen en het potje-formulier sluiten met een toast "ongedaan maken". */
+   C4 herzien, zonder budget (reservering), te ruim verlagen en het potje-formulier sluiten met een toast "ongedaan maken". */
 /* v428: Let op bestaat niet meer; de handelingen staan in Kiezen onder Te kiezen (#gripTeKiezen, met data-letop), dus Grip
    opent hier op Kiezen. Alleen de plek is veranderd. */
 const { test, expect } = require('./klok');
@@ -110,7 +110,7 @@ test.describe('C4 · elke keuze sluit de sheet, met ongedaan maken', () => {
     /* v534 (C4): de toast zegt in gewone taal wat "uit het maandbudget" doet: het totaal stijgt, geen ander potje zakt */
     await klaar(page, `Vices op €${v.v} · uit het maandbudget: je totale budget gaat €${v.d} omhoog, geen ander potje gaat omlaag`, voor);
   });
-  test('zonder potje: reservering in Plan', async ({ page }) => {
+  test('zonder budget: reservering in Plan', async ({ page }) => {
     await S.boot(page); const voor = await velden(page);
     const t = await page.evaluate(() => { openZonderKeuze('e_kinderen'); window._zk.optie = 'res'; const Z = zonderKeuzeStand(); zonderKeuzeZet(); return `Kinderen: reservering €${Z.res}/mnd in Plan`; });
     await klaar(page, t, voor);

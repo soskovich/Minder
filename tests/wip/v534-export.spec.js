@@ -92,7 +92,7 @@ test('f: 2 dec na herstel: Beschermen geen "op plan" naast een negatief bedrag; 
   expect(r.sheet).not.toMatch(/1\.101/); expect(r.g).toBe(638.53);
 });
 
-test('g: Verzorging (of de categorie zonder potje van blok 1) staat een keer op Kiezen', async ({ page }) => {
+test('g: Verzorging (of de categorie zonder budget van blok 1) staat een keer op Kiezen', async ({ page }) => {
   const raw = lees(); if (!raw) test.skip();
   await laad(page, raw, '2026-12-02');
   const r = await page.evaluate(() => { const V = maandVooruit(), rij = gripBudgetZonderRij(V), C = gripCyclusLees(); go('maand'); gripKiesTab('kiezen'); const t = document.getElementById('gripInhoud').innerText;

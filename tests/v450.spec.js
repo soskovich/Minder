@@ -1,7 +1,7 @@
 /* v450 (gevraagd door de gebruiker): de rest van de contant-nazorg. GECONSTRUEERDE fixture (v448-stand; de getallen van het toestel,
    onder budget ±EUR 264 en de schatting ≈ EUR 540, verifieert de gebruiker met blok 20 en 23).
    1. Oktober: het potje Contant ontstaat deze maand, een herindeling: budget Contant = forecast Contant, verschil EUR 0, label "nieuw
-      potje deze maand · telt vanaf 1 nov mee"; onder budget gelijk aan zonder potje; geen signaal "Contant boven je tempo".
+      potje deze maand · telt vanaf 1 nov mee"; onder budget gelijk aan zonder budget; geen signaal "Contant boven je tempo".
    2. Een bron: de tellingboekingen van voor de grens tellen met een potje niet in de categorie; contant per maand uit dezelfde
       berekening als per periode (met de correctie van v449), en de controle maand = periode sluit.
    3. Blok 23: zonder telling op moment 2 is de schatting de laatste telling min het tempo sinds die telling, minimaal 0. */
@@ -18,7 +18,7 @@ const stand = (page) => page.evaluate(() => { const V = maandVooruit(), I = brug
 /* v456 punt 1: de herindeling van v450 is vervallen; in de maand waarin het potje Contant ontstaat valt Contant aan beide kanten weg.
    Deze tests zijn gemigreerd en lezen V.contantLater en W.later; de volle toets staat in v456.spec.js. */
 test.describe('1 · oktober: Contant telt nog niet mee (v456, was de herindeling)', () => {
-  test('a. budget = vastgelegd budget, forecast zonder Contant, onder budget gelijk aan zonder potje', async ({ page }) => {
+  test('a. budget = vastgelegd budget, forecast zonder Contant, onder budget gelijk aan zonder budget', async ({ page }) => {
     await S.boot(page, { potje: false });
     const zonder = await stand(page);
     await S.boot(page);
@@ -67,7 +67,7 @@ test.describe('1 · oktober: Contant telt nog niet mee (v456, was de herindeling
 });
 
 test.describe('2 · een bron voor contant', () => {
-  test('a. de tellingboekingen van voor de grens tellen met een potje niet in de categorie, zonder potje wel', async ({ page }) => {
+  test('a. de tellingboekingen van voor de grens tellen met een potje niet in de categorie, zonder budget wel', async ({ page }) => {
     await S.boot(page, { tellingen: true });
     const met = await page.evaluate(() => TX.filter((t) => t.src === 'contant' && !t.acc).map((t) => [t.date, catOf(t), !!t.kasTel]));
     expect(met).toEqual([['2026-10-04', 'intern', true], ['2026-10-05', 'intern', true], ['2026-10-07', 'intern', true]]);

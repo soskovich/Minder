@@ -3,7 +3,7 @@
 // EUR 1.045 vaste lasten op Grip. Het verschil van EUR 137 was een post uit de terugval (Shurgard) in Huur, dat op vast
 // staat: Grip telde hem als vaste last, Inzichten als "nog in potjes" (monthLiquidity().fixDue laat inPotje weg).
 // Drie gevallen liepen uiteen (A: die terugvalpost, B: een vast potje zonder betaling, C: een herkende vaste last
-// zonder potje); bij B en C koos de gebruiker: B telt met zijn hele bedrag als nog vast, C is vast, ook op Grip.
+// zonder budget); bij B en C koos de gebruiker: B telt met zijn hele bedrag als nog vast, C is vast, ook op Grip.
 // Het orakel in deze spec is een eigen uitdrukking van de definitie, uit de boekingen en de verwachte posten zelf,
 // zodat de som niet alleen tegen dezelfde bron (maandSplitsing) wordt gelegd.
 const { test, expect } = require('./klok');
@@ -16,7 +16,7 @@ const VARIANTEN = {
   'A: shurgard verwacht in huur op vast': { set: { potAard: { huur: 'vast' } }, extraTx: [sg('2026-09-08')] },
   'shurgard verwacht in huur variabel': { extraTx: [sg('2026-09-08')] },
   'shurgard betaald in huur op vast': { set: { potAard: { huur: 'vast' } }, extraTx: [sg('2026-09-05'), sg('2026-10-05')] },
-  'C: netflix zonder potje': { extraTx: [...['06', '07', '08', '09', '10'].map((m) => ({ id: 'nf' + m, date: '2026-' + m + '-03', amount: -13, name: 'Netflix', desc: 'SEPA INCASSO NETFLIX INTERNATIONAL' })),
+  'C: netflix zonder budget': { extraTx: [...['06', '07', '08', '09', '10'].map((m) => ({ id: 'nf' + m, date: '2026-' + m + '-03', amount: -13, name: 'Netflix', desc: 'SEPA INCASSO NETFLIX INTERNATIONAL' })),
     ...['06', '07', '08', '09'].map((m) => ({ id: 'sp' + m, date: '2026-' + m + '-20', amount: -11, name: 'Spotify', desc: 'SEPA INCASSO SPOTIFY AB' }))] },
 };
 
@@ -78,8 +78,8 @@ test('B: een vast potje zonder betaling telt met zijn hele bedrag als nog vast, 
   expect(t).toContain('geen betaling deze maand');
 });
 
-test('C: een herkende vaste last zonder potje is ook op Grip vast, en de bridge telt op', async ({ page }) => {
-  await VV.boot(page, VARIANTEN['C: netflix zonder potje']);
+test('C: een herkende vaste last zonder budget is ook op Grip vast, en de bridge telt op', async ({ page }) => {
+  await VV.boot(page, VARIANTEN['C: netflix zonder budget']);
   const r = await page.evaluate(() => { const V = maandVooruit(); const x = V.vastePotjes.find((y) => y.k === 'abonnement');
     return { x, vast: V.vaste.eind, som: V.variabel.eind + V.vaste.eind + V.zonder, projectie: V.projectie }; });
   expect(r.som).toBe(r.projectie);
@@ -87,5 +87,5 @@ test('C: een herkende vaste last zonder potje is ook op Grip vast, en de bridge 
   expect(r.x.zonderPotje).toBe(true); expect(r.x.bud).toBe(0); expect(r.x.eind).toBe(24);
   await page.evaluate(() => { go('maand'); openGripVast(); });
   const t = await page.locator('#gripVast [data-vastpotje="abonnement"]').innerText();
-  expect(t).toMatch(/zonder potje/);
+  expect(t).toMatch(/zonder budget/);
 });

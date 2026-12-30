@@ -107,7 +107,7 @@ test.describe('1 · Vooruitblik zwijgt bij een onbekende bron', () => {
 });
 
 test.describe('2 · een afgeleide referentie heet niet mijn plan', () => {
-  test('zonder potjes noemt de hero de inkomen-limiet bij naam · voor de salarisperiode', async ({ page }) => {
+  test('zonder budgets noemt de hero de inkomen-limiet bij naam · voor de salarisperiode', async ({ page }) => {
     await boot(page, seed({ geenBudget: true }));
     const t = await scherm(page, 'ins');
     // v359: de tegel Uitgegeven noemt zijn noemer

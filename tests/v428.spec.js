@@ -125,7 +125,7 @@ test.describe('v428 · Grip als cyclus', () => {
       return { st: Br.stappen.map(s => s.label), som: Br.stappen.slice(1, -1).reduce((a, s) => a + s.waarde, Br.budget), P: V.projectie, meter: gripMeterBudget(V).verwacht,
         kol: document.querySelectorAll('#gripGroepBrug [data-brugstap]').length, kop: document.querySelector('#gripGroepKaart').innerText, zien: document.querySelector('#gripBrug') }; });
     expect(r.som).toBe(r.P); expect(r.meter).toBe(r.P);
-    expect(r.st[0]).toBe('budget'); expect(r.st[1]).toBe('vast'); expect(r.st[r.st.length - 1]).toBe('verwacht'); expect(r.st[2]).toBe('zonder potje');   // v438: budget · vast · zonder potje · N boven · N onder · verwacht
+    expect(r.st[0]).toBe('budget'); expect(r.st[1]).toBe('vast'); expect(r.st[r.st.length - 1]).toBe('verwacht'); expect(r.st[2]).toBe('zonder budget');   // v438: budget · vast · zonder budget · N boven · N onder · verwacht
     expect(r.st.some(l => / onder$/.test(l))).toBe(true);
     expect(r.kol).toBeLessThanOrEqual(7);
     expect(r.kop).toMatch(/Waar zit de €[\d.]+\?/);
@@ -134,7 +134,7 @@ test.describe('v428 · Grip als cyclus', () => {
     expect(await page.evaluate(() => !!document.querySelector('#gripGroepBrug, #gripBrug'))).toBe(false);
   });
 
-  test('2b. per groep: vast, potjes, zonder potje en Plan-inleg sluiten op V.budget en V.projectie, met de regel zonder reserveringen', async ({ page }) => {
+  test('2b. per groep: vast, potjes, zonder budget en Plan-inleg sluiten op V.budget en V.projectie, met de regel zonder reserveringen', async ({ page }) => {
     await boot(page);
     await tab(page, 'begrijpen');
     await page.click('[data-pergroep]');

@@ -160,9 +160,9 @@ test('f: Doelen toont "besteed uit Inrichting" en geen negatief gestort; Bescher
   expect(P2.t).not.toMatch(/op plan Noodfonds/);
 });
 
-test('g: een categorie zonder potje staat een keer op Kiezen: blok 1 neemt hem op (elke vorm)', async ({ page }) => {
+test('g: een categorie zonder budget staat een keer op Kiezen: blok 1 neemt hem op (elke vorm)', async ({ page }) => {
   await S.boot(page);
-  /* het geval: Zorg zonder potje, in drie maanden en in deze periode, zodat blok 1 hem als correctie draagt EN Te kiezen er een keuze over had */
+  /* het geval: Zorg zonder budget, in drie maanden en in deze periode, zodat blok 1 hem als correctie draagt EN Te kiezen er een keuze over had */
   const r = await page.evaluate(({ BET }) => {
     for (const d of ['2026-09-10', '2026-10-10', '2026-11-10', '2026-11-28']) { const t = { id: 'g534' + d, date: d, amount: -65, acc: BET, name: 'Kruidvat', desc: 'BEA Kruidvat', typ: '', ref: '', src: 'csv', accName: '', refNums: [] }; categorize(t); TX.push(t); OVR[t.id] = 'zorg'; }
     delete SET.budgets.zorg; save(); buildAccMeta(); window._rekV = null; runMemoVergeten(); render();

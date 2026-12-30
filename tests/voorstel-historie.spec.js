@@ -59,7 +59,7 @@ test.describe('a · de lopende maand ligt vast', () => {
 });
 
 test.describe('b · een nieuw potje mag wel meteen', () => {
-  test('categorie zonder potje krijgt er direct een, zoals bij setCatBudget', async ({ page }) => {
+  test('categorie zonder budget krijgt er direct een, zoals bij setCatBudget', async ({ page }) => {
     await open(page, seedPot((set) => { delete set.budgets.uiteten; delete set.budgetsNext.uiteten; }));
     const voor = await staat(page);
     expect(voor.budgets.uiteten).toBeUndefined();

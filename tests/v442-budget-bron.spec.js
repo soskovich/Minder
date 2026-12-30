@@ -1,5 +1,5 @@
 /* v442 sectie 5: EEN BRON VOOR HET BUDGET PER GROEP (gevraagd door de gebruiker). budgetPerGroep(V) is de ENE functie voor
-   vast / potjes / zonder potje; de som is altijd het vastgelegde maandbudget. Inzichten (insMaandStand), Zien (gripZienTabel),
+   vast / potjes / zonder budget; de som is altijd het vastgelegde maandbudget. Inzichten (insMaandStand), Zien (gripZienTabel),
    blok 20 punt 7 en MAANDBUDGET lezen die splitsing, en blok 20 heeft een controle "CONTROLE budget per groep ... klopt".
    Gemeld: potjes liep uiteen (Inzichten €1.816 · Zien €1.921 · blok 20 €1.903) omdat Inzichten het potjesdeel uit de forecast
    rekende (Bp − forecast-vast) in plaats van uit het budget. GETALLEN VAN DE FIXTURE. */
@@ -17,8 +17,8 @@ function seed() {
     add('ah-' + m, m + '-04', -200, 'Albert Heijn', 'BEA, BETAALPAS ALBERT HEIJN');        // boodschappen: variabel potje
   }
   add('ah-okt2', '2026-10-06', -120, 'Albert Heijn', 'BEA, BETAALPAS ALBERT HEIJN');
-  add('vice-okt', '2026-10-07', -40, 'Coffeeshop', 'BEA, BETAALPAS COFFEESHOP');          // vices: zonder potje (variabel)
-  add('tk', '2026-10-01', -300, 'Nathaniel Cathalina via SEPA iDEAL/Wero', 'SEPA IDEAL TIKKIE NATHANIEL CATHALINA VIA SEPA IDEAL/WERO NL77ABNA0599037806 OKTOBER', MAIN, ['506417344']);   // woning: vaste last zonder potje
+  add('vice-okt', '2026-10-07', -40, 'Coffeeshop', 'BEA, BETAALPAS COFFEESHOP');          // vices: zonder budget (variabel)
+  add('tk', '2026-10-01', -300, 'Nathaniel Cathalina via SEPA iDEAL/Wero', 'SEPA IDEAL TIKKIE NATHANIEL CATHALINA VIA SEPA IDEAL/WERO NL77ABNA0599037806 OKTOBER', MAIN, ['506417344']);   // woning: vaste last zonder budget
   const set = { budgetMonth: '2026-10', income: 3000, autoIncome: false, limit: 70, limitMode: 'pct',
     rules: [{ kw: 'NATHANIEL CATHALINA', cat: 'huur' }], budgets: { boodschappen: 600, verzekering: 150 },
     savingsEnds: ['4323'], manualBal: { [MAIN]: 4000, [SAV]: 2500 }, salVerdeling: { rek: SAV, opzij: 500 } };
@@ -47,7 +47,7 @@ test('a. budgetPerGroep is de ene bron en zijn som is altijd het vastgelegde maa
   const r = await state(page);
   expect(r.BG.som).toBe(r.budget);                                   // vast + potjes + zonder = het vastgelegde budget
   expect(r.BG.vast.b + r.BG.potjes.b + r.BG.zonder.b).toBe(r.budget);
-  expect(r.BG.zonder.b).toBe(0);                                     // zonder potje heeft per constructie budget 0
+  expect(r.BG.zonder.b).toBe(0);                                     // zonder budget heeft per constructie budget 0
 });
 
 test('b. Zien leest budgetPerGroep: vast en potjes tellen op tot de som, de woning duwt vast boven budget', async ({ page }) => {

@@ -9,7 +9,7 @@
    b. Zien, Grip-Begrijpen, Inzichten, de sheet "Nieuwe periode" en blok 20 tonen hetzelfde periode-budget, in centen. Sabotage:
       Begrijpen leest het maandbudget (budgetVastTekst) in plaats van het periode-budget.
    c. Een potje met een vast deel (de lease in Vervoer) telt dat deel bij VAST, niet bij potjes. Sabotage: het hele potje bij potjes.
-   d. Het totaal vóór de herindeling (budgetVoorPeriode + vaste lasten zonder potje) is gelijk aan ná (vast + potjes + Contant), in
+   d. Het totaal vóór de herindeling (budgetVoorPeriode + vaste lasten zonder budget) is gelijk aan ná (vast + potjes + Contant), in
       centen. Sabotage: het vaste deel uit het totaal halen.
    e. Op 26 nov is opzij alleen wat sinds 24 nov opzij ging (de lopende periode), niet de vorige. Sabotage: de vorige periode lezen.
    f. Afsluiten vraagt eerst om de korte november (1–23), en daarna (na 23 dec) om de eerste periode. Sabotage: november als hele

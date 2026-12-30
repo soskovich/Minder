@@ -1,9 +1,9 @@
 /* v404: "Z. POTJE" OP ZIEN EN V.ZONDER IN BLOK 19 ZIJN HETZELFDE GETAL, EEN KEER AFGEROND, OP HET EIND. Op de stand van
    grip-kring-stand (10 oktober 2026), met centbedragen zoals 19,99:
-   - Kinderen (eigen categorie, zonder potje): uitgaven in juli, augustus en september, en 2 x EUR 19,99 in oktober.
-   - Vakantie & reizen (zonder potje): uitgaven in augustus en september, en EUR 19,99 in oktober.
+   - Kinderen (eigen categorie, zonder budget): uitgaven in juli, augustus en september, en 2 x EUR 19,99 in oktober.
+   - Vakantie & reizen (zonder budget): uitgaven in augustus en september, en EUR 19,99 in oktober.
    - Boodschappen (met potje): EUR 0,51 erbij, de cent waarop de oude rest (het verschil van afgeronde delen) een euro afwijkt.
-   - Sport (een potje zonder variabel deel): EUR 0,45, dat tot v404 zonder naam in de rest van zonder potje viel.
+   - Sport (een potje zonder variabel deel): EUR 0,45, dat tot v404 zonder naam in de rest van zonder budget viel.
    - Een maandelijkse incasso op Onvoorzien (geen norm) die deze maand nog komt: een vaste last die bij geen vaste last of
      potje hoort, dus de rest die blok 19 tot v404 alleen als getal noemde.
    GECONSTRUEERD EN NIET GEMETEN: de stand van het toestel staat alleen daar. */
@@ -28,7 +28,7 @@ async function boot(page, { opties = {} } = {}) {
     save(); render();
   }, { MAIN: K.MAIN, KIND, opties });
 }
-/* v408: bij ruimtegebrek zit zonder potje in "n boven" (zonderIn, zonderInG); dan is dat het getal op Zien. */
+/* v408: bij ruimtegebrek zit zonder budget in "n boven" (zonderIn, zonderInG); dan is dat het getal op Zien. */
 const stand = page => page.evaluate(() => { const V = maandVooruit(); const Br = gripZienBrug(V); let st = Br.stappen.find(s => s.soort === 'zonder');
   if (!st) { const ob = Br.stappen.find(s => s.soort === 'overig' && s.k === 'boven' && s.zonderIn); if (ob) st = { waarde: ob.zonderIn, geboekt: ob.zonderInG, verwacht: ob.zonderIn - ob.zonderInG, in: ob.label }; }
   let run = Br.stappen[0].waarde; for (const s of Br.stappen.slice(1, -1)) run += s.waarde;
@@ -99,10 +99,10 @@ test('e: Let op: Kinderen 3 van 3 en Vakantie 2 van 3, met potje maken en het ge
   await boot(page);
   const L = await page.evaluate(() => gripLetOpItems([], [], []).filter(x => x.soort === 'zonderpot').map(x => ({ naam: x.naam, sub: x.sub, act: x.act })));
   const kind = Math.round(KIND.reduce((a, [, v]) => a - v, 0) / 3), vak = Math.round((410.45 + 188.35) / 3);   // onafhankelijk nagerekend
-  expect(L.find(x => x.naam === 'Kinderen zonder potje · 3 van 3 mnd')).toEqual({ naam: 'Kinderen zonder potje · 3 van 3 mnd', sub: `potje maken · voorstel €${kind} per maand · jul €120 · aug €95 · sep €110`, act: `openZonderKeuze('e_kinderen')` });   // v406: met het bewijs; v415: de keuze met geen potje nodig
-  expect(L.find(x => x.naam === 'Vakantie & reizen zonder potje · 2 van 3 mnd')).toEqual({ naam: 'Vakantie & reizen zonder potje · 2 van 3 mnd', sub: `reservering in Plan €${Math.round((410.45 + 188.35) / 12)}/mnd of potje maken · jul €0 · aug €410 · sep €188`, act: `openZonderKeuze('vakantie')` });   // v406: 2 van 3 mnd is piek, eerst een reservering
+  expect(L.find(x => x.naam === 'Kinderen zonder budget · 3 van 3 mnd')).toEqual({ naam: 'Kinderen zonder budget · 3 van 3 mnd', sub: `potje maken · voorstel €${kind} per maand · jul €120 · aug €95 · sep €110`, act: `openZonderKeuze('e_kinderen')` });   // v406: met het bewijs; v415: de keuze met geen potje nodig
+  expect(L.find(x => x.naam === 'Vakantie & reizen zonder budget · 2 van 3 mnd')).toEqual({ naam: 'Vakantie & reizen zonder budget · 2 van 3 mnd', sub: `reservering in Plan €${Math.round((410.45 + 188.35) / 12)}/mnd of potje maken · jul €0 · aug €410 · sep €188`, act: `openZonderKeuze('vakantie')` });   // v406: 2 van 3 mnd is piek, eerst een reservering
   const zicht = { kaart: await require('./beslis-sheet').letOpTekst(page), lijst: '' };   // v428: drill van het symptoom en Te kiezen
-  for (const r of [`Kinderen zonder potje · 3 van 3 mnd\npotje maken · voorstel €${kind} per maand`, `Vakantie & reizen zonder potje · 2 van 3 mnd\nreservering in Plan`])
+  for (const r of [`Kinderen zonder budget · 3 van 3 mnd\npotje maken · voorstel €${kind} per maand`, `Vakantie & reizen zonder budget · 2 van 3 mnd\nreservering in Plan`])
     expect(zicht.kaart + '\n' + zicht.lijst).toContain(r);   // op Grip te zien, in de kaart of achter "nog N"
   const f = await page.evaluate(k => { openPotForm('e_kinderen', k); const v = document.querySelector('[data-potvoorstel]');
     return { bedrag: document.querySelector('#potFormBedrag').value, voorstel: v && v.innerText, schrijft: (SET.budgets || {}).e_kinderen }; }, kind);

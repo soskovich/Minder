@@ -3,7 +3,7 @@
    Test a (Grip, 27 nov; v527c, v527d: de naamvarianten van Spotify en Nikki): HARD vaste lasten nog EUR 866 in 8 posten (geen Spotify; CJIB EUR 50 nog niet gezien) en bridge-stap
      vast -EUR 286. De patroon-aftrek per potje met de boekingen: vervoer ~EUR 21 (parkeergelden), kinderen ~EUR 36 (Nikki), belasting alleen
      de CJIB Regeling (meer dan EUR 0, minder dan EUR 60,19, geen Verkeersboete). Potjes op patroon, verwacht (= saldo - 866 - potjes -
-     zonder potje), ondergrens en de Budget-tegel worden exact afgedrukt en sluiten op elkaar.
+     zonder budget), ondergrens en de Budget-tegel worden exact afgedrukt en sluiten op elkaar.
    Test b (Inzichten, 27 nov): Potjes EUR 173 van EUR 2.255, Deze week nog EUR 84 van EUR 202 (hele euro's), Vaste lasten EUR 244 + EUR 866, binnen
      EUR 5.727. Zonder antwoord op de opnamevraag is de tegel gelijk aan het uitgegeven-blok (uitgegevenStand); na "Ja, dezelfde":
      EUR 35 onder tempo. Drukt alles af, zodat een afwijking te plaatsen is.
@@ -46,7 +46,7 @@ test('a: vast nog EUR 866 in 8 posten (geen Spotify, CJIB nog niet gezien), brid
       aftrek: V.patroonAftrek, perPot, vv, cjib, tR: S.rijen.reduce((a, x) => a + x.ruimte, 0), tV: S.rijen.reduce((a, x) => a + x.verwacht, 0) };
   });
   console.log(JSON.stringify(r, null, 1));
-  console.log(`STAND: saldo ${r.start} - vast ${r.vast} - potjes op patroon ${r.pot} - zonder potje ${r.zonder} = verwacht ${r.eind}; ondergrens ${r.onder}; Budget-tegel budget ${r.MB.budget} verwacht ${r.MB.verwacht} verschil ${r.MB.verschil}; tabel ruimte ${r.tR} verwacht ${r.tV}`);
+  console.log(`STAND: saldo ${r.start} - vast ${r.vast} - potjes op patroon ${r.pot} - zonder budget ${r.zonder} = verwacht ${r.eind}; ondergrens ${r.onder}; Budget-tegel budget ${r.MB.budget} verwacht ${r.MB.verwacht} verschil ${r.MB.verschil}; tabel ruimte ${r.tR} verwacht ${r.tV}`);
   expect(r.vast).toBe(866); expect(r.posten.length).toBe(8);
   expect(r.posten.some((x) => /spotify/i.test(x))).toBe(false);
   expect(r.posten.filter((x) => /cjib/i.test(x) && /nog niet gezien/.test(x)).length).toBe(1);

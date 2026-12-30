@@ -21,7 +21,7 @@ test.describe('A1 · een regel per potje dat vaker boven budget eindigt', () => 
   test('"Maanden boven je grens" staat niet meer in Let op', async ({ page }) => {
     await S.boot(page);
     /* v406: scoreNotifs() zet overstreak niet meer neer zodra een potje-regel (potBovenLijst) het verklaart; een bron, dus de
-       structurele rijen, Let op en de coach zien hetzelfde. Invoermeting: zonder potje-regel vuurt hij op deze stand wel. */
+       structurele rijen, Let op en de coach zien hetzelfde. Invoermeting: zonder budget-regel vuurt hij op deze stand wel. */
     const r = await page.evaluate(() => { for (const k of Object.keys(SET.budgets)) SET.budgets[k] = 1; SET.budgetHist = {}; save();   // elke maand boven het maandbudget
       const met = scoreNotifs({ negeerSnooze: true }).some(n => n.key === 'overstreak'), pb = potBovenLijst().length;
       const echt = window.potBovenLijst; window.potBovenLijst = () => []; const zonder = scoreNotifs({ negeerSnooze: true }).find(n => n.key === 'overstreak');
@@ -89,11 +89,11 @@ test.describe('A2/A3 · volgorde en eenmalig', () => {
   test('Zorg & apotheek €159 eenmalig: de regel blijft, met "eenmalig · categorie klopt? ›" en zonder losse pijl', async ({ page }) => {
     await S.boot(page);
     const z = (await letop(page)).find(x => x.soort === 'eenmalig');
-    expect(z).toEqual({ soort: 'eenmalig', naam: 'Zorg & apotheek €159 zonder potje · 0 van 3 mnd', sub: 'eenmalig · categorie klopt? ›', act: "openEenmalig('zorg')", groep: 'b', bedrag: 159, pijl: false });   // v415: de eenmalig-sheet (met "Klopt, eenmalig"); het gesprek staat daarin als het lek over dezelfde categorie gaat
+    expect(z).toEqual({ soort: 'eenmalig', naam: 'Zorg & apotheek €159 zonder budget · 0 van 3 mnd', sub: 'eenmalig · categorie klopt? ›', act: "openEenmalig('zorg')", groep: 'b', bedrag: 159, pijl: false });   // v415: de eenmalig-sheet (met "Klopt, eenmalig"); het gesprek staat daarin als het lek over dezelfde categorie gaat
     /* het lek gaat hier over dezelfde categorie en heeft geen eigen partij-regel: de tik opent zijn sheet (categorie wijzigen,
        potje maken, het gesprek), zodat de ingang naar de coach blijft (v359) */
     expect(await page.evaluate(() => (lekSignaal(thisYM(), budgetFlaggedCats(thisYM())) || {}).cat)).toBe('zorg');
-    /* v535b (punt 1): een eenmalige uitgave zonder potje is een vraag over je gegevens: hij staat op Zien onder "Kloppen mijn gegevens?" met
+    /* v535b (punt 1): een eenmalige uitgave zonder budget is een vraag over je gegevens: hij staat op Zien onder "Kloppen mijn gegevens?" met
        de handeling van Let op (openEenmalig), en niet op Kiezen */
     const r = await page.evaluate(() => { window._gripTab = 'zien'; go('maand'); gripKiesTab('zien');
       const rij = document.querySelector('#gripGegevens [data-gegevenskies="lo:eenmalig:zorg"]');
@@ -128,7 +128,7 @@ test.describe('B · potje maken met bewijs, piek naar een reservering in Plan', 
   test('Vakantie (2 van 3 mnd): eerst een reservering in Plan, jaarbedrag gedeeld door 12', async ({ page }) => {
     await S.boot(page);
     const v = (await letop(page)).find(x => x.soort === 'zonderpot' && x.naam.startsWith('Vakantie'));
-    expect(v).toEqual(expect.objectContaining({ naam: 'Vakantie & reizen zonder potje · 2 van 3 mnd', sub: 'reservering in Plan €33/mnd of potje maken · jul €0 · aug €40 · sep €350', act: "openZonderKeuze('vakantie')" }));
+    expect(v).toEqual(expect.objectContaining({ naam: 'Vakantie & reizen zonder budget · 2 van 3 mnd', sub: 'reservering in Plan €33/mnd of potje maken · jul €0 · aug €40 · sep €350', act: "openZonderKeuze('vakantie')" }));
   });
   test('een maand met meer dan 60%: ook een piek', async ({ page }) => {
     await S.boot(page);
@@ -183,7 +183,7 @@ test.describe('C · de brug op Zien', () => {
     const r = await page.evaluate(() => ({ af: [...document.querySelectorAll('#gripGroepBrug [data-brugeen], #gripGroepBrug [data-brugeen2]')].filter(e => e.scrollWidth > e.clientWidth + 1)   /* v410: een label buiten BRUG_KORT staat op een regel met ellipsis-stijl; afgekapt is het pas als de tekst er niet in past */.map(e => e.innerText),
       labels: [...document.querySelectorAll('#gripGroepBrug [data-brugeen]')].map(e => e.innerText.replace(/­|\n/g, '')), licht: (document.querySelector('[data-zienlicht]') || {}).innerText }));
     expect(r.af).toEqual([]);
-    expect(r.labels).toEqual(['budget', 'vast', 'zonder potje', expect.stringMatching(/^\d+ boven$/), expect.stringMatching(/^\d+ onder$/), 'verwacht']);   // v438: budget · vast · zonder potje · N boven · N onder · verwacht
+    expect(r.labels).toEqual(['budget', 'vast', 'zonder budget', expect.stringMatching(/^\d+ boven$/), expect.stringMatching(/^\d+ onder$/), 'verwacht']);   // v438: budget · vast · zonder budget · N boven · N onder · verwacht
     expect(B.tweekleur).toBe(true); expect(r.licht).toBe('licht = nog verwacht');
   });
   test('een te ruim potje alleen: zijn naam en "niet gebruikt"', async ({ page }) => {
@@ -221,7 +221,7 @@ test('B5b · 2 van 3 maanden met gelijke bedragen is ook een piek', async ({ pag
   const g = (await letop(page)).find(x => x.soort === 'zonderpot' && x.naam.startsWith('Goede'));
   expect(g.act).toBe("openZonderKeuze('goededoel')");
 });
-/* Een brug zonder stap zonder potje en zonder te ruim, zodat vier uitschieters in zeven kolommen passen. */
+/* Een brug zonder stap zonder budget en zonder te ruim, zodat vier uitschieters in zeven kolommen passen. */
 const brugZonder = (page, TRn) => page.evaluate(TRn => { const V0 = maandVooruit(), Z = V0.zonderStand;
   const V = Object.assign({}, V0, { zonder: 0, zonderExact: 0, projectie: V0.projectie - V0.zonderExact, zonderStand: Object.assign({}, Z, { geboekt: 0, verwacht: 0 }) });
   const TR = teRuim(V0).slice(0, TRn); const Br = gripZienBrug(V, TR);

@@ -39,7 +39,7 @@ test.describe('T1 · a: de lopende periode leest haar eigen afspraak', () => {
 test.describe('T2 · b: vooruitkijken leest de nieuwste afspraak', () => {
   test('met een latere afspraak: 628, en de tekst noemt waarop het rust', async ({ page }) => {
     await S.boot(page, '2026-12-29'); const r = await meet(page); expect(r).toMatchObject({ cap: LATER.opzij, vooruit: LATER.res, dek: LATER.res });
-    expect(r.eta).toBe(Math.ceil(2000 / LATER.opzij)); const u = await teksten(page);
+    /* v560 (deel e): deze maand telt nog de afspraak van de lopende periode, daarna de nieuwste */ expect(r.eta).toBe(1 + Math.ceil((2000 - NU.opzij) / LATER.opzij)); const u = await teksten(page);
     for (const k of ['kpi', 'laag', 'fundament', 'doel', 'plan']) expect(plat(u[k]), k).toContain('bij €628 per maand, je verdeling vanaf 25 jan');
     expect(plat(u.dekking)).toContain('€1.664 per periode (je verdeling vanaf 25 jan)');
   });

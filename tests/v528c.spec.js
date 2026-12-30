@@ -65,14 +65,14 @@ test('een borg met een verstreken terugdatum staat er wel ("Borg · <naam> · te
   expect(r.kaart).toMatch(/Borg · Verhuurder · terug 20 nov \(verstreken\)/);   // de verstreken borg leest "Borg · <naam> · terug <datum> (verstreken)"
 });
 
-// ========================= GROTE UITGAVEN ZONDER POTJE PER PERIODE =========================
-/* twee grote uitgaven zonder potje (onvoorzien = geenNorm, dus benoem-kandidaat): een van 9 okt (vorige kalendermaand, maar
+// ========================= GROTE UITGAVEN ZONDER BUDGET PER PERIODE =========================
+/* twee grote uitgaven zonder budget (onvoorzien = geenNorm, dus benoem-kandidaat): een van 9 okt (vorige kalendermaand, maar
    VÓÓR de vorige periode 1–23 nov) en een van 10 nov (in de korte maand 1–23 nov = de vorige periode van 24 nov – 23 dec). */
 const BENOEM = `
   add('groot-okt', '2026-10-09', -159, 'Posh Clinic', 'BEA, BETAALPAS POSH CLINIC', o.MAIN, 'onvoorzien');
   add('groot-nov', '2026-11-10', -159, 'Posh Clinic', 'BEA, BETAALPAS POSH CLINIC', o.MAIN, 'onvoorzien');`;
 
-test('een grote uitgave zonder potje uit de vorige kalendermaand maar vóór de vorige periode staat niet in Begrijpen', async ({ page }) => {
+test('een grote uitgave zonder budget uit de vorige kalendermaand maar vóór de vorige periode staat niet in Begrijpen', async ({ page }) => {
   await wereld(page, '2026-11-27', BENOEM);
   const r = await page.evaluate(() => {
     const P = periodeVan(vandaagYMD());
@@ -86,7 +86,7 @@ test('een grote uitgave zonder potje uit de vorige kalendermaand maar vóór de 
   expect(r.ids).toContain('groot-nov');        // 10 nov wel (controle dat het blok überhaupt vult)
 });
 
-test('een grote uitgave zonder potje uit de korte maand (1–23 nov) staat wel in Begrijpen', async ({ page }) => {
+test('een grote uitgave zonder budget uit de korte maand (1–23 nov) staat wel in Begrijpen', async ({ page }) => {
   await wereld(page, '2026-11-27', BENOEM);
   const r = await page.evaluate(() => {
     const blok = benoemBegrijpenBlok();

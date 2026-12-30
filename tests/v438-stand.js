@@ -1,6 +1,6 @@
 /* v438: DE STAND VAN 17 OKTOBER 2026 NA v437, op v437-stand (vastgelegd EUR 3.375; deze maand Shurgard geaccepteerd +77 in Huur en
    Verzekeringen herzien -37). Daarbovenop de vorm die het toestel liet zien:
-   - drie categorieen zonder potje met uitgaven deze maand: Zorg & apotheek EUR 159 (de Tikkie aan Lausa Eriksson, door jou eenmalig
+   - drie categorieen zonder budget met uitgaven deze maand: Zorg & apotheek EUR 159 (de Tikkie aan Lausa Eriksson, door jou eenmalig
      genoemd), Vakantie & reizen EUR 220 en Goede doelen EUR 15;
    - een verwachte bonus van EUR 2.500 in oktober (SET.irregularIncome), nog niet binnen. Met `bonusBinnen: true` komt hij op 15 oktober
      binnen van dezelfde werkgever als je salaris, en is de vraag "Is dit je bonus?" nog niet beantwoord; met `bonusJa: true` heb je

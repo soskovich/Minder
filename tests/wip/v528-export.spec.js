@@ -63,7 +63,7 @@ test('b: Alles wat eruit ging = Potjes 173 + Vaste 244 + Uit spaardoelen 0 + Een
     const som = Object.values(E.soort).reduce((a, v) => a + v, 0);
     /* v528b: de onafhankelijke som telt contant ZOALS Minder: met een potje Contant komt contant uit de kastelling
        (contantUitgegeven = opnames + begin − stand), niet uit de opname zelf. Dus de CONTANT_CAT-boekingen (de opname)
-       overslaan en het contant-bedrag over het venster bijtellen. Zonder potje Contant verandert er niets. */
+       overslaan en het contant-bedrag over het venster bijtellen. Zonder budget Contant verandert er niets. */
     const kasF = (() => { try { return contantPotje(); } catch (_) { return false; } })();
     let indep = 0; for (const t of telbareTx()) { const dd = String(t.date).slice(0, 10); if (dd < E.P.start || dd > E.tot) continue;
       if (kasF && catOf(t) === CONTANT_CAT) continue;
@@ -126,7 +126,7 @@ test('e: geen Openstaand-kaart op Grip › Zien (de borg telt daar niet als uitg
   expect(r.heeftKaart).toBe(false);
 });
 
-/* v528c test f (Grip › Begrijpen, 27 nov): "Grote uitgaven zonder potje" leest de vorige en de lopende salarisperiode (1–23 nov
+/* v528c test f (Grip › Begrijpen, 27 nov): "Grote uitgaven zonder budget" leest de vorige en de lopende salarisperiode (1–23 nov
    en 24 nov – 23 dec), niet de kalendermaanden okt/nov. De Laserbehandeling van 9 okt valt in geen van beide en staat er niet
    meer. Drukt de benoem-rijen af. */
 test('f: geen Laserbehandeling in Begrijpen (per salarisperiode, niet per kalendermaand)', async ({ page }) => {

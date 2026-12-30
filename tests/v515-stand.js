@@ -10,7 +10,7 @@
    - Contant is een potje van EUR 48 met een opname van EUR 500 op 28 okt en een telling van EUR 500 op 1 nov: contantMaanden() geeft
      na de telling het tempo van het potje (48 x 29/30 = 46,4), en de kastelling (+EUR 500 nog in je zak) staat in totals().spendNorm,
      dus in de vooruitblik als "rest zonder naam" -500 (deel 0 van v515);
-   - Sport heeft geen potje en een uitgave van EUR 1 op de 25e van elke afgeronde maand: zonder potje verwacht +1.
+   - Sport heeft geen potje en een uitgave van EUR 1 op de 25e van elke afgeronde maand: zonder budget verwacht +1.
    Samen: rest -500 + 1 = -499, en G.pot.nog = 670 - 499 = 171. */
 const { pinDatum } = require('./vaste-dag');
 

@@ -40,7 +40,7 @@ test.describe('v424', () => {
     expect(await stand(page, OPN)).toBeNull();
     expect(await page.evaluate(t => benoemTekst(TX.find(x => x.id === t)), CJIB)).toBe('Verkeersboete · uit de omschrijving');
     expect(await page.evaluate(t => benoemTekst(TX.find(x => x.id === t)), G484)).toBe('Gemeente Utrecht · nog niet benoemd');
-    /* 5. Zien: in de sheet zonder potje staat de grote uitgave met zijn naam en bron, of "nog niet benoemd" */
+    /* 5. Zien: in de sheet zonder budget staat de grote uitgave met zijn naam en bron, of "nog niet benoemd" */
     const Z = await page.evaluate(() => { openZonderPotje(); return [...document.querySelectorAll('[data-benoemzien]')].map(e => e.innerText.replace(/\s+/g, ' ').trim()); });
     expect(Z.length).toBeGreaterThan(0);
     for (const r of Z) expect(r).toMatch(/· (.+ · nog niet benoemd|.+ · (uit de omschrijving|door jou bevestigd|door jou))$/);

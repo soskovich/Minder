@@ -369,9 +369,9 @@ test('g. label en route van een claim staan op een plek, met twee lezers', async
 });
 
 /* ---------- h. "Maak potje" ----------
-   v439: de potje-stap hing aan vrij te besteden op Home, en die regel is weg (gevraagd door de gebruiker). Met en zonder potjes
+   v439: de potje-stap hing aan vrij te besteden op Home, en die regel is weg (gevraagd door de gebruiker). Met en zonder budgets
    staat hij nergens meer op Home. */
-test('h. "Maak potje" staat niet meer op Home, met of zonder potjes', async ({ page }) => {
+test('h. "Maak potje" staat niet meer op Home, met of zonder budgets', async ({ page }) => {
   for (const o of [{}, { geenPotjes: true, spaarBedrag: 4300 }]) {
     await boot(page, o);
     const t = await page.evaluate(() => { go('dash'); return { safe: safeToSpend().safe, t: document.querySelector('.homehero').innerText }; });

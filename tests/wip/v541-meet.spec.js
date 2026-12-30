@@ -83,7 +83,7 @@ test('v541 deel 0 · meten op je back-up (geen toetsen)', async ({ page }) => {
       if (isOpnameTx(t)) return 'contant opnemen (intern)';
       if (uitReserveringBedrag(t) > 0) return 'uit een reservering';
       if (ct.type === 'internal') return 'intern: ' + c;
-      try { if (CATS[c] && CATS[c].type === 'expense' && buitenUitgave(c)) return 'persoonlijk zonder potje: ' + c; } catch (_) {}
+      try { if (CATS[c] && CATS[c].type === 'expense' && buitenUitgave(c)) return 'persoonlijk zonder budget: ' + c; } catch (_) {}
       if (!inNorm(c)) return (geenNorm(c) ? 'geen norm: ' : 'niet in de norm: ') + c;
       if (geenNormTx(t)) return 'eenmalig label: ' + c;
       if (!eIds.has(t.id)) return 'niet in eenheidTx: ' + c;
@@ -167,7 +167,7 @@ test('v541 deel 0b · besluiten 1–3 op je back-up (geen toetsen)', async ({ pa
     const reden = (t) => { const c = catOf(t), ct = CATS[c] || {};
       if (t.amount > 0 && ct.type === 'income') return 'inkomen naast je salaris';
       if (ct.type === 'internal') return 'intern, zonder tegenkant op een actieve eigen rekening (' + c + ')';
-      try { if (ct.type === 'expense' && buitenUitgave(c)) return 'persoonlijk zonder potje (' + c + ')'; } catch (_) {}
+      try { if (ct.type === 'expense' && buitenUitgave(c)) return 'persoonlijk zonder budget (' + c + ')'; } catch (_) {}
       if (ct.type !== 'expense') return 'geen uitgavencategorie (' + c + ')';
       if (t.amount > 0) return 'terugstorting in ' + c;
       return 'telt niet als uitgave (' + c + ')'; };

@@ -1,7 +1,7 @@
 /* v415: SHEETS SLUITEN, SIGNALEN AF TE SLUITEN, BRUG. Op grip-v409-stand en grip-kring-stand (10 oktober 2026).
    1 na een keuze in een sheet sluit de sheet, Let op (en de brug en de meters) rekenen meteen opnieuw, en een toast van 5 s
      zegt "<post> gestopt · ongedaan maken".
-   2 zonder potje: alleen met minstens 2 van 3 maanden van EUR 25 of meer; "Geen potje nodig · niet meer vragen", en de vraag
+   2 zonder budget: alleen met minstens 2 van 3 maanden van EUR 25 of meer; "Geen potje nodig · niet meer vragen", en de vraag
      komt pas terug bij een maand van minstens 2x het hoogste bedrag.
    3 eenmalig: de sheet begint met "Klopt, eenmalig", die het signaal voor die boeking sluit.
    4 een te ruim potje blijft een grijze stap "niet gebruikt" en een feitregel, ook na "laten staan".
@@ -66,7 +66,7 @@ test.describe('1 · na een keuze sluit de sheet en rekent Let op meteen opnieuw'
   });
 });
 
-test.describe('2 · zonder potje: minstens 2 van 3 maanden van EUR 25, en niet meer vragen', () => {
+test.describe('2 · zonder budget: minstens 2 van 3 maanden van EUR 25, en niet meer vragen', () => {
   test('Vakantie zoals op je toestel (jul EUR 11, aug EUR 99): geen signaal; 30 en 30: wel', async ({ page }) => {
     await S.boot(page);
     await page.evaluate(() => { TX = TX.filter(t => catOf(t) !== 'vakantie'); save(); });
@@ -111,12 +111,12 @@ test.describe('3 · eenmalig: "Klopt, eenmalig" sluit het signaal voor die boeki
     expect((await letOp(page)).filter(x => x.soort === 'eenmalig')).toEqual([]);
     expect((await page.locator('#toast').innerText()).replace(/\s+/g, ' ')).toContain('eenmalig · ongedaan maken');
     await uitgave(page, [['2026-10-09', -40, 'Apotheek Twee', 'zorg']]);
-    expect((await letOp(page)).filter(x => x.soort === 'eenmalig').map(x => x.naam)).toEqual(['Zorg & apotheek €40 zonder potje · 0 van 3 mnd']);
+    expect((await letOp(page)).filter(x => x.soort === 'eenmalig').map(x => x.naam)).toEqual(['Zorg & apotheek €40 zonder budget · 0 van 3 mnd']);
   });
-  test('de lek-sheet draagt de zin "Een vaste behoefte zonder potje ..." niet meer', async ({ page }) => {
+  test('de lek-sheet draagt de zin "Een vaste behoefte zonder budget ..." niet meer', async ({ page }) => {
     await S.boot(page);
     const t = await page.evaluate(() => { go('maand'); openGripLetOp('lek'); return document.querySelector('#sheet').innerText; });
-    expect(t).not.toContain('Een vaste behoefte zonder potje');
+    expect(t).not.toContain('Een vaste behoefte zonder budget');
   });
 });
 

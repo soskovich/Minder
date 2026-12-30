@@ -2527,3 +2527,18 @@ Gevraagd door de gebruiker ("Ik wil niet onnodig meldingen ontvangen"), gemeten 
 
 Gemigreerd: `grip-v415` d en `lek-categorie` (de nieuwe woorden), `periode-groepen` "lek 1" (de ingang naar het gesprek zit bij een eenmalige uitgave in die sheet).
 Na de volle suite ook `grip-eigen-budget` C, `v428` 1g en `valt-op-signalen` (een lek zonder overschrijding): een regel per categorie, met de nieuwe kop.
+
+## v560 · Kleine correcties: elk getal telt uit en zegt waar het vandaan komt
+
+- **Uitgegeven**: onder het totaal staat waaruit het bestaat ("€653 = €536 uit inkomen + €117 eenmalig (naam)"), ook uit een reservering, uit een doel en uit
+  spaargeld. Elk deel opent zijn boekingen (`eruitBrug()`, `openEruitSoort()`).
+- **Afgerond doel**: een verwijderd doel houdt zijn naam (`SET.doelArchief`, `doelNaamVan()`) en staat de periode waarin je eruit betaalde als "<naam> · afgerond"
+  bij Doelen, met de betalingen erachter (`openDoelBesteed()`). Een doel dat eerder verdween heet naar je laatste verplaatsing, of "een verwijderd doel".
+- **Opname**: "€16 opgenomen · geen storting gepland" in plaats van "-€16 van €0" (`lagenStortTekst()`).
+- **Vaste lasten**: de lijst van wat nog komt staat alleen achter de tegel; Uitgegeven noemt de eerstvolgende. Een terugbetaling van een gestopte post is een
+  eigen regel en maakt de vaste lasten niet meer negatief (`vastTerugLijst()`).
+- **Inleg deze periode**: de doel-sheet en de eerste maand van de projectie rekenen met de afspraak van de lopende periode (`planCapacityNu()`).
+- **Welke bezitting**: passen er meer bezittingen bij een boeking, dan vraagt Minder welke, per boeking bewaard en voor hetzelfde kenmerk overgenomen
+  (`bezitTwijfel()`, `bezitKenmerkKeuze()`).
+- **Woorden**: "zonder potje" heet overal "zonder budget".
+- Tests: `tests/v560.spec.js` op `tests/v560-stand.js` (geconstrueerd), sabotages `tools/v560-sab.json`. Cache `minder-v560`.

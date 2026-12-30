@@ -61,7 +61,7 @@ test('b. alleen een vraag die als onbekend eindigt komt in de lijst, met zijn re
   expect(await lijst(page)).toEqual([]);
   await V.stubVraag(page, Object.assign({}, L, { soort: 'onbekend' }));
   await V.vraag(page, 'Wat is de zin van het leven?');
-  await V.stubVraag(page, Object.assign({}, L, { soort: 'som' }));   // som zonder potje en venster: de app keurt hem af
+  await V.stubVraag(page, Object.assign({}, L, { soort: 'som' }));   // som zonder budget en venster: de app keurt hem af
   await V.vraag(page, 'Hoeveel gaf ik uit?');
   await V.stubVraag(page, Object.assign({}, L, { soort: 'inkomenVerdeling' }));
   await V.vraag(page, 'Van elke euro, hoeveel geef ik uit?');

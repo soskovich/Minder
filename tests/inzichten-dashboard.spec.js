@@ -353,9 +353,9 @@ test.describe('k · hoogtes op 360 en 390px', () => {
 
 /* v359, keuze van de gebruiker: AMBER ALLEEN MET DE REDEN IN DE TEKST, nooit kleur alleen.
    v382: op de maandkaart. Wat amber kan zijn: het verschil met het tempo (boven tempo), een afgesloten periode boven zijn
-   budget, de regel "boven budget" en "zonder potje". Elk amber element op de kaart draagt zijn reden in zijn eigen tekst. */
+   budget, de regel "boven budget" en "zonder budget". Elk amber element op de kaart draagt zijn reden in zijn eigen tekst. */
 test.describe('l · amber op de maandkaart draagt zijn reden', () => {
-  const reden = /boven (tempo|budget)|zonder potje/;
+  const reden = /boven (tempo|budget)|zonder budget/;
   const amber = (page) => page.evaluate(() => { const p = document.createElement('span'); p.style.color = 'var(--amber)'; document.body.appendChild(p); const a = getComputedStyle(p).color; p.remove();
     return [...document.querySelectorAll('#insMaand *')].filter((e) => getComputedStyle(e).color === a && e.innerText.trim() && ![...e.children].some((c) => getComputedStyle(c).color === a)).map((e) => e.innerText.trim()); });
   test('boven het tempo: het bedrag boven je tempo staat in de tekst', async ({ page }) => {

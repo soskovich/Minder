@@ -1,5 +1,5 @@
 /* v438: BRUG OPSCHONEN, BONUS EN SALDO EIND MAAND OP INZICHTEN (gezien op het toestel, 17 okt). Op v438-stand: vastgelegd EUR 3.375,
-   deze maand Shurgard geaccepteerd (+77 in Huur) en Verzekeringen herzien (-37), drie categorieen zonder potje (Zorg EUR 159 eenmalig,
+   deze maand Shurgard geaccepteerd (+77 in Huur) en Verzekeringen herzien (-37), drie categorieen zonder budget (Zorg EUR 159 eenmalig,
    Vakantie EUR 220, Goede doelen EUR 15) en een verwachte bonus van EUR 2.500. GECONSTRUEERD EN NIET GEMETEN: de gegevens van het
    toestel staan alleen daar (zie v438-stand.js). */
 const { test, expect } = require('./klok');
@@ -9,11 +9,11 @@ const blok20 = page => page.evaluate(async () => (await diagTekst()).split('\n')
 const brug = page => page.evaluate(() => { const V = maandVooruit(), B = gripGroepBrug(V); return { st: B.stappen.map(s => `${s.label}:${s.waarde}`), proj: V.projectie, budget: V.budget }; });
 
 test.describe('v438 · 1. een brug, geen dubbeltelling', () => {
-  test('1a/1d. de staven zijn budget · vast · zonder potje · N boven · N onder · verwacht, zonder staaf wijzigingen', async ({ page }) => {
+  test('1a/1d. de staven zijn budget · vast · zonder budget · N boven · N onder · verwacht, zonder staaf wijzigingen', async ({ page }) => {
     await boot(page);
     const b = await brug(page);
-      /* v453: Zorg EUR 159 draagt het label eenmalig en valt daardoor buiten vast en potjes (geen norm): zonder potje en de forecast -159 */
-    expect(b.st).toEqual(['budget:3095', 'vast:-629', 'zonder potje:235', '1 boven:66', '9 onder:-639', 'verwacht:2128']);   // v440: budget en verwacht −€280 (Plan-inleg weg)
+      /* v453: Zorg EUR 159 draagt het label eenmalig en valt daardoor buiten vast en potjes (geen norm): zonder budget en de forecast -159 */
+    expect(b.st).toEqual(['budget:3095', 'vast:-629', 'zonder budget:235', '1 boven:66', '9 onder:-639', 'verwacht:2128']);   // v440: budget en verwacht −€280 (Plan-inleg weg)
     /* de invoer draagt het geval: er zijn deze maand wijzigingen (+40) */
     expect(await page.evaluate(() => maandVooruit().wijz)).toBe(40);
     const geen = await page.evaluate(() => { const V = maandVooruit(); return [gripGroepBrug(V), gripZienBrug(V), dezeMaandBrug(V)].map(B => B.stappen.filter(s => s.soort === 'wijz' || /wijziging/.test(String(s.label || ''))).length); });
@@ -64,7 +64,7 @@ test.describe('v438 · 1. een brug, geen dubbeltelling', () => {
     const L = await blok20(page);
     expect(L.find(l => l.includes('CONTROLE forecast zonder wijzigingen'))).toMatch(/NIET: Huur → VERSCHILT$/);
   });
-  test('1c. zonder potje is een staaf met alle uitgaven in een categorie zonder potje; de tik toont de verdeling met eenmalig', async ({ page }) => {
+  test('1c. zonder budget is een staaf met alle uitgaven in een categorie zonder budget; de tik toont de verdeling met eenmalig', async ({ page }) => {
     await boot(page);
     await page.evaluate(() => { go('maand'); gripKiesTab('begrijpen'); });
     await page.locator('#gripGroepKaart [data-brugtik]').nth(2).click();
@@ -79,7 +79,7 @@ test.describe('v438 · 1. een brug, geen dubbeltelling', () => {
     await boot(page); await page.setViewportSize({ width: w, height: w === 390 ? 844 : 640 });
     await page.evaluate(() => { go('maand'); gripKiesTab('begrijpen'); });
     const L = await page.$$eval('#gripGroepKaart [data-brugeen]', E => E.map(e => ({ t: e.textContent, s: e.scrollWidth, c: e.clientWidth })));
-    expect(L.map(x => x.t)).toEqual(['budget', 'vast', 'zonder potje', '1 boven', '9 onder', 'verwacht']);
+    expect(L.map(x => x.t)).toEqual(['budget', 'vast', 'zonder budget', '1 boven', '9 onder', 'verwacht']);
     for (const x of L) expect(x.s, x.t).toBeLessThanOrEqual(x.c);
   });
   test('1e. per groep, de salariskaart en blok 20 hebben dezelfde indeling; som salariskaart = onder budget', async ({ page }) => {
@@ -97,7 +97,7 @@ test.describe('v438 · 1. een brug, geen dubbeltelling', () => {
     for (const c of ['CONTROLE budget + verschillen = forecast', 'CONTROLE geen staaf "wijzigingen"', 'CONTROLE som van de salariskaart-verschillen', 'CONTROLE som van de groepen = vastgelegd'])
       expect(B.find(l => l.includes(c)), c).toMatch(/→ klopt$/);
     const i = B.findIndex(l => l.includes('per groep (vastgelegd budget · forecast · verschil)'));
-    expect(B.slice(i + 1, i + 5)).toEqual(['    vast: €1.517 · €888 · -€629', '    zonder potje: €0 · €235 · +€235', '    1 boven: €400 · €466 · +€66 (Boodschappen +€66)', '    9 onder: €1.178 · €539 · -€639']);   // v440: geen Plan-inleg-groep meer
+    expect(B.slice(i + 1, i + 5)).toEqual(['    vast: €1.517 · €888 · -€629', '    zonder budget: €0 · €235 · +€235', '    1 boven: €400 · €466 · +€66 (Boodschappen +€66)', '    9 onder: €1.178 · €539 · -€639']);   // v440: geen Plan-inleg-groep meer
   });
 });
 

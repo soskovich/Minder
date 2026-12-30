@@ -148,21 +148,21 @@ const mk = (page) => page.evaluate(() => { const el = document.getElementById('i
 test.describe('d · Inzichten', () => {
   // v382: weg, 'de som van de delen is exact het budget' las de somregel van Maandbudget ([data-somregel]); die is weg
   /* v382: de somregel is weg, de eigenschap van de tweede test blijft: een uitgave buiten je potjes laat "in potjes"
-     staan op wat erin zit (varPotjeStand().nog), en het verschil staat apart als "zonder potje". */
-  test('een uitgave buiten je potjes is geen afronding: in potjes blijft wat erin zit, en zonder potje staat apart', async ({ page }) => {
+     staan op wat erin zit (varPotjeStand().nog), en het verschil staat apart als "zonder budget". */
+  test('een uitgave buiten je potjes is geen afronding: in potjes blijft wat erin zit, en zonder budget staat apart', async ({ page }) => {
     await I.boot(page, { extraTx: [{ id: 'k1', date: '2026-10-06', amount: -200, name: 'Kapper Knip', desc: 'BEA, BETAALPAS KAPPER KNIP' }] });
     await page.evaluate(() => go('ins'));
     const D = await mk(page);
     const r = await page.evaluate(() => ({ nog: insGroepen().pot.nog, S: insMaandStand() }));
     const leg = Object.fromEntries(D.leg.map((x) => [x.k, x.v]));
-    /* v443 (1c): "in potjes" is de forecast van potjes en zonder potje min wat er al uit is (insGroepen); de kapper zit
-       in "zonder potje" (uitgegeven) en niet nog eens in wat er te gaan staat. */
+    /* v443 (1c): "in potjes" is de forecast van potjes en zonder budget min wat er al uit is (insGroepen); de kapper zit
+       in "zonder budget" (uitgegeven) en niet nog eens in wat er te gaan staat. */
     expect(leg.nogpot).toBe(r.nog);
     expect(r.S.zonder, 'invoer: de kapper valt op geen potje').toBeGreaterThanOrEqual(200);
     expect(leg.zonder).toBe(r.S.zonder);
     expect(D.uit).toBe((leg.vast || 0) + (leg.potjes || 0) + leg.zonder);
   });
-  /* v440 sectie 8: de balk en de streep gaan over je potjes (potjes, zonder potje, nog in potjes), met de streep op het
+  /* v440 sectie 8: de balk en de streep gaan over je potjes (potjes, zonder budget, nog in potjes), met de streep op het
      potjes-tempo; de vaste lasten staan als context eronder, niet in de balk. */
   test('de potjes-delen in vaste volgorde met een tempostreep op het potjes-tempo', async ({ page }) => {
     await I.boot(page); await page.evaluate(() => go('ins'));

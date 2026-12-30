@@ -5,7 +5,7 @@ const { pinDatum } = require('./vaste-dag');
 const fs = require('fs'), path = require('path');
 const MAIN = 'NL01MAIN0000001111';
 
-/* de era-wereld van onderhoud7 (punt 67), met een uitgave zonder potje in de vorige periode: Kapper Jan EUR 30 op Zorg, dat in dat venster
+/* de era-wereld van onderhoud7 (punt 67), met een uitgave zonder budget in de vorige periode: Kapper Jan EUR 30 op Zorg, dat in dat venster
    geen potje had (het geval van Happy Hairstud op 9 dec, punt 75) */
 async function era(page, o) {
   o = o || {};
@@ -50,13 +50,13 @@ test.describe('punt 76 · Dagelijks in het sheet is de set van het tempo op de t
     expect(na.dag[1]).toBe(na.tempoUit); expect(na.dag[1]).toBe(0);
     expect(na.keer[1]).toBe(voor.keer[1] + 130);
   });
-  test('b - een categorie zonder potje in een venster telt in dat venster niet mee (Kapper Jan EUR 30 op Zorg)', async ({ page }) => {
+  test('b - een categorie zonder budget in een venster telt in dat venster niet mee (Kapper Jan EUR 30 op Zorg)', async ({ page }) => {
     await era(page);
     const r = await sheet(page);
     expect(r.rijen).not.toContain('zorg');
     expect([r.dag[0], r.keer[0], r.somVo]).toEqual([160, 90, 250]);   // zonder de EUR 30: boodschappen 100 + vices 60, vervoer 90
     const z = await page.evaluate(() => eruitVergelijk(allesEruitGing()).W.soort.zonder);
-    expect(z).toBe(30);   // hij staat op de kaart onder Zonder potje
+    expect(z).toBe(30);   // hij staat op de kaart onder Zonder budget
   });
 });
 
@@ -108,7 +108,7 @@ test.describe('punt 73 · Alles wat eruit ging dichtgeklapt', () => {
     const r = await page.evaluate(() => { go('ins'); renderIns(); const v = [...document.querySelectorAll('#insEruit [data-eruitvak]')]; return v.map((x) => [x.dataset.eruitvak, x.style.gridColumn]); });
     expect(r).toEqual([['uitinkomen', '1 / -1']]);
   });
-  test('d - geopend: de rij Totaal heet Uitgegeven, Zonder potje staat onder Uit inkomen en telt er niet in mee', async ({ page }) => {
+  test('d - geopend: de rij Totaal heet Uitgegeven, Zonder budget staat onder Uit inkomen en telt er niet in mee', async ({ page }) => {
     await era(page);
     const r = await page.evaluate(() => { localStorage.setItem('minder_eruitOpen', '1'); go('ins'); renderIns(); const el = document.getElementById('insEruit');
       const rij = (k) => el.querySelector(`[data-eruitrij="${k}"]`);
@@ -116,7 +116,7 @@ test.describe('punt 73 · Alles wat eruit ging dichtgeklapt', () => {
         ui: [+rij('uitinkomen').dataset.eruitbedrag, +rij('uitinkomen').dataset.eruitvorig], pv: [+rij('potjes').dataset.eruitvorig, +rij('vast').dataset.eruitvorig], zv: +rij('zonder').dataset.eruitvorig, kop2: !!el.querySelector('[data-eruitkop2]') }; });
     expect(r.volg.slice(0, 5)).toEqual(['potjes', 'vast', 'uitinkomen', 'zonder', 'doel']);
     expect(r.tot).toBe('Uitgegeven'); expect(r.kop2).toBe(false);
-    /* v546 (punt 78): Uit inkomen en Vaste lasten dragen geen vorige meer (NaN uit een ontbrekend attribuut); Zonder potje en Potjes wel */
+    /* v546 (punt 78): Uit inkomen en Vaste lasten dragen geen vorige meer (NaN uit een ontbrekend attribuut); Zonder budget en Potjes wel */
     expect(r.zv).toBe(30); expect(r.pv[0]).toBe(250); expect([Number.isNaN(r.ui[1]), Number.isNaN(r.pv[1])]).toEqual([true, true]);
   });
   test('e - een opslag die gooit (privévenster) breekt de kaart niet: hij blijft dicht', async ({ page }) => {

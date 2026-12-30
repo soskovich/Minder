@@ -257,7 +257,7 @@ test.describe('d · de dagregel leest de potjes en niets anders', () => {
 
   /* En een uitgave buiten elk potje raakt hem ook niet, terwijl de handberekening uit de hero er
      wel mee zou zakken. Dat verschil is het open punt van budgetOverZin(), niet van deze regel. */
-  test('een uitgave zonder potje raakt de dagregel niet, de handberekening wel', async ({ page }) => {
+  test('een uitgave zonder budget raakt de dagregel niet, de handberekening wel', async ({ page }) => {
     await boot(page, { extraTx: (add) => add('x3', CUR, '19', -200, 'Kapper', 'BEA, BETAALPAS KAPPER') });
     const r = await potjesPost(page);
     const hand = await page.evaluate(() => { const m = kijkMaand(); const t = totals(m);

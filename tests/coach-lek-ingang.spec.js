@@ -20,7 +20,7 @@ const { test, expect } = require('./klok');
    november vielen ze, en terecht: in de periode toont de app een ander scherm. Het vangnet voor de periode is periode-vangnet.spec.js. */
 const { seed, open, CUR, MAIN } = require('./budget-fixture');
 
-// een impuls zonder potje: geen categorie-budget, niet terugkerend, ruim boven de 25-euro-drempel.
+// een impuls zonder budget: geen categorie-budget, niet terugkerend, ruim boven de 25-euro-drempel.
 // Zelfde veldvorm als de fixture zelf, anders struikelt categorize() bij het booten.
 function metLek(extra) {
   const p = seed();
@@ -29,7 +29,7 @@ function metLek(extra) {
     desc: 'BEA, BETAALPAS MEDIAMARKT', typ: '', ref: '', src: 'csv', accName: 'Main', refNums: [] });
   p.minder_tx = JSON.stringify(tx);
   const set = JSON.parse(p.minder_set);
-  delete set.budgets.shopping;          // zonder potje valt de aankoop onder noPotLeak
+  delete set.budgets.shopping;          // zonder budget valt de aankoop onder noPotLeak
   if (extra) extra(set);
   p.minder_set = JSON.stringify(set);
   return p;

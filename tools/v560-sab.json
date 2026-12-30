@@ -1,0 +1,20 @@
+{
+ "specs": ["tests/v560.spec.js"],
+ "timeout": 300,
+ "sabotages": [
+  {"naam": "T1 eenmalig ontbreekt in de brug", "zoek": "{k:'eenmalig', v:S.eenmalig, t:'eenmalig', n:'eenmalig'}, ", "vervang": ""},
+  {"naam": "T1 een deel opent alle doelen en soorten door elkaar", "zoek": "if(k==='inkomen') return ['potjes','vast','terug'].flatMap", "vervang": "if(k==='inkomen') return ['potjes','vast','terug','eenmalig'].flatMap"},
+  {"naam": "T2 het archief wordt niet geschreven", "zoek": "function deleteGoal(id){ doelArchiveer(id); ", "vervang": "function deleteGoal(id){ "},
+  {"naam": "T2 van €0 terug bij een opname", "zoek": "return g<=-0.5?`${euro0(-g)} opgenomen", "vervang": "return g<=-1e9?`${euro0(-g)} opgenomen"},
+  {"naam": "T2 Nog geen doelen ondanks een afgerond doel", "zoek": "if(!goals.length && !AF.length) return 'Nog geen doelen';", "vervang": "if(!goals.length) return 'Nog geen doelen';"},
+  {"naam": "T3 de terugbetaling verrekend met de vaste lasten", "zoek": "    if(klaar || !loopt) uit.push(", "vervang": "    if(false) uit.push("},
+  {"naam": "T3 de hele lijst terug in Uitgegeven", "zoek": " · eerstvolgende ${esc(v.naam)} ${nwB(euro0(v.bedrag))}", "vervang": " · eerstvolgende ${vastPlanLijstTxt(D.nog)} ${nwB(euro0(v.bedrag))}"},
+  {"naam": "T4 de nieuwste afspraak voor deze periode", "zoek": "if(!salNieuwsteVanaf()) return cap; const A=salAfspraakNu();", "vervang": "return cap; const A=salAfspraakNu();"},
+  {"naam": "T4 alleen de doel-sheet leest de nieuwste", "zoek": "Math.max(Math.round(+(p.allocNu!=null?p.allocNu:p.alloc)||0),0);   // v560", "vervang": "Math.max(Math.round(+p.alloc||0),0);   // v560"},
+  {"naam": "T4 alleen de projectie leest de nieuwste", "zoek": "const cap1=planInlegLopend(planCapacityNu(cap), extraToe);", "vervang": "const cap1=planInlegLopend(cap, extraToe);"},
+  {"naam": "T5 kiest de eerste bezitting", "zoek": "  if(ids.size<2) return null;\n", "vervang": "  if(ids.size) return null;\n"},
+  {"naam": "T5 de keuze voor een kenmerk wordt niet overgenomen", "zoek": "const kk=bezitKenmerkKeuze(t); if(kk) return kk;", "vervang": "const kk=null; if(kk) return kk;"},
+  {"naam": "T5 de keuze geldt voor beide boekingen", "zoek": "return a.m===b.m && a.i===b.i && (!metK || (!!a.k && a.k===b.k));", "vervang": "return a.m===b.m && a.i===b.i;"},
+  {"naam": "T6 zonder potje terug in Begrijpen", "zoek": "k:'zonder', label:'zonder budget', titel:'uitgaven in een categorie zonder budget'", "vervang": "k:'zonder', label:'zonder potje', titel:'uitgaven in een categorie zonder potje'"}
+ ]
+}

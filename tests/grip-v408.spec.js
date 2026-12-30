@@ -114,7 +114,7 @@ test.describe('B3 · maanden altijd met naam, oud naar nieuw', () => {
     const t = await page.evaluate(() => maandReeksTekst(['2026-09', '2026-08', '2026-07'], [96, 94, 171]));
     expect(t).toBe('jul €171 · aug €94 · sep €96');
   });
-  test('de sheets: potje herzien, te ruim en de keuze zonder potje tonen de maanden oud naar nieuw', async ({ page }) => {
+  test('de sheets: potje herzien, te ruim en de keuze zonder budget tonen de maanden oud naar nieuw', async ({ page }) => {
     await S.boot(page);
     await page.evaluate(() => { const ym = thisYM(); SET.gripVolgorde = null; });
     const r = await page.evaluate(() => {
@@ -171,7 +171,7 @@ test.describe('D5 · een potje in een patroon staat in Let op als verwijzing', (
   });
 });
 
-test.describe('E6 · een stijgende trend zonder potje', () => {
+test.describe('E6 · een stijgende trend zonder budget', () => {
   test('Kinderen: eerst potje met de laatste maand, dan reservering, met "stijgt:" en de maanden', async ({ page }) => {
     await S.boot(page);
     const k = (await letop(page)).find(x => x.key === 'e_kinderen');
@@ -205,7 +205,7 @@ test.describe('F · de brug: "n boven" en "n onder", en de kolomprioriteit', () 
     expect(B.st.map(s => s.label)).not.toContain('overig');
     expect(ov[0].waarde).toBeGreaterThanOrEqual(0); expect(ov[1].waarde).toBeLessThanOrEqual(0);
   });
-  test('Uit eten (+€126) en Vices staan los, zonder potje zit in "n boven", te ruim staat er, budget plus stappen is verwacht', async ({ page }) => {
+  test('Uit eten (+€126) en Vices staan los, zonder budget zit in "n boven", te ruim staat er, budget plus stappen is verwacht', async ({ page }) => {
     await S.boot(page);
     const B = await brug(page);
     expect(B.st.length).toBeLessThanOrEqual(7);
@@ -218,14 +218,14 @@ test.describe('F · de brug: "n boven" en "n onder", en de kolomprioriteit', () 
     expect(som).toBe(B.st[B.st.length - 1].waarde); expect(som).toBe(B.P);
     for (const s of B.st.slice(1, -1)) if (s.soort === 'potje') expect(s.waarde).toBeGreaterThan(0);
   });
-  test('met ruimte staat zonder potje als eigen stap, en dan blijft de som ook kloppen', async ({ page }) => {
+  test('met ruimte staat zonder budget als eigen stap, en dan blijft de som ook kloppen', async ({ page }) => {
     await S.boot(page);
     const r = await page.evaluate(() => { const V = maandVooruit(); const Br = gripZienBrug(V, []);   // zonder te ruime potjes: genoeg ruimte
       return Br.stappen.map(s => ({ soort: s.soort, waarde: s.waarde, label: s.label })); });
     expect(r.some(s => s.soort === 'zonder')).toBe(true);
     const som = r.slice(1, -1).reduce((a, s) => a + s.waarde, r[0].waarde); expect(som).toBe(r[r.length - 1].waarde);
   });
-  test('de tik op "n boven" toont de potjes met bedragen en zonder potje met geboekt en verwacht', async ({ page }) => {
+  test('de tik op "n boven" toont de potjes met bedragen en zonder budget met geboekt en verwacht', async ({ page }) => {
     await S.boot(page);
     const r = await page.evaluate(() => { openGripOverig('boven'); const el = document.querySelector('#gripOverig');
       return { kant: el.dataset.overigkant, waarde: +el.dataset.overig, pot: [...el.querySelectorAll('[data-overigpotje]')].map(e => e.innerText.replace(/\s+/g, ' ')), z: el.querySelector('[data-overigzonder]') ? el.querySelector('[data-overigzonder]').innerText : '' }; });

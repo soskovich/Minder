@@ -51,7 +51,7 @@ const SITUATIES = [
   ['halverwege, normaal tempo', {}],
   ['begin van de maand', { boodschappen: 0, uiteten: 0 }],
   ['een overschreden potje', { boodschappen: 900 }],
-  ['een categorie zonder potje', { zonderPotje: true }],
+  ['een categorie zonder budget', { zonderPotje: true }],
   ['tempo ver boven het plan', { boodschappen: 480, uiteten: 195 }],
 ];
 
@@ -134,7 +134,7 @@ test.describe('a · elke plek leest dezelfde bron', () => {
       /* v383: "in potjes" op de maandkaart is per potje budget min uitgegeven, niet onder nul (gevraagd door de gebruiker):
          een overschrijding in het ene potje verrekent niet meer met de ruimte in een ander. Dat is dezelfde vraag als de
          reservering op Home (varPotjesReserve, v254), en in deze fixture (geen vaste lasten in een potje) hetzelfde getal. */
-      /* v443 (1c): de rij "in potjes" is de forecast van potjes en zonder potje min wat er al uit is (insGroepen), zodat
+      /* v443 (1c): de rij "in potjes" is de forecast van potjes en zonder budget min wat er al uit is (insGroepen), zodat
          uitgegeven + nog te gaan per groep de forecast is. De stand van maandSplitsing (nogPot) blijft de reservering. */
       if (r.gNog !== 0) expect(r.scherm.v).toBe(r.gNog); else expect(r.scherm.v).toBeNull();   // een nulrij staat niet in de legenda
       expect(r.nogPot).toBe(r.reserve);

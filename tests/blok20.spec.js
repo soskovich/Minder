@@ -71,7 +71,7 @@ test.describe('blok 20: salaris over vast, potjes en opzij', () => {
     expect(som).toContain(`tegen V.budget ${r.b}: klopt`); expect(som).toContain(`tegen V.projectie ${r.p}: klopt`);
     // v440: de inleg telt niet meer in het budget: geen "inleg in Plan"-groep en geen inleg-regel in BIJ GEEN POTJE
     expect(G.join('\n')).not.toContain('inleg in Plan');
-    expect(G.join('\n')).toContain('Zorg & apotheek: 159.00 (geboekt 159.00 + verwacht 0.00) | VARIABEL (zonder potje)');
+    expect(G.join('\n')).toContain('Zorg & apotheek: 159.00 (geboekt 159.00 + verwacht 0.00) | VARIABEL (zonder budget)');
     expect(G.join('\n')).not.toMatch(/inleg Reservering/);
     expect(G.find(x => x.trim().startsWith('samen '))).toMatch(/: klopt$/);
     expect(G.find(x => x.startsWith('  BIJ GEEN POTJE'))).toContain('= 347.33');

@@ -15,7 +15,7 @@ const X = (page, sid) => page.evaluate(sid => { const C = gripCyclusLees(), x = 
 const ana = (page, k) => page.evaluate(k => { const x = oorzaakAnalyse({ id: 'test:' + k, k, naam: k }, maandVooruit()); return { oorzaken: x.oorzaken.map(o => [o.soort, o.label, o.bewijs]), toets: Object.fromEntries(x.toetsen.map(t => [t.soort, [t.vuurt, t.vuurt ? t.bewijs : t.niet]])), bev: x.bevestigd.map(b => [b.soort, b.bron]) }; }, k);
 
 test.describe('v429 · 0. opruimen', () => {
-  test('0a. een bedrag dat jij als eenmalig bevestigde telt niet voor een symptoom; het blijft onder Grote uitgaven zonder potje', async ({ page }) => {
+  test('0a. een bedrag dat jij als eenmalig bevestigde telt niet voor een symptoom; het blijft onder Grote uitgaven zonder budget', async ({ page }) => {
     await V.boot(page);
     const voor = await page.evaluate(() => gripCyclusLees().sym.map(s => s.id));
     expect(voor).toContain('lo:eenmalig:zorg');   // invoermeting: zonder bevestiging een symptoom
@@ -43,7 +43,7 @@ test.describe('v429 · 0. opruimen', () => {
     expect(await page.evaluate(k => uitResKeuze(k), key)).toBe('reservering');
     expect(await page.evaluate(k => gegevensVragen().some(q => q.qkey === 'uitres|' + k), key)).toBe(false);
   });
-  test('0c. uit een reservering betaald staat in de Terugblik van september onder Eenmalig, en niet onder Grote uitgaven zonder potje', async ({ page }) => {
+  test('0c. uit een reservering betaald staat in de Terugblik van september onder Eenmalig, en niet onder Grote uitgaven zonder budget', async ({ page }) => {
     await V.boot(page);
     await add(page, [1, 2, 3, 4, 5].map(i => ['2026-09-1' + i, -92.6, 'CJIB Verkeersboetes', 'CJIB VERKEERSBOETES ' + i, 'belasting']));
     await page.evaluate(() => { for (const t of TX.filter(x => /^CJIB/.test(x.name) && x.date.startsWith('2026-09'))) zetUitReservering(t.id, 92.6); save(); });
@@ -55,7 +55,7 @@ test.describe('v429 · 0. opruimen', () => {
     expect(r.kop).toContain('Eenmalig, telt niet als gedrag');
     expect(r.res.length).toBe(5);
     for (const t of r.res) expect(t).toContain('uit een reservering betaald');
-    expect(r.benoem).toBe(false);   // elk onder BENOEM_MIN (100): niet bij Grote uitgaven zonder potje
+    expect(r.benoem).toBe(false);   // elk onder BENOEM_MIN (100): niet bij Grote uitgaven zonder budget
   });
 });
 

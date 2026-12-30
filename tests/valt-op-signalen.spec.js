@@ -545,7 +545,7 @@ test.describe('de lek-regel op Inzichten', () => {
     expect(await sigKeys(page)).toEqual([]);            // geen enkele overschrijding
     await page.evaluate(() => go('ins'));
     expect(await ingang(page, 'ins')).toBe(0);
-    /* v535b (punt 1): de lek-regel en de eenmalige uitgave zonder potje zijn vragen over je gegevens: ze staan op Zien onder "Kloppen mijn
+    /* v535b (punt 1): de lek-regel en de eenmalige uitgave zonder budget zijn vragen over je gegevens: ze staan op Zien onder "Kloppen mijn
        gegevens?", niet op Kiezen */
     await page.evaluate(() => { go('maand'); gripKiesTab('kiezen'); });
     await expect(page.locator('#gripInhoud [data-letop="sig"]')).toHaveCount(0);

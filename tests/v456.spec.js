@@ -1,7 +1,7 @@
 /* v456 (gevraagd door de gebruiker, antwoord op v455 en op blok 8, 20 en 25 van 23-10; nog geen deel B). GECONSTRUEERDE fixtures:
    v448-stand (oktober 2026, het potje Contant ontstaat deze maand) en v421-stand (10 oktober 2026).
    1. Budget ligt vast in oktober: in de maand waarin het potje Contant ontstaat valt Contant aan BEIDE kanten weg (niet in het budget,
-      niet in de forecast); onder budget is gelijk aan zonder potje; vanaf 1 november telt Contant mee. Blok 20: "CONTROLE budget oktober
+      niet in de forecast); onder budget is gelijk aan zonder budget; vanaf 1 november telt Contant mee. Blok 20: "CONTROLE budget oktober
       = budget op 01-10 → klopt".
    2. Een betaling na een kwijtgescholden lening is een vraag (soort 3): "Is dit de terugbetaling van de lening die je kwijtschold?" Ja /
       Nee, iets anders, niets voorgeselecteerd. Ja telt de betaling als ontvangst in zijn eigen maand onder Uitgeleend; de maand van de
@@ -23,7 +23,7 @@ test.describe('1 · budget ligt vast in de maand waarin het potje Contant ontsta
       cPot: V.potjes.some((x) => x.k === CONTANT_CAT), wtot: W.tot, wl: W.later, Isom: I.budget + I.som, BG: BG.som, meter: gripMeterBudget(V).budget,
       ins: insMaandStand().Bvast, cat: +(catSpendMap(thisYM()) || {})[CONTANT_CAT] || 0, ruim: teRuimLijst(V).some((x) => x.k === CONTANT_CAT) }; });
 
-  test('a. Contant valt aan beide kanten weg: budget = vastgelegd budget van de 1e, onder budget gelijk aan zonder potje', async ({ page }) => {
+  test('a. Contant valt aan beide kanten weg: budget = vastgelegd budget van de 1e, onder budget gelijk aan zonder budget', async ({ page }) => {
     await S448.boot(page, { potje: false, opnNa: 150 });
     const zonder = await stand(page);
     await S448.boot(page, { opnNa: 150 });
