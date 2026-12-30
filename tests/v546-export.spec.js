@@ -62,7 +62,8 @@ test('punt 78 · 16 dec: de derde werkdag na 11 dec telt nog als op plan', async
   await laad(page, d, '2026-12-16');
   const O = await page.evaluate(kaart(true), true);
   expect(O.vast.stand).toBe('op');
-  expect(O.vast.sub).toContain('(verwacht 11 dec)');
+  expect(O.vast.sub, 'v560: nog niet achter; de post zelf staat in het sheet achter de tegel').not.toContain('achter');
+  expect(await page.evaluate(() => { openInsVast(); const t = document.getElementById('sheet').textContent; closeSheet(); return t; })).toContain('11 dec · verwacht');
 });
 
 test('punt 77 · 11 dec: de zin noemt het potjesverschil van de tabel (EUR 910 tegen EUR 1.052: −EUR 142) en de vaste lasten tegen het plan, nooit EUR 2.519', async ({ page }) => {
