@@ -23,6 +23,16 @@ async function toestel(page, extra) {
     save(); render(); }, { sav: O.SAV, opn: OPN });
 }
 const open = page => page.evaluate(() => { openTerugOpbouw(); });
+/* v554 schrijft wat een render vastlegt pas na het tekenen: eerst een timer met de boekhouding van de andere schermen (naVerf, schermBoekhouding; hier
+   gripOpzij), dan de schrijfactie zelf (boekLater). Wacht dus op allebei, voor EN na het openen: anders komt een schrijfactie van de vorige render
+   tussen de twee metingen. */
+const geschreven = page => page.waitForFunction(() => !_boekhoudOpen && !_boekPlan);
+const schrijftNiets = async (page, pauze) => {
+  await geschreven(page); const a = await page.evaluate(() => localStorage.getItem('minder_set'));
+  if (pauze) await page.waitForTimeout(pauze);
+  await open(page); await geschreven(page);
+  expect(await page.evaluate(() => localStorage.getItem('minder_set'))).toBe(a);
+};
 const lees = page => page.evaluate(() => {
   const w = s => [...document.querySelectorAll(s)];
   return { tot: +document.querySelector('[data-aansluiting]').dataset.aansluiting, som: document.querySelector('[data-aansluitsom]').innerText,
@@ -86,11 +96,16 @@ test.describe('de stand van het toestel', () => {
     expect(r.rij).toEqual({ deze: 765, later: 254 });   // 231 over drie: 77 nu, 154 later
     expect(r.opn[0].t).toContain('→ terug naar vrij spaargeld over 3 mnd (€77/mnd)');
   });
-  test('openen schrijft niets', async ({ page }) => {
-    const a = await page.evaluate(() => localStorage.getItem('minder_set'));
-    await open(page);
-    expect(await page.evaluate(() => localStorage.getItem('minder_set'))).toBe(a);
-  });
+  test('openen schrijft niets', async ({ page }) => { await schrijftNiets(page); });
+});
+
+/* v561 ronde 3: dezelfde test met vertraagde timers. De boekhouding komt dan tussen de twee metingen (de pauze is langer dan de vertraging), dus zonder wachten is hij hier altijd rood
+   (gemeten); de opslag verandert dan door gripOpzij en niet door het openen. */
+test('openen schrijft niets, ook met vertraagde timers', async ({ page }) => {
+  await page.addInitScript(() => { const st = window.setTimeout; window.setTimeout = (f, ms, ...a) => st(f, (ms || 0) < 200 ? 400 : ms, ...a); });
+  await toestel(page);
+  expect(await page.evaluate(() => _boekhoudOpen), 'de boekhouding van de vorige render moet nog komen').toBe(true);
+  await schrijftNiets(page, 1200);
 });
 
 test.describe('de som sluit ook in andere standen', () => {

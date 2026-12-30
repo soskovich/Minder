@@ -81,13 +81,13 @@
   },
   {
    "naam": "T6: beleggen volgens de instelling van nu",
-   "zoek": "bedrag:r2(G.sparen+G.beleggen), bron:'gemeten'",
-   "vervang": "bedrag:r2(G.sparen+lagenGroeienInleg({ym:P.ym, perStart:P.start, perEind:P.eind}).nu), bron:'gemeten'"
+   "zoek": "if(bezitVan(t)) beleggen-=t.amount; else gedekt+=",
+   "vervang": "if(bezitVan(t)) beleggen+=(+bezitVan(t).per||0); else gedekt+="
   },
   {
-   "naam": "T6: geld van een andere laag-rekening telt als inleg",
-   "zoek": "&& catOf(t)!=='rente' && !spaarTussenEigen(t, laag))",
-   "vervang": "&& catOf(t)!=='rente')"
+   "naam": "T10a: van spaar naar spaar telt mee",
+   "zoek": "if(op && ((m && laag.has(m.acc)) || (n && laagNaam(n)))) continue;",
+   "vervang": ""
   },
   {
    "naam": "T6b: de vervangen verdeling gaat verloren",
@@ -133,6 +133,56 @@
    "naam": "T9: twee posten in plaats van drie",
    "zoek": "const L=x.vastPosten||[]; if(!L.length) return ''; const top=L.slice(0, MARGE_POSTEN)",
    "vervang": "const L=x.vastPosten||[]; if(!L.length) return ''; const top=L.slice(0, 2)"
+  },
+  {
+   "naam": "T10a: alleen de andere kant telt, niet de naam",
+   "zoek": "if(op && ((m && laag.has(m.acc)) || (n && laagNaam(n)))) continue;",
+   "vervang": "if(op && m && laag.has(m.acc)) continue;"
+  },
+  {
+   "naam": "T10a: de andere kant moet dezelfde dag vallen",
+   "zoek": "const MARGE_PAAR_DAGEN=3,",
+   "vervang": "const MARGE_PAAR_DAGEN=0,"
+  },
+  {
+   "naam": "T10b: opnames gaan niet van de inleg af",
+   "zoek": "const gestort=som(S.stort,'b'), opname=som(S.opn,'b'),",
+   "vervang": "const gestort=som(S.stort,'b'), opname=0,"
+  },
+  {
+   "naam": "T10b: de inleg mag onder nul",
+   "zoek": "bedrag=Math.max(gestort+beleggen-af, 0);",
+   "vervang": "bedrag=gestort+beleggen-af;"
+  },
+  {
+   "naam": "T11: alleen de inleg telt",
+   "zoek": "buiten.push({d:x.d, b:x.b}); if(op) x.door=x.b; else bron.push({d:x.d, rest:x.b, acc:p.acc, ext:true}); }",
+   "vervang": "}"
+  },
+  {
+   "naam": "T11: het doorgezette deel drukt op de marge",
+   "zoek": "-L.bedrag+L.door-G.eenmalig)",
+   "vervang": "-L.bedrag-G.eenmalig)"
+  },
+  {
+   "naam": "T11c: de holding krijgt een andere kant",
+   "zoek": "const hold=p=>holdingIntern(p);",
+   "vervang": "const hold=p=>false;"
+  },
+  {
+   "naam": "T11c: alleen precies hetzelfde bedrag",
+   "zoek": "for(const B of bron) if(B.ext) for(const s of stort)",
+   "vervang": "for(const B of []) if(B.ext) for(const s of stort)"
+  },
+  {
+   "naam": "T12: de opname gaat ook van de inleg af",
+   "zoek": "af=Math.max(opname-gedekt, 0)",
+   "vervang": "af=Math.max(opname, 0)"
+  },
+  {
+   "naam": "T12: de opname gaat van de inleg af en de uitgave telt als uit inkomen",
+   "zoek": "const o={vast:c.vast, uit:c.potjes+c.terug+c.zonder+c.buiten, eenmalig:c.eenmalig, doel:c.doel, res:c.reservering}, resPer={};",
+   "vervang": "const o={vast:c.vast, uit:c.potjes+c.terug+c.zonder+c.buiten+c.doel, eenmalig:c.eenmalig, doel:0, res:c.reservering}, resPer={};"
   }
  ]
 }

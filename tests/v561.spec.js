@@ -26,8 +26,8 @@ test.describe('v561', () => {
 
   test('T1 b · zonder afspraak is de inleg gemeten, en dat staat erbij', async ({ page }) => {
     await S.boot(page);
-    const r = await page.evaluate(({ SPAAR }) => { SET.salVerdelingOud = {}; SET.salVerdeling = Object.assign({}, SET.salVerdeling, { salYM: '2026-12' }); const t = { id: '', date: '2026-09-25', amount: 350, acc: SPAAR, name: 'Eigen overboeking', desc: 'OVERBOEKING V561', typ: '', ref: '', src: 'csv', accName: '', refNums: [] }; categorize(t); OVR[t.id] = 'intern'; TX.push(t); save(); buildAccMeta();
-      const x = margePerioden().find((y) => y.start === '2026-09-24'); openMarge(); return { x, t: document.querySelector('[data-margeopbouw="2026-09-24"] [data-opbouw="inleg"]').textContent }; }, { SPAAR: S.SPAAR });
+    const r = await page.evaluate(({ SPAAR, BET }) => { SET.salVerdelingOud = {}; SET.salVerdeling = Object.assign({}, SET.salVerdeling, { salYM: '2026-12' }); const af = { id: '', date: '2026-09-25', amount: -350, acc: BET, name: 'Eigen overboeking', desc: 'OVERBOEKING V561 AF', typ: '', ref: '', src: 'csv', accName: '', refNums: [] }; categorize(af); OVR[af.id] = 'intern'; TX.push(af); const t = { id: '', date: '2026-09-25', amount: 350, acc: SPAAR, name: 'Eigen overboeking', desc: 'OVERBOEKING V561', typ: '', ref: '', src: 'csv', accName: '', refNums: [] }; categorize(t); OVR[t.id] = 'intern'; TX.push(t); save(); buildAccMeta();
+      const x = margePerioden().find((y) => y.start === '2026-09-24'); openMarge(); return { x, t: document.querySelector('[data-margeopbouw="2026-09-24"] [data-opbouw="inleg"]').textContent }; }, { SPAAR: S.SPAAR, BET: S.BET });
     expect(r.x.inlegBron).toBe('gemeten'); expect(r.x.inleg).toBe(450); expect(r.x.marge).toBe(5000 - 1120 - 1300 - 450);   /* 350 gestort en 100 belegd */ expect(r.t).toContain('gemeten');
   });
 
@@ -65,6 +65,51 @@ test.describe('v561', () => {
       SET.salVerdeling.opzij = 1500; SET.salVerdeling.reserveringen = 900; SET.salVerdeling.vorige.opzij = 250; SET.assets[0].per = 400; SET.savingAmount = 77; save(); buildAccMeta(); return { voor, na: af() }; });
     for (const s in S.GEM) expect(r.voor.find((x) => x.start === s), s).toEqual({ start: s, bron: 'gemeten', inleg: S.GEM[s], marge: PER[s].salaris - PER[s].vast - PER[s].uit - S.GEM[s] });
     expect(r.na).toEqual(r.voor);
+  });
+  /* ronde 3: de gemeten inleg is wat er netto uit je inkomen naar je lagen ging. r = [rekening, dag, bedrag, naam, categorie]; basis: november in o.gemeten (GEM) */
+  const NOV = '2026-11-24', M0 = PER[NOV].salaris - PER[NOV].vast - PER[NOV].uit - S.GEM[NOV];
+  const stroom = (page, R, extra) => page.evaluate(({ R, extra, NOV, BET }) => { R.forEach(([acc, d, a, n, cat], i) => { const t = { id: '', date: d, amount: a, acc, name: n, desc: n.toUpperCase() + ' R3 ' + i, typ: '', ref: '', src: 'csv', accName: '', refNums: [] }; categorize(t); if (cat) OVR[t.id] = cat; TX.push(t); });
+    if (extra === 'uitgave') { const t = { id: '', date: '2026-12-04', amount: -800, acc: BET, name: 'Badkamer Voorbeeld', desc: 'BETALING BADKAMER R3', typ: '', ref: '', src: 'csv', accName: '', refNums: [] }; categorize(t); OVR[t.id] = 'overig'; SET.uitDoel[t.id] = { doel: 'gv561', bedrag: 800 }; TX.push(t); }
+    save(); applyOwnAccounts(); buildAccMeta(); save(); const x = margePerioden().find((y) => y.start === NOV); openMarge(); const o = {}; document.querySelectorAll(`[data-margeopbouw="${NOV}"] [data-opbouw]`).forEach((e) => { o[e.dataset.opbouw] = +e.dataset.bedrag; });
+    return { inleg: x.inleg, eenm: x.eenmInk, uit: x.uit, reserves: x.reserves, marge: x.marge, o, som: o.salaris - o.vast - o.uit - o.inleg + (o.inlegdoor || 0) - o.eenmalig }; }, { R, extra, NOV, BET: S.BET });
+  const over = (van, naar, d, a, n) => [[van, d, -a, n || 'Eigen overboeking', 'intern'], [naar, d, a, n || 'Eigen overboeking', 'intern']];
+
+  test('T10 a · storting van je betaalrekening telt, van spaar naar spaar niet, ook niet een dag later of met alleen de naam', async ({ page }) => {
+    await S.boot(page, null, { gemeten: true });
+    const r = await stroom(page, [...over(S.BET, S.SPAAR, '2026-11-26', 500), ...over(S.SPAAR, S.RES, '2026-11-27', 3000), [S.SPAAR, '2026-11-30', -900, 'Eigen overboeking', 'intern'], [S.RES, '2026-12-01', 900, 'Eigen overboeking', 'intern'], [S.SPAAR, '2026-12-02', 3840, 'From Buffer Oud to Spaarpot', 'intern']]);
+    expect(r.inleg).toBe(S.GEM[NOV] + 500); expect(r.marge).toBe(M0 - 500); expect(r.eenm).toBe(0); expect(r.som).toBeCloseTo(r.marge, 2);
+  });
+  test('T10 b · een opname die dezelfde periode terugkomt telt niet, en netto negatief is de inleg nul', async ({ page }) => {
+    await S.boot(page, null, { gemeten: true });
+    const heen = [...over(S.SPAAR, S.BET, '2026-12-01', 700), ...over(S.BET, S.SPAAR, '2026-12-10', 700)];
+    const a = await stroom(page, heen); expect(a.inleg).toBe(S.GEM[NOV]); expect(a.marge).toBe(M0);
+    const b = await stroom(page, over(S.SPAAR, S.BET, '2026-12-12', 5000)); expect(b.inleg).toBe(0); expect(b.marge).toBe(M0 + S.GEM[NOV]); expect(b.reserves).toBe(0);
+  });
+  test('T11 b · geld van een rekening die Minder niet kent, doorgezet naar spaar: eenmalig inkomen en inleg, de marge blijft gelijk', async ({ page }) => {
+    await S.boot(page, null, { gemeten: true });
+    const r = await stroom(page, [[S.BET, '2026-12-02', 2500, 'Rekening Elders', 'intern'], ...over(S.BET, S.SPAAR, '2026-12-02', 2500)]);
+    expect(r.eenm).toBe(2500); expect(r.inleg).toBe(S.GEM[NOV] + 2500); expect(r.marge).toBe(M0); expect(r.o.inlegdoor).toBe(2500); expect(r.som).toBeCloseTo(r.marge, 2);
+  });
+  test('T11 c · ook van je holding, via een andere rekening of in delen; wat je niet doorzet is alleen eenmalig inkomen', async ({ page }) => {
+    await S.boot(page, null, { gemeten: true });
+    await page.evaluate(() => { kennisZet('holding|' + recurKey({ name: 'Holding Voorbeeld', desc: '' }), { soort: 'holding', partij: 'Holding Voorbeeld' }); });
+    /* de holding betaalt op Leefgeld, dezelfde dag gaat hetzelfde bedrag van Betaal naar spaar: dat is geen paar */
+    const a = await stroom(page, [[S.LEEF, '2026-12-02', 2500, 'Holding Voorbeeld', 'intern'], ...over(S.BET, S.SPAAR, '2026-12-02', 2500)]);
+    expect({ e: a.eenm, i: a.inleg, m: a.marge }).toEqual({ e: 2500, i: S.GEM[NOV] + 2500, m: M0 });
+    const b = await stroom(page, [[S.LEEF, '2026-12-08', 1000, 'Holding Voorbeeld', 'intern'], ...over(S.LEEF, S.SPAAR, '2026-12-09', 640)]);
+    expect({ e: b.eenm, i: b.inleg, m: b.marge }).toEqual({ e: 3500, i: S.GEM[NOV] + 3140, m: M0 });
+    /* evenveel van de holding als er toevallig van een andere eigen rekening ging: toch van buiten */
+    const c = await stroom(page, [[S.LEEF, '2026-12-14', 1800, 'Holding Voorbeeld', 'intern'], [S.BET, '2026-12-14', -1800, 'Eigen overboeking', 'intern']]);
+    expect(c.eenm).toBe(5300);
+  });
+  test('T12 c · een opname die je uit je reserves betaalde gaat niet ook van de inleg af; elke euro drukt een keer', async ({ page }) => {
+    await S.boot(page, null, { gemeten: true });
+    const stort = over(S.BET, S.SPAAR, '2026-11-26', 1000), opname = over(S.SPAAR, S.BET, '2026-12-03', 800);
+    const r = await stroom(page, [...stort, ...opname], 'uitgave');
+    expect({ i: r.inleg, res: r.reserves, uit: r.uit, m: r.marge }).toEqual({ i: S.GEM[NOV] + 1000, res: 800, uit: PER[NOV].uit, m: M0 - 1000 });
+    /* dezelfde opname zonder dat je de uitgave aan een doel hing: dan staat hij onder uit inkomen en gaat de opname van de inleg af. Dezelfde marge. */
+    const g = await page.evaluate((NOV) => { SET.uitDoel = {}; save(); const x = margePerioden().find((y) => y.start === NOV); return { i: x.inleg, res: x.reserves, uit: x.uit, m: x.marge }; }, NOV);
+    expect(g).toEqual({ i: S.GEM[NOV] + 200, res: 0, uit: PER[NOV].uit + 800, m: M0 - 1000 });
   });
   test('T6 b · een verdeling die je vervangt blijft bij zijn eigen salaris staan', async ({ page }) => {
     await S.boot(page);

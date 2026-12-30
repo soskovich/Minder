@@ -183,6 +183,18 @@ rij zonder functie, en op een periode-lezer die `SET.salVerdeling` rechtstreeks 
 ## Staande regels
 *(De redenering, de gemeten aanleiding en de valkuil per regel staan in `BESLISSINGEN.md` onder de
 genoemde versietag.)*
+- **v561 RONDE 3: DE GEMETEN INLEG IS WAT ER NETTO UIT JE INKOMEN NAAR JE LAGEN GING, EN GELD VAN BUITEN DRUKT NIET OP DE MARGE** (`v561`, gemeten door de gebruiker op
+  zijn back-ups van 29 en 30 dec: overboekingen van spaar naar spaar, geld van de holding en opnames die terugkwamen telden als inleg). VERVANGT in ronde 2 wat
+  gemeten is. `margeStromen()` is de ENE indeling (memo per datastand): elke eigen overboeking krijgt een andere kant (zelfde bedrag, hooguit `MARGE_PAAR_DAGEN` 3
+  dagen, een op een; een boeking met een eigen kenmerk gaat voor). (a) `margeInlegGestort()` = stortingen op een laag-rekening (spaar, ook gesloten, en reserveringen)
+  van een rekening die er geen is, min opnames, plus beleggen, nooit onder nul. Van laag naar laag telt niet, ook niet als alleen de naam het zegt ("From Buffer
+  Rust to ..."); Income Sorter telt ook zonder andere kant. (b) Een bijschrijving van je holding of zonder kenmerk en zonder andere kant is `buiten`: eenmalig
+  inkomen (`margeBuiten()`, ook in de lopende periode als regel). Ging het binnen `MARGE_DOOR_DAGEN` (7) door naar een laag-rekening (eerst precies dat bedrag, anders van
+  dezelfde rekening en niet terugkerend), dan is dat deel `inlegDoor`: het staat in de inleg en als "Opzij gezet uit eenmalig inkomen" weer erbij, dus de marge blijft gelijk.
+  Een nabetaling IN je salarisboeking wordt zo niet gevolgd: welk deel van een storting dat was, is niet te meten. (c) EEN OPNAME DRUKT OP EEN PLEK: van de inleg gaat alleen
+  af wat er meer uit ging dan je in dat venster uit een doel of reservering betaalde; die uitgave staat al buiten "uit inkomen", en ging hij ook van de inleg af, dan verdween hij
+  uit de marge. Een uitgave zonder vlag staat onder uit inkomen en gaat wel van de inleg af: beide geven dezelfde marge. `terug-aansluiting` "openen schrijft niets"
+  wacht op `_boekhoudOpen` en `_boekPlan`; een test die de opslag voor en na vergelijkt doet dat ook. Spec `v561.spec.js` T10 t/m T12.
 - **v561 RONDE 2: EEN VOORBIJE PERIODE TOONT WAT ER TOEN GEBEURDE, NIET WAT HET PLAN NU ZEGT** (`v561`, gemeten door de gebruiker op zijn back-ups van 27
   en 29 dec: de inleg van drie voorbije perioden schoof mee met een nieuwe verdeling; cache blijft `minder-v561`). VERVANGT in de regel hieronder de inleg, het
   vastleggen en het salaris. (a) `margeInlegVan()`: alleen een verdeling met een eigen salarismaand telt (`salAfspraakBewaard()`), anders gemeten

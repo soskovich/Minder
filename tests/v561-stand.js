@@ -42,7 +42,7 @@ async function boot(page, dag, o) {
       SET.salVerdelingOud[ym] = { op: s, salYM: ym, rek: { [MAIN]: 200, [BET]: 1800, [LEEF]: 1900 }, opzij: 800, reserveringen: 200, salAcc: MAIN, resAcc: RES }; }
     if (o.gemeten) {
       /* september: 700 en 200 via een automatische regel, 50 los; 3 rente en 150 van spaar naar reserveringen tellen niet. november: 400 en 100 */
-      add(SPAAR, '2026-09-25', 700, 'Income Sorter', 'intern'); add(RES, '2026-09-25', 200, 'Income Sorter', 'intern'); add(SPAAR, '2026-10-02', 50, 'Eigen overboeking', 'intern');
+      add(SPAAR, '2026-09-25', 700, 'Income Sorter', 'intern'); add(RES, '2026-09-25', 200, 'Income Sorter', 'intern'); add(BET, '2026-10-02', -50, 'Eigen overboeking', 'intern'); add(SPAAR, '2026-10-02', 50, 'Eigen overboeking', 'intern');
       add(SPAAR, '2026-10-03', 3, 'Rente Voorbeeld', 'rente'); add(SPAAR, '2026-10-05', -150, 'Eigen overboeking', 'intern'); add(RES, '2026-10-05', 150, 'Eigen overboeking', 'intern');
       add(SPAAR, '2026-11-25', 400, 'Income Sorter', 'intern'); add(RES, '2026-11-25', 100, 'Income Sorter', 'intern');
       SET.salVerdelingOud = {}; SET.salVerdeling = Object.assign({}, SET.salVerdeling, { salYM: '2027-01', start: '2027-01-25', opzij: 628, reserveringen: 400, vorige: { op: '2026-12-25', rek: { [MAIN]: 700 }, opzij: 98, reserveringen: 359 } }); }
