@@ -20,7 +20,7 @@ test.describe('v541', () => {
     expect(r).toEqual(['rustig', 'letop', 'letop', 'letop', 'zorg', 'zorg', 'rustig']);
   });
 
-  test('b · Rustig op de stand: de tegel Marge staat op de plek van Budget, met "vrij na je inleg" en de ring marge ÷ aanvoer', async ({ page }) => {
+  test('b · Rustig op de stand: de tegel Marge staat op de plek van Budget, met "dit hou je over na alles, ook je inleg" (v566) en de ring marge ÷ aanvoer', async ({ page }) => {
     await boot(page);
     const M = await md(page);
     expect(M.stand).toBe('rustig');
@@ -28,7 +28,7 @@ test.describe('v541', () => {
     const r = await page.evaluate(() => { go('maand'); render(); const m = document.querySelector('#gripMeters'); const t = m.querySelector('[data-meter="marge"]');
       return { eerste: m.firstElementChild.dataset.meter, budget: !!m.querySelector('[data-meter="budget"]'), tekst: t.innerText, stand: t.dataset.margestand, ring: +t.dataset.margering, marge: +t.dataset.marge, ringTekst: t.querySelector('.gm-ring span').innerText }; });
     expect(r.eerste).toBe('marge'); expect(r.budget).toBe(false);
-    expect(r.tekst).toMatch(/vrij na je inleg/); expect(r.tekst).toMatch(/\+€/);
+    expect(r.tekst).toMatch(/dit hou je over na alles, ook je inleg/); expect(r.tekst).toMatch(/^Overschot\s+€/); expect(r.tekst).not.toMatch(/marge/i);
     expect(r.stand).toBe('rustig'); expect(r.marge).toBe(Math.round(M.marge));
     expect(r.ring).toBe(Math.round(M.marge / M.aanvoer * 100)); expect(r.ringTekst).toBe('');
   });
@@ -133,7 +133,7 @@ test.describe('v541', () => {
     expect(z.eerste).toBe('tempoplan');
     expect(z.tekst).toMatch(/Tempo boven plan/);
     expect(z.tekst).toContain(`per week, plan`);
-    expect(z.tekst.replace(/\./g, '')).toContain(`je marge van ${z.marge < 0 ? '-€' + -z.marge : '€' + z.marge} zakt als dit zo blijft`.replace(/\./g, ''));
+    expect(z.tekst.replace(/\./g, '')).toContain(z.marge < 0 ? `je tekort van €${-z.marge} loopt op als dit zo blijft` : `je overschot van €${z.marge} zakt als dit zo blijft`);
   });
 
   test('j · 0.3: 20 dec ingevuld geeft "salaris rond 21 dec" (weekendregel) en de periode blijft 24 nov – 23 dec', async ({ page }) => {
@@ -175,7 +175,7 @@ test.describe('v541', () => {
       expect(r.marge).toBe(r.M); expect(r.koppel).toMatch(/^Waarom €/); expect(r.koppel).toMatch(/onder budget/);
       /* het bedrag onder budget in de koppelregel is dat van "Als je zo doorgaat" (de export-run op 7961872: €178 op beide) */
       expect(r.zdv).not.toBeNull(); expect(+(r.koppel.match(/€([\d.]+) onder budget\.$/) || [])[1].replace(/\./g, '')).toBe(-r.zdv);   // v541b: het derde deel van de koppelregel
-      expect(r.voet).toMatch(/^De marge is geld zonder bestemming\. Het is een verwachting op je uitgavenpatroon: elke boeking tot 23 dec kan hem groter of kleiner maken\.$/);
+      expect(r.voet).toMatch(/^Dit is geld zonder bestemming\. Het is een verwachting op je uitgavenpatroon: elke boeking tot 23 dec kan het groter of kleiner maken\.$/);
       expect(r.over).toBe(false); expect(r.band).toBe(true); expect(r.sal).toBe(true);
     }
   });

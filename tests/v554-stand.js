@@ -9,7 +9,7 @@
 const { execSync } = require('child_process');
 const S = require('./v553-stand');
 const { pinDatum } = require('./vaste-dag');
-const REF = '5e11f17';   // v560: main voor die ronde (v558 t/m v558c staan erin)
+const REF = '084423e';   // v566: main voor die ronde (v560 t/m v565 staan erin)
 let _main = null;
 const mainHtml = () => (_main = _main || execSync(`git show ${REF}:index.html`, { cwd: __dirname + '/..', maxBuffer: 64 << 20 }).toString());
 const DAGEN = ['2026-11-24', '2026-12-15', '2026-12-21', '2026-12-22', '2026-12-24', '2027-01-20'];

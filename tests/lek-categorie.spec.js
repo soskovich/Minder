@@ -32,8 +32,8 @@ test.describe('lek-regel · categorie en bedrag', () => {
     expect(await regel(page, 'lekcat')).toBeNull();   // geen tweede regel over dezelfde boekingen
     expect(await regel(page, 'lek')).toBeNull();
     /* v535b (punt 1): de handeling staat op Zien onder "Kloppen mijn gegevens?", niet op Kiezen */
-    expect(await page.evaluate(() => { go('maand'); gripKiesTab('kiezen'); const k = document.querySelectorAll('#gripInhoud [data-letop="zonderpot"]').length; gripKiesTab('zien'); return k ? ['op Kiezen'] : [...document.querySelectorAll('#gripGegevens [data-gegevenskies^="lo:zonderpot:"]')].map(e => e.getAttribute('onclick')); }))
-      .toEqual(["openGripLetOp('lek')"]);
+    expect(await page.evaluate(() => { go('maand'); gripKiesTab('kiezen'); const k = document.querySelectorAll('#gripInhoud [data-letop="zonderpot"]').length; openGegevensVragen('alle'); return k ? ['op Kiezen'] : [...document.querySelectorAll('#gegevensSheet [data-gegevenskies^="lo:zonderpot:"]')].map(e => e.getAttribute('onclick')); }))
+      .toEqual(["closeSheet();openGripLetOp('lek')"]);
   });
   test('met twee winkels in de categorie is het bedrag de categorie, en de sheet zegt hetzelfde', async ({ page }) => {
     await boot(page, { extraTx: [{ id: 'x1', date: '2026-10-03', amount: -30, name: 'Cafe De Zwaan', desc: 'BEA, BETAALPAS CAFE DE ZWAAN' }] });
@@ -42,7 +42,7 @@ test.describe('lek-regel · categorie en bedrag', () => {
     expect(r.som).toBe(105);
     const t = await regel(page, 'zonderpot');
     expect(t.split('\n')[0]).toBe('Uit eten & café zonder budget · 3 van 3 mnd');   // v402: het bedrag staat in de sheet
-    await page.evaluate(() => { go('maand'); gripKiesTab('zien'); document.querySelector('#gripGegevens [data-gegevenskies^="lo:zonderpot:"]').click(); });
+    await page.evaluate(() => { go('maand'); openGegevensVragen('alle'); document.querySelector('#gegevensSheet [data-gegevenskies^="lo:zonderpot:"]').click(); });
     const sh = page.locator('#gripLetOpSheet[data-soort="lek"]');
     /* v558c: in gewone woorden, elk feit een keer; de grootste partij eerst */
     await expect(sh).toContainText('Uit eten & café heeft nog geen budget');

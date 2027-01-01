@@ -96,16 +96,16 @@ test.describe('A2/A3 · volgorde en eenmalig', () => {
     /* v535b (punt 1): een eenmalige uitgave zonder budget is een vraag over je gegevens: hij staat op Zien onder "Kloppen mijn gegevens?" met
        de handeling van Let op (openEenmalig), en niet op Kiezen */
     const r = await page.evaluate(() => { window._gripTab = 'zien'; go('maand'); gripKiesTab('zien');
-      const rij = document.querySelector('#gripGegevens [data-gegevenskies="lo:eenmalig:zorg"]');
+      openGegevensVragen('alle'); const rij = document.querySelector('#gegevensSheet [data-gegevenskies="lo:eenmalig:zorg"]');   // v566: de vragen staan op Home en in zijn sheet
       gripKiesTab('kiezen'); return { act: rij && rij.getAttribute('onclick'), kies: document.querySelectorAll('#gripInhoud [data-letop="eenmalig"]').length, plek: gripCyc().plek['lo:eenmalig:zorg'] }; });
-    expect(r.plek).toBe('gegevens'); expect(r.act).toBe("openEenmalig('zorg')"); expect(r.kies).toBe(0);
+    expect(r.plek).toBe('gegevens'); expect(r.act).toBe("closeSheet();openEenmalig('zorg')"); expect(r.kies).toBe(0);
   });
   /* v428: Let op is geen kaart meer en heeft geen maximum; Te kiezen toont elke handeling, in de volgorde van Let op */
   /* v535b (punt 1): elke handeling uit Let op heeft EEN plek: Kiezen (een gedragskeuze), Zien bij "Kloppen mijn gegevens?", of weg (met de plek
      die het overneemt); geen "nog n" */
   test('elke handeling uit Let op heeft een plek, zonder "nog n", in de volgorde van Let op', async ({ page }) => {
     await S.boot(page); const L = await letop(page);
-    const r = await page.evaluate(() => { go('maand'); const C = gripCyc(); gripKiesTab('zien'); const geg = [...document.querySelectorAll('#gripGegevens [data-gegevenskies]')].map(e => e.dataset.gegevenskies);
+    const r = await page.evaluate(() => { go('maand'); const C = gripCyc(); gripKiesTab('zien'); openGegevensVragen('alle'); const geg = [...document.querySelectorAll('#gegevensSheet [data-gegevenskies]')].map(e => e.dataset.gegevenskies);
       gripKiesTab('kiezen'); const K = document.querySelector('#gripInhoud');
       const lo = (C.kiesAlle || []).filter(k => k.bron === 'letop' && k.x);
       return { nog: document.querySelectorAll('[data-letopnog]').length, kiesDom: [...K.querySelectorAll('[data-kies][data-letop]')].map(e => e.dataset.kies),

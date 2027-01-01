@@ -5,25 +5,18 @@ const S = require('./v554-stand');
 /* alle vier de schermen (Grip met al zijn tabs) en de twee sheets, als zichtbare tekst */
 const lees = (page) => page.evaluate(() => {
   const uit = {}; closeSheet();
-  /* v561: de Marge-tegel draagt "vorige periode" en de ring is kleiner (tests/v561.spec.js). De regel gaat eruit, en de tegels krijgen aan beide kanten
-     dezelfde hoogte: anders past er op Zien een andere melding voluit en meet de vergelijking de ruimte. */
-  document.head.insertAdjacentHTML('beforeend', '<style>#gripMeters{height:118px!important;overflow:hidden}</style>');
-  /* v558: de vergelijking loopt tegen main 8dc6852, waar v555 t/m v557 in zitten, dus hun blokken doen weer mee. Wat v558 bewust veranderde gaat er aan beide
-     kanten uit en staat in tests/v558.spec.js: de inhoud van Kiezen, het getal op die tab en op Zien, Kloppen mijn gegevens (met de administratie erbij) en
-     in Terugblik de rij Eerdere keuzes. */
-  const weg = (kiezen) => { /* v561: de regels per post onder de staaf vaste lasten; de kop met het totaal blijft vergeleken */
-    for (const o of document.querySelectorAll('#s-maand [data-begrow="vast"] [data-begvastoverig]')) { while (o.previousElementSibling && !o.previousElementSibling.classList.contains('hlabel')) o.previousElementSibling.remove(); o.remove(); }
-    for (const q of ['#gripGegevens', '[data-keuzesopen]', '[data-tabkeuzes]', '[data-terugeerder]', '[data-margevorige]']) for (const e of document.querySelectorAll('#s-maand ' + q)) e.remove();
-    const tab = [...document.querySelectorAll('#gripTabs *')].filter((e) => !e.children.length || /^Kiezen/.test(e.textContent.trim())).find((e) => /^Kiezen/.test(e.textContent.trim())); if (tab) tab.textContent = 'Kiezen';
-    /* v565: op Kiezen staat in de kop alleen de marge en onderaan de knop met een andere tekst (tests/v565.spec.js) */
+  /* v566: de vergelijking loopt tegen main 084423e, waar v558 t/m v565 in zitten, dus al hun blokken doen weer mee (Uitgegeven, de vorige periode, de regels per
+     vaste post). Wat v566 bewust veranderde gaat er aan beide kanten uit en staat in tests/v566.spec.js: Home (alleen het totaal blijft vergeleken), de vragen die
+     van Grip naar Home gingen, en het woord Marge dat Overschot of Tekort heet; het getal van de tegel blijft vergeleken. De inhoud van Kiezen draagt dat woord
+     bij elke optie en blijft erbuiten, net als sinds v558. De tegels krijgen aan beide kanten dezelfde hoogte en de vragen geen ruimte: anders meet de
+     vergelijking op Zien welke melding er voluit past. */
+  document.head.insertAdjacentHTML('beforeend', '<style>#gripMeters{height:150px!important;overflow:hidden}#gripGegevens,#gripVragen{display:none!important}</style>');
+  const weg = (kiezen) => { for (const q of ['#gripGegevens', '#gripVragen']) for (const e of document.querySelectorAll('#s-maand ' + q)) e.remove();
+    for (const e of document.querySelectorAll('#s-maand [data-meter="marge"]')) e.textContent = 'tegel ' + e.dataset.marge + ' ' + e.dataset.margestand + ' ' + e.dataset.margering;
     if (kiezen) for (const e of document.querySelectorAll('#gripKopRegel > summary, #gripKoopbalk')) e.remove();
-    if (kiezen) document.getElementById('gripInhoud').innerHTML = ''; document.getElementById('gripInhoud').classList.remove('zien-krap'); };
-  /* v560: wat die ronde bewust veranderde gaat er aan beide kanten uit en staat in tests/v560.spec.js: de kaart Uitgegeven op Inzichten, en het woord voor
-     een categorie zonder bedrag ("zonder potje" heet "zonder budget"). */
-  const woord = (t) => t.replace(/zonder potje/gi, 'zonder budget').replace(/z\. potje/g, 'z. budget').replace(/geen potje/g, 'geen budget')
-    /* deel c: een opname bij een plan van nul, met zijn status; het bedrag blijft vergeleken */
-    .replace(/storting achter · -(€[\d.]+) van €0/g, '$1 opgenomen · geen storting gepland').replace(/(Doelen\s+\d+%\s+)achter(?=[\s\S]*?opgenomen · geen storting gepland)/, '$1opgenomen');
-  const tekst = (id, kiezen) => { if (id === 's-maand') weg(kiezen); if (id === 's-ins') { const e = document.getElementById('insEruit'); if (e) e.remove(); } return woord(document.getElementById(id).innerText); };
+    if (kiezen) document.getElementById('gripInhoud').innerHTML = ''; };
+  const woord = (t) => t.replace(/je marge van -?(€[\d.]+) zakt als dit zo blijft|je (?:tekort|overschot) van (€[\d.]+) (?:loopt op|zakt) als dit zo blijft/g, (m, a, b) => 'je M ' + (a || b)).replace(/(?:Marge [+−-]?|Overschot |Tekort )(?=€[\d.]+ · Lagen)/g, 'M ');
+  const tekst = (id, kiezen) => { if (id === 's-maand') weg(kiezen); if (id === 's-dash') return 'totaal saldo op Home, de rest staat in v566.spec.js: ' + document.querySelector('[data-totaalsaldo]').textContent; return woord(document.getElementById(id).innerText); };
   for (const s of ['dash', 'ins', 'vooruit', 'maand']) { go(s); uit[s] = tekst('s-' + s); closeSheet(); }
   for (const t of ['begrijpen', 'kiezen', 'terugblik', 'zien']) { gripKiesTab(t); uit['maand-' + t] = tekst('s-maand', t === 'kiezen') + '\n#\n' + woord(document.getElementById('s-maand').textContent); }
   openPeriodeStart(); uit.periode = tekst('sheet'); closeSheet();
@@ -31,14 +24,12 @@ const lees = (page) => page.evaluate(() => {
   return uit;
 });
 
-test.describe('T6 · elk scherm en elke sheet is byte voor byte gelijk aan main ' + S.REF + ' (zonder wat v560 en v561 veranderden)', () => {
+test.describe('T6 · elk scherm en elke sheet is byte voor byte gelijk aan main ' + S.REF + ' (zonder wat v566 veranderde)', () => {
   for (const dag of S.DAGEN) test(dag, async ({ page }) => {
     test.setTimeout(120000);
     await page.setViewportSize({ width: 390, height: 844 });
     await S.laad(page, dag, S.mainHtml()); const oud = await lees(page);
     await S.laad(page, dag, null);
-    /* v562: een vaste last die over zijn datum is telt mee in de standen per rekening (tests/v562.spec.js); de rest van elk scherm blijft gelijk */
-    await page.evaluate(() => { window.vastLateTermijnen = () => []; window._rekV = null; runMemoVergeten(); });
     const nu = await lees(page);
     expect(Object.keys(nu)).toEqual(Object.keys(oud));
     for (const k in oud) { expect(oud[k].length, k + ' is leeg op main, dus de vergelijking zegt niets').toBeGreaterThan(40); expect(nu[k], k).toBe(oud[k]); }

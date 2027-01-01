@@ -22,11 +22,11 @@ test.describe('a · Home: volgorde en het saldoblok', () => {
     const r = await page.evaluate(() => { const b = document.querySelector('[data-saldoblok]');
       const met = [b, ...b.querySelectorAll('[onclick]')].filter((e) => e.getAttribute('onclick'));
       const nav = met.filter((e) => !/showTip/.test(e.getAttribute('onclick')));
-      return { nav: nav.map((e) => e.getAttribute('onclick')), chevrons: (b.innerText.match(/›/g) || []).length,
+      return { nav: nav.map((e) => e.getAttribute('onclick')), ingang: (b.innerText.match(/\d+ rekening(en)?/g) || []).length,
         split: document.querySelectorAll('#s-dash [data-saldosplit]').length, tekst: document.getElementById('s-dash').innerText };
     });
     expect(r.nav).toEqual(['openBalances()']);
-    expect(r.chevrons).toBe(1);
+    expect(r.ingang).toBe(1);   // v566: "N rekeningen" is de ene ingang, zonder chevron
     expect(r.split).toBe(0);
     expect(r.tekst).not.toContain('op de bank');
   });
@@ -42,17 +42,15 @@ test.describe('b · bijgewerkt-label', () => {
     await home(page);
     expect(await page.locator('#s-dash [data-bijgewerkt]').count()).toBe(0);
   });
-  test('met een oud saldo een label met de datum, en de lange uitleg alleen in de popover', async ({ page }) => {
+  test('met een oud saldo Home zonder label; de datum en de uitleg staan in het overzicht', async ({ page }) => {
     await home(page, { set: OUD });
-    const lab = page.locator('#s-dash [data-bijgewerkt]');
-    await expect(lab).toHaveCount(1);
-    expect(await lab.innerText()).toContain('bijgewerkt 3 okt');
+    /* v566: de versheid staat in het overzicht achter "N rekeningen", met de uitleg eronder */
+    await expect(page.locator('#s-dash [data-bijgewerkt]')).toHaveCount(0);
     const dash = await page.locator('#s-dash').innerText();
     expect(dash).not.toContain('Wat daar tussenin gebeurde');
-    await page.click('#s-dash [data-bijgewerkt] .jrg');
-    const tip = await page.locator('#tipPop').innerText();
-    expect(tip).toContain('Wat daar tussenin gebeurde zit hier nog niet in');
-    expect(await page.locator('[data-saldonukop]').count()).toBe(0);   // de i navigeert niet
+    await page.click('[data-rekeningen]');
+    expect(await page.locator('#sheet [data-bijgewerkt]').innerText()).toContain('bijgewerkt 3 okt');
+    expect(await page.locator('#sheet [data-saldoachterzin]').innerText()).toContain('Wat daar tussenin gebeurde zit hier nog niet in');
   });
 });
 

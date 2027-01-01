@@ -90,12 +90,12 @@ test.describe('v428 · Grip als cyclus', () => {
     }
   });
 
-  test('1f. Kloppen mijn gegevens?: een eigen kaart met de wachtrij (hooguit 3), elke regel opent die vraag', async ({ page }) => {
+  test('1f. Kloppen mijn gegevens?: de eerste drie op Home, elke regel opent die vraag', async ({ page }) => {
     await boot(page);
-    const r = await page.evaluate(() => ({ dom: [...document.querySelectorAll('#gripGegevens [data-gegevenskaart]')].map(e => e.dataset.gegevenskaart), Q: gegevensOpen().slice(0, KENNIS_MAX_OPEN).map(q => q.qkey) }));
+    const r = await page.evaluate(() => (go('dash'), { dom: [...document.querySelectorAll('#homeVragen [data-vraagrij]')].map(e => e.dataset.vraagrij), Q: vragenLijst().slice(0, 3).map(q => q.id), kop: vragenLijst()[0].soort !== 'melding' }));
     expect(r.dom.length).toBeGreaterThan(0); expect(r.dom.length).toBeLessThanOrEqual(3); expect(r.dom).toEqual(r.Q);
-    await page.evaluate(() => { document.querySelectorAll('#gripGegevens').forEach((x) => { x.open = true; });   /* v549: Kloppen mijn gegevens is standaard dicht */ });
-    await page.locator('#gripGegevens [data-gegevenskaart]').first().click();
+    expect(r.kop).toBe(true);   // v566: de wachtrij staat op Home, de vragen voor de meldingen
+    await page.locator('#homeVragen [data-vraagrij]').first().click();
     expect(await page.evaluate(() => [...document.querySelectorAll('#gegevensSheet [data-vraagwrap]')].map(e => e.dataset.vraagwrap))).toEqual([r.Q[0]]);
   });
 
@@ -112,7 +112,7 @@ test.describe('v428 · Grip als cyclus', () => {
     for (const x of r.filter(x => x.plek === 'kiezen')) expect(await page.evaluate(id => !!document.querySelector(`#gripInhoud [data-kies="${CSS.escape(id)}"]`), x.id)).toBe(true);
     for (const x of r.filter(x => x.plek !== 'kiezen')) expect(await page.evaluate(id => !!document.querySelector(`#gripInhoud [data-kies="${CSS.escape(id)}"]`), x.id), x.id).toBe(false);
     await tab(page, 'zien');
-    for (const x of r.filter(x => x.plek === 'gegevens')) expect(await page.evaluate(id => !!document.querySelector(`#gripGegevens [data-gegevenskies="${CSS.escape(id)}"]`), x.id), x.id).toBe(true);
+    for (const x of r.filter(x => x.plek === 'gegevens')) expect(await page.evaluate(id => !!(openGegevensVragen('alle'), document).querySelector(`#gegevensSheet [data-gegevenskies="${CSS.escape(id)}"]`), x.id), x.id).toBe(true);
     const B = await page.evaluate(() => diagGripCyclus());
     expect(B).toContain('verloren: 0');
     expect(B.some(l => /GEEN PLEK|ONTBREEKT/.test(l))).toBe(false);
@@ -206,9 +206,9 @@ test.describe('v428 · Grip als cyclus', () => {
     expect(r.letop).toBe(0);
     const act = await page.evaluate(() => { const x = gripCyclusLees().L.find(x => x.soort === 'krap'); return x.act; });
     await tab(page, 'zien');
-    const g = await page.evaluate(() => { document.querySelectorAll('#gripGegevens').forEach((x) => { x.open = true; });   /* v549: Kloppen mijn gegevens is standaard dicht */ return [...document.querySelectorAll('#gripGegevens [data-gegevenskies^="lo:"]')].map(e => ({ id: e.dataset.gegevenskies, tik: e.getAttribute('onclick'), regels: e.innerText.split('\n').map(l => l.trim()).filter(Boolean).length })); });
+    const g = await page.evaluate(() => { openGegevensVragen('alle'); return [...document.querySelectorAll('#gegevensSheet [data-gegevenskies^="lo:"]')].map(e => ({ id: e.dataset.gegevenskies, tik: e.getAttribute('onclick'), regels: e.innerText.split('\n').map(l => l.trim()).filter(Boolean).length })); });
     expect(g.length).toBeGreaterThan(3); for (const x of g) expect(x.regels, x.id).toBeGreaterThanOrEqual(2);
-    expect(g.find(x => x.id.startsWith('lo:krap:')).tik).toBe(act);
+    expect(g.find(x => x.id.startsWith('lo:krap:')).tik).toBe('closeSheet();' + act);
   });
 
   test('3. Kiezen: een patroon zonder oorzaak wacht; de ene vraag in Begrijpen (v430: met "Dit patroon klopt niet") maakt de keuze open', async ({ page }) => {

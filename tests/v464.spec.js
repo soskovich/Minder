@@ -56,10 +56,10 @@ test.describe('1 · totaal is de bank, contant een eigen regel', () => {
     budgets: { vervoer: 400, boodschappen: 300, zorg: 80, vices: 50, contant: 400 } };
   test('a. een telling van 17 dagen oud: het totaal is de bank, eronder "contant ± €X · schatting, geteld 7 okt" met de schatting van het potje', async ({ page }) => {
     await boot(page, { set: kas });
-    const r = await page.evaluate(() => { renderDash(); const e = document.querySelector('[data-contantregel]');
-      return { home: +document.querySelector('[data-totaalsaldo]').dataset.totaalsaldo, tb: totalBalance(), t: e ? e.innerText : '', soort: e ? e.dataset.contantregel : '',
+    const r = await page.evaluate(() => { renderDash(); const op = document.getElementById('s-dash').innerText; openBalances(); const e = document.querySelector('[data-saldonucontant]');   /* v566: in het overzicht, niet op Home */
+      return { opHome: /contant/i.test(op), home: +document.querySelector('[data-totaalsaldo]').dataset.totaalsaldo, tb: totalBalance(), t: e ? e.innerText : '', soort: document.querySelector('[data-contantrij]').dataset.contantrij,
         S: contantSchatting() }; });
-    expect(r.home).toBe(1540);
+    expect(r.opHome).toBe(false); expect(r.home).toBe(1540);
     expect(Math.round(r.tb.sum - r.tb.contant)).toBe(1540);   // de berekening blijft: totalBalance telt contant nog mee
     expect(r.soort).toBe('schatting');
     expect(r.S.dagen).toBe(17);
@@ -68,10 +68,9 @@ test.describe('1 · totaal is de bank, contant een eigen regel', () => {
   });
   test('b. na een telling van vandaag: "contant €X · geteld 24 okt"; Saldo nu toont dezelfde splitsing', async ({ page }) => {
     await boot(page, { set: Object.assign({}, kas, { contant: { stand: 300, datum: '2026-10-24', op: 0 }, contantHist: kas.contantHist.concat([{ datum: '2026-10-24', stand: 300, op: 0, bron: 'moment2' }]) }) });
-    const r = await page.evaluate(() => { renderDash(); const e = document.querySelector('[data-contantregel]'); openBalances();
-      return { t: e ? e.innerText : '', kop: +document.querySelector('[data-saldonukop]').dataset.saldonukop, sub: document.querySelector('[data-saldonucontant]').innerText,
+    const r = await page.evaluate(() => { renderDash(); openBalances();
+      return { kop: +document.querySelector('[data-saldonukop]').dataset.saldonukop, sub: document.querySelector('[data-saldonucontant]').innerText,
         tot: +document.querySelector('[data-saldototaal]').dataset.saldototaal, rij: document.querySelector('[data-contantrij]').dataset.contantrij }; });
-    expect(r.t).toBe('contant €300 · geteld 24 okt');
     expect(r.kop).toBe(154000); expect(r.tot).toBe(154000);
     expect(r.sub).toBe('contant €300 · geteld 24 okt');
     expect(r.rij).toBe('geteld');
@@ -151,7 +150,7 @@ test.describe('3 · de pill is de versheid', () => {
   test('a. een rekening die niet synchroniseert: "2 van 3 rekeningen actueel", niet "bijgewerkt 23 okt"; de uitleg staat achter de i', async ({ page }) => {
     const t = Date.parse('2026-10-24T07:00:00Z');
     await boot(page, { spaceExp: '2026-12-15', spaceDiag: { balGeland: false, balFout: 'EXPIRED_SESSION', txFout: 'EXPIRED_SESSION' }, set: { syncGelukt: { DE89370400440532013000: t, 521200806: t } } });
-    const r = await page.evaluate(() => { delete SET.psd2Accounts['psd2_94a07621']; psd2DiagOpruim(); renderDash(); const p = document.querySelector('[data-versheid]'); let ach = []; try{ ach = saldoAchter(); }catch(_){}
+    const r = await page.evaluate(() => { delete SET.psd2Accounts['psd2_94a07621']; psd2DiagOpruim(); renderDash(); openBalances(); const p = document.querySelector('#sheet [data-versheid]');   /* v566: in het overzicht */ let ach = []; try{ ach = saldoAchter(); }catch(_){}
       return { pill: p ? p.innerText.trim() : '', bij: !!p && p.hasAttribute('data-bijgewerkt'), ach: ach.length, hero: document.querySelector('.homehero').innerText }; });
     expect(r.ach).toBeGreaterThan(0);
     expect(r.pill.replace(/\s*ⓘ$/, '')).toBe('2 van 3 rekeningen actueel');

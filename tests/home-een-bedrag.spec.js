@@ -54,7 +54,7 @@ test.describe('a · één bedrag per vraag', () => {
     await boot(page);
     const h = await page.evaluate(() => vermogenCard());
     expect(h).toContain("go('vermogen')");
-    expect(h).toContain('Bezittingen &amp; schulden');
+    expect(h).toContain('Bezittingen en schulden');
     expect(h).not.toMatch(/€/);                       // geen enkel bedrag
     const d = await page.evaluate((x) => { const e = document.createElement('div');
       e.innerHTML = x; return e.innerText.replace(/\s+/g, ' '); }, h);
@@ -90,7 +90,7 @@ test.describe('b · hele euro\'s waar het een samenvatting is', () => {
   test('de hero en de saldo-regel tonen geen centen', async ({ page }) => {
     await boot(page);
     const hero = await page.evaluate(() => $('#s-dash .homehero').innerText.replace(/\s+/g, ' '));
-    expect(hero).toContain('Totaal saldo €2.700');   // v367: het saldo is het hoofdgetal
+    expect(hero).toMatch(/^Totaal saldo \d+ rekening(en)? €2\.700( |$)/);   // v367: het saldo is het hoofdgetal
     expect(hero).not.toMatch(/€[\d.]+,\d\d/);
   });
 

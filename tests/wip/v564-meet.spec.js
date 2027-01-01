@@ -11,7 +11,7 @@ for (const dag of (process.env.DAG || '2026-12-14,2027-01-01').split(',')) test(
   await page.addInitScript((o) => { if (!sessionStorage.getItem('rep')) { for (const k in o) localStorage.setItem(k, o[k]); sessionStorage.setItem('rep', '1'); } }, ls);
   await pinDatum(page, dag); await page.goto('/index.html'); await page.waitForTimeout(1500);
   const R = await page.evaluate(() => { const o = {}; const t = (k, f) => { try { o[k] = f(); } catch (e) { o[k] = 'ERR ' + e.message; } };
-    closeSheet(); go('dash'); t('home', () => document.querySelector('[data-cijferregel]')?.innerText);
+    closeSheet(); go('dash'); t('home', () => document.querySelector('#homeVragen')?.innerText);
     go('maand'); closeSheet(); gripKiesTab('kiezen');
     t('krap', () => kiesKrap().map(k => ({ t: k.titel, w: k.waardoor, op: k.opties.map(x => x.tekst + ' | ' + x.effect) })));
     t('opbouw', () => { const P = betaalPlan(); return P.perRek.map(x => ({ naam: x.naam, laagst: x.laagst, dag: x.dag, nul: x.nul, Q: liqRekOpbouw(P.Lp, x), st: P.Lp.stappen.filter(y => y.d <= x.dag && (y.rek || {})[x.acc]).filter(y => y.soort !== 'potjes').map(y => [y.d, y.soort, y.naam, y.rek[x.acc]]) })); });
@@ -19,7 +19,7 @@ for (const dag of (process.env.DAG || '2026-12-14,2027-01-01').split(',')) test(
     t('pc', () => margePerioden ? 0 : 0);
     t('SV', () => SET.salVerdeling); t('per', () => periodeVan(vandaagYMD()));
     t('tel', () => { const T = gegevensTelling(gripCyc()); return { n: T.n, Q: T.Q.map(q => q.qkey), G: T.G.map(g => [g.id, g.naam]) }; });
-    t('cv', () => cijferVragen().map(q => q.qkey));
+    t('cv', () => gegevensTelling(gripCyc()).Q.map(q => q.qkey));
     return o; });
   for (const k in R) console.log('M ' + k + ': ' + JSON.stringify(R[k]));
 });

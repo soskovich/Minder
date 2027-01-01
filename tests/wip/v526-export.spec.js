@@ -71,7 +71,7 @@ test('r: de repetitie, elk bedrag buiten Grip gelijk aan 4ce6ffa op dezelfde exp
   test.setTimeout(240000);
   const d = data(); if (!d) test.skip();
   const MEET = () => { const re = /-?€\s?[\d.]+(?:,\d{2})?/g, lees = (id) => (document.getElementById(id).innerText.match(re) || []);
-    const u = {}; go('dash'); renderDash(); u.home = lees('s-dash'); go('ins'); renderIns(); u.ins = lees('s-ins');
+    const u = {}; go('dash'); renderDash(); document.getElementById('homeVragen')?.remove(); /* v566 */ u.home = lees('s-dash'); go('ins'); renderIns(); u.ins = lees('s-ins');
     go('vooruit'); renderVooruit(); u.plan = lees('s-vooruit'); go('vermogen'); renderVermogen(); u.verm = lees('s-vermogen');
     const P = rekVoorstel(), G = lagenGestort(), D = dekking(12);
     u.f = { safe: safeToSpend().safe, P: P.ok ? [P.opzij, P.reserveringen] : null, G: G ? G.lagen.map((l) => [l.k, l.plan, l.gestort]) : null, D: [D.gedektTot, D.gat && D.gat.tekort], nw: netWorth() };

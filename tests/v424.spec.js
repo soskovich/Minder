@@ -79,7 +79,7 @@ test.describe('v424', () => {
     /* komt terug staat niet onder "eenmalig, telt niet als gedrag" */
     expect(await page.evaluate(t => gripTerugblik(thisYM()).eenmalig.map(B => B.t.id).includes(t), G120)).toBe(false);
     expect(await page.evaluate(t => { const d = document.createElement('div'); d.innerHTML = gripTerugblikHtml(); return !!d.querySelector(`[data-terugbenoem="${t}"]`); }, G120)).toBe(false);
-    const kies = () => page.evaluate(() => { const d = document.createElement('div'); d.innerHTML = gripGegevensKaart(gripCyclus()); document.body.appendChild(d); d.querySelectorAll('details').forEach((x) => { x.open = true; }); /* v549: dicht als standaard */ const r = [...d.querySelectorAll('[data-gegevenskies^="benoem:"]')].map(e => e.innerText.replace(/\s+/g, ' ').trim()); d.remove(); return r; });
+    const kies = () => page.evaluate(() => { const d = document.createElement('div'); d.innerHTML = gegevensTelling(gripCyclus()).G.map((x) => gegevensMeldRij(x)).join(''); document.body.appendChild(d);   /* v566: de rij van het sheet op Home */ const r = [...d.querySelectorAll('[data-gegevenskies^="benoem:"]')].map(e => e.innerText.replace(/\s+/g, ' ').trim()); d.remove(); return r; });
     /* v535b (punt 1): "komt terug · reservering?" is een vraag over je gegevens: Zien, Kloppen mijn gegevens?, met "geen reservering" erbij. Niet op Kiezen. */
     expect(await kies()).toEqual(['Boete of wegslepen komt terug · reservering? Gemeente Utrecht · €120 op 3 okt · voorstel, door jou bevestigd · voorstel €120 per jaar geen reservering ›']);
     expect(await page.evaluate(() => { const d = document.createElement('div'); d.innerHTML = gripKiezenHtml(); return d.querySelectorAll('[data-kiesbenoem],[data-kies^="benoem:"]').length; })).toBe(0);
@@ -126,20 +126,19 @@ test.describe('v424', () => {
 
   /* v428: Let op is geen kaart meer; Kloppen mijn gegevens? is een eigen kaart op Zien (de enige plek daar die iets wijzigt),
      met de wachtrij eronder, en de koopknop blijft minstens 16px boven de menubalk. */
-  test('fit: "Kloppen mijn gegevens?" is een eigen kaart op Zien, en de koopknop blijft boven de menubalk', async ({ page }) => {
+  test('fit: "Kloppen je cijfers?" is een link op Zien, en de koopknop blijft boven de menubalk', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await boot(page);
     await page.evaluate(() => { go('maand'); });
-    const r = await page.evaluate(() => { const g = document.querySelector('[data-gegevensregel]'), k = document.getElementById('gripGegevens');
-      return { inKaart: !!(k && g && k.contains(g)), n: document.querySelectorAll('[data-gegevensregel]').length, tekst: g && g.textContent.replace(/\s+/g, ' ').trim(),
-        rijen: k ? k.querySelectorAll('[data-gegevenskaart]').length : 0,
+    const r = await page.evaluate(() => { const g = document.getElementById('gripVragen');
+      return { blok: document.querySelectorAll('#gripGegevens').length, n: document.querySelectorAll('#gripVragen').length, tekst: g && g.textContent.replace(/\s+/g, ' ').trim(),
         ruimte: document.querySelector('.nav').getBoundingClientRect().top - document.querySelector('#gripKoopcheck').getBoundingClientRect().bottom }; });
-    expect(r.inKaart).toBe(true); expect(r.n).toBe(1);
-    expect(r.tekst).toMatch(/^Kloppen mijn gegevens\? · alle vragen\s*\d+ ›$/);   // v549: de kaart is dicht met "Kloppen mijn gegevens? N" in de kop; binnen opent "Kloppen mijn gegevens? · alle vragen N ›" het sheet
-    expect(r.rijen).toBeGreaterThan(0); expect(r.rijen).toBeLessThanOrEqual(3);
+    expect(r.blok).toBe(0); expect(r.n).toBe(1);   // v566: op Zien staat alleen nog de link; de rijen staan op Home
+    expect(r.tekst).toMatch(/^Kloppen je cijfers\?\s*\d+ (vraag|vragen) op Home ›$/);
     expect(r.ruimte).toBeGreaterThanOrEqual(16);
-    await page.locator('#gripGegevens summary').click();
-    await page.locator('#gripGegevens [data-gegevensregel]').click();
-    expect(await page.locator('#gegevensSheet').count()).toBe(1);
+    await page.locator('#gripVragen').click();
+    const rijen = await page.locator('#homeVragen [data-vraagrij]').count(); expect(rijen).toBeGreaterThan(0); expect(rijen).toBeLessThanOrEqual(3);
+    await page.locator('#homeVragen [data-vraagrij]:not([aria-disabled])').first().click();
+    expect(await page.locator('#sheetBg.show').count()).toBe(1);
   });
 });

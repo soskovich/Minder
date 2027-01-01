@@ -15,17 +15,16 @@ const stand = () => {
 test('a · de acht paren worden herkend, Tikkie 4x, CJIB 3x, Stichting 2x en de eigen overboeking niet; de kaart op Home', async ({ page }) => {
   await Z.boot(page);
   const r = await page.evaluate(() => { const L = dubbelNormParen(); const inPaar = new Set(L.flatMap(p => [p.a.id, p.b.id]));
-    go('dash'); renderDash(); const k = document.querySelector('[data-dubbelnorm]');
+    go('dash'); renderDash(); const k = vragenLijst().find((x) => x.id === 'dubbel');   // v566: een rij in de lijst vragen op Home
     return { n: L.length, som: L.som, paren: L.map(p => [p.a.id, p.b.id].sort().join('|')), ids: __dub.ids, niet: __dub.niet.filter(id => inPaar.has(id)),
-      kaart: k ? k.innerText.replace(/\s+/g, ' ').trim() : null, kn: k ? +k.getAttribute('data-n') : 0,
+      kaart: k ? k.titel + ' | ' + k.sub : null,
       v288: dubbelParen().map(p => p.a.name), opn: opnDubbelKandidaten().length }; });
   expect(r.n, 'acht paren').toBe(8);
   for (const k of Object.keys(r.ids)) expect(r.paren, k + ' herkend').toContain(r.ids[k].slice().sort().join('|'));
   expect(r.niet, 'Tikkie, CJIB, Stichting en de eigen overboeking zijn geen paar').toEqual([]);
   const som = Z.PAREN.reduce((s, p) => s + p[2], 0);
   expect(r.som).toBeCloseTo(som, 2);
-  expect(r.kn).toBe(8);
-  expect(r.kaart).toBe(`8 boekingen staan dubbel · €${Math.round(som)} te veel geteld Bekijk ›`);
+  expect(r.kaart).toBe(`Staan deze 8 boekingen dubbel? | €${Math.round(som)} te veel geteld`);
   // elk paar op een plek: de lijst van v288 en de opname-vraag van v527 noemen ze niet meer
   expect(r.v288.some(n => /H&M|Warrie|Oostrom|Pieters|McDonald|MCDONALD|Geldmaat/.test(n)), 'niet in de lijst van v288').toBe(false);
   expect(r.opn, 'de Geldmaat-paren niet in "Is dit dezelfde opname?"').toBe(0);
@@ -62,7 +61,7 @@ test('d · na samenvoegen tellen potjes en contant een keer, de handmatige indel
     window._dubCat = { [hm.sleutel]: 'overig' }; openDubbelNorm(); document.querySelector('[data-duballes]').click();
     const na = S(); const blijftW = TX.find(t => t.id === w.blijft.id), blijftH = TX.find(t => t.id === hm.blijft.id);
     return { voor, na, zonderKeuze, wegWeg: L.every(p => !TX.some(t => t.id === p.weg.id)), samen: SET.samengevoegd.length,
-      wCat: catOf(blijftW), hCat: catOf(blijftH), kaart: !!(go('dash'), renderDash(), document.querySelector('[data-dubbelnorm]')),
+      wCat: catOf(blijftW), hCat: catOf(blijftH), kaart: !!(go('dash'), renderDash(), vragenLijst().find((x) => x.id === 'dubbel')),
       extra: L.reduce((s, p) => s + p.extra, 0), restOpen: dubbelNormParen().length, notitie: (SET.txNotitie[oo.blijft.id] || {}).tekst || null, notitieWeg: !!SET.txNotitie[oo.weg.id] }; }, stand.toString());
   expect(r.zonderKeuze, 'H&M: zonder keuze geen samenvoeging').toBe(false);
   expect(r.wegWeg).toBe(true);

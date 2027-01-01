@@ -48,7 +48,7 @@ test.describe('v423', () => {
     const Q = await page.evaluate(() => { openGegevensVragen('alle'); return [...document.querySelectorAll('[data-gegevensvraag="restant"]')].map(e => e.querySelector('div').innerText); });
     expect(Q).toEqual(['Is €45,00 van A. Buiten nog open of niet meer terug?', 'Is €5,99 van Ma nog open of niet meer terug?']);
     await page.evaluate(() => { closeSheet(); go('maand'); });   // v554: Grip tekent pas als je hem opent
-    expect(await page.locator('[data-gegevensregel]').count()).toBeGreaterThan(0);
+    expect(await page.locator('#gripVragen').count()).toBeGreaterThan(0);
   });
 
   test('1. niet meer terug is een uitgave in de maand van de lening, en blok 20 blijft sluiten', async ({ page }) => {

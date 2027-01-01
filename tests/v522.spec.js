@@ -75,7 +75,7 @@ test('d. marge: een salarisdeel van 5.206,33 valt binnen 5.216 ± 25, geen vraag
   const S = await split(page, '2026-10');
   expect(S).toMatchObject({ salaris: 5206.33, verg: 287.15, eenmalig: 2199.5, vraag: false });
   expect(S.regel).not.toBe('c');
-  const home = await page.evaluate(() => { go('dash'); renderDash(); return !!document.querySelector('[data-salsplitvraag="' + _sid('2026-10') + '"]'); });
+  const home = await page.evaluate(() => { go('dash'); renderDash(); return vragenLijst().some((x) => x.id === 'salsplit:' + _sid('2026-10')); });
   expect(home).toBe(false);
   /* een storting binnen de marge is salaris zonder vraag; daaronder de vraag */
   const st = await page.evaluate(() => { const t = _sal('2026-09'); const o = t.amount; const uit = {};

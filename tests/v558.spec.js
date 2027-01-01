@@ -27,7 +27,7 @@ test.describe('deel 1: Kiezen', () => {
       for (const o of x.opties) { expect(['overboeking', 'grens', 'gedrag', 'bijstellen', 'laten']).toContain(o.type); expect(o.effect, x.id).not.toBe(''); expect(o.tekst).not.toBe(''); expect(o.aan).toBe(false); }
       expect(x.opties.filter((o) => o.type === 'laten')).toHaveLength(1); expect(x.opties[x.opties.length - 1].tekst).toBe('Laat het lopen'); }
     /* een grens: de Marge nu en na, uit dezelfde margeData() */
-    const g = alle.flatMap((x) => x.opties).find((o) => o.type === 'grens'); expect(g.effect.replace(/−/g, '-')).toContain((r.marge < 0 ? '-€' : '€') + Math.abs(r.marge).toLocaleString('nl-NL')); expect(eur(g.effect.split('→')[1])).toBe(Math.abs(r.marge + g.eur));
+    const g = alle.flatMap((x) => x.opties).find((o) => o.type === 'grens'); expect(g.effect).toContain((r.marge < 0 ? 'Tekort €' : 'Overschot €') + Math.abs(r.marge).toLocaleString('nl-NL')); expect(eur(g.effect.split('→')[1])).toBe(Math.abs(r.marge + g.eur));
   });
   test('T1b laten lopen haalt de keuze weg tot het effect groeit, met ongedaan maken, en staat onder Eerder gekozen', async ({ page }) => {
     await S.boot(page); await S.tab(page, 'kiezen');

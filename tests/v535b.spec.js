@@ -43,11 +43,11 @@ for (const dag of ['2026-11-29', '2026-12-02']) test(`l (${dag}): blok 1 is alle
 test('m: elk item uit punt 1 op zijn eigen plek', async ({ page }) => {
   await S.boot(page, { dag: '2026-12-02' });
   const r = await page.evaluate(() => { go('maand'); closeSheet(); const C = gripCyc();
-    gripKiesTab('zien'); const geg = [...document.querySelectorAll('#gripGegevens [data-gegevenskies]')].map((e) => e.dataset.gegevenskies);
+    openGegevensVragen('alle'); const geg = [...document.querySelectorAll('#gegevensSheet [data-gegevenskies]')].map((e) => e.dataset.gegevenskies); closeSheet();   /* v566 */
     gripKiesTab('begrijpen'); const vast = document.getElementById('gripBegWaarom') || document.createElement('div');
     gripKiesTab('terugblik'); const terug = { na: !!document.querySelector('#gripTerugSalaris [data-terugnasalaris]') };
     const lagen = document.createElement('div'); lagen.innerHTML = lagenSpaargeldRegel();
-    return { plek: C.plek, geg, gegC: gegevensTelling(C).G.map((x) => x.id) /* v558: met de administratie */, geg0: C.gegevens.map((x) => x.id), vast: !!vast.querySelector('[data-begvastgestegen]'), G3: !!(C.G3 && C.G3.stijg.length), terug, inkNa: C.sym.some((s) => s.id === 'inkomen:na'),
+    return { plek: C.plek, geg, gegC: gegevensTelling(C).S.concat(gegevensTelling(C).G).map((x) => x.id) /* v558: met de administratie */, geg0: C.gegevens.map((x) => x.id), vast: !!vast.querySelector('[data-begvastgestegen]'), G3: !!(C.G3 && C.G3.stijg.length), terug, inkNa: C.sym.some((s) => s.id === 'inkomen:na'),
       lagen: lagen.textContent, pat: (gripPatronen().find((p) => p.id === 'spaargeld') || {}).naam || null }; });
   expect(r.geg.sort()).toEqual(r.gegC.sort());
   for (const id of r.geg0) expect(r.geg).toContain(id);

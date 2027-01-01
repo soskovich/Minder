@@ -14,7 +14,7 @@ const VELDEN = () => JSON.stringify([SET.fixDueExcl, resLijst(), SET.budgets, SE
    De tik op 'Wordt een reservering' komt daar vandaan en vervangt die sheet door de bevestiging. */
 const openVervoer = page => page.evaluate(()=>{ go('maand'); gripKiesTab('kiezen'); renderMaand();
   if(document.querySelector('#s-maand #uitgeslotenKaart')) throw new Error('de kaart staat nog op Grip');
-  (gripKiesTab('zien'),document.querySelector('#gripGegevens [data-gegevenskies="lo:uit:"]')).click();
+  (openGegevensVragen('alle'),document.querySelector('#gegevensSheet [data-gegevenskies="lo:uit:"]')).click();
   const r=document.querySelector('#gripLetOpSheet #uitgeslotenKaart [data-uitgesloten="vervoer"]');
   const P=uitgeslotenPotjes().find(x=>x.key===r.dataset.sleutel);
   [...r.querySelectorAll('[onclick]')].find(b=>/Wordt een reservering/.test(b.innerText)).click();

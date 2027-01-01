@@ -123,7 +123,7 @@ test('8. geen keuze open: een rustige melding, geen rood bedrag en geen knop; wa
 
 test('9. de kop is de bestaande marge, en zegt alleen "zonder eenmalig geld" als dat waar is', async ({ page }) => {
   await nood(page); await page.evaluate(() => { const e = window.margeLopend; window.__echt = e; window.margeLopend = () => Object.assign({}, e(), { eenmMee: 0 }); renderMaand(); }); const lees = () => page.evaluate(() => [document.querySelector('[data-kiesmarge]').dataset.kiesmarge, document.querySelector('[data-kiesmarge]').textContent, Math.round(margeData().marge), Math.round(margeLopend().eenmMee)]);
-  const a = await lees(); expect(+a[0]).toBe(a[2]); expect(a[3]).toBe(0); expect(a[1]).toMatch(/^(Tekort|Over) zonder eenmalig geld€/);
+  const a = await lees(); expect(+a[0]).toBe(a[2]); expect(a[3]).toBe(0); expect(a[1]).toMatch(/^(Tekort|Overschot) zonder eenmalig geld€/);
   await page.evaluate(() => { window.margeLopend = () => Object.assign({}, window.__echt(), { eenmMee: 500 }); renderMaand(); }); expect((await lees())[1]).not.toContain('zonder eenmalig');
 });
 

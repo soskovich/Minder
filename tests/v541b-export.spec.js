@@ -43,7 +43,7 @@ test('v541b · 6 dec op je back-up: marge 703 zonder de voorautorisatie, de kopp
   expect(Math.abs(R.K.vastNa + R.K.extra + R.K.onder + R.K.rest - R.marge)).toBeLessThan(0.02);
   expect(Math.round(R.K.extra)).toBe(R.kaart.verg + R.kaart.een);
   expect(Math.round(R.K.onder)).toBe(-R.zdv);
-  expect(R.kop).toBe('Waarom €703: €70 over uit je vaste salaris na budget en inleg, €511 uit vergoedingen en eenmalig, en €120 onder budget.');
+  expect(R.kop).toBe('Waarom €703 over: €70 over uit je vaste salaris na budget en inleg, €511 uit vergoedingen en eenmalig, en €120 onder budget.');
   /* 3 · de inleg per laag, ook Beschermen */
   expect(R.rijen).toEqual([{ k: 'beschermen', plan: 1630 }, { k: 'reserveren', plan: 36 }, { k: 'doelen', plan: 0 }, { k: 'groeien', plan: 200 }]);
   bij(R.rijen.reduce((a, x) => a + x.plan, 0), R.inleg, 0.01);

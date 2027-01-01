@@ -172,8 +172,8 @@ test.describe('v551 deel 2 · Grip compact', () => {
     for (const t of ['kiezen', 'terugblik']) { await tab(page, t);
       const r = await page.evaluate(() => { const k = document.getElementById('gripKopRegel'); return k ? { open: k.open, tekst: (k.querySelector('[data-gripkoptekst]') || k.querySelector('[data-kiesmarge]')).textContent, meters: !!k.querySelector('#gripMeters'), balk: !!k.querySelector('#gripBudgetBalk'), buiten: !!document.querySelector('#s-maand > #gripMeters') } : null; });
       expect(r, t).not.toBeNull(); expect(r.open).toBe(false); expect(r.meters).toBe(true); expect(r.balk).toBe(true); expect(r.buiten).toBe(false);
-      if (t === 'kiezen') expect(r.tekst).toMatch(/^(Tekort|Over) .+€[\d.]+$/);   // v565: op Kiezen alleen de marge
-      else expect(r.tekst).toMatch(/^Marge [+−]€[\d.]+ · Lagen \d\/\d · Budget (€[\d.]+ (onder|boven)|op budget)$/); }
+      if (t === 'kiezen') expect(r.tekst).toMatch(/^(Tekort|Overschot) .+€[\d.]+$/);   // v565: op Kiezen alleen de marge
+      else expect(r.tekst).toMatch(/^(Overschot|Tekort) €[\d.]+ · Lagen \d\/\d · Budget (€[\d.]+ (onder|boven)|op budget)$/); }
     await tab(page, 'zien');
     expect(await page.evaluate(() => [!!document.getElementById('gripKopRegel'), !!document.querySelector('#s-maand > #gripMeters')])).toEqual([false, true]);
   });

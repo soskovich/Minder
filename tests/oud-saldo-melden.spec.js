@@ -424,18 +424,19 @@ test.describe('5 · de regel staat in de hero, bij de getallen waarop je beslist
   /* v378: GEEN ZIN MEER ONDER HET SALDO MAAR EEN LABEL ERNAAST ("bijgewerkt <datum> i"), in het saldoblok. De zin
      staat achter de i, in de popover, en de hero draagt hem niet meer. Hoogtes gemeten op deze stand. */
   for (const w of [360, 390]) {
-    test('op ' + w + 'px staat het label in het saldoblok, en de zin achter de i', async ({ page }) => {
+    test('op ' + w + 'px staan het label en de zin in het overzicht achter het saldoblok', async ({ page }) => {
       await boot(page, deviceSeed(), w);
       const r = await page.evaluate(() => {
         go('dash'); renderDash();
         const hero = document.querySelector('.homehero'), blok = hero.querySelector('[data-saldoblok]');
-        const lab = blok.querySelector('[data-bijgewerkt]');
-        return { lab: lab && lab.innerText, hero: hero.innerText, h: Math.round(hero.getBoundingClientRect().height), kaders: hero.querySelectorAll('.card:not([data-homerekkaart])').length, rekkaart: hero.querySelectorAll('[data-homerekkaart]').length, versheid: document.querySelectorAll('#s-dash [data-homeversheid]').length,
-          note: NOTES.saldoachter || '' };
+        const inHero = blok.querySelectorAll('[data-bijgewerkt]').length; const h = Math.round(hero.getBoundingClientRect().height); openBalances(); const lab = document.querySelector('#sheet [data-bijgewerkt]');   /* v566: in het overzicht */
+        return { lab: lab && lab.innerText, hero: hero.innerText, h, inHero, kaders: hero.querySelectorAll('.card:not([data-homerekkaart])').length, rekkaart: hero.querySelectorAll('[data-homerekkaart]').length, versheid: document.querySelectorAll('#s-dash [data-homeversheid]').length,
+          note: (document.querySelector('#sheet [data-saldoachterzin]') || { innerText: '' }).innerText };
       });
       expect(r.lab).toMatch(/^\d+ van \d+ rekeningen actueel/);   // v464 (punt 3): de pill is de versheid; het label van v378 staat achter de i
       expect(r.hero).not.toMatch(/niet bijgewerkt bij de laatste synchronisatie/);
       expect(r.note).toMatch(/niet bijgewerkt bij de laatste synchronisatie/);
+      expect(r.inHero).toBe(0);
       expect(r.kaders).toBe(0);
       expect(r.rekkaart).toBe(0);   // onderhoud 11 (punt 88): de kaart "niet bijgewerkt" staat in de sheet achter de regel bovenaan Home (v462: hij stond in de hero)
       expect(r.versheid).toBe(1);

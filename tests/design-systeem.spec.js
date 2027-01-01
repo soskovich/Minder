@@ -109,7 +109,7 @@ test.describe('c · kaarten, knoppen en navbar', () => {
   test('de navbar zweeft en de actieve tab heeft een pill', async ({ page }) => {
     await boot(page, 'ins');
     const nav = await page.evaluate(() => {
-      const n = document.querySelector('.nav'); const a = document.querySelector('.nav a.on');
+      const n = document.querySelector('.nav'); const a = document.querySelector('.nav a.on .i');   // v566: de pill zit om het icoon
       const sn = getComputedStyle(n), sa = getComputedStyle(a);
       return { blur: sn.backdropFilter || sn.webkitBackdropFilter, bg: sn.backgroundColor, pill: sa.backgroundColor, radius: sa.borderRadius };
     });

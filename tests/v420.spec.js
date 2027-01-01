@@ -51,7 +51,7 @@ test.describe('v420', () => {
     expect(await page.evaluate(id => catOf(TX.find(t => t.id === id)), rt)).toBe('uitgeleend');
     U = sectie(await lees(page), 'UITGELEEND');
     expect(U).toContain('  30-07 Renate Galdeij | 300.00 | 100.00 (15-09 100.00 zelfde tegenpartij) | 200.00 | 0.00 · sluit');
-    expect(U.find(x => x.startsWith('  vragen in Zien'))).toBe('  vragen in Zien (Kloppen mijn gegevens?): 1');
+    expect(U.find(x => x.startsWith('  vragen op Home'))).toBe('  vragen op Home (Kloppen je cijfers?): 1');
     const Q = await page.evaluate(() => { openGegevensVragen('alle'); return document.querySelector('#gegevensSheet').innerText; });
     expect(Q).toContain('Is €405,99 van Hr J Jansen een terugbetaling van je lening?');
     /* Western Union streept alleen weg als jij het bevestigt */
@@ -66,7 +66,7 @@ test.describe('v420', () => {
     await S.boot(page);
     const [w] = await zet(page, [{ date: '2026-09-09', amount: -405.99, name: 'Western Union', desc: 'WESTERN UNION GELDOVERMAKING' }]);
     await page.evaluate(id => markLoan(id, 'uit', 'lening'), w);
-    const regel = () => page.evaluate(() => { go('maand'); return !!document.querySelector('[data-gegevensregel]'); });
+    const regel = () => page.evaluate(() => { go('maand'); return !!document.getElementById('gripVragen'); });   // v566: de link naar Home
     expect(await page.evaluate(() => gegevensVragen().filter(q => q.soort === 'lening').length)).toBe(0);
     await zet(page, [{ date: '2026-09-20', amount: 405.99, name: 'Hr J Jansen' }]);
     expect(await regel()).toBe(true);
@@ -120,7 +120,7 @@ test.describe('v420', () => {
     expect(await page.evaluate(id => wisselOpen().some(t => t.id === id), id)).toBe(true);
     const [n] = await zet(page, [{ date: '2026-09-04', amount: -50, name: 'Revolut', desc: 'REVOLUT TOPUP' }]);
     expect(await page.evaluate(id => catOf(TX.find(t => t.id === id)), n)).toBe('persoonlijk');
-    expect(await page.evaluate(() => { go('maand'); return document.querySelector('[data-gegevensregel]').textContent; })).toContain('Kloppen mijn gegevens?');   // v428: de kop van de eigen kaart (hoofdletters via CSS)
+    expect(await page.evaluate(() => { go('maand'); return document.getElementById('gripVragen').textContent; })).toContain('Kloppen je cijfers?');   // v566: de link naar Home
     const txt = await page.evaluate(() => { openWisselVraag(); return document.querySelector('#wisselSheet').innerText; });
     expect(txt).toContain('Western Union');
     await page.evaluate(() => document.querySelector('[data-wisselbevestig]').click());

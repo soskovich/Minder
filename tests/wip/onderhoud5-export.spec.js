@@ -79,7 +79,7 @@ test('r: de repetitie: buiten Plan, Grip en het bron-sheet is elk bedrag gelijk 
       const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } }); const page = await ctx.newPage();
       await laad(page, html, d, dag, c);
       out[dag] = await page.evaluate(() => { const re = /-?€\s?[\d.]+(?:,\d{2})?/g, lees = (id) => (document.getElementById(id).innerText.match(re) || []), u = {};
-        go('dash'); renderDash(); u.home = lees('s-dash'); go('ins'); renderIns(); u.ins = lees('s-ins'); go('vermogen'); renderVermogen(); u.verm = lees('s-vermogen');
+        go('dash'); renderDash(); document.getElementById('homeVragen')?.remove(); /* v566 */ u.home = lees('s-dash'); go('ins'); renderIns(); u.ins = lees('s-ins'); go('vermogen'); renderVermogen(); u.verm = lees('s-vermogen');
         const P = rekVoorstel(), G = lagenGestort(), D = dekking(12);
         u.f = { safe: safeToSpend().safe, P: P.ok ? [P.opzij, P.reserveringen, P.rek.map((r) => [r.acc, Math.round(r.laten)])] : null, G: G ? G.lagen.map((l) => [l.k, l.plan, l.gestort]) : null,
           D: [D.gedektTot, D.gat && D.gat.tekort, D.nodigPerMaand], nw: netWorth() };

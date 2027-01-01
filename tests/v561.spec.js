@@ -251,7 +251,7 @@ test.describe('v561', () => {
     await sheet(page);
     const r = await page.evaluate(() => { const e = document.querySelector('[data-vastheid]'); return { p: +e.dataset.vastheid, n: +e.dataset.n, g: +e.dataset.gemiddeld, t: e.parentElement.innerText.replace(/\s+/g, ' ').trim() }; });
     const V = Object.values(PER).map((x) => x.marge), g = Math.round(V.reduce((a, x) => a + x, 0) / V.length);
-    expect(r).toEqual({ p: 4, n: 5, g, t: `Hoe vast ben je? 4 van de 5 perioden positief · gemiddeld +€${g.toLocaleString('nl-NL')}` });
+    expect(r).toEqual({ p: 4, n: 5, g, t: `Hoe vast ben je? 4 van de 5 perioden met een overschot · gemiddeld €${g.toLocaleString('nl-NL')} over` });
   });
   test('T4 b · met een voorbije periode staat er geen gemiddelde', async ({ page }) => {
     await S.boot(page, null, { een: true });
@@ -263,7 +263,7 @@ test.describe('v561', () => {
   test('b · de tegel noemt de vorige periode en een tik opent het sheet', async ({ page }) => {
     await S.boot(page);
     const r = await page.evaluate(() => { go('maand'); const t = document.querySelector('[data-meter="marge"]'), v = t.querySelector('[data-margevorige]').innerText.replace(/\s+/g, ' '); t.click(); return { v, open: !!document.querySelector('#margePerioden') }; });
-    expect(r).toEqual({ v: 'vorige periode +€1.280', open: true });
+    expect(r).toEqual({ v: 'vorige periode €1.280 over', open: true });
   });
 
   test('T5 · per post verwacht tegen budget; alleen een gestopte post zonder opvolger heet "oude … (gestopt)"', async ({ page }) => {

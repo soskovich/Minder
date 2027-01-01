@@ -153,7 +153,7 @@ test('r: de repetitie: Home (zonder recent), Plan, Vermogen, de Lagen, lagenGest
       await laad(page, html, d, dag, c);
       out[dag] = await page.evaluate(() => { const re = /-?€\s?[\d.]+(?:,\d{2})?/g, lees = (id) => (document.getElementById(id).innerText.match(re) || []), u = {};
         // Home ZONDER de recent-lijst (.homelist): die vorm is bewust veranderd (3 → tot 7 rijen), de saldo-kant niet
-        go('dash'); renderDash(); const dash = document.getElementById('s-dash').cloneNode(true); dash.querySelectorAll('.homelist').forEach((e) => e.remove()); u.home = (dash.innerText.match(re) || []);
+        go('dash'); renderDash(); const dash = document.getElementById('s-dash').cloneNode(true); dash.querySelectorAll('.homelist,#homeVragen').forEach((e) => e.remove()); u.home = (dash.innerText.match(re) || []);
         go('vooruit'); renderVooruit(); u.plan = lees('s-vooruit'); go('vermogen'); renderVermogen(); u.verm = lees('s-vermogen');
         const P = rekVoorstel(), G = lagenGestort(), L = lagenData();
         u.f = { P: P.ok ? [P.opzij, P.reserveringen, P.rek.map((r) => [r.acc, Math.round(r.laten)])] : null, G: G ? G.lagen.map((l) => [l.k, l.plan, l.gestort]) : null, L: [L.beschermen, L.doelen, L.saldo] };

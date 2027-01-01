@@ -92,7 +92,7 @@ test.describe('wél een bekend saldo', () => {
     expect((await heroBig(page)).trim()).toBe(s.txt);
     expect(await page.locator('#s-dash [data-vrij]').count()).toBe(0);   // v439: vrij te besteden staat niet meer op Home
     const hero = (await page.locator('#s-dash .homehero').innerText()).replace(/\s+/g, ' ');
-    expect(hero).toContain('Totaal saldo €2.500');
+    expect(hero).toMatch(/^Totaal saldo \d+ rekening(en)? €2\.500( |$)/);   // v566: met "N rekeningen" in de kop
     expect(hero).not.toContain('€2.500,00');
     expect(hero).not.toContain('onbekend');
   });

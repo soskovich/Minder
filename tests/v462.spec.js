@@ -176,11 +176,11 @@ test.describe('B6 · de regel onder het saldo en Je cijfers', () => {
   }
   test('a. altijd een regel onder het saldo; een tik opent Je cijfers', async ({ page }) => {
     await boot(page);
-    await page.evaluate(() => { cijferVragen = () => []; runControles('sync'); renderDash(); });
+    await page.evaluate(() => { gegevensTelling = () => ({ S: [], Q: [], G: [], n: 0 }); runControles('sync'); renderDash(); });
     const r = await page.evaluate(() => { const e = document.querySelector('[data-cijferregel]'); const t = e.innerText; e.click();
       return { t, st: e.dataset.cijferregel, h: e.getBoundingClientRect().height, sheet: !!document.querySelector('#sheet [data-jecijfers]') }; });
     expect(r.st).toBe('gecontroleerd');
-    expect(r.t).toMatch(/✓ Cijfers gecontroleerd · \d\d:\d\d/);
+    expect(r.t).toMatch(/^Je cijfers kloppen\s+om \d\d:\d\d$/);
     expect(r.h).toBeGreaterThanOrEqual(44);
     expect(r.sheet).toBe(true);
   });
@@ -216,11 +216,11 @@ test.describe('B6 · de regel onder het saldo en Je cijfers', () => {
   });
   /* v489 (punt 3): de groep Cijfers is UIT de bel. De vraag over je cijfers staat in cijferVragen() en in de regel onder je saldo;
      de bel toont geen cijfers-melding meer (zie v489.spec.js c). De drempel (€250 wel, €7 niet) is ongewijzigd. */
-  test('e. geen groep Cijfers in de bel; de vraag staat in cijferVragen en in de regel onder het saldo', async ({ page }) => {
+  test('e. geen groep Cijfers in de bel; de vraag staat in de lijst en in de kop op Home', async ({ page }) => {
     await boot(page, { tx: [['2026-10-10', -250, 'Kapsalon Vincent'], ['2026-04-08', -7, 'Kapsalon Klein']] });
-    const r = await page.evaluate(() => { runControles('sync'); renderDash(); const N = scoreNotifs(); openNotifs(); const Q = cijferVragen();
+    const r = await page.evaluate(() => { runControles('sync'); renderDash(); const N = scoreNotifs(); openNotifs(); const Q = gegevensOpen();   /* v566: een lijst, dezelfde drempel */
       return { n: Q.length, qt: Q.map((q) => q.t ? q.t.amount : null), alle: gegevensOpen().map((q) => q.t ? q.t.amount : null), keys: N.map((n) => n.key), kop: !!document.querySelector('#sheet [data-notifgroep="cijfers"]'),
-        regel: document.querySelector('[data-cijferregel]').dataset.cijferregel, regelT: document.querySelector('[data-cijferregel]').innerText,
+        regel: document.querySelector('[data-cijferregel]').dataset.cijferregel, regelT: document.querySelector('[data-cijferregel]').innerText, lijst: vragenLijst().length,
         klein: vraagBovenDrempel({ t: TX.find((t) => t.amount === -7), bedrag: 7 }), groot: vraagBovenDrempel({ t: TX.find((t) => t.amount === -250), bedrag: 250 }) }; });
     expect(r.groot).toBe(true);
     expect(r.klein).toBe(false);
@@ -229,7 +229,7 @@ test.describe('B6 · de regel onder het saldo en Je cijfers', () => {
     expect(r.kop).toBe(false);                                        // v489: geen groep Cijfers meer in de bel
     expect(r.keys.filter((k) => /^cijfers/.test(k))).toEqual([]);     // en geen cijfers-melding in de bel
     expect(r.regel).toBe('vraag');                                    // de vraag staat in de regel onder je saldo
-    expect(r.regelT).toContain(`${r.n} ${r.n === 1 ? 'vraag' : 'vragen'} over je cijfers`);
+    expect(r.regelT).toContain(`Kloppen je cijfers? ${r.lijst} ${r.lijst === 1 ? 'vraag' : 'vragen'}`);
   });
   test('f. een getal dat na een nieuwe versie bewoog staat in Je cijfers, niet in de bel', async ({ page }) => {
     await boot(page);

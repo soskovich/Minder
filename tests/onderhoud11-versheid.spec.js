@@ -78,12 +78,12 @@ test('actueel: geen regel, Home onveranderd', async ({ page }) => {
 
 /* onderhoud 12 (punt 2): EEN DICHT VAK NEEMT GEEN HOOGTE IN. Bij de gebruiker (11 dec_1 op 19 en 23 dec) stond onder Grip de inhoud van de
    dichte kaart "Je salarisverdeling" tot 928 px, zonder tekst (Chromium tekent hem niet, maar geeft hem wel een box). Hier GECONSTRUEERD:
-   het echte dichte vak "Kloppen mijn gegevens?" op Grip krijgt in de DOM twaalf regels extra, zodat zijn inhoud ver onder de pagina zou
+   een dicht vak uit vak() op Grip (tot v566 "Kloppen mijn gegevens?") krijgt in de DOM twaalf regels extra, zodat zijn inhoud ver onder de pagina zou
    reiken. Dicht heeft die inhoud geen hoogte (details.vak:not([open])>.vak-in{display:none}); open staat alles er en reikt hij eronder. */
 test('een dicht vak op Grip heeft geen hoogte, ook met lange inhoud; open staat de inhoud er', async ({ page }) => {
   await H.laad(page, seed(), 390, 844, null, '2026-12-19');
   await H.naar(page, 'maand');
-  const voor = await page.evaluate(() => { const d = document.querySelector('#gripGegevens'); if (!d || d.open) return null;
+  const voor = await page.evaluate(() => { document.getElementById('gripInhoud').insertAdjacentHTML('beforeend', vak('gripGegevens', 'Toets', '<span></span>')); const d = document.querySelector('#gripInhoud details.vak:last-of-type'); d.id = 'gripGegevens'; if (!d || d.open) return null;   /* v566: het blok zelf staat op Home; hier een dicht vak uit dezelfde bouwer */
     const i = d.querySelector(':scope > .vak-in'); for (let n = 0; n < 12; n++) i.insertAdjacentHTML('beforeend', `<div class="row small" data-extra style="padding:7px 0;border-top:1px solid var(--line)">extra regel ${n}</div>`);
     i.insertAdjacentHTML('beforeend', '<button class="btn sec" data-extra>knop</button>');
     return { regels: i.querySelectorAll('[data-extra]').length, h: Math.round(i.getBoundingClientRect().height), tekst: i.textContent.includes('extra regel 11') }; });

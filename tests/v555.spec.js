@@ -155,19 +155,19 @@ test('T4 · de huur zelf: het sheet noemt de partij en het bedrag, en Gestopt op
 const alleen = (page, Q, G) => page.evaluate(({ Q, G }) => { if (!Q) gegevensOpen = () => []; const C = gripCyclus; gripCyclus = function () { if (!C.x) { C.x = 1; gripAdminItems = () => []; /* v558: ook de administratie telt mee */ } const c = C.apply(this, arguments); c.gegevens = c.gegevens.filter((x) => G && x.id.startsWith('actie:')); return c; }; }, { Q, G });
 test('T5 · 0 vragen en 1 melding: "alle vragen" opent een sheet met die melding, en een tik daarop zegt wat je doet', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 }); await S.boot(page, '2026-12-30', { actie: 1 }); await alleen(page, false, true); await S.zien(page);
-  const n = await page.evaluate(() => +document.querySelector('[data-gegevensaantal]').dataset.gegevensaantal); expect(n).toBe(1);
-  await page.locator('[data-gegevenskop]').click(); await page.locator('[data-gegevensregel]').click();
+  const n = await page.evaluate(() => +document.getElementById('gripVragen').dataset.gripvragen); expect(n).toBe(1);
+  await page.evaluate(() => openGegevensVragen('alle'));   /* v566: met een melding is er geen rij "Alle vragen"; het sheet is hetzelfde */
   let s = await sheet(page); expect([s.open, s.id]).toEqual([true, 'gegevensSheet']); expect(s.t).toContain('Verhoog je automatische overboeking naar Reserveringen naar €298'); expect(await page.locator('#gegevensSheet [data-gegevenskies]').count()).toBe(1);
   await page.locator('#gegevensSheet [data-gegevenskies]').click(); s = await sheet(page); expect([s.open, s.id]).toEqual([true, 'overboekActie']); expect(s.t).toContain('€298'); const uitSheet = s.t;
-  await page.evaluate(() => closeSheet()); await page.locator('#gripGegevens [data-gegevenskies]').click(); s = await sheet(page); expect(s.t, 'op de kaart doet de tik hetzelfde').toBe(uitSheet);
+  await page.evaluate(() => closeSheet()); await page.locator('#gripVragen').click(); await page.locator('#homeVragen [data-vraagrij]').click(); s = await sheet(page); expect(s.t, 'op Home doet de tik hetzelfde').toBe(uitSheet);
 });
 test('T5 · 0 vragen en 0 meldingen: geen kaart en geen knop', async ({ page }) => {
   await S.boot(page, '2026-12-30'); await alleen(page, false, false); await S.zien(page);
-  expect(await page.locator('#gripGegevens, [data-gegevensregel]').count()).toBe(0);
+  expect(await page.locator('#gripGegevens, #gripVragen').count()).toBe(0);
 });
 test('T5 · de telling op de kaart is het aantal items in het sheet, met vragen en meldingen, en elk item is te tikken', async ({ page }) => {
   await S.boot(page, '2026-12-30', { actie: 1 }); await S.zien(page);
-  const r = await page.evaluate(() => { const n = +document.querySelector('[data-gegevensaantal]').dataset.gegevensaantal, Q = gegevensTelling().Q.length; openGegevensVragen(); const s = document.getElementById('gegevensSheet');
-    return { n, Q, sheet: s.querySelectorAll('[data-vraagwrap]').length + s.querySelectorAll('[data-gegevenskies]').length, dood: [...document.querySelectorAll('#gripGegevens [data-gegevenskies], #gegevensSheet [data-gegevenskies]')].filter((e) => !e.getAttribute('onclick') && !e.dataset.kieswacht).length }; });
+  const r = await page.evaluate(() => { const n = +document.getElementById('gripVragen').dataset.gripvragen, Q = gegevensTelling().Q.length; openGegevensVragen(); const s = document.getElementById('gegevensSheet');
+    return { n, Q, sheet: s.querySelectorAll('[data-vraagwrap]').length + s.querySelectorAll('[data-gegevenskies]').length, dood: [...document.querySelectorAll('#gegevensSheet [data-gegevenskies]')].filter((e) => !e.getAttribute('onclick') && !e.dataset.kieswacht).length }; });
   expect(r.Q, 'de invoer: ook vragen').toBeGreaterThan(0); expect(r.sheet).toBe(r.n); expect(r.n).toBeGreaterThan(r.Q); expect(r.dood).toBe(0);
 });

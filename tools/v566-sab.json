@@ -1,0 +1,98 @@
+{
+ "specs": [
+  "tests/v566.spec.js"
+ ],
+ "timeout": 240,
+ "sabotages": [
+  {
+   "naam": "1 geen vragen: altijd klopt",
+   "zoek": "return oud || (C.uitkomst||[]).some(u=>u.status==='wacht')?'geen':'klopt'; }",
+   "vervang": "return 'klopt'; }"
+  },
+  {
+   "naam": "1 tijd met de dag erbij weg",
+   "zoek": "`${nlDagMaand(R.tijd)}, ${nlTijd(R.tijd)}`",
+   "vervang": "`om ${nlTijd(R.tijd)}`"
+  },
+  {
+   "naam": "2 alle rijen direct op Home",
+   "zoek": "L.slice(0, HOME_VRAGEN).map(vraagRijHtml)",
+   "vervang": "L.map(vraagRijHtml)"
+  },
+  {
+   "naam": "2 enkelvoud weg",
+   "zoek": "`${n} ${n===1?'vraag':'vragen'}`",
+   "vervang": "`${n} vragen`"
+  },
+  {
+   "naam": "3 Grip telt de meldingen niet",
+   "zoek": "try{ n=vragenLijst(C).length; }catch(_){} if(!n) return '';",
+   "vervang": "try{ n=vragenLijst(C).filter(x=>x.soort!=='melding').length; }catch(_){} if(!n) return '';"
+  },
+  {
+   "naam": "3 de telling weer afgetopt op drie",
+   "zoek": "function gegevensTelling(C){ let Q=[]; try{ Q=gegevensOpen(); }catch(_){}",
+   "vervang": "function gegevensTelling(C){ let Q=[]; try{ Q=gegevensOpen().slice(0,3); }catch(_){}"
+  },
+  {
+   "naam": "4 dubbele boekingen tellen niet mee",
+   "zoek": "if(n) o.push({id:'dubbel'",
+   "vervang": "if(0) o.push({id:'dubbel'"
+  },
+  {
+   "naam": "4 salarissplitsing telt niet mee",
+   "zoek": "if(S.vraag) o.push({id:'salsplit:'",
+   "vervang": "if(0) o.push({id:'salsplit:'"
+  },
+  {
+   "naam": "5 de tik opent alle vragen",
+   "zoek": "act:`openGegevensVragen('${q(x.qkey)}')`",
+   "vervang": "act:`openGegevensVragen('alle')`"
+  },
+  {
+   "naam": "6 contant weg uit het overzicht",
+   "zoek": "${CR?`<br><span data-saldonucontant>${esc(contantRegelTekst(CR))}</span>`:''}",
+   "vervang": "${0?`<br><span data-saldonucontant>${esc(contantRegelTekst(CR))}</span>`:''}"
+  },
+  {
+   "naam": "7 reserveren zonder bedrag in de legenda",
+   "zoek": "<div data-saldolegenda class=\"saldo-leg\">${K.map(leg)",
+   "vervang": "<div data-saldolegenda class=\"saldo-leg\">${K.slice(0,2).map(leg)"
+  },
+  {
+   "naam": "8 de kop zonder datum",
+   "zoek": "wd.charAt(0).toUpperCase()+wd.slice(1))+', '+dm; }",
+   "vervang": "wd.charAt(0).toUpperCase()+wd.slice(1)); }"
+  },
+  {
+   "naam": "9 een gegevensvraag blijft op Grip",
+   "zoek": "if(G){ naarVragen(id); return; }",
+   "vervang": "if(0){ naarVragen(id); return; }"
+  },
+  {
+   "naam": "10 de naam breekt niet meer af",
+   "zoek": ".saldo-leg>span{min-width:0;overflow-wrap:anywhere;",
+   "vervang": ".saldo-leg>span{min-width:0;white-space:nowrap;"
+  },
+  {
+   "naam": "11 de pil weer om de hele knop",
+   "zoek": ".nav a.on{color:var(--teal);opacity:1;font-weight:700}",
+   "vervang": ".nav a.on{color:var(--teal);opacity:1;font-weight:700;background:var(--card2)}"
+  },
+  {
+   "naam": "12 het teken draait niet mee",
+   "zoek": "const margeWoord=v=>Math.round(+v||0)<0?'Tekort':'Overschot'",
+   "vervang": "const margeWoord=v=>'Overschot'"
+  },
+  {
+   "naam": "13 het woord Marge terug",
+   "zoek": "margeWoord(M.marge)}</div><span data-margestandlabel",
+   "vervang": "'Marge'}</div><span data-margestandlabel"
+  },
+  {
+   "naam": "14 het exacte bedrag weg",
+   "zoek": "return kiesOptie('overboeking', tekst+nodig,",
+   "vervang": "return kiesOptie('overboeking', tekst,"
+  }
+ ]
+}

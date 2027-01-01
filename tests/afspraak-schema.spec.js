@@ -163,7 +163,8 @@ test.describe('d · de wissel van de buffer voor beleggen', () => {
       const sig = gripSignaalStand(gripCyclusLees()).af.map((x) => x.s.id);
       /* v535b (punt 1): een potje zonder bedrag is een vraag over je gegevens en staat op Zien onder "Kloppen mijn gegevens?", niet op Kiezen */
       const C = gripCyclusLees(); gripKiesTab('zien');
-      const geg = [...document.querySelectorAll('#gripGegevens [data-gegevenskies]')].map((e) => e.dataset.gegevenskies);
+      openGegevensVragen('alle');   /* v566: de vragen staan op Home en in zijn sheet */
+      const geg = [...document.querySelectorAll('#gegevensSheet [data-gegevenskies]')].map((e) => e.dataset.gegevenskies);
       gripKiesTab('kiezen');
       return { ks, kaart: [...document.querySelectorAll('#gripInhoud [data-letop]')].map((e) => e.dataset.letop), sig, geg, plek: Object.entries(C.plek).filter(([i]) => /potopen/.test(i)).map(([, v]) => v) }; });
     expect(r.ks.length).toBe(2);   // de invoer draagt het geval

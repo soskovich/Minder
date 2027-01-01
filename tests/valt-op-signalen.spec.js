@@ -550,12 +550,11 @@ test.describe('de lek-regel op Inzichten', () => {
     await page.evaluate(() => { go('maand'); gripKiesTab('kiezen'); });
     await expect(page.locator('#gripInhoud [data-letop="sig"]')).toHaveCount(0);
     await expect(page.locator('#gripInhoud [data-letop="lek"]')).toHaveCount(0);
-    await page.evaluate(() => gripKiesTab('zien'));
-    await page.locator('#gripGegevens summary').click();   // v549: Kloppen mijn gegevens is standaard dicht, het aantal staat in de kop
+    await page.evaluate(() => openGegevensVragen('alle'));   // v566: de vragen staan op Home en in zijn sheet
     /* v558c: een regel per categorie (tot dan stond de partij er nog eens los naast), met wat er betaald is en aan wie */
-    const rij = page.locator('#gripGegevens [data-gegevenskies^="lo:eenmalig:"]');
+    const rij = page.locator('#gegevensSheet [data-gegevenskies^="lo:eenmalig:"]');
     await expect(rij).toHaveCount(1);
-    await expect(page.locator('#gripGegevens [data-gegevenskies^="lo:lek:"]')).toHaveCount(0);
+    await expect(page.locator('#gegevensSheet [data-gegevenskies^="lo:lek:"]')).toHaveCount(0);
     await expect(rij).toContainText('heeft nog geen budget');
     await expect(rij).toContainText('€220 betaald aan Zalando');
     // de regel zelf start het gesprek niet: hij opent de sheet, en pas daar staat de route (spiegel, gevolg, keuze)

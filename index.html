@@ -155,17 +155,16 @@ h1,h2,h3{margin:0}
 .hero2 .hbig{font-size:44px;font-weight:800;letter-spacing:-1.6px;line-height:1.04;font-variant-numeric:tabular-nums;margin:7px 0 3px}
 .hero2 .hsub{font-size:var(--fs-sm);color:var(--mut)}
 .hero2 .hstat{font-size:var(--fs-sm);font-weight:600;margin-top:12px;display:flex;align-items:center;gap:6px}
-.homehero{padding:20px 2px 4px;cursor:pointer}
+.homehero{padding:10px 0 0;cursor:default}
 .homehero .hh-lbl{font-size:13px;color:var(--mut)}
-.homehero .hh-big{font-size:40px;font-weight:600;letter-spacing:-1.2px;line-height:1.05;font-variant-numeric:tabular-nums;margin:7px 0 11px}
+.homehero .hh-big{font-size:42px;font-weight:700;letter-spacing:-1.2px;line-height:1.1;font-variant-numeric:lining-nums tabular-nums;margin:2px 0 10px;overflow-wrap:anywhere}
+.homehero .sk{margin:0}
+.saldo-leg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 10px;margin-top:9px;font-size:var(--fs-sm);color:var(--mut)}.saldo-leg>span{min-width:0;overflow-wrap:anywhere;line-height:1.45}.saldo-leg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}.saldo-leg b{display:block;color:var(--txt);font-weight:700}
 .homehero .hh-warn{font-size:16px;color:var(--amber);vertical-align:middle}
 .homehero .hh-sub{display:inline-flex;align-items:center;gap:7px;font-size:13px;color:var(--mut)}
 .homehero .hh-sub .dot{width:6px;height:6px;border-radius:50%;background:var(--teal);flex-shrink:0}
-.homelist{margin-top:28px}
-.homelist .hl-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:2px}
-.homelist .hl-head>span:first-child{font-size:13px;color:var(--mut)}
-.homelist .hl-all{font-size:13px;color:var(--teal);cursor:pointer}
-.homelist .hl-day{font-size:var(--fs-xs);font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);margin:12px 2px 2px}   /* v528: dagkopje in Recent */
+.homelist{margin-top:22px}
+.homelist .sk{margin:0 0 2px}.homelist .hl-day:not(.sk){font-size:var(--fs-md);color:var(--mut);margin:14px 0 2px}   /* v528: dagkopje in Recent; v566: het eerste staat in de kop */
 .homelist .hl-meer{text-align:center;color:var(--teal);font-weight:700;font-size:13px;padding:11px 0;cursor:pointer}
 .insfocus{padding:16px 2px 4px}
 .insfocus .if-ctx{font-size:14.5px;color:var(--txt);line-height:1.5;margin-bottom:16px;max-width:320px}
@@ -674,8 +673,12 @@ label.fld{display:block;font-size:var(--fs-sm);color:var(--mut);margin:14px 0 6p
 .nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:520px;background:var(--nav-bg);backdrop-filter:blur(18px) saturate(140%);-webkit-backdrop-filter:blur(18px) saturate(140%);border-top:1px solid var(--ln2);display:flex;justify-content:space-around;padding:8px 4px calc(8px + env(safe-area-inset-bottom));z-index:50}
 .nav a{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;text-align:center;color:var(--mut);text-decoration:none;font-size:10px;letter-spacing:.02em;font-weight:500;padding:4px 0;cursor:pointer;opacity:.7;transition:opacity .15s ease,color .15s ease}
 .nav a .i{display:inline-flex;align-items:center;justify-content:center;height:30px;padding:0 16px;margin-bottom:3px;border-radius:15px;line-height:1;transition:background .18s ease}
-.nav a.on{color:var(--teal);opacity:1;font-weight:600;background:color-mix(in srgb,var(--accent) 12%,transparent);border-radius:var(--r-pill)}
-.nav a.on .i{background:transparent}
+.nav a.on{color:var(--teal);opacity:1;font-weight:700}
+.nav a.on .i{background:color-mix(in srgb,var(--accent) 14%,transparent)}   /* v566: de pil zit om het icoon, het label staat eronder */
+/* v566: EEN SECTIEKOP EN EEN LIJSTKAART VOOR ELK SCHERM. .sk is links wat het is en rechts een feit of een link; .card.kv-kaart met .kv-rij (v565) is de
+   lijst: titel, een regel eronder, een pijl. Alles breekt af in plaats van over elkaar te lopen. */
+.sk{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:2px 12px;margin:22px 0 8px;font-size:var(--fs-md);color:var(--mut)}.sk>*{min-width:0;overflow-wrap:anywhere}.sk .sk-link{color:var(--teal);font-weight:700;cursor:pointer;padding:6px 0;margin:-6px 0}
+.card.kv-kaart .kv-rij{min-height:56px;font-size:var(--fs-md)}
 
 /* empty / upload */
 .empty{text-align:center;padding:50px 24px}
@@ -751,7 +754,7 @@ details.vak{background:var(--card);border:1px solid var(--line);border-radius:14
   <div class="head-right" style="display:flex;align-items:center;gap:5px">
     <button class="head-ic" onclick="headerSearch()" aria-label="Zoeken"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg></button>
     <button class="head-ic" onclick="openNotifs()" aria-label="Meldingen"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9a6 6 0 0 1 12 0c0 4.5 1.8 5.8 1.8 5.8H4.2S6 13.5 6 9Z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg><span class="badge" id="notifBadge" style="display:none">0</span></button>
-    <button class="head-gear" id="headGear" onclick="openSetSub(null)" aria-label="Instellingen"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1l2-1.6-2-3.4-2.4 1a7 7 0 0 0-1.7-1L14.4 3H9.6l-.4 2.5a7 7 0 0 0-1.7 1l-2.4-1-2 3.4 2 1.6a7 7 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 1.7 1l.4 2.5h4.8l.4-2.5a7 7 0 0 0 1.7-1l2.4 1 2-3.4-2-1.6a7 7 0 0 0 .1-1Z"/></svg></button>
+    <button class="head-gear" id="headGear" onclick="openSetSub(null)" aria-label="Instellingen"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h9M18 7h3M3 17h3M12 17h9"/><circle cx="15" cy="7" r="3"/><circle cx="9" cy="17" r="3"/></svg></button>
   </div>
 </div>
 
@@ -1552,7 +1555,7 @@ function openHoldingVraag(id){
   const naar=alle.filter(u=>!M.ids.has(u.id)), bij=naar.filter(u=>u.amount>0).reduce((a,u)=>a+u.amount,0), af=naar.filter(u=>u.amount<0).reduce((a,u)=>a-u.amount,0);
   const ovr=alle.filter(u=>OVR[u.id]).sort((a,b)=>a.date<b.date?-1:1), nm=titleCase(cleanMerch(t.name)||t.name||k);
   const ex=Object.values(M.extra||{}).sort((a,b)=>a.t.date<b.t.date?-1:1);
-  const exTxt=ex.length?` In ${ex.length===1?'een maand':ex.length+' maanden'} viel het salaris buiten de marge; daar telt de grootste bijschrijving als salaris (${ex.map(x=>`${esc(dagKort(x.t.date))} ${euro(x.t.amount)}`).join(', ')}).`:'';
+  const exTxt=ex.length?` In ${ex.length===1?'een maand':ex.length+' maanden'} viel het salaris buiten de speling; daar telt de grootste bijschrijving als salaris (${ex.map(x=>`${esc(dagKort(x.t.date))} ${euro(x.t.amount)}`).join(', ')}).`:'';
   const ovrRij=u=>`<div class="row small" data-holdingovr="${esc(u.id)}" style="gap:8px;padding:5px 0;border-top:1px solid var(--line)"><span style="flex:1;min-width:0">${esc(dagKort(u.date))} ${u.date.slice(0,4)} \u00b7 je koos ${esc((CATS[OVR[u.id]]||{}).name||OVR[u.id])}</span><span style="white-space:nowrap">${euro(u.amount)}</span></div>`;
   $('#sheet').innerHTML=`<div class="grab"></div><div id="holdingSheet">
     <div style="font-weight:800;font-size:var(--fs-lg)">${esc(nm)} is je holding</div>
@@ -2504,7 +2507,7 @@ function openVariance(k){
   const stCol = over?(band==='action'?'var(--red)':'var(--amber)'):'var(--green)';
   const insight = !bud ? `${euro(act)} uitgegeven. Je hebt voor deze categorie nog geen budget ingesteld.`
     : over ? `Je gaf ${euro0(overEur)} meer uit dan je ${euro0(bud)}-budget deze maand.`
-    : band==='margin' ? `${euro0(act-bud)} over, binnen je 3%-marge. Geen actie nodig.`
+    : band==='margin' ? `${euro0(act-bud)} over, binnen 3% speling. Geen actie nodig.`
     : `${euro0(bud-act)} onder je ${euro0(bud)}-budget. Goed bezig.`;
   $('#sheet').innerHTML=`<div class="grab"></div>
     <div class="center" style="margin-bottom:4px"><div style="font-size:var(--fs-xl)">${c.icon}</div>
@@ -4044,7 +4047,7 @@ function openBalances(){
   $('#sheet').innerHTML=`<div class="grab"></div>
     <div class="center" style="margin-bottom:8px"><div style="font-size:var(--fs-xl)">${ICON('coins')}</div><div style="font-weight:800;font-size:var(--fs-lg)">Saldo nu</div>
       <div style="font-size:var(--fs-xl);font-weight:800;margin:5px 0" data-saldonukop="${Math.round(bank*100)}">${euro(bank)}</div>
-      <div class="muted small">${rows.length} rekening${rows.length===1?'':'en'}${tb.missing>0?` \u00b7 ${tb.missing} zonder saldo`:''}${CR?`<br><span data-saldonucontant>${esc(contantRegelTekst(CR))}</span>`:''}</div></div>
+      <div class="muted small">${rows.length} rekening${rows.length===1?'':'en'}${tb.missing>0?` \u00b7 ${tb.missing} zonder saldo`:''}${CR?`<br><span data-saldonucontant>${esc(contantRegelTekst(CR))}</span>`:''}${saldoVersheidRegel()}</div></div>
     ${rows.length?kop(`Bank \u00b7 ${rows.length} rekening${rows.length===1?'':'en'}`,bank,'data-saldokop="bank"')+rows.map(rij).join(''):'<div class="muted small center" style="padding:16px">Nog geen saldo bekend. Koppel je bank of vul saldo handmatig in bij Instellingen.</div>'}
     <div class="row" data-saldototaal="${Math.round(bank*100)}" style="font-weight:800;padding:12px 2px 0;border-top:1px solid var(--line);margin-top:8px"><span style="flex:1">Totaal saldo (bank)</span><span>${euro(bank)}</span></div>
     ${cRij}
@@ -4873,11 +4876,11 @@ function salSplitAnderNaar(id){ const v=x=>{ const e=document.getElementById(x);
 function salSplitVraagSheet(id){ const t=TX.find(x=>x.id===id), S=t&&salSplitsing(t); if(!S){ closeSheet(); return; }
   const meer=Math.round((S.bedrag-S.vast)*100)/100, vor=salSplitVorigeVerg(t), idq=esc(id).replace(/'/g,"\\'"), ym=S.datum.slice(0,7);
   const opties=(S.regel==='c' && !S.lager)
-    ? `<div class="small" style="margin:6px 0 10px;line-height:1.5">Salaris ${euroC(S.bedrag)} op ${esc(dagKort(S.datum))}, lager dan je vaste salaris ${euroC(S.vast)}${S.marge>0?` (marge ${euroC(S.marge)})`:''}. Klopt je vaste salaris nog?</div>
+    ? `<div class="small" style="margin:6px 0 10px;line-height:1.5">Salaris ${euroC(S.bedrag)} op ${esc(dagKort(S.datum))}, lager dan je vaste salaris ${euroC(S.vast)}${S.marge>0?` (speling ${euroC(S.marge)})`:''}. Klopt je vaste salaris nog?</div>
        <button class="btn sec" data-salsplitc="aanpassen" style="margin-bottom:6px" onclick="salSplitAntwC('${idq}','aanpassen')">Vast salaris aanpassen</button>
        <button class="btn sec" data-salsplitc="eenmalig" style="margin-bottom:6px" onclick="salSplitAntwC('${idq}','eenmalig');closeSheet()">Eenmalig lager</button>
        <button class="btn sec" data-salsplitc="weetniet" onclick="salSplitAntwC('${idq}','weetniet');closeSheet()">Weet ik niet</button>`
-    : `<div class="small" style="margin:6px 0 10px;line-height:1.5">${S.lager?`Salaris ${euroC(S.salaris)} na je antwoord, lager dan je vaste salaris ${euroC(S.vast)}${S.marge>0?` (marge ${euroC(S.marge)})`:''}. Klopt het antwoord? `:''}${euroC(meer)} boven je salaris van ${euroC(S.vast)} (storting ${euroC(S.bedrag)} op ${esc(dagKort(S.datum))}). Hoeveel hiervan zijn vergoedingen (reiskosten, thuiswerk)? Wat geen vergoeding is, telt als eenmalig.</div>
+    : `<div class="small" style="margin:6px 0 10px;line-height:1.5">${S.lager?`Salaris ${euroC(S.salaris)} na je antwoord, lager dan je vaste salaris ${euroC(S.vast)}${S.marge>0?` (speling ${euroC(S.marge)})`:''}. Klopt het antwoord? `:''}${euroC(meer)} boven je salaris van ${euroC(S.vast)} (storting ${euroC(S.bedrag)} op ${esc(dagKort(S.datum))}). Hoeveel hiervan zijn vergoedingen (reiskosten, thuiswerk)? Wat geen vergoeding is, telt als eenmalig.</div>
        ${vor!=null?`<button class="btn sec" data-salsplitverg="${vor}" style="margin-bottom:6px" onclick="salSplitAntwoord('${idq}',${vor})">${euroC(vor)} zoals vorige maand</button>`:''}
        <div data-salsplitandervak style="padding:8px 0">
          <label class="fld">Vergoedingen (€)</label><input id="salSplitAnder" data-salsplitander type="text" inputmode="decimal" placeholder="ander bedrag" style="width:100%;padding:8px">
@@ -4899,19 +4902,18 @@ function salSplitTochVast(id, bevestigd){ const t=TX.find(x=>x.id===id), S=t&&sa
 function salSplitGezien(id){ SET.salSplitGezien=Object.assign({}, SET.salSplitGezien||{}, {[id]:vandaagYMD()}); save(); try{ render(); }catch(_){} }
 /* Home: de open vragen (b en c) en de melding bij een eenmalig deel vanaf EUR 25, alleen de stortingen van de laatste 45 dagen */
 const SALSPLIT_MELD_MIN=25;
-function homeSalSplitKaart(){ let L=[]; try{ L=salSplitStortingen(45); }catch(_){ return ''; } if(!L.length) return '';
-  const rijen=[]; for(const S of L){ const idq=esc(S.id).replace(/'/g,"\\'");
-    if(S.vraag){ const meer=Math.round((S.bedrag-S.vast)*100)/100;
-      rijen.push(`<div class="row small" data-salsplitvraag="${esc(S.id)}" data-regel="${S.regel}" role="button" onclick="salSplitVraagSheet('${idq}')" style="gap:8px;padding:9px 10px;border-radius:10px;background:var(--card2);margin:0 0 6px;cursor:pointer"><span style="flex:1;min-width:0">${S.regel==='c'?`Salaris ${euroC(S.salaris)} lager dan je vaste salaris ${euroC(S.vast)}. Klopt je vaste salaris nog?`:`${euroC(meer)} boven je salaris. Hoeveel hiervan zijn vergoedingen? <span class="muted">· nu eenmalig, nog niet gesplitst</span>`}</span><span style="color:var(--teal);font-weight:700">›</span></div>`); }
-    else if(S.eenmalig>=SALSPLIT_MELD_MIN && !(SET.salSplitGezien||{})[S.id])
-      rijen.push(`<div class="small" data-salspliteenmalig="${S.eenmalig}" style="padding:9px 10px;border-radius:10px;background:var(--card2);margin:0 0 6px"><div>${euroC(S.eenmalig)} van je salaris van ${esc(dagKort(S.datum))} telt als eenmalig.</div>
-        <div class="row" style="gap:12px;margin-top:6px;flex-wrap:wrap"><span role="button" data-salsplittochvast style="color:var(--teal);font-weight:700;cursor:pointer" onclick="salSplitTochVast('${idq}')">Toch vast ›</span><span role="button" style="color:var(--teal);font-weight:700;cursor:pointer" onclick="openMeevaller(${Math.round(S.eenmalig)},'salaris')">Eenmalig ${euro0(S.eenmalig)} verdelen ›</span><span role="button" style="color:var(--mut);cursor:pointer" onclick="salSplitGezien('${idq}')">gezien</span></div></div>`); }
-  return rijen.length?`<div id="homeSalSplit" style="margin:0 0 8px">${rijen.join('')}</div>`:''; }
+/* v566: een rij in de vragenlijst (vraagBoekingItems); dit sheet draagt de drie keuzes die tot v565 op Home stonden */
+function openSalSplitEenmalig(id){ const S=salSplitStortingen(45).find(x=>String(x.id)===String(id)); if(!S || !(S.eenmalig>0)){ closeSheet(); return; } const idq=esc(S.id).replace(/'/g,"\\'");
+  $('#sheet').innerHTML=`<div class="grab"></div><div data-salspliteenmalig="${S.eenmalig}"><div style="font-weight:800;font-size:var(--fs-lg)">Klopt dit als eenmalig inkomen?</div>
+    <div class="small" style="margin:6px 0 12px;line-height:1.5">${euroC(S.eenmalig)} van je salaris van ${esc(dagKort(S.datum))} telt als eenmalig.</div>
+    <button class="btn sec" data-salsplitgezien onclick="closeSheet();salSplitGezien('${idq}')">Klopt, eenmalig</button>
+    <button class="btn sec" data-salsplittochvast style="margin-top:8px" onclick="salSplitTochVast('${idq}')">Toch vast salaris</button>
+    <button class="btn sec" data-salsplitverdeel style="margin-top:8px" onclick="openMeevaller(${Math.round(S.eenmalig)},'salaris')">${euro0(S.eenmalig)} verdelen</button></div>`; showSheetBg(); }
 /* de regel in de boekingssheet: hoe de storting gesplitst is, met een tik om vergoedingen en eenmalig opnieuw in te vullen; v522b: de
    notitie bij de boeking staat erbij ("EUR 122,45 hoort bij september ..."), als tekst */
 function salSplitBlok(t){ const S=salSplitsing(t); if(!S) return '';
   const delen=`salaris ${euroC(S.salaris)}${S.verg>0?` + vergoedingen ${euroC(S.verg)}`:''}${S.eenmalig>0?` + eenmalig ${euroC(S.eenmalig)}`:''}`;
-  return `<div class="small" data-salsplitblok="${S.regel}" style="padding:10px 0;border-top:1px solid var(--line);margin-top:8px;line-height:1.5"><div>${euroC(S.bedrag)} = ${delen}${S.nietGesplitst?' <span class="muted">· nog niet gesplitst</span>':''}${S.auto?' <span class="muted">· automatisch (binnen je bovengrens)</span>':''}${S.binnenMarge?' <span class="muted">· binnen je marge</span>':''}</div>
+  return `<div class="small" data-salsplitblok="${S.regel}" style="padding:10px 0;border-top:1px solid var(--line);margin-top:8px;line-height:1.5"><div>${euroC(S.bedrag)} = ${delen}${S.nietGesplitst?' <span class="muted">· nog niet gesplitst</span>':''}${S.auto?' <span class="muted">· automatisch (binnen je bovengrens)</span>':''}${S.binnenMarge?' <span class="muted">· binnen je speling</span>':''}</div>
     ${txNotitie(t.id)?`<div data-salsplitnotitie class="muted" style="white-space:pre-wrap">${ICON('pen')} ${esc(txNotitie(t.id))}</div>`:''}
     ${S.regel!=='c'||S.lager?`<span role="button" data-salsplitwijzig style="color:var(--teal);font-weight:700;cursor:pointer" onclick="salSplitVraagSheet('${esc(t.id).replace(/'/g,"\\'")}')">splitsing wijzigen ›</span>`:''}</div>`; }
 /* v522: de reiskostenvergoeding gaat niet meer af van een potje (Vervoer is bruto). reisVanMaand() en reisStand() zijn vervallen. */
@@ -5735,7 +5737,6 @@ function renderDash(){ rekenIn(); try{
   const hero = balKnown
     ? `<div class="homehero" style="cursor:default">
     ${saldoBlok(S2.saldo-(totalBalance().contant||0))}
-    ${cijferRegel()}
     ${''/* v439: vrij te besteden, de potje-stap bij een krappe maand en Verwacht eind staan niet meer op Home (gevraagd door de gebruiker) */}
   </div>`
     : `<div class="homehero" style="cursor:default">
@@ -5748,7 +5749,6 @@ function renderDash(){ rekenIn(); try{
   /* v434: de melding over herkende eigen overboekingen stond in "Nieuw sinds gisteren" op Zien; die kaart is weg van Grip, het
      nieuwe staat op Home (Recent), dus de melding staat daar boven. */
   let _em=''; try{ eigenAutoMeldingCheck(); _em=eigenAutoMeldingRegel(); }catch(_){}
-  try{ _em=homeSalSplitKaart()+_em; }catch(_){}   // v473: de vraag en de melding bij je salarisstorting
   const recentBlock = homeRecentHtml(_em);
   let modeTop='', modeBot='';
   try{
@@ -5772,7 +5772,7 @@ function renderDash(){ rekenIn(); try{
   }catch(_){ }
   // v195: hier stonden freshStartReflection() en freshStartCard(). De kaart is opgeheven en de
   // terugblik staat nu op Maand, bij de afspraaklus die dezelfde vraag stelt.
-  $('#s-dash').innerHTML = homeVersheidRegel() + (()=>{ try{ return dubbelNormRegel(); }catch(_){ return ''; } })() + modeTop + hero + vermogenCard() + recentBlock + modeBot;   // v365: de koopcheck staat op Grip; v378: Nog te ontvangen staat in de hero, tussen het saldo en vrij te besteden
+  $('#s-dash').innerHTML = homeVersheidRegel() + modeTop + hero + homeVragenBlok() + vermogenCard() + recentBlock + modeBot;   // v365: de koopcheck staat op Grip; v378: Nog te ontvangen staat in de hero, tussen het saldo en vrij te besteden
   /* v528: na het tekenen de lijst Recent passend maken (zoveel volledige rijen als tussen de lijst en de menubalk passen, minimaal 3). */
   try{ homeRecentFit(); }catch(_){}
   try{ requestAnimationFrame(()=>{ try{ homeRecentFit(); }catch(_){} }); }catch(_){}
@@ -5796,22 +5796,23 @@ function homeRecentKandidaten(){
 }
 /* het dagkopje: "Vandaag · vr 27 nov", "Gisteren · do 26 nov", anders "wo 25 nov" */
 function homeRecentDagKop(d){ const ds=String(d).slice(0,10), dt=new Date(ds+'T12:00:00'), vd=vandaagYMD(), gis=rekDag(vd,-1);
-  const wd=dt.toLocaleDateString('nl-NL',{weekday:'short'}).replace('.',''), dm=dt.toLocaleDateString('nl-NL',{day:'numeric',month:'short'}).replace('.','');
-  return (ds===vd?'Vandaag · ':ds===gis?'Gisteren · ':'')+wd+' '+dm; }
+  const wd=dt.toLocaleDateString('nl-NL',{weekday:'long'}), dm=dt.toLocaleDateString('nl-NL',{day:'numeric',month:'short'}).replace('.','');
+  return (ds===vd?'Vandaag':ds===gis?'Gisteren':wd.charAt(0).toUpperCase()+wd.slice(1))+', '+dm; }
 /* de subregel per rij: de categorie, met "· vaste last" bij een herkende vaste last en "· salaris" bij je salaris */
 function homeRecentSubregel(t, salKey){ const c=CATS[catOf(t)]||{}; let s=c.name||'';
   const vast=c.type==='expense' && insVastTx(t), sal=c.type==='income' && salKey && recurKey(t)===salKey;   // de income-toets staat los van het label (geen inline optelling)
   if(vast) s+=' · vaste last'; else if(sal) s+=' · salaris';
   return s; }
 function homeRecentHtml(em){
-  const recent=homeRecentKandidaten(); if(!recent.length && !em) return '';
+  const recent=homeRecentKandidaten(), alle='<span class="sk-link hl-all" role="button" onclick="go(\'tx\')">Alle transacties</span>';
+  if(!recent.length) return `<div class="homelist" id="homeRecent">${em||''}<div class="sk"><span>Recent</span>${alle}</div><div class="small muted" data-recentleeg style="padding:8px 0">Nog geen boekingen om te laten zien.</div></div>`;
   let salKey=null; try{ const B=salBron(); salKey=B?B.key:null; }catch(_){}
   let _vd='', rows='';
   for(const x of recent){ const c=CATS[catOf(x)]||{}, ds=String(x.date).slice(0,10);
-    if(ds!==_vd){ rows+=`<div class="hl-day" data-recentitem data-recenthead="${esc(ds)}">${esc(homeRecentDagKop(ds))}</div>`; _vd=ds; }
+    if(ds!==_vd){ rows+=`<div class="hl-day${_vd?'':' sk'}" data-recentitem data-recenthead="${esc(ds)}"><span>${esc(homeRecentDagKop(ds))}</span>${_vd?'':alle}</div>`; _vd=ds; }
     rows+=`<div class="txl" data-recentitem data-recentrij="${esc(x.id)}" onclick="openSheet('${esc(x.id)}')"><div class="ava" style="background:var(--card2);color:var(--mut)">${c.icon||''}</div><div class="info"><div class="nm">${esc(txNaam(x))}</div><div class="cat">${esc(homeRecentSubregel(x, salKey))}</div></div><div class="amt ${x.amount>0?'pos':'neg'}">${x.amount>0?'+':''}${euro(x.amount)}</div></div>`; }
-  const toggle=`<div class="hl-meer" data-recentitem data-recenttoggle role="button" onclick="homeRecentToggle()" style="display:none">Nog ${recent.length} boekingen ▾</div>`;
-  return `<div class="homelist" id="homeRecent"><div class="hl-head"><span>Recent</span><span class="hl-all" onclick="go('tx')">Alle transacties ›</span></div>${em||''}${rows}${toggle}</div>`;
+  const toggle=`<div class="hl-meer" data-recentitem data-recenttoggle role="button" onclick="homeRecentToggle()" style="display:none">Nog ${recent.length} boekingen</div>`;
+  return `<div class="homelist" id="homeRecent">${em||''}${rows}${toggle}</div>`;
 }
 /* een dagkop zonder zichtbare rij eronder is een los dagkopje en wordt verborgen (nooit een kop zonder zijn eerste rij) */
 function homeVerbergLosseKoppen(list){ const items=[...list.querySelectorAll('[data-recentitem]')];
@@ -5831,7 +5832,7 @@ function homeRecentFit(){ const list=document.getElementById('homeRecent'); if(!
   if(toggle) toggle.style.display='none';
   homeVerbergLosseKoppen(list);
   if(!rows.length) return;
-  if(SET.homeRecentOpen){ if(toggle && rows.length>HOME_RECENT_MIN){ toggle.textContent='Minder ▴'; toggle.style.display=''; } return; }
+  if(SET.homeRecentOpen){ if(toggle && rows.length>HOME_RECENT_MIN){ toggle.textContent='Toon minder'; toggle.style.display=''; } return; }
   const nav=document.querySelector('.nav'), se=document.scrollingElement||document.documentElement;
   /* v528b: Home scrolt niet met de lijst dicht. We hangen rijen weg tot twee eisen allebei gelden: het document scrolt niet
      (scrollHeight <= innerHeight, de echte ruimte INCLUSIEF de ~78px opvulling onder de body; de oude nav-toets alleen liet die
@@ -5842,7 +5843,7 @@ function homeRecentFit(){ const list=document.getElementById('homeRecent'); if(!
     return geenScroll && vrij; };
   let zicht=rows.length;
   while(zicht>HOME_RECENT_MIN && !past()){ rows[--zicht].style.display='none'; homeVerbergLosseKoppen(list);
-    if(toggle){ toggle.textContent=`Nog ${rows.length-zicht} boekingen ▾`; toggle.style.display=''; } }
+    if(toggle){ toggle.textContent=`Nog ${rows.length-zicht} ${rows.length-zicht===1?'boeking':'boekingen'}`; toggle.style.display=''; } }
 }
 function homeRecentToggle(){ SET.homeRecentOpen=!SET.homeRecentOpen; try{ save(true); }catch(_){ try{ save(); }catch(_){} } try{ homeRecentFit(); }catch(_){} }
 /* HET SALDO GESPLITST. totalBalance() telt je rekeningen en daarna contantVerwacht() (v258), dus contant
@@ -5884,24 +5885,18 @@ function contantRegelData(){ const T=contantTelling(); if(!T) return null;
   return {bedrag:b==null?+T.stand:b, schatting:false, datum, S}; }
 function contantRegelTekst(C){ C=C||contantRegelData(); if(!C) return '';
   return C.schatting?`contant ± ${euro0(C.bedrag)} · schatting, geteld ${dagKort(C.datum)}`:`contant ${euro0(C.bedrag)} · geteld ${dagKort(C.datum)}`; }
-function saldoBlok(saldo){
-  const B=saldoBijgewerkt();
-  let chip='';
-  /* v464 (punt 3): DE PILL IS ALTIJD DE VERSHEID (B5). Tot v464 won het label "bijgewerkt <datum>" van v378 zodra een saldo oud was
-     (saldoAchter()), en een rekening die niet synchroniseerde zette precies dat aan: dan stond er "bijgewerkt 23 okt" in plaats van
-     "n van m rekeningen actueel". De uitleg van v378 staat nu achter de i van de pill. Zonder gekoppelde rekening blijft het label. */
-  const P=versheidPill();
-  if(B) NOTES.saldoachter=`${B.zinnen.join(' ')}<div style="color:var(--mut);margin-top:4px">Het label verdwijnt zodra er een nieuwer saldo is.</div>`;
-  if(P) chip=` <span class="small" data-versheid="${P.n}/${P.m}"${B?` data-bijgewerkt="${esc(B.datum||'')}"`:''} style="display:inline-block;padding:1px 7px;border-radius:9px;background:var(--card2);color:var(--mut);font-size:var(--fs-xs);margin-left:4px">${esc(P.tekst)}${B?' '+noteIcon('saldoachter','Waarom is niet alles actueel'):''}</span>`;
-  else if(B) chip=` <span class="small" data-bijgewerkt="${esc(B.datum||'')}" style="display:inline-block;padding:1px 7px;border-radius:9px;background:var(--card2);color:var(--mut);font-size:var(--fs-xs);margin-left:4px">bijgewerkt ${esc(dagKort(B.datum))} ${noteIcon('saldoachter','Waarom staat hier bijgewerkt')}</span>`;
-  const neg=(+saldo||0)<0;
-  return `<div data-saldoblok role="button" onclick="openBalances()" style="cursor:pointer">
-    <div class="hh-lbl">Totaal saldo${chip}</div>
-    <div class="row" style="align-items:center;gap:10px"><div class="hoofdbedrag hh-big${neg?'':' grad'}" data-totaalsaldo="${Math.round(+saldo||0)}" style="margin-bottom:6px${neg?';color:var(--red)':''}">${euro0(saldo)}</div><span style="color:var(--teal);font-size:var(--fs-xl);font-weight:700;margin-left:auto">\u203a</span></div>
-    ${(()=>{ const C=contantRegelData(); return C?`<div class="small" data-contantregel="${C.schatting?'schatting':'geteld'}" data-contantbedrag="${Math.round(C.bedrag)}" style="color:var(--mut);margin:-4px 0 6px">${esc(contantRegelTekst(C))}</div>`:''; })()}
+/* v566: links het totaal (alleen de bank), rechts hoeveel rekeningen; die opent het overzicht (openBalances). Daar staan ook de contante stand met zijn
+   teldag en hoe vers de rekeningen zijn; tot v566 stonden die twee op Home zelf. Een oud saldo meldt homeVersheidRegel() bovenaan. */
+function saldoBlok(saldo){ const n=OWN.filter(a=>rekActief(a) && accBalance(a)!=null).length, neg=(+saldo||0)<0;
+  return `<div data-saldoblok role="button" tabindex="0" onclick="openBalances()" style="cursor:pointer">
+    <div class="sk"><span>Totaal saldo</span><span class="sk-link" data-rekeningen="${n}">${n} ${n===1?'rekening':'rekeningen'}</span></div>
+    <div class="hoofdbedrag hh-big${neg?'':' grad'}" data-totaalsaldo="${Math.round(+saldo||0)}"${neg?' style="color:var(--red)"':''}>${euro0(saldo)}</div>
     ${saldoBalkHtml()}
   </div>`;
 }
+/* hoe vers de rekeningen zijn, voor het overzicht: de pill van v462 (versheidPill) en de uitleg van v378 bij een oud saldo */
+function saldoVersheidRegel(){ const P=versheidPill(), B=saldoBijgewerkt(); if(!P && !B) return '';
+  return `<br><span ${P?`data-versheid="${P.n}/${P.m}"`:''}${B?` data-bijgewerkt="${esc(B.datum||'')}"`:''}>${esc(P?P.tekst:'bijgewerkt '+dagKort(B.datum))}</span>${B?`<span data-saldoachterzin style="display:block;line-height:1.45">${B.zinnen.join(' ')}</span>`:''}`; }
 /* v549 (Minder compact): HET BANKSALDO VERDEELD OVER BETAAL, SPAAR EN RESERVEREN, uit de bestaande saldi per rekening (accBalance()),
    over dezelfde rekeningen die totalBalance() telt (OWN, actief, bekend saldo). Geen nieuwe berekening: een rekening is reserveren als
    hij je reserveringsrekening is (resAccId()), spaar als isSavingsAcc(), en anders betaal. De drie delen tellen in centen op tot het
@@ -5914,11 +5909,11 @@ function saldoVerdeling(){ let res=''; try{ res=resAccId(); }catch(_){} const D=
 function saldoBalkHtml(){ let V=null; try{ V=saldoVerdeling(); }catch(_){} if(!V) return '';
   const K=['betaal','spaar','reserveren'].filter(k=>V.n[k]>0); if(K.length<2) return '';
   const pos=K.reduce((a,k)=>a+Math.max(V[k],0),0); if(!(pos>0)) return '';
-  const nm={betaal:'betaal', spaar:'spaar', reserveren:'reserveren'};
+  const nm={betaal:'Betalen', spaar:'Sparen', reserveren:'Reserveren'};
   const seg=k=>{ const w=Math.max(V[k],0)/pos*100; return w>0?`<i data-saldoseg="${k}" style="display:block;height:100%;width:${w.toFixed(2)}%;background:${SALDO_BALK_KLEUR[k]}"></i>`:''; };
-  const leg=k=>`<span data-saldoleg="${k}" data-bedrag="${V[k]}" style="display:inline-flex;align-items:center;gap:4px;white-space:nowrap"><i style="width:8px;height:8px;border-radius:2px;background:${SALDO_BALK_KLEUR[k]}"></i>${nm[k]} <span class="num">${euro0(V[k])}</span></span>`;
-  return `<div data-saldobalk style="display:flex;height:7px;border-radius:4px;overflow:hidden;background:var(--bar);margin:2px 0 6px">${K.map(seg).join('')}</div>
-    <div data-saldolegenda class="small" style="display:flex;gap:10px;color:var(--mut);font-size:var(--fs-xs);white-space:nowrap;overflow:hidden">${K.map(leg).join('')}</div>`; }
+  const leg=k=>`<span data-saldoleg="${k}" data-bedrag="${V[k]}"><i style="background:${SALDO_BALK_KLEUR[k]}"></i>${nm[k]}<b class="num">${euro0(V[k])}</b></span>`;
+  return `<div data-saldobalk style="display:flex;gap:2px;height:9px;border-radius:5px;overflow:hidden">${K.map(seg).join('')}</div>
+    <div data-saldolegenda class="saldo-leg">${K.map(leg).join('')}</div>`; }
 /* NOG TE ONTVANGEN (v365, sinds v378 een smalle regel in de hero, in de vorm van "Verwacht eind"). Dezelfde berekening
    (monthLiquidity().incDue) en dezelfde sheet achter de tik (openInsTegel('ontvangen')). Het bedrag staat EEN keer;
    "nog niets binnen" is weg, want het bedrag zegt dat al. Een gedeeltelijk binnengekomen salaris verlaagt het bedrag.
@@ -14399,7 +14394,7 @@ function oorzaakBlok(X, C){ const sid=X.s.id, kk=esc(sid).replace(/'/g,"\\'");
   html+=`<div class="card" data-oorzaakvraag="${esc(X.key)}" style="margin:10px 0 0;background:var(--card2)"><div style="font-weight:800">Wat past het best?</div>
     ${opts.map(o=>`<div class="row" data-vraagoptie="${o}" role="button" style="gap:8px;padding:7px 0;border-top:1px solid var(--line);cursor:pointer" onclick="oorzaakKies('${kk}','${o}')"><span style="width:16px;height:16px;border-radius:50%;border:2px solid ${gek===o?'var(--teal)':'var(--mut2)'};background:${gek===o?'var(--teal)':'transparent'};flex-shrink:0"></span><span class="small" style="flex:1">${lbl(o)}</span></div>${o==='nietklopt'?redenen:''}`).join('')}
     <button class="btn" data-vraagbevestig style="margin-top:8px"${gek?'':' disabled'} onclick="oorzaakBevestig('${kk}')">${gek==='weetniet'?'Testweek starten':'Bevestigen'}</button>
-    ${X.oorzaken.some(x=>x.soort==='eenmalig')?`<div class="small muted" style="margin-top:6px">Eenmalig niet gevraagd: dat bevestig je bij de uitgave zelf (Kiezen of Kloppen mijn gegevens?).</div>`:''}</div>`;
+    ${X.oorzaken.some(x=>x.soort==='eenmalig')?`<div class="small muted" style="margin-top:6px">Eenmalig niet gevraagd: dat bevestig je bij de uitgave zelf (Kiezen of Kloppen je cijfers? op Home).</div>`:''}</div>`;
   return html; }
 /* de korte stand op de symptoomrij in Begrijpen */
 function oorzaakRijTekst(X){ const n=X.oorzaken.length, z=X.oorzaken.filter(x=>x.sterkte==='zeker'&&x.label!=='niet gevraagd').length;
@@ -14408,11 +14403,12 @@ function oorzaakRijTekst(X){ const n=X.oorzaken.length, z=X.oorzaken.filter(x=>x
   return {links, rechts}; }
 /* Kiezen op een keuze openen, zonder iets te veranderen */
 function gripNaarKeuze(id){ let G=false; try{ G=((gripCyc()||{}).gegevens||[]).some(x=>x.id===id); }catch(_){}
-  window._gripKiesFocus=id; window._gripTab=G?'zien':'kiezen'; renderMaand();
+  if(G){ naarVragen(id); return; }   // v566: een vraag over je gegevens staat op Home
+  window._gripKiesFocus=id; window._gripTab='kiezen'; renderMaand();
   /* v558: gaat de keuze over een potje waarop al een afspraak loopt, dan staat hij op de kaart van die afspraak; contant tellen is administratie */
-  if(!G && eraEenheidNu()){ if(kiesNaar(id)) return; if(id==='lo:contant:'){ openGegevensVragen(); return; }
+  if(eraEenheidNu()){ if(kiesNaar(id)) return; if(id==='lo:contant:'){ naarVragen('adm:contant'); return; }
     const x=(((gripCyc()||{}).kies)||[]).find(y=>y.id===id), k=x?gripKiesCat(x):null; let a=null; try{ a=((gripAfsprakenPeriode()||{}).afspraken||[]).find(y=>y.cat===k); }catch(_){} if(k && a) gripNaarAfspraak(a.a.id); return; }
-  try{ const el=document.querySelector(G?`[data-gegevenskies="${CSS.escape(id)}"]`:`[data-kies="${CSS.escape(id)}"]`); if(el) el.scrollIntoView({block:'center'}); }catch(_){} }
+  try{ const el=document.querySelector(`[data-kies="${CSS.escape(id)}"]`); if(el) el.scrollIntoView({block:'center'}); }catch(_){} }
 /* ---- de keuze per oorzaak (Kiezen) ---- */
 function oorzaakKeuzes(X){ if(!X.bevestigd.length || X.eenmaligEnkel || X.stand==='nietklopt') return []; const s=X.s, k=X.k, cn=k&&CATS[k]?CATS[k].name:s.naam, kq=esc(X.key).replace(/'/g,"\\'"), out=[];
   /* v430 (R8): bij de betaalrekening gaat de keuze alleen over opzij en een buffer, niet over een potje */
@@ -17236,15 +17232,44 @@ function gripAfgehandeldTerugHtml(C){
 /* v555 (deel 4): DE TELLING EN HET SHEET LEZEN HETZELFDE. gegevensTelling() is de ene lijst: Q de vragen (hooguit KENNIS_MAX_OPEN) en G de meldingen uit
    de keuzelijst. De kaart telt Q + G, en "alle vragen ›" (openGegevensVragen) toont precies die items. Gemeten door de gebruiker: de kaart zei 1 (een
    overboeking die je bij je bank verhoogt), het sheet las alleen Q, was leeg en sloot zonder iets te tonen. */
-function gegevensTelling(C){ let Q=[]; try{ Q=gegevensOpen().slice(0, KENNIS_MAX_OPEN); }catch(_){}
+function gegevensTelling(C){ let Q=[]; try{ Q=gegevensOpen(); }catch(_){}   /* v566: het echte aantal; tot v565 hooguit KENNIS_MAX_OPEN */
   C=C||(function(){ try{ return document.getElementById('s-maand').classList.contains('active')?gripCyc():gripCyclusLees(); }catch(_){ return null; } })();
-  const G=((C&&C.gegevens)||[]).concat(gripAdminItems(C)).filter(x=>!nietTonen(x.id, nietTonenV(x))); return {Q, G, n:Q.length+G.length}; }
+  const G=((C&&C.gegevens)||[]).concat(gripAdminItems(C)).filter(x=>!nietTonen(x.id, nietTonenV(x))), S=vraagBoekingItems(); return {S, Q, G, n:S.length+Q.length+G.length}; }
+/* v566: de vraag bij een salarisstorting (v473) en de dubbel ingelezen boekingen (v551z) staan als rij in dezelfde lijst; tot v565 waren het losse blokken op Home */
+function vraagBoekingItems(){ const o=[], q=x=>esc(String(x)).replace(/'/g,"\\'");
+  try{ for(const S of salSplitStortingen(45)){ const op=`Salaris van ${dagKort(S.datum)}`;
+    if(S.vraag) o.push({id:'salsplit:'+S.id, soort:'salsplit', regel:S.regel, naam:S.regel==='c'?'Klopt je vaste salaris nog?':`Hoeveel van ${euroC(Math.round((S.bedrag-S.vast)*100)/100)} extra salaris is vergoeding?`, reden:S.regel==='c'?`${op}, ${euroC(S.salaris)} in plaats van ${euroC(S.vast)}`:`${op}, telt nu als eenmalig`, act:`salSplitVraagSheet('${q(S.id)}')`});
+    else if(S.eenmalig>=SALSPLIT_MELD_MIN && !(SET.salSplitGezien||{})[S.id]) o.push({id:'saleenm:'+S.id, soort:'saleenmalig', naam:`Klopt ${euroC(S.eenmalig)} als eenmalig inkomen?`, reden:`Deel van je salaris van ${dagKort(S.datum)}`, act:`openSalSplitEenmalig('${q(S.id)}')`}); } }catch(_){}
+  try{ const L=dubbelNormParen(), n=L.length; if(n) o.push({id:'dubbel', soort:'dubbel', naam:n===1?'Staat deze boeking dubbel?':`Staan deze ${n} boekingen dubbel?`, reden:`${n===1?txNaam(L[0].a)+', ':''}${euro0(L.som)} te veel geteld`, act:'openDubbelNorm()'}); }catch(_){}
+  return o; }
+/* DE ENE LIJST (v566): Home, de link op Grip, Je cijfers en het sheet tellen en tonen deze rijen, in deze volgorde. Alleen tekst en een tik; per datastand een keer. */
+function vragenLijst(C){ return bkMemo('vragenLijst', ()=>{ const T=gegevensTelling(C), q=x=>esc(String(x)).replace(/'/g,"\\'"), m=x=>({id:x.id, soort:x.soort||'melding', titel:x.naam, sub:String(x.reden||'').replace(/^signaal:\s*/,''), act:x.act||"openGegevensVragen('alle')"});
+  let kas=''; try{ const C0=contantRegelData(); if(C0) kas=`${C0.schatting?'Ongeveer ':''}${euro0(C0.bedrag)}, geteld op ${dagKort(C0.datum)}`; }catch(_){}
+  return T.S.map(m).concat(T.Q.map(x=>Object.assign({id:x.qkey, soort:x.soort, act:`openGegevensVragen('${q(x.qkey)}')`}, vraagTitelSub(x))), T.G.map(x=>x.wachtGetal?Object.assign(m(x), {act:'', sub:`komt terug zodra '${x.wachtGetal.naam||''}' is nagerekend`}):kas && ['adm:kas','adm:kasmoment','adm:contant'].includes(x.id)?Object.assign(m(x), {sub:kas}):m(x))); }); }
+/* een vraag over een boeking als titel en een regel: "Wat was €100,58 van Tango?" · "Ontvangen op 31 dec". De rest houdt zijn korte vraag met de dag eronder. */
+function vraagTitelSub(q){ const dag=q.datum?dagKort(String(q.datum).slice(0,10)):'';
+  if(q.soort==='in') return {titel:`Wat was ${euro(q.bedrag)} van ${q.partij}?`, sub:`Ontvangen op ${dag}`};
+  if((q.soort==='benoem' && q.laag!=='a') || ['uit','buiten','tikkie'].includes(q.soort)) return {titel:`Wat was ${euro(q.bedrag)} aan ${q.soort==='tikkie'?tikkieNaam(q.partij):q.partij}?`, sub:`Betaald op ${dag}`};
+  const t=gegevensVraagKort(Object.assign({}, q, {datum:''})), sal=q.soort==='saldag'?gegevensVraagKort(q).replace(/ · [^·]*$/,''):t;
+  return {titel:sal.charAt(0).toUpperCase()+sal.slice(1), sub:dag?dag.charAt(0).toUpperCase()+dag.slice(1):'Alleen jij weet het antwoord'}; }
+function vragenTekst(n){ return `${n} ${n===1?'vraag':'vragen'}`; }
+const HOME_VRAGEN=3;
+function vraagRijHtml(x){ return `<div class="kv-rij" data-vraagrij="${esc(x.id)}" data-vraagsoort="${esc(x.soort)}"${x.act?` role="button" tabindex="0" onclick="${x.act}"`:' aria-disabled="true" style="cursor:default;opacity:.6"'}><span class="n">${esc(x.titel)}${x.sub?`<span class="small">${esc(x.sub)}</span>`:''}</span>${x.act?'<span class="kv-pijl">›</span>':''}</div>`; }
+/* "KLOPPEN JE CIJFERS?" OP HOME. Met vragen: de eerste HOME_VRAGEN rijen en "Alle vragen". Zonder: "Je cijfers kloppen" alleen als de laatste controle niets
+   meer uitzoekt en elke rekening vers is; zoekt Minder zelf nog een verschil uit, dan "Geen vragen voor jou"; zonder controle staat dat er. */
+function homeCijferStand(n){ const C=controlesLees(), R=C.run; if(n) return 'vraag'; if(!R || !R.tijd) return 'nog';
+  let oud=false; try{ oud=rekVersheid().some(v=>v.oud); }catch(_){} return oud || (C.uitkomst||[]).some(u=>u.status==='wacht')?'geen':'klopt'; }
+function homeVragenBlok(){ let L=[]; try{ L=vragenLijst(); }catch(_){} const n=L.length, R=controlesLees().run, st=homeCijferStand(n), vd=vandaagYMD();
+  const dag=R&&R.tijd?(()=>{ const P=nlDelen(R.tijd); return `${P.j}-${P.m}-${P.d}`===vd?`om ${nlTijd(R.tijd)}`:`${nlDagMaand(R.tijd)}, ${nlTijd(R.tijd)}`; })():'';
+  const kop={vraag:`Kloppen je cijfers? ${vragenTekst(n)}`, klopt:'Je cijfers kloppen', geen:'Geen vragen voor jou', nog:'Je cijfers zijn nog niet gecontroleerd'}[st];
+  return `<div id="homeVragen" data-vragenn="${n}"><div class="sk" data-cijferregel="${st==='klopt'?'gecontroleerd':st}" role="button" tabindex="0" onclick="openJeCijfers()" style="cursor:pointer"><span>${kop}</span>${dag?`<span class="small" data-cijfertijd>${dag}</span>`:''}</div>${n?`<div class="card kv-kaart">${L.slice(0, HOME_VRAGEN).map(vraagRijHtml).join('')}${n>HOME_VRAGEN?`<div class="kv-rij" data-allevragen="${n}" role="button" tabindex="0" onclick="openGegevensVragen('alle')"><span class="n" style="color:var(--teal)">Alle vragen</span><span class="w">${n}</span><span class="kv-pijl">›</span></div>`:''}</div>`:''}</div>`; }
+/* van een ander scherm naar de vragen op Home; met een id naar die rij, of naar het sheet als hij daar niet bij de eerste drie staat */
+function naarVragen(id){ closeSheet(); go('dash'); const b=document.getElementById('homeVragen'); if(!b) return; const r=id?b.querySelector(`[data-vraagrij="${CSS.escape(id)}"]`):null; if(id && !r){ openGegevensVragen('alle'); return; } try{ (r||b).scrollIntoView({block:'center'}); }catch(_){} }
 function gegevensMeldRij(x, sheet){ const gq=y=>esc(String(y).replace(/'/g,"\\'")), w=!!x.wachtGetal, dicht=sheet?'closeSheet();':'';
   return `<div class="row" data-gegevenskies="${esc(x.id)}"${w?` data-kieswacht="${esc(x.id)}" aria-disabled="true"`:''} role="button" style="gap:8px;padding:7px 0;border-top:1px solid var(--line);${w?'opacity:.55':'cursor:pointer'}"${w||!x.act?'':` onclick="${dicht}${x.act}"`}><span class="small" style="flex:1;min-width:0"><span style="display:block">${esc(x.naam)}</span>${w?`<span style="display:block;color:var(--mut2)">komt terug zodra '${esc(x.wachtGetal.naam||'')}' is nagerekend</span>`:x.reden?`<span style="display:block;color:var(--mut2)">${esc(String(x.reden).replace(/^signaal:\s*/,''))}</span>`:''}${x.bron==='benoem'?`<span data-kiesbenoemgeen role="button" style="display:block;color:var(--mut2);text-decoration:underline;cursor:pointer" onclick="event.stopPropagation();${dicht}benoemGeenRes('${gq(x.x.key)}')">geen reservering</span>`:''}</span>${w?'':gripPijl}</div>`; }
-function gripGegevensKaart(C){ const {Q, G, n}=gegevensTelling(C); if(!n) return '';
-  const gq=x=>esc(String(x).replace(/'/g,"\\'"));
-  /* v549: dicht, met het aantal in de kop; de vragen staan in de (verborgen) inhoud, en "alle vragen ›" opent het sheet */
-  return `<details class="vak" id="gripGegevens" data-vak="gripgegevens"${vakOpen('gripgegevens', false)?' open':''} ontoggle="vakZet('gripgegevens', this.open)"><summary class="vak-kop" data-gegevenskop data-gegevensaantal="${n}"><span class="vkop-l">Kloppen mijn gegevens?</span><span class="vkop-r" style="color:var(--teal)">${n}</span><span class="vak-pijl">▾</span></summary><div class="vak-in"><div class="row small" data-gegevensregel role="button" style="justify-content:space-between;cursor:pointer;padding:2px 0 6px" onclick="openGegevensVragen()"><span>Kloppen mijn gegevens? · alle vragen</span><span style="color:var(--teal);font-weight:700">${n} ›</span></div>${Q.map(q=>`<div class="row" data-gegevenskaart="${esc(q.qkey)}" role="button" style="gap:8px;padding:7px 0;border-top:1px solid var(--line);cursor:pointer" onclick="openGegevensVragen('${gq(q.qkey)}')"><span class="small" style="flex:1;min-width:0">${esc(gegevensVraagKort(q))}</span>${gripPijl}</div>`).join('')}${G.map(x=>gegevensMeldRij(x)).join('')}</div></details>`; }
+/* v566: op Grip staat alleen nog een link met hetzelfde aantal; de vragen zelf staan op Home */
+function gripVragenLink(C){ let n=0; try{ n=vragenLijst(C).length; }catch(_){} if(!n) return '';
+  return `<div class="row small" id="gripVragen" data-gripvragen="${n}" role="button" tabindex="0" onclick="naarVragen()" style="justify-content:space-between;gap:10px;margin:0 2px 8px;min-height:32px;cursor:pointer"><span style="min-width:0;color:var(--mut)">Kloppen je cijfers?</span><span style="color:var(--teal);font-weight:700;white-space:nowrap">${vragenTekst(n)} op Home ›</span></div>`; }
 function gripSlimRegel(C){ const m=thisYM(), n=gripOpenAantal(C);
   /* v497 (punt 1/4): in de era telt de dagteller de lopende SALARISPERIODE, niet de kalendermaand (huidigVenster leest periodeVan).
      Buiten de era de kalendermaand, byte-voor-byte gelijk. */
@@ -17595,8 +17620,8 @@ function gripZienHtml(C, V){
   let era=false; try{ era=!!(V && V.periode); }catch(_){}
   /* v549 (Minder compact): de metaregel (nog N dagen · salaris rond · N keuzes open) en de weekmeting staan samen in EEN voetregel onderaan */
   if(era){ const PM=(()=>{ try{ return periodeMoment(); }catch(_){ return null; } })(), SM=PM && PM.soort==='vroeg'?(()=>{ try{ return salVerdelingMelding(); }catch(_){ return null; } })():null;   // v552 ronde 2 (punt 3): een regel
-    return (SM?salVerdelingMeldingHtml(PM, SM):periodeStartKaart()+salVerdelingMeldingHtml())+salNietBinnenHtml()+salVoorstelKaartHtml()+gripZienWatNuOpvalt(C)+gripGegevensKaart(C)+gripZienMetaRegel(C, (()=>{ try{ return weekmZienRegel(true); }catch(_){ return ''; } })()); }   // v542: "Als je zo doorgaat" is de budgetbalk onder de tegels
-  return gripSlimRegel(C)+periodeStartKaart()+salVerdelingMeldingHtml()+salNietBinnenHtml()+salVoorstelKaartHtml()+salVolgendRegelHtml()+gripZienTabel()+gripOpenstaandKaart()+gripSignalenKaart(C)+gripGegevensKaart(C);
+    return (SM?salVerdelingMeldingHtml(PM, SM):periodeStartKaart()+salVerdelingMeldingHtml())+salNietBinnenHtml()+salVoorstelKaartHtml()+gripZienWatNuOpvalt(C)+gripVragenLink(C)+gripZienMetaRegel(C, (()=>{ try{ return weekmZienRegel(true); }catch(_){ return ''; } })()); }   // v542: "Als je zo doorgaat" is de budgetbalk onder de tegels
+  return gripSlimRegel(C)+periodeStartKaart()+salVerdelingMeldingHtml()+salNietBinnenHtml()+salVoorstelKaartHtml()+salVolgendRegelHtml()+gripZienTabel()+gripOpenstaandKaart()+gripSignalenKaart(C)+gripVragenLink(C);
 }
 /* ===== BEGRIJPEN ===== */
 /* De groepen van maandGroepen() (punt 7 van blok 20) in vier: vast, potjes, zonder budget, Plan-inleg. Potjes buiten de norm
@@ -17980,7 +18005,7 @@ function gripSymptoomDrill(C, V, id){
     ${potBedrag!=null&&potBedrag>0?`<div data-symkop style="margin-top:6px;font-weight:800;font-size:var(--fs-lg)">${euro0(potBedrag)} erboven</div>`:''}
     ${gripSymBalken(gripSymMaanden(s, V))}
     ${p&&p.soort==='spaargeld'?gripOnttrekkingen(p)+rekBewijsHtml():p?`<div style="margin-top:10px">${gripPatroonBoom(p)}</div>`:''}
-    <div data-symoorzaak>${(C.OV&&C.OV.A[s.id])?oorzaakBlok(C.OV.A[s.id], C):`<div class="small" data-geenoorzaak style="margin-top:10px;line-height:1.45">Dit signaal gaat over je gegevens en niet over gedrag: er hoort geen oorzaakvraag bij. De handeling staat op Zien onder Kloppen mijn gegevens?</div>`}</div>${extra}
+    <div data-symoorzaak>${(C.OV&&C.OV.A[s.id])?oorzaakBlok(C.OV.A[s.id], C):`<div class="small" data-geenoorzaak style="margin-top:10px;line-height:1.45">Dit signaal gaat over je gegevens en niet over gedrag: er hoort geen oorzaakvraag bij. De handeling staat op Home onder Kloppen je cijfers?</div>`}</div>${extra}
     ${kies?`<div class="small" data-symnaarkiezen data-naarkeuze role="button" style="margin-top:10px;color:var(--teal);font-weight:700;cursor:pointer" onclick="gripNaarKeuze('${esc(kies.id).replace(/'/g,"\\'")}')">naar keuze · ${esc(kies.naam)} ›</div>`:''}</div>`; }
 /* v431 (4d): de onttrekkingen van de betaalrekening per datum */
 function gripOnttrekkingen(p){ const L=p.ont||[];
@@ -18598,7 +18623,9 @@ function kiesKrap(){ const P=betaalPlan(), O=reserverenOordeel(), G=bpGroepen(P.
     waardoor:`${O.n} ${O.n===1?'betaling':'betalingen'} tot ${liqDag(O.tot)}, samen ${euro0(O.som)}`, opties:[optie(O.stap, O.onmogelijk, O.tekort.bedrag, '€0 tekort', (O.stap||O.onmogelijk||{}).naar), kiesOptie('laten', 'Laat het lopen', 0, `${euro0(O.tekort.bedrag)} niet gedekt op ${liqDag(O.tekort.datum)}`)]}));
   return uit; }
 function kiesMarge(){ try{ const M=margeData(); return M?Math.round(M.marge):null; }catch(_){ return null; } }
-const kiesMargeT=(M, d)=>M==null?(d?`${euro0(Math.abs(d))} ${d>0?'minder':'meer'} uitgegeven`:'je Marge verandert niet'):d?`Marge ${liqMin(M)} → ${liqMin(M+Math.round(d))}`:`Marge blijft ${liqMin(M)}`;
+/* v566 (foutenlijst 118): het woord draait mee met het teken, het bedrag staat zonder minteken. margeWoord() is de ene plek. */
+const margeWoord=v=>Math.round(+v||0)<0?'Tekort':'Overschot', margeWT=v=>`${margeWoord(v)} ${euro0(Math.abs(Math.round(+v||0)))}`, margeNa=v=>`${euro0(Math.abs(Math.round(+v||0)))} ${Math.round(+v||0)<0?'tekort':'over'}`;
+const kiesMargeT=(M, d)=>{ if(M==null) return d?`${euro0(Math.abs(d))} ${d>0?'minder':'meer'} uitgegeven`:'je overschot verandert niet'; if(!d) return `${margeWoord(M)} blijft ${euro0(Math.abs(Math.round(M)))}`; const N=M+Math.round(d); return margeWoord(M)===margeWoord(N)?`${margeWT(M)} → ${euro0(Math.abs(Math.round(N)))}`:`${margeWT(M)} → ${margeWT(N).toLowerCase()}`; };
 /* b. EEN POTJE VRAAGT EEN KEUZE: hij loopt voor op tempo (dezelfde rij als Wat nu opvalt), eindigt boven zijn potje, of de keuzelijst van Grip
    draagt er een keuze over. Een keuze per potje, in plaats van een rij per signaal. Loopt er al een afspraak op dit potje, dan staat de keuze op
    de kaart van die afspraak (deel 2). */
@@ -18662,9 +18689,10 @@ function kiesAanvulOptie(stap, onm, eur, na, naar){ if((!stap && !onm) || !naar)
     const nood=heel-D.reduce((a,d)=>a+d.bedrag,0), kan=nf && sp && sp!==naar?Math.min(nood, Math.floor(nf.vrij+0.004)):0; rest=nood-kan; if(kan>0) D.push({naam:'noodfonds', bedrag:kan, acc:sp, soort:'nood', doel:null}); }
   if(!D.length) return null; const tot=bpR2(D.reduce((a,d)=>a+d.bedrag,0)), rekening=d=>d.soort==='rekening' || d.soort==='reserveren';
   const tekst=D.length===1?`Vul ${euro0(tot)} aan ${rekening(D[0])?'van':'uit'} ${D[0].naam}`:`Vul ${euro0(tot)} aan: ${opsomming(D.map(d=>`${euro0(d.bedrag)} ${rekening(d)?'van':'uit'} ${d.naam}`))}`;
+  const nodig=Math.round(eur)<Math.round(tot)?` · ${euro0(eur)} nodig`:'';   // v566: andere bronnen ronden af op tientjes; dan staat het exacte tekort erbij
   const gevolg=D.map(d=>d.soort==='nood'?`je noodfonds daalt naar ${euro0(nf.vrij-d.bedrag)}`:`${euro0(d.bedrag)} minder ${rekening(d)?'op':'in'} ${d.naam}`); if(rest>0) gevolg.push(`je komt dan nog ${euro0(rest)} tekort`); else if(na && na!=='€0 tekort') gevolg.push(na);
   const g=gevolg.join(' · '), per=new Map(); for(const d of D){ const o=per.get(d.acc)||{van:d.acc, naar, voor, bedrag:0, delen:[]}; o.bedrag=bpR2(o.bedrag+d.bedrag); o.delen.push(d); per.set(d.acc, o); }
-  return kiesOptie('overboeking', tekst, eur, g.charAt(0).toUpperCase()+g.slice(1), '', {over:[...per.values()]}); }
+  return kiesOptie('overboeking', tekst+nodig, eur, g.charAt(0).toUpperCase()+g.slice(1), '', {over:[...per.values()]}); }
 /* ===== v565: EEN BEVESTIGDE OVERBOEKING (SET.kiesOver) =====
    Bevestigen legt alleen je keuze vast; Minder boekt niets. {id, keuze, van, naar, bedrag, voor, op, start, delen, had}. `had` zijn de boekingen die er bij het
    bevestigen al stonden: die tellen niet als jouw overboeking. De twee kanten worden los gevolgd, want een afschrijving kan er eerder staan dan de
@@ -19186,7 +19214,7 @@ function gripKoopbalkMaat(){ try{ const nav=document.querySelector('.nav'), b=do
    er onder de tabs ruimte voor minstens twee keuzes en twee afspraken (Kiezen) en de score met twee gemeten keuzes (Terugblik). */
 function gripKopDelen(){ const d=[];
   let M=null; try{ M=margeData(); }catch(_){}
-  if(M){ const v=Math.round(M.marge); d.push({k:'marge', t:`Marge ${v>=0?'+':'−'}${euro0(Math.abs(v))}`}); }
+  if(M){ const v=Math.round(M.marge); d.push({k:'marge', t:margeWT(v)}); }
   else { let MB=null; try{ MB=gripMeterBudget(); }catch(_){} if(MB && !MB.onbekend) d.push({k:'budgetmeter', t:`Budget ${MB.netto>0?euro0(MB.netto)+' boven':MB.netto<0?euro0(-MB.netto)+' onder':'op budget'}`}); }
   let LG=null; try{ LG=lagenGripData(); }catch(_){} if(LG) d.push({k:'lagen', t:`Lagen ${LG.opPlan}/${LG.n}`});
   let D=null; try{ D=gripBudgetBalkData(); }catch(_){}
@@ -19196,7 +19224,7 @@ function gripKopDelen(){ const d=[];
 /* v565: op Kiezen staat in de kop EEN getal: de marge die de tegel en het sheet al tonen (margeLopend().marge = margeData().marge), geen nieuwe som.
    "zonder eenmalig geld" staat er alleen als er geen eenmalig inkomen in die marge zit (eenmMee, hele euro's). */
 function gripKopMarge(){ let M=null; try{ M=margeLopend(); }catch(_){} if(!M) return ''; const v=Math.round(M.marge), zonder=Math.abs(+M.eenmMee||0)<1;
-  return `<span data-kiesmarge="${v}" style="display:flex;flex:1;min-width:0;justify-content:space-between;gap:10px"><span style="color:var(--mut);min-width:0">${v<0?'Tekort':'Over'} ${zonder?'zonder eenmalig geld':'aan het eind van deze periode'}</span><b style="white-space:nowrap${v<0?';color:var(--red)':''}">${euro0(Math.abs(v))}</b></span>`; }
+  return `<span data-kiesmarge="${v}" style="display:flex;flex:1;min-width:0;justify-content:space-between;gap:10px"><span style="color:var(--mut);min-width:0">${margeWoord(v)} ${zonder?'zonder eenmalig geld':'aan het eind van deze periode'}</span><b style="white-space:nowrap${v<0?';color:var(--red)':''}">${euro0(Math.abs(v))}</b></span>`; }
 function gripKopRegel(){ const d=gripKopDelen(), km=gripTab()==='kiezen' && eraEenheidNu()?gripKopMarge():'';
   return `<details class="vak vak-plat" data-vak="gripkop" id="gripKopRegel" data-gripkop="${esc(d.map(x=>x.k).join(','))}"${vakOpen('gripkop', false)?' open':''} ontoggle="vakZet('gripkop', this.open)" style="margin:0 2px 8px"><summary class="vak-kop">${km||`<span class="kz-een" data-gripkoptekst style="flex:1;min-width:0;font-weight:700">${esc(d.map(x=>x.t).join(' · '))||'Tegels en budget'}</span>`}<span class="vak-pijl">▾</span></summary><div class="vak-in">${gripMeters()}${gripBudgetBalk()}</div></details>`; }
 function renderMaand(){ rekenIn(); try{
@@ -25630,9 +25658,8 @@ function vermogenCard(){
   if(T.uit) delen.push(`${T.uit} uitgeleend`);
   delen.push(`${nS} ${nS===1?'schuld':'schulden'}`);
   if(T.leen) delen.push(`${T.leen} geleend`);
-  const nA=T.ingevuld;
-  const sub=T.ingevuld ? delen.join(' · ') : 'nog niets ingevuld';
-  return `<div class="card" style="cursor:pointer;margin-top:4px" onclick="go('vermogen')"><div class="row"><span style="font-weight:600">${ICON('chart')} Bezittingen &amp; schulden</span><span class="small" style="color:var(--teal);font-weight:700">${nA?'bekijk':'voeg toe'} ›</span></div><div class="small muted" data-vermteller style="margin-top:4px">${sub}</div></div>`;
+  const sub=T.ingevuld ? delen.join(', ') : 'nog niets ingevuld';
+  return `<div class="card kv-kaart" style="margin-top:18px"><div class="kv-rij" role="button" tabindex="0" onclick="go('vermogen')"><span class="n">Bezittingen en schulden<span class="small" data-vermteller>${sub}</span></span><span class="kv-pijl">›</span></div></div>`;
 }
 /* ===================== VERMOGENSREIS (projectie + milestones) ===================== */
 // ===== FIRE-laag =====
@@ -26197,7 +26224,7 @@ function reisHaalbaarheid(M){
   if(!(M.FIRE>0)) return '';
   const R=M.R; const mc=reisMCcached(M); if(!mc) return '';
   const k=mc.succ; const col=k>=80?'var(--green)':(k>=50?'var(--amber)':'var(--red)');
-  const word=k>=80?'ruim op koers':(k>=50?'kan, met marge':'krappe marge');
+  const word=k>=80?'ruim op koers':(k>=50?'kan, met weinig ruimte':'krap');
   if(!R.haalOpen){
     return `<div class="card" style="cursor:pointer;margin-top:11px" onclick="reisToggle('haalOpen')"><div class="row" style="justify-content:space-between"><div><div style="font-weight:600;font-size:13.5px">Haalbaarheid</div><div class="small" style="color:var(--mut2)">kans op je FIRE-doel</div></div><div style="display:flex;align-items:center;gap:8px"><span style="font-weight:800;color:${col};font-size:16px">~${k}%</span><span style="color:var(--mut2);font-size:16px">›</span></div></div></div>`;
   }
@@ -32901,7 +32928,7 @@ function liqStappen(L, K, opts){ const uit=[], O=K.opties||{}; let salAcc=null; 
     const zet=c.bedrag<0.005?'uitzetten':'naar '+euro0(c.bedrag), S=liqStapStand(c.laag, c.start, KK, c.bedrag);
     const zelf=c.laag==='beschermen'?`${liqBank(salAcc)} · overboeking naar je noodfonds van ${liqDag(c.s)}: ${zet}`
       :`${(String(((L.inleg.find(x=>x.s===c.s)||{}).I||{}).groeienNamen&&L.inleg.find(x=>x.s===c.s).I.groeienNamen[0]||'je belegging').split(/[\s(]/)[0])||'je belegging'} · inleg ${MAAND_VOL[+String(c.s).slice(5,7)-1]}: ${zet}`;
-    uit.push({k:`inleg:${c.start}:${c.laag}`, zelf, minder:`Minder zet de inleg ${LIQ_LAAG_NAAM[c.laag]} van de periode vanaf ${liqDag(c.start)} op ${euro0(c.bedrag)} in je plan${c.laag==='beschermen'?', je marge en je salarisverdeling':' en je marge'}.`,
+    uit.push({k:`inleg:${c.start}:${c.laag}`, zelf, minder:`Minder zet de inleg ${LIQ_LAAG_NAAM[c.laag]} van de periode vanaf ${liqDag(c.start)} op ${euro0(c.bedrag)} in je plan${c.laag==='beschermen'?', je overschot en je salarisverdeling':' en je overschot'}.`,
       S, terug:`liqInlegZet('${c.start}','${c.laag}','plan')`}); }
   for(const o of opts){ if(!liqOptAan(O, o.k)) continue; const S=liqStapStand(o.k, K.start, K.K||{opties:O});
     uit.push({k:o.k, zelf:o.zelf(o.k==='terug'?O.terug:o), minder:o.minder, S, terug:`liqOptZet('${o.k}', false)`, potjes:o.k==='potjes' && S.stand==='bevestig'}); }
@@ -33521,7 +33548,7 @@ function margeVastMigreer(){ if(SET.margeVast561) return false; SET.margeVast561
 /* ----- de vraag over het eenmalige deel van een salarisboeking (ronde 2, deel c) ----- */
 function openMargeSal(id){ const t=TX.find(x=>x.id===id); if(!t) return; const q=esc(id).replace(/'/g,"\\'");
   $('#sheet').innerHTML=`<div class="grab"></div><div id="margeSalSheet"><div class="htitle" style="margin:0">Zat hier iets eenmaligs in?</div>
-    <div class="small" style="margin:6px 0 10px;line-height:1.5">Je salaris van ${esc(dagKort(t.date))} was ${nwB(euroC(t.amount))}. Vakantiegeld, een bonus of een nabetaling telt niet mee in je marge.</div>
+    <div class="small" style="margin:6px 0 10px;line-height:1.5">Je salaris van ${esc(dagKort(t.date))} was ${nwB(euroC(t.amount))}. Vakantiegeld, een bonus of een nabetaling telt niet mee in je overschot of tekort.</div>
     <label class="fld">Eenmalig deel (€)</label><input id="margeSalVeld" type="text" inputmode="decimal" placeholder="bedrag" style="width:100%;padding:8px">
     <button class="btn sec" data-margesalzet style="margin-top:10px" onclick="margeSalAntw('${q}', document.getElementById('margeSalVeld').value)">Dit deel was eenmalig</button>
     <button class="btn sec" data-margesalniets style="margin-top:8px" onclick="margeSalAntw('${q}', 0)">Niets eenmaligs</button>
@@ -33543,7 +33570,7 @@ function margeStaafjes(R){ const H=92, hi=Math.max(1, ...R.map(x=>Math.max(x.mar
     const m=Math.abs(x.marge)>=10000?(x.marge>0?'+':'')+bed(x.marge):margePM(x.marge), r=x.reserves>=10000?bed(x.reserves):euro0(x.reserves);
     return `<div data-margestaaf="${esc(x.start)}" data-marge="${x.marge}" data-reserves="${x.reserves}"${x.loopt?' data-loopt':''}${nietS(x)?' data-sluitniet':''} style="text-align:center;min-width:0"><div style="position:relative;height:${H}px;border-bottom:${nul?0:1}px solid var(--line)">${nul?`<b style="position:absolute;left:0;right:0;bottom:${nul}px;height:1px;background:var(--line)"></b>`:''}${staaf(x.marge, 18, kl, x.loopt, 'data-staafmarge', nietS(x))}left:calc(50% - 19px)"></i>${staaf(x.reserves, 13, 'var(--mut2)', x.loopt, 'data-staafreserves')}left:calc(50% + 2px)"></i></div>
       <div data-margeb style="font-size:var(--fs-xs);margin-top:3px;white-space:nowrap;color:var(--mut)">${esc(margeMaandLabel(x))}</div><div data-margeb style="font-size:var(--fs-xs);font-weight:800;white-space:nowrap;color:${kl}">${m}</div><div data-margeb style="font-size:var(--fs-xs);white-space:nowrap;color:var(--mut2)">${r}</div></div>`; }).join('')}</div>
-    <div class="small" data-margelegenda style="color:var(--mut2);margin-top:6px;line-height:1.5;font-size:var(--fs-xs)"><i style="display:inline-block;width:9px;height:9px;border-radius:2px;background:var(--green)"></i> marge · <i style="display:inline-block;width:9px;height:9px;border-radius:2px;background:var(--mut2)"></i> uit je reserves · <i style="display:inline-block;width:9px;height:9px;border-radius:2px;border:1px dashed var(--green)"></i> loopt${R.some(nietS)?' · <i data-legendaniet style="display:inline-block;width:9px;height:9px;border-radius:2px;outline:1px dotted var(--amber);background:repeating-linear-gradient(0deg,var(--amber) 0 2px,transparent 2px 4px)"></i> sluit niet aan':''}</div>`; }
+    <div class="small" data-margelegenda style="color:var(--mut2);margin-top:6px;line-height:1.5;font-size:var(--fs-xs)"><i style="display:inline-block;width:9px;height:9px;border-radius:2px;background:var(--green)"></i> overschot of tekort · <i style="display:inline-block;width:9px;height:9px;border-radius:2px;background:var(--mut2)"></i> uit je reserves · <i style="display:inline-block;width:9px;height:9px;border-radius:2px;border:1px dashed var(--green)"></i> loopt${R.some(nietS)?' · <i data-legendaniet style="display:inline-block;width:9px;height:9px;border-radius:2px;outline:1px dotted var(--amber);background:repeating-linear-gradient(0deg,var(--amber) 0 2px,transparent 2px 4px)"></i> sluit niet aan':''}</div>`; }
 function margePeriodeToggle(s){ const e=document.querySelector(`#margeSheet [data-margeopbouw="${s}"]`), p=document.querySelector(`#margeSheet [data-margepijl="${s}"]`); if(!e) return; const open=e.style.display==='none'; e.style.display=open?'':'none'; if(p) p.textContent=open?'▴':'▾'; }
 /* de drie grootste vaste posten, zodat een sprong tussen twee periodes te plaatsen is; de rest als een bedrag, samen de regel erboven */
 function margeVastRegel(x){ const L=x.vastPosten||[]; if(!L.length) return ''; const top=L.slice(0, MARGE_POSTEN), rest=Math.round((x.vast-top.reduce((a,p)=>a+p.bedrag,0))*100)/100, n=L.length-top.length;
@@ -33554,15 +33581,15 @@ function margeOpbouw(x){ const rij=(k,l,v,sub,vet)=>`<div class="row small" data
   const P=x.posten||[], top=P.slice(0, MARGE_POSTEN), rest=P.slice(MARGE_POSTEN), SRT={doel:'uit spaardoel', spaar:'uit je spaargeld', res:'uit reservering', rek:'direct van je spaarrekening'};
   return `<div data-margeopbouw="${esc(x.start)}" style="display:none;padding:0 0 8px 10px">${kop('Waar je salaris heen ging')}
     ${rij('salaris', 'Salaris', plus(x.salaris), x.vroeg?`binnen op ${esc(dagKort(x.vroeg))}`:x.salVerwacht?'verwacht, nog niet binnen':'')}
-    ${x.eenmMee?rij('eenmaligmee', 'Eenmalig en overig inkomen', plus(x.eenmMee), 'zit in deze verwachting; na het afsluiten telt het niet in je marge'):''}
+    ${x.eenmMee?rij('eenmaligmee', 'Eenmalig en overig inkomen', plus(x.eenmMee), 'zit in deze verwachting; na het afsluiten telt het hier niet mee'):''}
     ${rij('vast', 'Vaste lasten', min(x.vast), (x.loopt?'betaald plus wat er nog komt':'')+margeVastRegel(x))}
     ${rij('uit', 'Uit inkomen', min(x.uit), x.loopt?'potjes en contant, met wat je nog verwacht':'potjes en contant')}
     ${rij('inleg', 'Inleg', min(x.inleg), x.inlegBron==='gemeten'?'gemeten: wat er netto naar sparen, reserveringen en beleggen ging':x.loopt?'volgens je verdeling':'volgens je verdeling van toen; beleggen gemeten'+(x.inlegNetto!=null && Math.abs(x.inlegNetto-x.inleg)>MARGE_AANSL_EUR?`. Er ging netto <span data-margeinleggemeten="${x.inlegNetto}" data-margeb style="white-space:nowrap">${margePM(x.inlegNetto)}</span> heen`:''))}
     ${x.inlegDoor?rij('inlegdoor', 'Opzij gezet uit eenmalig inkomen', plus(x.inlegDoor), 'dit deel van je inleg kwam niet uit je salaris'):''}
     ${rij('eenmalig', 'Eenmalig zonder dekking', min(x.eenmalig))}
-    <div style="border-top:1px solid var(--line);margin-top:3px"></div>${rij('marge', 'Marge', {b:x.marge, t:margePM(x.marge)}, '', true)}
-    ${x.eenmInk || x.overigInk?kop('Telt niet mee in je marge')+(x.eenmInk?rij('eenmink', 'Eenmalig inkomen', {b:x.eenmInk, t:margePM(x.eenmInk), uit:true}, x.inlegDoor?`waarvan ${euro0(x.inlegDoor)} opzij gezet`:'nabetaling, vakantiegeld, geld van buiten'):'')+(x.overigInk?rij('overigink', 'Overig inkomen', {b:x.overigInk, t:margePM(x.overigInk), uit:true}):''):''}
-    ${kop('Uit je reserves')}${x.reserves>0.004?`${rij('reserves', 'Samen', plus(x.reserves), '', true)}${top.map(p=>`<div class="row small" data-reservepost="${esc(p.soort)}" data-bedrag="${p.bedrag}" style="justify-content:space-between;gap:8px;padding:3px 0;align-items:baseline"><span style="min-width:0;overflow-wrap:anywhere">${esc(p.naam)} <span style="color:var(--mut2)">· ${SRT[p.soort]} · ${p.n} ${p.n===1?'boeking':'boekingen'}</span></span><b data-margeb style="white-space:nowrap">${euro0(p.bedrag)}</b></div>`).join('')}${rest.length?`<div class="row small" data-reserverest="${rest.length}" style="justify-content:space-between;gap:8px;padding:3px 0"><span>${rest.length} andere</span><b data-margeb style="white-space:nowrap">${euro0(rest.reduce((a,p)=>a+p.bedrag,0))}</b></div>`:''}<div class="small" style="color:var(--mut2);line-height:1.45;margin-top:3px">Drukt niet op je marge: dit geld had je eerder opzij gezet.</div>${x.aansluiting && x.aansluiting.uitInkomen>0.004?rij('doeluitinkomen', `Uit je ${x.aansluiting.resSoort}, betaald uit inkomen`, {b:x.aansluiting.uitInkomen, t:euro0(x.aansluiting.uitInkomen), uit:true}, 'je nam hier in deze periode niets voor op'):''}`:'<div class="small muted">Niets uit een reservering, doel of je spaargeld.</div>'}${margeAanslHtml(x)}</div>`; }
+    <div style="border-top:1px solid var(--line);margin-top:3px"></div>${rij('marge', margeWoord(x.marge), {b:x.marge, t:euro0(Math.abs(Math.round(x.marge)))}, '', true)}
+    ${x.eenmInk || x.overigInk?kop('Telt hier niet mee')+(x.eenmInk?rij('eenmink', 'Eenmalig inkomen', {b:x.eenmInk, t:margePM(x.eenmInk), uit:true}, x.inlegDoor?`waarvan ${euro0(x.inlegDoor)} opzij gezet`:'nabetaling, vakantiegeld, geld van buiten'):'')+(x.overigInk?rij('overigink', 'Overig inkomen', {b:x.overigInk, t:margePM(x.overigInk), uit:true}):''):''}
+    ${kop('Uit je reserves')}${x.reserves>0.004?`${rij('reserves', 'Samen', plus(x.reserves), '', true)}${top.map(p=>`<div class="row small" data-reservepost="${esc(p.soort)}" data-bedrag="${p.bedrag}" style="justify-content:space-between;gap:8px;padding:3px 0;align-items:baseline"><span style="min-width:0;overflow-wrap:anywhere">${esc(p.naam)} <span style="color:var(--mut2)">· ${SRT[p.soort]} · ${p.n} ${p.n===1?'boeking':'boekingen'}</span></span><b data-margeb style="white-space:nowrap">${euro0(p.bedrag)}</b></div>`).join('')}${rest.length?`<div class="row small" data-reserverest="${rest.length}" style="justify-content:space-between;gap:8px;padding:3px 0"><span>${rest.length} andere</span><b data-margeb style="white-space:nowrap">${euro0(rest.reduce((a,p)=>a+p.bedrag,0))}</b></div>`:''}<div class="small" style="color:var(--mut2);line-height:1.45;margin-top:3px">Telt niet als tekort: dit geld had je eerder opzij gezet.</div>${x.aansluiting && x.aansluiting.uitInkomen>0.004?rij('doeluitinkomen', `Uit je ${x.aansluiting.resSoort}, betaald uit inkomen`, {b:x.aansluiting.uitInkomen, t:euro0(x.aansluiting.uitInkomen), uit:true}, 'je nam hier in deze periode niets voor op'):''}`:'<div class="small muted">Niets uit een reservering, doel of je spaargeld.</div>'}${margeAanslHtml(x)}</div>`; }
 function margeAanslToggle(s){ const e=document.querySelector(`#margeSheet [data-margeaanslposten="${s}"]`); if(e) e.style.display=e.style.display==='none'?'':'none'; }
 function margeAanslHtml(x){ const A=x.aansluiting; if(!A) return ''; const kop='<div class="hlabel" style="margin:6px 0 2px">Aansluiting op je saldi</div>', s=esc(x.start), b=v=>`<b data-margeb style="white-space:nowrap">${v}</b>`;
   const feit=`Op je rekeningen zonder sparen en reserveren veranderde er samen ${b(margePM(A.dBetaal))}; volgens deze opbouw ${b(margePM(A.verwacht))}.`;
@@ -33571,21 +33598,21 @@ function margeAanslHtml(x){ const A=x.aansluiting; if(!A) return ''; const kop='
   return `${kop}<div class="small" data-margeaansl="0" data-verschil="${A.verschil}" role="button" onclick="margeAanslToggle('${s}')" style="cursor:pointer;color:var(--amber);font-weight:700;padding:6px 0">sluit niet aan · <span data-margeb style="white-space:nowrap">${euro0(Math.abs(A.verschil))} verschil ›</span></div>
     <div data-margeaanslposten="${s}" style="display:none"><div class="small" style="color:var(--mut2);line-height:1.45">${feit} ${A.posten.length?'Deze boekingen staan nergens in de opbouw:':''}</div>${A.posten.map(p=>rij(`${esc(dagKort(p.datum))} · ${esc(p.naam)}`, margePM(p.bedrag), `data-aanslpost="${p.bedrag}" role="button" onclick="openSheet('${esc(p.id).replace(/'/g,"\\'")}')"`)).join('')}${A.rest.n?rij(`${A.rest.n} andere`, margePM(A.rest.bedrag), `data-aanslrest="${A.rest.bedrag}"`):''}</div>`; }
 function margePeriodenHtml(){ let R=[]; try{ R=margePerioden(); }catch(_){} if(!R.length) return ''; const V=margeVastheid(R);
-  const vast=V.genoeg?`<span data-vastheid="${V.positief}" data-n="${V.n}" data-gemiddeld="${V.gemiddeld}"><b>${V.positief} van de ${V.n} perioden positief</b> · gemiddeld <b data-margeb style="white-space:nowrap">${margePM(V.gemiddeld)}</b></span>`:`<span data-vastheid="" data-n="${V.n}">nog te weinig perioden</span>`;
+  const vast=V.genoeg?`<span data-vastheid="${V.positief}" data-n="${V.n}" data-gemiddeld="${V.gemiddeld}"><b>${V.positief} van de ${V.n} perioden met een overschot</b> · gemiddeld <b data-margeb style="white-space:nowrap">${margeNa(V.gemiddeld)}</b></span>`:`<span data-vastheid="" data-n="${V.n}">nog te weinig perioden</span>`;
   return `<div class="card" id="margePerioden" data-n="${R.length}" style="padding:11px 12px;margin-top:10px"><div class="hlabel" style="margin:0">Per salarisperiode</div>${margeStaafjes(R)}
     <div class="small" style="margin-top:9px;padding-top:8px;border-top:1px solid var(--line);line-height:1.5">Hoe vast ben je? ${vast}</div>
-    <div style="margin-top:6px">${R.slice().reverse().map(x=>`<div style="border-top:1px solid var(--line)"><div class="row" data-margeperiode="${esc(x.start)}"${x.loopt?' data-loopt':''}${x.vast_?' data-vastgelegd':''} role="button" onclick="margePeriodeToggle('${esc(x.start)}')" style="gap:8px;min-height:44px;align-items:center;cursor:pointer"><span class="small" style="flex:1;min-width:0"><b>${esc(dagKort(x.start))} – ${esc(dagKort(x.eind))}</b>${x.loopt?' · loopt':''}<span style="display:block;color:var(--mut2)">uit je reserves ${euro0(x.reserves)}</span></span><b data-margeb style="white-space:nowrap;color:${x.marge>0?'var(--green)':'var(--amber)'}">${margePM(x.marge)}</b><span data-margepijl="${esc(x.start)}" style="color:var(--teal);font-weight:700">▾</span></div>${margeVraagRegel(x)}${margeOpbouw(x)}</div>`).join('')}</div></div>`; }
+    <div style="margin-top:6px">${R.slice().reverse().map(x=>`<div style="border-top:1px solid var(--line)"><div class="row" data-margeperiode="${esc(x.start)}"${x.loopt?' data-loopt':''}${x.vast_?' data-vastgelegd':''} role="button" onclick="margePeriodeToggle('${esc(x.start)}')" style="gap:8px;min-height:44px;align-items:center;cursor:pointer"><span class="small" style="flex:1;min-width:0"><b>${esc(dagKort(x.start))} – ${esc(dagKort(x.eind))}</b>${x.loopt?' · loopt':''}<span style="display:block;color:var(--mut2)">uit je reserves ${euro0(x.reserves)}</span></span><b data-margeb style="white-space:nowrap;color:${x.marge>0?'var(--green)':'var(--amber)'}">${margeNa(x.marge)}</b><span data-margepijl="${esc(x.start)}" style="color:var(--teal);font-weight:700">▾</span></div>${margeVraagRegel(x)}${margeOpbouw(x)}</div>`).join('')}</div></div>`; }
 /* de melding "Tempo boven plan": tempo = uitgegeven aan potjes ÷ verstreken dagen × 7, plan = potjes-budget ÷ dagen × 7, op hele euro's */
 function margeTempo(potUit, potBud, el, dagen){ const tempo=Math.round((+potUit||0)/Math.max(+el||1,1)*7), plan=Math.round((+potBud||0)/Math.max(+dagen||1,1)*7);
   return {tempo, plan, verschil:tempo-plan, toon:plan>0 && tempo-plan>=MARGE_TEMPO_DREMPEL}; }
 function margeTempoItem(){ let T=null, M=null; try{ T=periodeTegelData(); }catch(_){} if(!T) return null; try{ M=margeData(); }catch(_){}
   const X=margeTempo(T.potUit, T.potBud, T.el, T.dagen); if(!X.toon) return null;
-  return {soort:'tempoplan', k:'tempoplan', naam:'Tempo boven plan', sub:`${euro0(X.tempo)} per week, plan ${euro0(X.plan)}${M?` · je marge van ${euro0(M.marge)} zakt als dit zo blijft`:''}`, act:'openMarge()', chev:'›', X}; }
+  return {soort:'tempoplan', k:'tempoplan', naam:'Tempo boven plan', sub:`${euro0(X.tempo)} per week, plan ${euro0(X.plan)}${M?(M.marge<0?` · je tekort van ${euro0(-M.marge)} loopt op als dit zo blijft`:` · je overschot van ${euro0(M.marge)} zakt als dit zo blijft`):''}`, act:'openMarge()', chev:'›', X}; }
 /* DE TEGEL: groot de marge, "vrij na je inleg", ring = marge ÷ aanvoer zonder tekst (leeg bij een negatieve marge), kleur = de stand */
 function margeTegel(dial, ring0){ let M=null; try{ M=margeData(); }catch(_){} if(!M) return null;
   const st=MARGE_STAND[M.stand], v=Math.round(M.marge);
   let vp=null; try{ vp=margeVoorbij(1)[0]||null; }catch(_){}   // v561: de vorige periode ernaast
-  return `<div class="gm-dial" data-meter="marge" data-marge="${v}" data-margestand="${M.stand}" data-margering="${Math.round(M.ring*100)}" role="button" onclick="openMarge()"><div class="gm-l">Marge</div>${ring0(M.ring*100, st.kl)}<div class="gm-v" style="color:${st.kl}">${v>=0?'+':'−'}${euro0(Math.abs(v))}</div><div class="gm-s">vrij na je inleg</div>${vp?`<div class="gm-s" data-margevorige="${vp.marge}">vorige periode <b style="white-space:nowrap">${margePM(vp.marge)}</b></div>`:''}</div>`; }
+  return `<div class="gm-dial" data-meter="marge" data-marge="${v}" data-margestand="${M.stand}" data-margering="${Math.round(M.ring*100)}" role="button" onclick="openMarge()"><div class="gm-l">${margeWoord(v)}</div>${ring0(M.ring*100, st.kl)}<div class="gm-v" style="color:${st.kl}">${euro0(Math.abs(v))}</div><div class="gm-s" data-margeuitleg>${v<0?'je geeft deze periode meer uit dan je salaris':'dit hou je over na alles, ook je inleg'}</div>${vp?`<div class="gm-s" data-margevorige="${vp.marge}" style="margin-top:3px">vorige periode <b style="white-space:nowrap">${margeNa(vp.marge)}</b></div>`:''}</div>`; }
 /* ===== HET MARGE-SHEET ===== */
 /* v541b: alleen de DOM, niets bewaard; bij elk openen dicht */
 function margeInlegToggle(){ const e=document.querySelector('#margeSheet [data-margeinleglagen]'), p=document.querySelector('#margeSheet [data-margeinlegpijl]'); if(!e) return;
@@ -33662,12 +33689,12 @@ function margeSheetHtml(M){ const st=MARGE_STAND[M.stand], K=M.koppel;
       [K.onder, x=>x>=0?`${euro0(x)} onder budget`:`${euro0(-x)} boven budget`, 'onder']].filter(x=>Math.round(x[0])!==0)
       .map(x=>`<span data-koppeldeel="${x[2]}" data-bedrag="${x[0]}">${x[1](x[0])}</span>`);
     const zin=delen.length>2?delen.slice(0,-1).join(', ')+', en '+delen[delen.length-1]:delen.join(' en ');
-    return `<div class="small" data-margekoppel data-koppelonder="${K.onder}" data-koppelbuiten="${K.buiten}" data-koppelvast="${K.vastNa}" data-koppelextra="${K.extra}" data-koppelrest="${K.rest}" style="margin-top:10px;line-height:1.5">Waarom ${euro0(M.marge)}${zin?`: ${zin}`:''}.</div>${rest}`; })():'';
+    return `<div class="small" data-margekoppel data-koppelonder="${K.onder}" data-koppelbuiten="${K.buiten}" data-koppelvast="${K.vastNa}" data-koppelextra="${K.extra}" data-koppelrest="${K.rest}" style="margin-top:10px;line-height:1.5">Waarom ${margeNa(M.marge)}${zin?`: ${zin}`:''}.</div>${rest}`; })():'';
   /* v541b: de inleg per laag klapt open onder de regel (dicht is de standaard), uit lagenTegelData(), alle lagen ook Beschermen */
   const LAAG_VOLG=['beschermen','reserveren','doelen','groeien'], lagenR=M.lagen.slice().sort((a,b)=>(LAAG_VOLG.indexOf(a.k)+1||9)-(LAAG_VOLG.indexOf(b.k)+1||9));
   const inlegLagen=`<div data-margeinleglagen style="display:none;padding:0 0 4px 12px">${lagenR.map(l=>`<div class="row" data-margelaag="${esc(l.k)}" data-plan="${l.plan}" data-gestort="${l.gestort}" style="justify-content:space-between;gap:8px;padding:2px 0"><span class="small" style="min-width:0">${esc(l.naam)}</span><span class="small" style="white-space:nowrap"><b>${euro0(l.plan)}</b> <span style="color:var(--mut2)">· gestort ${euro0(l.gestort)}</span></span></div>`).join('')}</div>`;
   return `<div id="margeSheet" data-marge="${Math.round(M.marge)}" data-margestand="${M.stand}">
-    <div class="row" style="justify-content:space-between;gap:8px;align-items:baseline"><div class="htitle" style="margin:0">Marge</div><span data-margestandlabel style="font-weight:700;color:${st.kl}">${st.t}</span></div>
+    <div class="row" style="justify-content:space-between;gap:8px;align-items:baseline"><div class="htitle" style="margin:0">${margeWoord(M.marge)}</div><span data-margestandlabel style="font-weight:700;color:${st.kl}">${st.t}</span></div>
     ${margePeriodenHtml()}
     <div class="card" data-margedagen style="padding:11px 12px;margin-top:10px"><div class="hlabel" style="margin:0 0 6px">Je geld per dag · ${esc(dagKort(M.P.start))} – ${esc(dagKort(M.P.eind))}</div>${margeGrafiek(M)}
       ${M.salVerwacht && !M.salVroeg?`<div class="small" data-margesalverwacht style="color:var(--mut2);margin-top:4px">salaris verwacht${salDat?` rond ${esc(dagKort(salDat))}`:''}</div>`:''}
@@ -33681,9 +33708,9 @@ function margeSheetHtml(M){ const st=MARGE_STAND[M.stand], K=M.koppel;
         ${M.groeien>0.004?som('+ naar Groeien', pm(M.groeien), 'inleg', 'data-margesom="groeien"'):''}
         <div style="border-top:1px solid var(--line)">${som('<b>= Aanvoer uit je salaris</b>', euro0(M.aanvoer), '', 'data-margesom="aanvoer"')}</div>
         ${som(`− je inleg volgens plan <span class="small" data-margeinlegpijl style="color:var(--teal);font-weight:700">per laag ▾</span>`, '−'+euro0(M.inleg), '', 'data-margesom="inleg" role="button" onclick="margeInlegToggle()"')}${inlegLagen}
-        <div style="border-top:1px solid var(--line)">${som('<b>= Marge</b> · dit staat in de tegel', pm(M.marge), '', 'data-margesom="marge"')}</div></div>
+        <div style="border-top:1px solid var(--line)">${som(`<b>= ${margeWoord(M.marge)}</b> · dit staat in de tegel`, euro0(Math.abs(Math.round(M.marge))), '', 'data-margesom="marge"')}</div></div>
       ${koppel}</div>
-    <div class="small" data-margevoet style="color:var(--mut2);line-height:1.5;margin:4px 2px 8px">De marge is geld zonder bestemming. Het is een verwachting op je uitgavenpatroon: elke boeking tot ${esc(dagKort(M.P.eind))} kan hem groter of kleiner maken.</div></div>`; }
+    <div class="small" data-margevoet style="color:var(--mut2);line-height:1.5;margin:4px 2px 8px">${M.marge<0?'Dit kom je tekort na je uitgaven en je inleg.':'Dit is geld zonder bestemming.'} Het is een verwachting op je uitgavenpatroon: elke boeking tot ${esc(dagKort(M.P.eind))} kan het groter of kleiner maken.</div></div>`; }
 /* ===== v541 (0.3): DE GETOONDE SALARISDATUM =====
    Een instelling per maand (SET.salVerwachtDatum[ym] = 'jjjj-mm-dd', jij vult hem in; niets voorgeselecteerd). Hij stuurt ALLEEN de getoonde
    datum: de metaregel op Grip, "Volgend salaris rond" en het Marge-sheet. Niet salarisVerwacht() en niet periodeVan(): de periode, de
@@ -34055,7 +34082,7 @@ function openBuitenMaand(ms){ const B=buitenMaand(ms);
   $('#sheet').innerHTML=`<div class="grab"></div><div id="buitenMaandSheet" data-inswaarde="${B.bedrag}">${insSheetKop('Buiten je potjes · '+esc(lab), 'telt niet in je potjes, je forecast of de signalen', euro0(B.bedrag))}
     <div class="small muted" style="margin:0 2px 4px;line-height:1.5">Het geld is wel uitgegeven en telt in je saldo en in je maandtotaal.</div>
     ${groep('eenmalig','eenmalig (door jou)','Deze boekingen dragen het label eenmalig, door jou gegeven. Klopt een label niet meer, pas het dan aan in Wat Minder van jou weet.',B.eenmalig)}
-    ${groep('zonder','zonder label','Een categorie zonder norm, zonder dat je zei wat het was. Minder vraagt het je onder Kloppen mijn gegevens?',B.zonder)}</div>`;
+    ${groep('zonder','zonder label','Een categorie zonder norm, zonder dat je zei wat het was. Minder vraagt het je onder Kloppen je cijfers? op Home',B.zonder)}</div>`;
   showSheetBg(); }
 function insPersRegel(S){
   if(!(S.pers>0)) return '';
@@ -36343,13 +36370,6 @@ function vraagTx(q){ return q && q.t && q.t.date ? q.t : (q && q.datum ? {date:S
 function vraagBovenDrempel(q){ const t=vraagTx(q); if(!t) return true; const b=Math.abs(+q.bedrag||+t.amount||0);
   try{ if(buitenLopend(t)) return true; }catch(_){}
   return b>=VRAAG_MIN && _dagenTot(String(t.date), vandaagYMD())<=BENOEM_DAGEN; }
-function cijferVragen(){ let Q=[]; try{ Q=gegevensOpen(); }catch(_){} return Q.filter(vraagBovenDrempel); }
-/* de regel onder het saldo op Home, altijd: gecontroleerd met de tijd van de laatste run, of een vraag. Een tik opent Je cijfers. */
-function cijferRegel(){ const C=controlesLees(), R=C.run, Q=cijferVragen();
-  const tijd=R&&R.tijd?nlTijd(R.tijd):'';
-  const tekst=Q.length?`${Q.length} ${Q.length===1?'vraag':'vragen'} over je cijfers${tijd?' · gecontroleerd '+tijd:''}`
-    :R?`✓ Cijfers gecontroleerd · ${tijd}`:'Cijfers worden gecontroleerd na de volgende sync';
-  return `<div class="row" data-cijferregel="${Q.length?'vraag':R?'gecontroleerd':'nog'}" role="button" onclick="event.stopPropagation();openJeCijfers()" style="gap:6px;min-height:44px;align-items:center;cursor:pointer;font-size:var(--fs-sm);color:${Q.length?'var(--txt)':'var(--mut)'}"><span style="flex:1;min-width:0">${esc(tekst)}</span><span style="color:var(--teal);font-weight:700">›</span></div>`; }
 /* de zelf herstelde voorautorisaties (soort 1, bron minder): ze staan in Je cijfers en niet meer in Wat Minder van jou weet */
 function cijferCorrecties(){ const o=[]; for(const [k,e] of Object.entries(SET.vorautPaar||{})){ if(!e || e.bron!=='minder' || !Array.isArray(e.weg) || !e.weg.length) continue;
     const A=TX.find(x=>String(x.id)===k); if(!A) continue; const Vr=TX.find(x=>String(x.id)===String(e.weg[1])); let K=null; try{ K=vorautKandidaten().find(x=>x.sleutel===k); }catch(_){}
@@ -36366,12 +36386,12 @@ function cijferZonderCorrectie(k){ const P=SET.vorautPaar||{}, e=P[k]; if(!e) re
   return {ym, cat, met, zonder}; }
 function cijferToonZonder(k){ window._cijfersZonder=window._cijfersZonder===k?null:k; openJeCijfers(); }
 function saldoSoortTekst(s){ s=String(s||''); return /^(CLBD|ITBD)$/.test(s)?`geboekt saldo (${s})`:s==='XPCD'?'alleen verwacht saldo (XPCD)':s?`saldosoort ${s}`:'saldosoort onbekend'; }
-function openJeCijfers(){ const C=controlesLees(), U=C.uitkomst||[], R=C.run, A=C.aansluiting||{}, nu=Date.now(), Q=cijferVragen(); let V=[]; try{ V=rekVersheid(); }catch(_){}
+function openJeCijfers(){ const C=controlesLees(), U=C.uitkomst||[], R=C.run, A=C.aansluiting||{}, nu=Date.now(), Q=vragenLijst(); let V=[]; try{ V=rekVersheid(); }catch(_){}
   const kop=t=>`<div class="hlabel" style="margin:14px 0 4px">${t}</div>`;
   const rij=(attr, titel, sub, rechts, klik)=>`<div class="row" ${attr} ${klik?`role="button" onclick="${klik}"`:''} style="gap:8px;min-height:44px;align-items:center;padding:6px 0;border-top:1px solid var(--line)${klik?';cursor:pointer':''}"><span style="flex:1;min-width:0"><span style="display:block;font-weight:600">${esc(titel)}</span>${sub?`<span class="small muted" style="display:block;line-height:1.4">${esc(sub)}</span>`:''}</span>${rechts?`<span style="color:var(--mut2);font-weight:700">${rechts}</span>`:''}</div>`;
   const runR=R?`gecontroleerd ${nlDagMaand(R.tijd)} ${nlTijd(R.tijd)} · na ${R.bron==='sync'?'de sync':R.bron==='antwoord'?'een antwoord':R.bron==='versie'?'een nieuwe versie':R.bron}`:'nog niet gecontroleerd: dat gebeurt na de volgende sync';
   let h=`<div class="small muted" data-cijfersrun>${esc(runR)}</div>`;
-  if(Q.length) h+=kop('Vraag')+rij('data-cijfersvraag', `${Q.length} ${Q.length===1?'vraag':'vragen'} in Kloppen mijn gegevens?`, 'alleen jij weet het antwoord', '›', "closeSheet();openGegevensVragen('alle')");
+  if(Q.length) h+=kop('Vraag')+rij('data-cijfersvraag', vragenTekst(Q.length), 'alleen jij weet het antwoord', '›', "closeSheet();openGegevensVragen('alle')");
   h+=kop('Rekeningen')+(V.length?V.map(v=>{ const Rr=A[v.acc]; let S=null; try{ S=aanslStatus(v.acc, Rr, nu); }catch(_){}
       const st=!S||S.status==='start'?'aansluiting start bij de volgende sync':S.status==='klopt'?'sluit aan':S.status==='verklaard'?`verschil ${euroC(S.bedrag)}, toegestaan bij een verwacht saldo`:`verschil ${euroC(S.bedrag)}, de bouwer zoekt het uit`;
       const bij=v.gelukt!=null?`bijgewerkt ${nlDagMaand(v.gelukt)} ${nlTijd(v.gelukt)}`:'bijgewerkt onbekend';
@@ -36906,7 +36926,7 @@ function salSplitInstelHTML(){ const C=SET.salSplit||{}, vast=+C.vast||0, hoog=s
   return `<div id="salSplitInstel" style="margin-top:6px">
     <div class="small muted" data-salsplitpartij style="margin:2px 0 6px">${salSplitPartijTekst(C, bron)}</div>
     <label class="fld">Vast salaris (€)</label><input data-salsplitvast type="text" inputmode="decimal" value="${vast?numUit(vast):''}" placeholder="netto per maand" onchange="salSplitZet('vast',this.value)" style="width:100%">
-    <label class="fld" style="margin-top:8px">Marge (€) <span class="small muted">· een storting binnen je salaris plus of min dit bedrag is salaris, zonder vraag</span></label><input data-salsplitmarge type="text" inputmode="decimal" value="${+C.marge>0?numUit(+C.marge):''}" placeholder="0" onchange="salSplitZet('marge',this.value)" style="width:100%">
+    <label class="fld" style="margin-top:8px">Speling (€) <span class="small muted">· een storting binnen je salaris plus of min dit bedrag is salaris, zonder vraag</span></label><input data-salsplitmarge type="text" inputmode="decimal" value="${+C.marge>0?numUit(+C.marge):''}" placeholder="0" onchange="salSplitZet('marge',this.value)" style="width:100%">
     <div class="toggle" data-vergregel style="margin-top:10px"><div><div style="font-weight:600">Vergoedingen</div><div class="small muted">reiskosten en thuiswerk · wisselend, tellen per maand als ze binnenkomen, niet in je inkomen per maand</div></div>
       <label class="sw"><input type="checkbox" data-salsplitvergaan ${aan?'checked':''} onchange="salSplitZet('vergAan',this.checked)"><span class="sl"></span></label></div>
     ${aan?`<label class="fld" style="margin-top:8px">Bovengrens per maand (€)</label><input data-salsplitmax type="text" inputmode="decimal" value="${mx>0?numUit(mx):''}" placeholder="${salSplitMaxPlaats(hoog)}" onchange="salSplitZet('vergMax',this.value)" style="width:100%">
@@ -38247,20 +38267,15 @@ function kennisVraagRij(q){ const kk=s=>esc(String(s)).replace(/'/g,"\\'"), id=q
     body=`<div class="chips" style="margin-top:6px">${KENNIS_CONTANT.map(w=>chip(`kennisContantZet('${id}','${kk(w)}')`, w, `data-kennisoptie="${esc(w)}"`)).join('')}${chip(`kennisContantZet('${id}','Anders')`,'Anders','data-kennisoptie="Anders"')}${chip(`kennisContantZet('${id}','')`,'Weet ik niet','data-kennisoptie="weetniet"')}</div>`; }
   return `<div data-gegevensvraag="${q.soort}" data-qkey="${esc(q.qkey)}"${q.t?` data-tx="${esc(q.t.id)}"`:''} style="padding:9px 0;border-top:1px solid var(--line)"><div style="font-weight:600">${kop}</div><div class="small muted" style="margin-top:2px">${sub}</div>${body}</div>`; }
 
-/* v424: met een Let op-kaart staat de regel rechts in de kop van die kaart (kort=true), zodat Zien er niet hoger van wordt (de
-   fit-eis van v410); zonder Let op-kaart staat hij als eigen regel bovenaan Zien, zoals sinds v420. */
-function gegevensRegel(kort){ const Q=gegevensOpen().slice(0, KENNIS_MAX_OPEN); if(!Q.length) return '';   // v425: hooguit KENNIS_MAX_OPEN tegelijk
-  if(kort) return `<span class="small" data-gegevensregel role="button" style="color:var(--teal);font-weight:700;cursor:pointer;white-space:nowrap" onclick="openGegevensVragen()">Kloppen mijn gegevens? \u00b7 ${Q.length} \u203a</span>`;
-  return `<div class="row small" data-gegevensregel role="button" style="gap:8px;margin:0 0 10px;padding:8px 10px;border-radius:10px;background:var(--card2);cursor:pointer" onclick="openGegevensVragen()"><span style="flex:1;min-width:0;font-weight:600">Kloppen mijn gegevens? \u00b7 ${Q.length===1?'1 vraag':Q.length+' vragen'}</span><span style="color:var(--teal);font-weight:700;white-space:nowrap">›</span></div>`; }
 /* v425: RUST. Zonder focus de KENNIS_MAX_OPEN grootste open vragen (niet op later), met "nog N wachten" naar het scherm "Wat
    Minder van jou weet"; met een qkey precies die vraag (ook een die op later staat: jij opent hem zelf); met 'alle' elke open vraag.
    Onder elke vraag "Later": een week op, en na KENNIS_LATER_MAX keer komt hij pas terug als jij hem opent. */
 function openGegevensVragen(focus){
   focus=typeof focus==='string'?focus:''; window._gegevensFocus=focus;
   const alleQ=gegevensVragen(), open=gegevensOpen();
-  const Q=focus==='alle'?open:focus?alleQ.filter(q=>q.qkey===focus):open.slice(0, KENNIS_MAX_OPEN);
+  const Q=focus==='alle'?open:focus?alleQ.filter(q=>q.qkey===focus):open;
   if(!Q.length && focus && focus!=='alle'){ window._gegevensFocus=''; return openGegevensVragen(); }
-  const G=focus && focus!=='alle'?[]:gegevensTelling().G;   // v555 (deel 4): ook de meldingen die op de kaart meetellen
+  const T=focus && focus!=='alle'?{G:[], S:[]}:gegevensTelling(), G=T.S.concat(T.G);   // v555 (deel 4): ook de meldingen die meetellen; v566 met salaris en dubbele boekingen
   if(!Q.length && !G.length){ closeSheet(); return; }
   const wacht=focus?0:alleQ.length-Q.length;
   const rij0=q=>{ if(q.soort==='benoem') return benoemVraagRij(q);   // v424
@@ -38298,8 +38313,8 @@ function openGegevensVragen(focus){
       <div class="row" style="gap:8px;margin-top:6px"><button class="btn" style="flex:1" data-leningja onclick="loanVraagJa('${esc(t.id)}','${esc(q.l.id)}')">Ja</button><button class="btn sec" style="flex:1" data-leningnee onclick="loanVraagNee('${esc(t.id)}')">Nee</button></div></div>`; };
   const rij=q=>{ const S=kennisLaterStand(q.qkey), kq=esc(q.qkey).replace(/'/g,"\\'");
     return `<div data-vraagwrap="${esc(q.qkey)}">${rij0(q)}<div class="row" style="gap:16px;justify-content:flex-start;margin:2px 0 4px"><span class="small" data-later role="button" style="color:var(--mut2);cursor:pointer" onclick="kennisLater('${kq}')">Later${S.n?` \u00b7 al ${S.n}x`:''}</span>${nietTonenLink(q.qkey)}</div>${window._nietTonen===q.qkey?nietTonenKnoppen(q.qkey):''}</div>`; };
-  $('#sheet').innerHTML=`<div class="grab"></div><div id="gegevensSheet" data-gegevensn="${Q.length+G.length}"><div style="font-weight:800;font-size:var(--fs-lg)">Kloppen mijn gegevens?</div>
-    <div class="small muted" style="margin:4px 0 6px;line-height:1.45">Wat de app niet zelf beslist. Er verandert niets tot je kiest.</div>${Q.map(rij).join('')}${G.map(x=>`<div data-meldwrap="${esc(x.id)}">${gegevensMeldRij(x, true)}<div style="margin:0 0 4px">${nietTonenLink(x.id)}</div>${window._nietTonen===x.id?nietTonenKnoppen(x.id):''}</div>`).join('')}
+  $('#sheet').innerHTML=`<div class="grab"></div><div id="gegevensSheet" data-gegevensn="${Q.length+G.length}"><div style="font-weight:800;font-size:var(--fs-lg)">Kloppen je cijfers?</div>
+    <div class="small muted" style="margin:4px 0 6px;line-height:1.45">Wat de app niet zelf beslist. Er verandert niets tot je kiest.</div>${Q.map(rij).join('')}${G.map(x=>`<div data-meldwrap="${esc(x.id)}">${gegevensMeldRij(x, true)}<div style="margin:0 0 4px">${T.S.includes(x)?'':nietTonenLink(x.id)}</div>${window._nietTonen===x.id?nietTonenKnoppen(x.id):''}</div>`).join('')}
     ${wacht>0?`<div class="small" data-gegevenswacht role="button" style="margin-top:10px;color:var(--teal);font-weight:700;cursor:pointer" onclick="openKennis()">nog ${wacht} ${wacht===1?'vraag wacht':'vragen wachten'} ›</div>`:''}
     <div class="small" data-kennisingang role="button" style="margin-top:8px;color:var(--mut2);cursor:pointer" onclick="openKennis()">Wat Minder van jou weet ›</div></div>`;
   showSheetBg(); }
@@ -43203,11 +43218,11 @@ function diagMaandBudget(V, vk, D){ const m=thisYM(), L=['', 'MAANDBUDGET (v436/
   /* v473/v522: SALARISSPLITSING — per salarisstorting salaris + vergoedingen + eenmalig = storting, met de regel en of je hem beantwoordde */
   { const C=SET.salSplit||{}; L.push('  SALARISSPLITSING (v522) — storting = salaris + vergoedingen + eenmalig; vergoedingen zijn vast inkomen, Vervoer is bruto:');
     if(!salSplitCfg()) L.push('    geen vast salaris ingesteld (Instellingen › Inkomen › Je salaris): niets gesplitst, alles telt zoals voor v473');
-    else { L.push(`    vast salaris ${euroC(C.vast)} · partij ${C.naam||C.key} · marge ${euroC(salSplitMarge(C))} · vergoedingen verwacht ${salSplitVergAan(C)?'aan, bovengrens '+euroC(salSplitVergMax(C)):'uit'}`);
+    else { L.push(`    vast salaris ${euroC(C.vast)} · partij ${C.naam||C.key} · speling ${euroC(salSplitMarge(C))} · vergoedingen verwacht ${salSplitVergAan(C)?'aan, bovengrens '+euroC(salSplitVergMax(C)):'uit'}`);
       if(SET.salSplit522) L.push(`    migratie v522 op ${SET.salSplit522.op}: ${Object.keys(SET.salSplit522.voor.antw||{}).length} antwoord(en) reis X -> vergoedingen X${SET.salSplit522.voor.cfg&&SET.salSplit522.voor.cfg.reisPot?', potje '+SET.salSplit522.voor.cfg.reisPot+' vervalt':''}`);
       const St=salSplitStortingen(200); if(!St.length) L.push('    geen storting van die partij in de laatste 200 dagen');
       for(const S of St){ const som=Math.round((S.salaris+S.verg+S.eenmalig)*100)/100;
-        L.push(`    ${S.datum}: ${euroC(S.bedrag)} = salaris ${euroC(S.salaris)} + vergoedingen ${euroC(S.verg)} + eenmalig ${euroC(S.eenmalig)} · regel ${S.regel}${S.auto?' (automatisch)':''}${S.binnenMarge?' (binnen de marge)':''}${S.nietGesplitst?' · NOG NIET GESPLITST':''}${S.beantwoord?' · door jou':''}${S.regel==='c'?' · lager dan vast':''}${txNotitie(S.id)?' · notitie':''} → ${Math.abs(som-S.bedrag)<0.005||(S.regel==='c'&&!S.lager)?'sluit':'SLUIT NIET'}`); }
+        L.push(`    ${S.datum}: ${euroC(S.bedrag)} = salaris ${euroC(S.salaris)} + vergoedingen ${euroC(S.verg)} + eenmalig ${euroC(S.eenmalig)} · regel ${S.regel}${S.auto?' (automatisch)':''}${S.binnenMarge?' (binnen de speling)':''}${S.nietGesplitst?' · NOG NIET GESPLITST':''}${S.beantwoord?' · door jou':''}${S.regel==='c'?' · lager dan vast':''}${txNotitie(S.id)?' · notitie':''} → ${Math.abs(som-S.bedrag)<0.005||(S.regel==='c'&&!S.lager)?'sluit':'SLUIT NIET'}`); }
       if(SET.salSplit522b) L.push(`    migratie v522b op ${SET.salSplit522b.op}: ${Object.keys(SET.salSplit522b.voor||{}).length} toewijzing(en) werd(en) een notitie, geen bedrag verschoven`);
       const Lg=(SET.salSplitLog||[]).slice(-5); if(Lg.length) L.push('    log: '+Lg.map(e=>`${ymdVan(new Date(e.op))} ${e.actie}${e.verg!=null?' vergoedingen '+e.verg:e.reis!=null?' reis '+e.reis:''}`).join(' · ')); } }
   /* v476: INKOMEN PER MAAND = vast salaris + overig vast. De overzetting van SET.income, voor en na, en de stand nu. */
@@ -43545,11 +43560,11 @@ function diagSalarisVerdeling(){
     if(!HK.size) L.push('  geen holding aangewezen: kies bij een boeking van je holding "Dit is mijn holding"');
     else { for(const k of HK){ const M=holdingMaandbetaling(k), vf=holdingGeenInkomenVanaf(k);
         L.push(`  terugkerende maandbetaling: ${M.mediaan!=null?`mediaan ${c2(M.mediaan)} in ${M.maanden} maanden, telt als inkomen (punt 1)${vf?` tot ${MN(vf)}`:''}`:'niet gevonden (geen bedrag in minstens 2 maanden), alles staat hier'}`);
-        L.push(`  geen maandinkomen meer vanaf (v510b, jouw keuze): ${vf?ymFull(vf)+' '+vf.slice(0,4)+' · vanaf die maand is elke bij- en afschrijving van de holding Eigen rekening / overboeking':'nog niet gekozen (vraag in Kloppen mijn gegevens?)'}`);
+        L.push(`  geen maandinkomen meer vanaf (v510b, jouw keuze): ${vf?ymFull(vf)+' '+vf.slice(0,4)+' · vanaf die maand is elke bij- en afschrijving van de holding Eigen rekening / overboeking':'nog niet gekozen (vraag in Kloppen je cijfers?)'}`);
         /* v422: in een maand waarin de holding je salarisbron is telt de grootste bijschrijving als salaris als er geen in de marge
            viel; wat die boven de mediaan uitkomt is extra in salaris en blijft inkomen */
         if(M.mediaan!=null){ const ex=Object.values(M.extra||{}).sort((a,b)=>a.t.date<b.t.date?-1:1);
-          L.push(`  extra in salaris (v422, buiten de marge van ${Math.round(HOLDING_MARGE*100)}%, de grootste bijschrijving van die maand): ${ex.length?ex.map(x=>`${MN(x.t.date.slice(0,7))} ${x.t.date.slice(8,10)}-${x.t.date.slice(5,7)} ${c2(x.t.amount)} = mediaan ${c2(M.mediaan)} ${x.v>=0?'+ extra '+c2(x.v):'- '+c2(-x.v)+' (lager dan de mediaan)'}`).join(', '):'geen'}`);
+          L.push(`  extra in salaris (v422, buiten de speling van ${Math.round(HOLDING_MARGE*100)}%, de grootste bijschrijving van die maand): ${ex.length?ex.map(x=>`${MN(x.t.date.slice(0,7))} ${x.t.date.slice(8,10)}-${x.t.date.slice(5,7)} ${c2(x.t.amount)} = mediaan ${c2(M.mediaan)} ${x.v>=0?'+ extra '+c2(x.v):'- '+c2(-x.v)+' (lager dan de mediaan)'}`).join(', '):'geen'}`);
           const bm=Object.keys(M.buiten||{}).sort(); if(bm.length) L.push(`  maanden met een andere salarisbron (alle bijschrijvingen van de holding staan hier): ${bm.map(MN).join(', ')}`); } }
       L.push(`  netto: ${kol(r=>r.holdNet)}`);
       for(const r of R) if(r.holdTx.length) L.push(`      ${MN(r.ym)}${r===Rc?'*':''}: ${r.holdTx.slice().sort((a,b)=>a.t.date<b.t.date?-1:1).map(x=>`${x.t.date.slice(8,10)}-${x.t.date.slice(5,7)} ${x.v>0?'+':''}${c2(x.v)}`).join(', ')}`); } }
@@ -43570,7 +43585,7 @@ function diagSalarisVerdeling(){
     if(!LL.length) L.push('  geen lening gemarkeerd: markeer een afschrijving als Uitgeleend in de boekingssheet');
     L.push(`  TOTAAL NOG OPEN: ${c2(tot)} · TOTAAL NIET MEER TERUG: ${c2(totN)} · leningen met een verschil zonder verklaring: ${nOnv}`);
     let nv=0; try{ nv=loanVragen().length+loanRestVragen().length; }catch(_){}
-    L.push(`  vragen in Zien (Kloppen mijn gegevens?): ${nv}`);
+    L.push(`  vragen op Home (Kloppen je cijfers?): ${nv}`);
     L.push(`  netto in je gegevens per maand (- = uitgeleend, + = terug of niet meer terug): ${kol(r=>r.leenNet)}`); }
   /* 5. rest en 6. percentages */
   const rest=r=>tot(r,'salaris')-tot(r,'vast')-tot(r,'pot')-tot(r,'opzij');
@@ -43719,7 +43734,7 @@ const GRIP_OUD=[
   ['Zien: Budget aanpassen ›', 'Kiezen: onder "Al gekozen deze maand"', 'openBudgetEditor'],
   ['Zien: de kaart Let op (gripLetOpKaart)', 'Zien: Signalen (feiten, "waarom ›") en Kiezen: Te kiezen (de handeling met het signaal als reden)', 'gripCyclus'],
   ['Zien: "nog N ›" achter Let op (openGripLetOpLijst)', 'Kiezen: Te kiezen toont alles, zonder maximum', 'gripKiezenNieuw'],
-  ['Zien: Kloppen mijn gegevens? (regel of in de kop van Let op)', 'Zien: eigen kaart met de wachtrij van hooguit 3 vragen', 'gripGegevensKaart'],
+  ['Zien: Kloppen mijn gegevens? (regel of in de kop van Let op)', 'Home: Kloppen je cijfers?, met een link op Zien (v566)', 'gripVragenLink'],
   ['Zien: melding herkende eigen overboekingen (eigenAutoMeldingRegel)', 'Home: boven Recent (v434)', 'eigenAutoMeldingRegel'],
   ['Zien: Nieuw sinds gisteren (gripNieuwKaart, v428)', 'Home: Recent (v434: weg van Grip)', 'renderDash'],
   ['Zien: Signalen als een lijst van alle symptomen (v428)', 'Zien: Signalen met open vraag of keuze, en "Afgehandeld deze maand (N) ›" (v434)', 'gripSignaalStand'],
@@ -43754,7 +43769,7 @@ function diagGripCyclus(){
     if(GRIP_LETOP_TERUG.has(x.soort)){ if(C.mee.includes(x)) plek.push('Kiezen: Mee uit vorige maand'); }
     else if(x.soort==='patroon'){ const pid=(String(x.act).match(/gripNaarBegrijpen\('([^']*)'\)/)||[])[1]; if(C.sym.some(s=>s.id==='pat:'+pid)) plek.push(`Zien: Signalen en Begrijpen: symptoom pat:${pid}`); if(C.kies.some(k=>k.id==='pat:'+pid)||C.gekozen.some(g=>g.id==='pat:'+pid)) plek.push('Kiezen: het patroon'); }
     else { if(C.sym.some(s=>s.id===lid(x))) plek.push('Zien: Signalen'); const pv=(C.plek||{})[lid(x)];   // v535b: de plek uit gripKiesPlek
-      if(C.kies.some(k=>k.id===lid(x))) plek.push('Kiezen'); else if(pv==='gegevens') plek.push('Zien: Kloppen mijn gegevens?'); else if(pv==='weg') plek.push(x.soort==='uit'?'Begrijpen: staaf vaste lasten (blok 1 corrigeert hem daar) en de sheet Vaste lasten':x.soort==='str'?'Grip: de meters en hun sheets':'een eigen sheet'); else if((C.wacht||[]).some(k=>k.id===lid(x))) plek.push('Kiezen: Wacht op oorzaak (v429)'); else if(C.OV&&C.OV.A[lid(x)]&&C.OV.A[lid(x)].eenmaligEnkel) plek.push('geen keuze: eenmalig, telt niet als gedrag (v429)'); }
+      if(C.kies.some(k=>k.id===lid(x))) plek.push('Kiezen'); else if(pv==='gegevens') plek.push('Home: Kloppen je cijfers?'); else if(pv==='weg') plek.push(x.soort==='uit'?'Begrijpen: staaf vaste lasten (blok 1 corrigeert hem daar) en de sheet Vaste lasten':x.soort==='str'?'Grip: de meters en hun sheets':'een eigen sheet'); else if((C.wacht||[]).some(k=>k.id===lid(x))) plek.push('Kiezen: Wacht op oorzaak (v429)'); else if(C.OV&&C.OV.A[lid(x)]&&C.OV.A[lid(x)].eenmaligEnkel) plek.push('geen keuze: eenmalig, telt niet als gedrag (v429)'); }
     const moet=GRIP_LETOP_TERUG.has(x.soort)?1:(x.soort==='patroon'||GRIP_LETOP_FEIT.has(x.soort)?1:2);
     L.push(`  ${x.soort} | ${x.naam} -> ${plek.length?plek.join(' + '):'GEEN PLEK'}`);
     if(plek.length<moet) verloren.push(`${x.soort} "${x.naam}": ${plek.length?'alleen '+plek.join(', '):'nergens'}${moet===2?' (een feit hoort bij Signalen en de handeling bij Kiezen)':''}`); }
@@ -44272,7 +44287,7 @@ function runControlesKern(bron, RT){ const t0=performance.now(), nu=Date.now(), 
       titel:C.uit.voraut?'Voorautorisaties: opgelost in de code':`Voorautorisaties: ${weg.length}${van?' sinds '+MFULL[+van.slice(5,7)-1]:''}`,
       tekst:C.uit.voraut?`correctie uit sinds ${C.uit.voraut.op}`:`${euroC(som)} telt niet dubbel${namen.length?' · '+opsomming(namen)+' herstelt Minder zelf':''}`});
     const open=K.filter(k=>!k.keuze && !vorautAutoActief(k.partij));
-    if(open.length) U.push({id:'voraut-vraag', soort:3, status:'vraag', onderwerp:'voorautorisaties', raakt:[], bedrag:open.reduce((a,k)=>a+k.echt/100,0), titel:`Voorautorisatie: ${open.length} vraag in Kloppen mijn gegevens?`, tekst:open.map(k=>`${k.voor.date} ${titleCase(cleanMerch(k.voor.name)||'')}`).join(' · ')}); }catch(_){} }, U);
+    if(open.length) U.push({id:'voraut-vraag', soort:3, status:'vraag', onderwerp:'voorautorisaties', raakt:[], bedrag:open.reduce((a,k)=>a+k.echt/100,0), titel:`Voorautorisatie: ${open.length} vraag in Kloppen je cijfers?`, tekst:open.map(k=>`${k.voor.date} ${titleCase(cleanMerch(k.voor.name)||'')}`).join(' · ')}); }catch(_){} }, U);
   U.push({id:'contant-telling', soort:1, status:'gecorrigeerd', uit:true, onderwerp:CONTANT_CAT, raakt:[], titel:'Contant: tellingboekingen dubbel', tekst:'opgelost in de code (v450) · correctie uit'});
   /* de getallen die een keuze kan raken */
   const getallen={}; let V=null, MB=null;
@@ -44305,7 +44320,7 @@ function runControlesKern(bron, RT){ const t0=performance.now(), nu=Date.now(), 
       titel:'Spaargeld sluit', tekst:D.tekst}); }catch(_){}
   /* v561 ronde 4: soort 2, de marge per salarisperiode tegen je saldi (margeAansluiting()), de laatste vijf voorbije periodes */
   try{ const M=margePerioden().filter(x=>x.aansluiting), N=M.filter(x=>!x.aansluiting.sluit), L=N.length?N:M; if(M.length) U.push({id:'margeaansl', soort:2, status:N.length?'wacht':'klopt', onderwerp:'rekeningen', raakt:[], bedrag:N.length?Math.max(...N.map(x=>Math.abs(x.aansluiting.verschil))):0,
-      titel:'Marge sluit aan op je saldi', tekst:L.map(x=>`${x.start}: rekeningen ${euroC(x.aansluiting.dBetaal)}, opbouw ${euroC(x.aansluiting.verwacht)}, verschil ${euroC(x.aansluiting.verschil)}`).join(' · ')}); }catch(_){}
+      titel:'Overschot sluit aan op je saldi', tekst:L.map(x=>`${x.start}: rekeningen ${euroC(x.aansluiting.dBetaal)}, opbouw ${euroC(x.aansluiting.verwacht)}, verschil ${euroC(x.aansluiting.verschil)}`).join(' · ')}); }catch(_){}
   /* blok 26: de gevallen zonder partij-eis. De eerste run legt de toevalsgevallen van nu vast als bekend toeval; een nieuw geval
      (nog niet bekend, nog geen oordeel) wacht op de bouwer (soort 2), ook als het op toeval lijkt. */
   try{ const G=vorautZonderGevallen(); const ks=G.map(g=>g.g.sleutel);
@@ -44550,7 +44565,7 @@ function diagSnelheidKern(){
       ['stand-tabel', ()=>gripZienTabel()],
       ['openstaand', ()=>gripOpenstaandKaart()],
       ['signalen', ()=>gripSignalenKaart(C)],
-      ['gegevens', ()=>gripGegevensKaart()],
+      ['gegevens', ()=>gripVragenLink()],
     ];
     L.push('  per kaart van Zien · HTML-bouw (koud, met een warme rekencache zoals na het tekenen van Zien):');
     let html=''; for(const [nm, f] of kaarten){ let s=''; const t0=performance.now(); try{ s=f()||''; }catch(_){} const ms=Math.round((performance.now()-t0)*10)/10; html+=s; L.push(`    ${nm}: ${ms} ms`); }
@@ -46369,10 +46384,6 @@ function dubOngedaan(sleutel){
   for(const f of r.vlag){ const M=f.map==='OVR'?OVR:(SET[f.map]=SET[f.map]||{}); M[r.weg.id]=f.v; if(f.mee) delete M[r.blijft]; }
   if(r.cat!=null || r.ovrBlijft){ if(r.ovrBlijft) OVR[r.blijft]=r.ovrBlijft.v; else delete OVR[r.blijft]; }
   L.splice(i,1); save(); buildAccMeta(); render(); return true; }
-/* DE KAART OP HOME: alleen met een open paar. Het bedrag is de som van de extra exemplaren (wat er nu te veel telt). */
-function dubbelNormRegel(){ let L=[]; try{ L=dubbelNormParen(); }catch(_){ return ''; } if(!L.length) return '';
-  const n=L.length, tekst=`${n} ${n===1?'boeking staat':'boekingen staan'} dubbel \u00b7 ${euro0(L.som)} te veel geteld`;
-  return `<div class="signal warn" data-dubbelnorm data-n="${n}" data-som="${L.som}" role="button" onclick="openDubbelNorm()" style="margin-bottom:2px;min-height:44px;align-items:center;cursor:pointer"><div class="si">${ICON('swap')}</div><div class="st" style="flex:1;min-width:0;display:flex;gap:6px;align-items:center"><b style="flex:1;min-width:0">${esc(tekst)}</b><span style="color:var(--teal);font-weight:700;white-space:nowrap">Bekijk \u203a</span></div></div>`; }
 /* zonder open paar blijft het samengevoegde bereikbaar (ongedaan maken), gedempt in Instellingen bij de lijst van v288 */
 function dubbelNormSamenRegel(){ const s=(SET.samengevoegd||[]).length; let o=0; try{ o=dubbelNormParen().length; }catch(_){}
   if(!s || o) return ''; return `<div class="small" data-dubbelnormsamen="${s}" style="margin-top:9px;color:var(--mut2);cursor:pointer" onclick="openDubbelNorm()">${s===1?'1 dubbele boeking samengevoegd':s+' dubbele boekingen samengevoegd'} \u203a</div>`; }

@@ -124,7 +124,7 @@ test('r: de repetitie: Home, Plan, Vermogen, de Lagen, lagenGestort en het voors
       const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } }); const page = await ctx.newPage();
       await laad(page, html, d, dag, c);
       out[dag] = await page.evaluate(() => { const re = /-?€\s?[\d.]+(?:,\d{2})?/g, lees = (id) => (document.getElementById(id).innerText.match(re) || []), u = {};
-        go('dash'); renderDash(); u.home = lees('s-dash'); go('vooruit'); renderVooruit(); u.plan = lees('s-vooruit'); go('vermogen'); renderVermogen(); u.verm = lees('s-vermogen');
+        go('dash'); renderDash(); document.getElementById('homeVragen')?.remove(); /* v566 */ u.home = lees('s-dash'); go('vooruit'); renderVooruit(); u.plan = lees('s-vooruit'); go('vermogen'); renderVermogen(); u.verm = lees('s-vermogen');
         const P = rekVoorstel(), G = lagenGestort(), L = lagenData();
         u.f = { P: P.ok ? [P.opzij, P.reserveringen, P.rek.map((r) => [r.acc, Math.round(r.laten)])] : null, G: G ? G.lagen.map((l) => [l.k, l.plan, l.gestort]) : null, L: [L.beschermen, L.doelen, L.saldo] };
         u.veranderd = { safe: safeToSpend().safe };

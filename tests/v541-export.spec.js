@@ -39,7 +39,7 @@ test('v541 · 4 dec op je back-up: de marge, de kasstroom en de koppelregel', as
   expect(R.opn.filter((x) => x.d === '2026-11-25' && Math.abs(x.a + 250) < 0.01).length).toBe(2);
   bij(R.potGemeten, 526.68);
   /* de tegel */
-  expect(R.budgetTegel).toBe(false); expect(R.tegel.v).toBe(Math.round(R.marge)); expect(R.tegel.st).toBe('rustig'); expect(R.tegel.tekst).toMatch(/vrij na je inleg/);
+  expect(R.budgetTegel).toBe(false); expect(R.tegel.v).toBe(Math.round(R.marge)); expect(R.tegel.st).toBe('rustig'); expect(R.tegel.tekst).toMatch(/dit hou je over na alles, ook je inleg/);
   /* de koppelregel: marge = (salaris − budget − inleg) + (budget − projectie) + rest, met de rest binnen EUR 2 */
   const K = R.koppel;
   expect(Math.abs(K.rest), 'de rest van de koppelregel').toBeLessThanOrEqual(2);
@@ -47,7 +47,7 @@ test('v541 · 4 dec op je back-up: de marge, de kasstroom en de koppelregel', as
   expect(Math.abs(K.buiten - (R.salaris - K.budget - R.inleg))).toBeLessThan(0.02);
   /* v541b: de koppelregel in drie delen (vast 5.216 − budget 3.312 − inleg 1.866 = 38; salaris 5.727 − vast = 511; onder budget 178).
      GEREKEND uit de meting van 7961872 (buiten 549 = salaris − budget − inleg), niet op de back-up van 4 dec gedraaid */
-  expect(R.kop).toMatch(/^Waarom €729: €38 over uit je vaste salaris na budget en inleg, €511 uit vergoedingen en eenmalig, en €178 onder budget\.$/);
+  expect(R.kop).toMatch(/^Waarom €729 over: €38 over uit je vaste salaris na budget en inleg, €511 uit vergoedingen en eenmalig, en €178 onder budget\.$/);
   expect(Math.abs(K.vastNa + K.extra - K.buiten)).toBeLessThan(0.02);
   /* het bedrag onder budget in de koppelregel is dat van "Als je zo doorgaat" (dezelfde begBrug, hetzelfde budget) */
   const kopOnder = +(R.kop.match(/€([\d.]+) onder budget\.$/) || [])[1].replace(/\./g, '');

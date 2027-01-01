@@ -40,10 +40,11 @@ test.describe('regels a, b, c', () => {
     await boot(page);
     const S = await split(page, '2026-10');
     expect(S).toMatchObject({ regel: 'b', verg: 0, eenmalig: 2477, vraag: true, nietGesplitst: true });
-    const r = await page.evaluate(() => { go('dash'); renderDash(); const v = document.querySelector('[data-salsplitvraag="' + _sid('2026-10') + '"]'); const t = v ? v.innerText : ''; v.click();
+    const r = await page.evaluate(() => { go('dash'); renderDash(); const v = document.querySelector('[data-vraagrij="salsplit:' + _sid('2026-10') + '"]');   // v566: een rij in de lijst vragen
+       const t = v ? v.innerText : ''; v.click();
       const sh = document.querySelector('#salSplitSheet'); return { t, sec: [...sh.querySelectorAll('button')].every((b) => b.classList.contains('sec')),
         vorig: +(sh.querySelector('[data-salsplitverg]') || {}).dataset.salsplitverg, ander: !!sh.querySelector('[data-salsplitander]'), geen: !!sh.querySelector('[data-salsplitgeen]') }; });
-    expect(r.t).toContain('nog niet gesplitst');
+    expect(r.t).toContain('telt nu als eenmalig');
     expect(r.sec).toBe(true);
     expect(r).toMatchObject({ vorig: 277, ander: true, geen: true });
     await page.evaluate(() => document.querySelector('[data-salsplitverg]').click());

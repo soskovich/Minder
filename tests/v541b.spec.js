@@ -43,7 +43,7 @@ test.describe('v541b', () => {
     expect(Math.abs(K.vastNa + K.extra + K.onder + K.rest - r.M.marge)).toBeLessThan(0.02);
     expect(Math.abs(K.vastNa + K.extra - K.buiten)).toBeLessThan(0.02);
     expect(r.delen).toEqual(['vast', 'extra', 'onder']);
-    expect(r.tekst).toMatch(/^Waarom −?€[\d.]+: €[\d.]+ (over|tekort) uit je vaste salaris na budget en inleg, €216 uit vergoedingen en eenmalig, en €[\d.]+ onder budget\.$/);
+    expect(r.tekst).toMatch(/^Waarom €[\d.]+ (over|tekort): €[\d.]+ (over|tekort) uit je vaste salaris na budget en inleg, €216 uit vergoedingen en eenmalig, en €[\d.]+ onder budget\.$/);
   });
 
   test('c · een deel van EUR 0 valt weg uit de zin; zonder vast salaris is deel 2 nul', async ({ page }) => {

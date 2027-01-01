@@ -241,7 +241,7 @@ test('i: geen kaart "Te kiezen"; elk item op een plek, contant bij je gegevens, 
     const kies = C.kies.map((x) => { const n = alle.filter((y) => y === x.id).length, k = gripKiesCat(x); if (n) return [x.id, 'keuze', n]; if (x.id === 'lo:contant:') return [x.id, 'gegevens', adm.filter((y) => /^adm:(kas|contant|kasmoment)$/.test(y)).length]; return [x.id, loopt.has(k) && naar(x.id) ? 'afspraak' : 'weg', 1]; });
     const opK = (id) => I.querySelectorAll(`[data-kies="${CSS.escape(id)}"]`).length + alle.filter((y) => y === id).length;
     const geg = C.gegevens.map((x) => [x.id, opK(x.id)]), weg = C.kiesAlle.filter((x) => C.plek[x.id] !== 'kiezen' && C.plek[x.id] !== 'gegevens').map((x) => [x.id, C.plek[x.id], opK(x.id)]);
-    gripKiesTab('zien'); const Z = document.getElementById('gripInhoud'); const opZ = geg.map(([id]) => [id, Z.querySelectorAll(`#gripGegevens [data-gegevenskies="${CSS.escape(id)}"]`).length]);
+    openGegevensVragen('alle'); const opZ = geg.map(([id]) => [id, document.querySelectorAll(`#gegevensSheet [data-gegevenskies="${CSS.escape(id)}"]`).length]);
     gripKiesTab('kiezen');
     return { te: !!document.getElementById('gripTeKiezen'), kop: /TE KIEZEN/i.test(I.innerText.split('\n').filter((l) => /^te kiezen$/i.test(l.trim())).join('')),
       kies, geg, opZ, weg, wachtKaart: !!document.getElementById('gripWachtOorzaak'),
@@ -276,7 +276,7 @@ test('j: "Andere patronen" alleen met een staaf; elk signaal op precies een plek
        "waarom ›" bij een groot potje of bij zijn naam in de regel "N kleine potjes" */
     neem('begrijpen', '#gripBegWaarom [data-begwaarom][onclick]', (e) => (e.getAttribute('onclick').match(/gripNaarSymptoom\('([^']+)'/) || [])[1]); neem('begrijpen', '[data-begvastgestegen]', null, 'vast:gestegen');
     /* v558: contant tellen staat bij je gegevens op Zien en niet meer op Kiezen */
-    neem('kiezen', '[data-kiescontant]', 'data-kies'); neem('zien', '#gripGegevens [data-gegevenskies]', (e) => (/^adm:(kas|contant|kasmoment)$/.test(e.dataset.gegevenskies) ? 'lo:contant:' : e.dataset.gegevenskies));
+    neem('kiezen', '[data-kiescontant]', 'data-kies'); for (const x of vragenLijst()) zet(/^adm:(kas|contant|kasmoment)$/.test(x.id) ? 'lo:contant:' : x.id, 'zien');   /* v566: de lijst staat op Home */
     neem('terugblik', '[data-terugnasalaris]', null, 'inkomen:na');
     return { sym: C.sym.map((s) => [s.id, !!(s.k && staaf.has(s.k))]), tel }; });
   expect(r.sym.some((x) => x[1])).toBe(true); expect(r.sym.some((x) => !x[1])).toBe(true);   // invoer: beide soorten
