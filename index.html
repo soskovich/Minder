@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<meta name="theme-color" content="#0f766e">
+<meta name="theme-color" content="#f6f2e9">   <!-- v563: applyTheme() zet hem op de achtergrond van je thema -->
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon-192.png">
@@ -32,10 +32,10 @@
   /* thema-haken: standaard = de huidige donkere look, thema's overschrijven ze hieronder */
   --ref:#56627d;                       /* referentie-/doellijnen in grafieken */
   --lab:#8a97ab;                       /* as- en maandlabels in grafieken */
-  --nav-bg:rgba(13,20,34,.72);
+  --nav-bg:var(--bg);                  /* v563: de menubalk heeft de kleur van de app-achtergrond, in elk thema */
   --surface:var(--card);               /* dekkend oppervlak voor sheets en popovers */
   --kpi-bg:var(--accent-d); --kpi-txt:#ffffff;   /* v380: de kop van Plan; wit op accent-d is 5,47:1 (donker) en 10,9:1 (prive) */
-  --font-head:inherit;                 /* koppen + hero; Privé zet hier een serif */
+  --font-head:inherit;                 /* het hoofdbedrag; Privé zet hier een serif */
   --hero-gradient:none;                /* Aurora zet hier een verloop voor het hero-bedrag */
   --card-blur:none;                    /* Aurora zet hier de glas-blur */
   --aurora:none;                       /* Aurora zet hier de gloed-overlay */
@@ -49,7 +49,7 @@
   --accent:#1f5c46; --accent-d:#16452f; --on-accent:#fffdf9;
   --green:#2e7958; --amber:#91651d; --red:#a8402f; --blue:#2c5d86; --violet:#5d4b96;
   --bar:#cdd6cf; --ref:#666e69; --lab:#5b685f;
-  --nav-bg:rgba(255,253,249,.86); --surface:#fffdf9;
+  --surface:#fffdf9;
   --shadow:0 1px 2px rgba(0,0,0,.05), 0 8px 24px rgba(0,0,0,.06);
   --font-head:Georgia,'Iowan Old Style','Times New Roman',serif;
   color-scheme:light;
@@ -62,7 +62,7 @@
   --accent:#34e0c4; --accent-d:#0e8f7c; --on-accent:#05221c;
   --kpi-bg:#0b5f58;                    /* v380: wit op #0e8f7c is 4,01:1, onder AA; hierop 7,52:1 */
   --bar:#37455f; --ref:#5b6a86; --lab:#93a2ba;
-  --nav-bg:rgba(10,14,23,.66); --surface:#121826;
+  --surface:#121826;
   --shadow:0 1px 2px rgba(0,0,0,.35), 0 10px 30px rgba(0,0,0,.32);
   --hero-gradient:linear-gradient(90deg,#34e0c4,var(--violet));
   --card-blur:blur(14px);
@@ -107,8 +107,9 @@ h1,h2,h3{margin:0}
 #s-dash{padding-bottom:0}
 @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r-card);padding:var(--s2);margin-bottom:var(--s2);box-shadow:var(--shadow);backdrop-filter:var(--card-blur);-webkit-backdrop-filter:var(--card-blur)}
-/* koppen en grote bedragen volgen het thema-lettertype (Privé = serif) */
-h1,h2,h3,.hlabel,.inssec,.homehero .hh-big,.hero2 .hbig,.gc-bighead,.hdj-kn,.gr-ctr .p,.wvo-tv{font-family:var(--font-head)}
+/* v563: alleen het hoofdbedrag van een scherm volgt het thema-lettertype (Privé = schreef); koppen en alle andere bedragen zijn schreefloos */
+.hoofdbedrag{font-family:var(--font-head)}
+[data-bbkop] .hoofdbedrag{line-height:1}   /* de schreefletter maakt de regel van de budgetbalk niet hoger */
 /* Aurora geeft het hero-bedrag een verloop; alleen als het niet zijn eigen (alarm)kleur draagt */
 .hh-big.grad{color:var(--accent)}.hh-big.grad[data-totaalsaldo]{color:var(--txt)}
 [data-theme="aurora"] .homehero .hh-big.grad{background:var(--hero-gradient);-webkit-background-clip:text;background-clip:text;color:transparent}
@@ -669,7 +670,7 @@ label.fld{display:block;font-size:var(--fs-sm);color:var(--mut);margin:14px 0 6p
 #s-maand.screen{animation:fadeo .25s ease}   /* v434: alleen dekking, geen transform: een transform op het scherm zou de vaste balk tijdens de overgang mee laten schuiven */
 @keyframes fadeo{from{opacity:0}to{opacity:1}}
 .nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:520px;background:var(--nav-bg);backdrop-filter:blur(18px) saturate(140%);-webkit-backdrop-filter:blur(18px) saturate(140%);border-top:1px solid var(--ln2);box-shadow:0 -6px 24px rgba(0,0,0,.28);display:flex;justify-content:space-around;padding:8px 4px calc(8px + env(safe-area-inset-bottom));z-index:50}
-.nav a{flex:1;text-align:center;color:var(--mut);text-decoration:none;font-size:10px;letter-spacing:.02em;font-weight:500;padding:4px 0;cursor:pointer;opacity:.7;transition:opacity .15s ease,color .15s ease}
+.nav a{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;text-align:center;color:var(--mut);text-decoration:none;font-size:10px;letter-spacing:.02em;font-weight:500;padding:4px 0;cursor:pointer;opacity:.7;transition:opacity .15s ease,color .15s ease}
 .nav a .i{display:inline-flex;align-items:center;justify-content:center;height:30px;padding:0 16px;margin-bottom:3px;border-radius:15px;line-height:1;transition:background .18s ease}
 .nav a.on{color:var(--teal);opacity:1;font-weight:600;background:color-mix(in srgb,var(--accent) 12%,transparent);border-radius:var(--r-pill)}
 .nav a.on .i{background:transparent}
@@ -5727,7 +5728,7 @@ function renderDash(){ rekenIn(); try{
   </div>`
     : `<div class="homehero" style="cursor:default">
     <div class="hh-lbl">Totaal saldo</div>
-    <div class="hh-big" style="color:var(--mut);font-size:26px;letter-spacing:-.4px">onbekend</div>
+    <div class="hoofdbedrag hh-big" style="color:var(--mut);font-size:26px;letter-spacing:-.4px">onbekend</div>
     <div style="font-size:var(--fs-sm);color:var(--mut);margin-top:4px;cursor:pointer;display:inline-block" onclick="openSaldoInvoer()"><span style="color:var(--teal);font-weight:600">vul je saldo aan \u203a</span></div>
     <div style="font-size:var(--fs-sm);color:var(--mut);margin-top:8px;max-width:34em">Je transacties zijn binnen, je saldo nog niet: een bestand bevat dat niet. Zolang we niet weten wat er op je rekening staat, kunnen we ook niet zeggen wat er vrij is. Je uitgaven en potjes werken gewoon.</div>
   </div>`;
@@ -5884,7 +5885,7 @@ function saldoBlok(saldo){
   const neg=(+saldo||0)<0;
   return `<div data-saldoblok role="button" onclick="openBalances()" style="cursor:pointer">
     <div class="hh-lbl">Totaal saldo${chip}</div>
-    <div class="row" style="align-items:center;gap:10px"><div class="hh-big${neg?'':' grad'}" data-totaalsaldo="${Math.round(+saldo||0)}" style="margin-bottom:6px${neg?';color:var(--red)':''}">${euro0(saldo)}</div><span style="color:var(--teal);font-size:var(--fs-xl);font-weight:700;margin-left:auto">\u203a</span></div>
+    <div class="row" style="align-items:center;gap:10px"><div class="hoofdbedrag hh-big${neg?'':' grad'}" data-totaalsaldo="${Math.round(+saldo||0)}" style="margin-bottom:6px${neg?';color:var(--red)':''}">${euro0(saldo)}</div><span style="color:var(--teal);font-size:var(--fs-xl);font-weight:700;margin-left:auto">\u203a</span></div>
     ${(()=>{ const C=contantRegelData(); return C?`<div class="small" data-contantregel="${C.schatting?'schatting':'geteld'}" data-contantbedrag="${Math.round(C.bedrag)}" style="color:var(--mut);margin:-4px 0 6px">${esc(contantRegelTekst(C))}</div>`:''; })()}
     ${saldoBalkHtml()}
   </div>`;
@@ -17568,7 +17569,7 @@ function budgetBalkHtml(D){ if(!D) return '';
   const max=Math.max(D.Bud, D.P, D.uit, 1)*1.06, pc=v=>Math.max(0, Math.min(100, v/max*100)).toFixed(2);
   const chip=c=>`<span data-budgetchip="${c.k}" data-bedrag="${c.v}" title="${esc(c.tekst)}" style="font-weight:700;white-space:nowrap;color:var(--${c.kleur})">${esc(c.kort||c.tekst)}</span>`;   // v549: tekst op een regel, geen pil
   return `<div class="card" id="gripBudgetBalk" data-budgetbalk="${D.vs}" data-bbbudget="${D.Bud}" data-bbverwacht="${D.P}" data-bbuit="${Math.round(D.uit*100)/100}" data-bbdag="${D.dag}" data-bbdagen="${D.dagen}" data-bbkleur="${D.kleur}" role="button" style="cursor:pointer;margin-bottom:8px;padding-top:11px;padding-bottom:11px" onclick="gripNaarBrug()">
-    <div class="row" style="justify-content:space-between;align-items:baseline;gap:8px"><span class="hlabel" style="margin:0">Budget op ${esc(dagKort(D.eind))}</span><span data-bbkop style="font-weight:800;font-size:var(--fs-lg,1.05rem);white-space:nowrap;color:var(--${D.kleur})">${esc(D.kop)}</span></div>
+    <div class="row" style="justify-content:space-between;align-items:baseline;gap:8px"><span class="hlabel" style="margin:0">Budget op ${esc(dagKort(D.eind))}</span><span data-bbkop style="font-weight:800;font-size:var(--fs-lg,1.05rem);white-space:nowrap;color:var(--${D.kleur})">${esc(D.kop).replace(/^-?€[\d.]+/, m=>`<span class="hoofdbedrag">${m}</span>`)}</span></div>
     ${D.chips.length?`<div class="small" data-budgetchips style="margin-top:1px;line-height:1.35">${D.chips.map(chip).join('<span style="color:var(--mut)"> · </span>')}</div>`:''}
     ${D.vastUitleg?`<div class="small" data-bbvastuitleg style="color:var(--mut2);font-size:var(--fs-xs);line-height:1.35">${esc(D.vastUitleg)}</div>`:''}
     <div data-bbbalk style="position:relative;height:10px;border-radius:5px;background:var(--card2);margin:6px 0 3px">
@@ -22982,7 +22983,7 @@ function planLagenHero(L){
   const hsub='spaarrekening, reserveringsrekening en beleggingen samen';
   return `<div id="planLagenHero" data-lagenkop="${L.kop}" data-laagbeschermen="${L.beschermen}" data-laagreserveren="${L.reserveren}" data-laagdoelen="${L.doelen}" data-laaggroeien="${L.groeien}" data-laagsaldo="${L.saldo}" data-laagres="${L.res}" data-laagvrij="${L.vrij}" style="background:var(--kpi-bg);color:var(--kpi-txt);border-radius:16px;padding:13px 14px;margin-bottom:9px">
     <div class="row" style="gap:8px;align-items:center"><span style="flex:1;min-width:0;font-size:var(--fs-xs);letter-spacing:.06em;text-transform:uppercase;font-weight:700">Je geld in lagen · samen</span><span role="button" data-planinstel onclick="openPlanInstel()" style="font-size:var(--fs-sm);font-weight:700;cursor:pointer;white-space:nowrap">verdeling ⚙</span></div>
-    <div class="row" style="gap:12px;align-items:center;justify-content:flex-start;margin-top:2px"><div data-lagenkoptekst style="font-family:var(--font-head);font-size:28px;font-weight:800;line-height:1.15;white-space:nowrap">${euro0(L.kop)}</div>
+    <div class="row" style="gap:12px;align-items:center;justify-content:flex-start;margin-top:2px"><div class="hoofdbedrag" data-lagenkoptekst style="font-size:28px;font-weight:800;line-height:1.15;white-space:nowrap">${euro0(L.kop)}</div>
     <div class="small" data-lagenhsub style="opacity:.85;font-size:var(--fs-xs);line-height:1.35;min-width:0">${esc(hsub)}</div></div>
     <div data-lagenbalk style="display:flex;height:8px;border-radius:5px;margin:7px 0 2px;overflow:hidden;background:color-mix(in srgb,var(--kpi-txt) 18%,transparent)">${seg(L.beschermen,LAAG_KLEUR.beschermen)}${seg(L.reserveren,LAAG_KLEUR.reserveren)}${seg(L.doelen,LAAG_KLEUR.doelen)}${seg(L.groeien,LAAG_KLEUR.groeien)}${L.vrij>0?seg(L.vrij,'color-mix(in srgb,var(--kpi-txt) 35%,transparent)'):''}</div></div>`;   /* v549: de vier percentages staan bij de regels (planLagenKaart) */
 }
@@ -24330,7 +24331,7 @@ function planKpi(P,cap,TL,SE){
   const sub2=(SCH&&SCH.na>0)?SCH.tekst:p1?`${esc(p1.naam)} haalt ${esc(doelDatumLabel(p1.streefdatum,true))} niet${K.laat.length>1?` (en ${K.laat.length-1} ander${K.laat.length>2?'e':''})`:''}`:(SCH?SCH.tekst:'');
   return `<div id="planKpi" data-kpigeld="${K.geld}" data-kpidoel="${K.doel}" data-kpipct="${K.pct}" data-nogtegaan="${K.nogTeGaan}" style="background:var(--kpi-bg);color:var(--kpi-txt);border-radius:16px;padding:13px 14px;margin-bottom:9px"><style>#planKpi .jrg{color:var(--kpi-txt)!important;border-bottom-color:color-mix(in srgb,var(--kpi-txt) 60%,transparent)}</style>
     <div class="row" style="gap:8px;align-items:center"><span style="flex:1;min-width:0;font-size:var(--fs-xs);letter-spacing:.06em;text-transform:uppercase;font-weight:700">Gespaard voor je doelen</span><span style="font-size:var(--fs-sm)">${noteIcon('planUitleg','hoe dit plan verdeelt')}</span><span role="button" data-planinstel onclick="openPlanInstel()" style="font-size:var(--fs-sm);font-weight:700;cursor:pointer;white-space:nowrap">verdeling ⚙</span></div>
-    <div style="font-family:var(--font-head);font-size:28px;font-weight:800;line-height:1.15;margin-top:3px"><span data-kpigeldtekst>${euro0(K.geld)}</span> <span style="font-size:var(--fs-md);font-weight:600">van ${euro0(K.doel)}</span></div>
+    <div style="font-size:28px;font-weight:800;line-height:1.15;margin-top:3px"><span class="hoofdbedrag" data-kpigeldtekst>${euro0(K.geld)}</span> <span style="font-size:var(--fs-md);font-weight:600">van ${euro0(K.doel)}</span></div>
     ${(()=>{ /* v496 (punt 4): in de era staat het Plan-doel (monthlySavingTarget, de EUR 2.200) hier als "doel per periode"; dat getal
        is iets anders dan "opzij volgens je verdeling" (de EUR 1.766, SET.salVerdeling.opzij). Alleen in de era, zodat Plan vóór de era
        byte-voor-byte gelijk blijft. */
@@ -33661,7 +33662,7 @@ function periodeKopHtml(PS){
       return insUitgegevenKop(U)+`<div class="small muted" data-insuitgegevendelen style="margin:-2px 0 6px">${[['vast',U.r.vast],['potjes',U.r.potjes],['zonder budget',U.r.zonder],['buiten je potjes',U.r.buiten],['contant (nieuw potje)',U.r.kasNieuw]].filter(x=>x[1]!==0).map(x=>`${x[0]} ${euro0(x[1])}`).join(' · ')}${U.eenmaligR>0?` · waarvan eenmalig ${euro0(U.eenmaligR)}`:''}</div>`; })()}
     <div class="hlabel" style="margin:0 0 2px">Periode ${esc(P.label)}${onb?` <span data-insonbevestigd role="button" onclick="openPeriodeStart()" style="cursor:pointer;font-weight:600;color:var(--amber)">· ● nog niet bevestigd</span>`:''}</div>
     <div class="small muted" style="margin:0 0 6px">dag ${PS.el} van ${PS.dagen} · salaris ${esc(dagKort(P.start))}</div>
-    <div class="row" style="justify-content:space-between;align-items:baseline;gap:8px;cursor:pointer" role="button" data-insmaandkop onclick="openInsTegel('uitgegeven')"><span style="white-space:nowrap"><b style="font-size:var(--fs-lg)" data-insgetal>${euro0(PS.uit)}</b> <span class="muted" data-insgetal>van ${euro0(PS.potDeel)} potjes</span></span>${tempoTxt?`<span class="small" data-instempotxt data-insgetal style="white-space:nowrap;font-weight:700;color:${dt>0?'var(--amber)':'var(--green)'}">${tempoTxt}</span>`:''}</div>
+    <div class="row" style="justify-content:space-between;align-items:baseline;gap:8px;cursor:pointer" role="button" data-insmaandkop onclick="openInsTegel('uitgegeven')"><span style="white-space:nowrap"><b class="hoofdbedrag" style="font-size:var(--fs-lg)" data-insgetal>${euro0(PS.uit)}</b> <span class="muted" data-insgetal>van ${euro0(PS.potDeel)} potjes</span></span>${tempoTxt?`<span class="small" data-instempotxt data-insgetal style="white-space:nowrap;font-weight:700;color:${dt>0?'var(--amber)':'var(--green)'}">${tempoTxt}</span>`:''}</div>
     <div class="ins-mb" id="insMbBalk" style="margin:8px 0 10px"><i data-insseg="potjes" style="left:0;width:${Math.min(PS.uit/Math.max(PS.potDeel,1)*100,100).toFixed(2)}%;background:${INS_SEG.potjes}"></i>${PS.potDeel>0?`<em data-instempo="${PS.potTempo}" style="left:${tp.toFixed(2)}%"></em>`:''}</div>
     ${rij('Vaste lasten', PS.vast, 'op hun datum', 'data-insvastrij')}
     ${rij('Potjes', PS.potDeel, 'variabel', 'data-inspotjesrij')}
@@ -33747,7 +33748,7 @@ function insMaandKaart(P, soort){
     const lab=P.maanden.length===1?ymFull(P.maanden[0]):P.label.toLowerCase();
     return `<div class="card" id="insMaand" data-insmaand="af" data-insuit="${uit}" data-insbudget="${bud}" data-insaf="${esc(P.maanden.join(','))}" data-vast="${S.cent.vast}" data-potjes="${S.cent.potjes}" data-zonder="${S.cent.zonder}" data-contant="${S.cent.contant}" data-totaal="${S.cent.totaal}">
       <div class="hlabel" style="margin:0 0 4px">${bud>0?'Budget':'Uitgegeven'} ${esc(lab)}</div>
-      <div class="row" style="justify-content:space-between;align-items:baseline;gap:8px" role="button" onclick="openInsTegel('uitgegeven')"><span><b style="font-size:var(--fs-lg)" data-insgetal>${euro0(uit)}</b>${bud>0?` <span class="muted" data-insgetal>van ${euro0(bud)}</span>`:''}</span>${bud>0?`<span class="small" style="font-weight:700;color:${over<0?'var(--amber)':'var(--green)'}" data-insgetal>${euro0(Math.abs(over))} ${over<0?'boven':'onder'} budget</span>`:''}</div>
+      <div class="row" style="justify-content:space-between;align-items:baseline;gap:8px" role="button" onclick="openInsTegel('uitgegeven')"><span><b class="hoofdbedrag" style="font-size:var(--fs-lg)" data-insgetal>${euro0(uit)}</b>${bud>0?` <span class="muted" data-insgetal>van ${euro0(bud)}</span>`:''}</span>${bud>0?`<span class="small" style="font-weight:700;color:${over<0?'var(--amber)':'var(--green)'}" data-insgetal>${euro0(Math.abs(over))} ${over<0?'boven':'onder'} budget</span>`:''}</div>
       <div class="ins-mb" style="margin:8px 0 4px">${segs}</div>
       <div class="ins-leg2">${delen.filter(d=>d.v!==0).map(d=>insLegRij(d.k, d.v)).join('')}</div>
       ${soort!=='alle'?`<div class="small" style="color:var(--mut2);margin-top:4px">Een budget is niet per soort te splitsen.</div>`:''}${insPersRegel(S)}${buitenRegel(P.maanden)}</div>`;
@@ -33783,7 +33784,7 @@ function insMaandKaart(P, soort){
     const vastLab=S.MBV?` <span class="ins-lock" data-vastsinds="${esc(S.MBV.op)}">vast sinds ${esc(new Date(S.MBV.op+'T12:00').toLocaleDateString('nl-NL',{day:'numeric',month:'short'}).replace('.',''))}</span>`:'';
     return `<div class="card" id="insMaand" data-insmaand="nu" data-insuit="${puit}" data-insbudget="${pbud}" data-instempoverschil="${dt}">
       ${insUitgegevenKop(S.U)}<div class="hlabel" style="margin:0 0 4px">Maandbudget ${esc(ymFull(m))}${vastLab}</div>
-      <div class="row" style="justify-content:space-between;align-items:baseline;gap:8px;cursor:pointer" role="button" data-insmaandkop onclick="openInsTegel('uitgegeven')"><span style="white-space:nowrap"><b style="font-size:var(--fs-lg)" data-insgetal>${euro0(puit)}</b> <span class="muted" data-insgetal>van ${euro0(pbud)} ${S.limiet?'inkomen-limiet':'potjes'}</span></span>${tempoTxt?`<span class="small" data-instempotxt data-insgetal style="white-space:nowrap;font-weight:700;color:${dt>0?'var(--amber)':'var(--green)'}">${tempoTxt}</span>`:''}</div>
+      <div class="row" style="justify-content:space-between;align-items:baseline;gap:8px;cursor:pointer" role="button" data-insmaandkop onclick="openInsTegel('uitgegeven')"><span style="white-space:nowrap"><b class="hoofdbedrag" style="font-size:var(--fs-lg)" data-insgetal>${euro0(puit)}</b> <span class="muted" data-insgetal>van ${euro0(pbud)} ${S.limiet?'inkomen-limiet':'potjes'}</span></span>${tempoTxt?`<span class="small" data-instempotxt data-insgetal style="white-space:nowrap;font-weight:700;color:${dt>0?'var(--amber)':'var(--green)'}">${tempoTxt}</span>`:''}</div>
       <div class="ins-mb" id="insMbBalk" style="margin:8px 0 ${pbud>0?16:4}px">${segs}${streep}</div>
       ${pbud>0?`<div class="small muted" data-instempopot="${pt}">tempo potjes <span data-insgetal>${euro0(pt)}</span> op ${esc(dagTxt)} (${pct}% van de maand)</div>`:''}
       <div class="ins-leg2" style="margin-top:8px"><div class="ins-legk">Uitgegeven</div><div class="ins-legk" data-inslegnog>Nog verwacht</div>${insLegPaar(legU.filter(d=>d.v!==0), legN.filter(d=>d.v!==0), m)}</div>
@@ -33815,7 +33816,7 @@ function insMaandKaart(P, soort){
   const fc=insSaldoEindRegel();
   return `<div class="card" id="insMaand" data-insmaand="nu" data-insuit="${uit}" data-insbudget="${bud}" data-instempoverschil="${dt}">
     <div class="hlabel" style="margin:0 0 4px">Maandbudget ${esc(ymFull(m))}${vastLab}</div>
-    <div class="row" style="justify-content:space-between;align-items:baseline;gap:8px;cursor:pointer" role="button" data-insmaandkop onclick="openInsTegel('uitgegeven')"><span style="white-space:nowrap"><b style="font-size:var(--fs-lg)" data-insgetal>${euro0(uit)}</b> <span class="muted" data-insgetal>van ${euro0(bud)}${soort==='alle'&&S.limiet?' inkomen-limiet':''}</span></span>${tempoTxt?`<span class="small" data-instempotxt data-insgetal style="white-space:nowrap;font-weight:700;color:${dt>0?'var(--amber)':'var(--green)'}">${tempoTxt}</span>`:''}</div>
+    <div class="row" style="justify-content:space-between;align-items:baseline;gap:8px;cursor:pointer" role="button" data-insmaandkop onclick="openInsTegel('uitgegeven')"><span style="white-space:nowrap"><b class="hoofdbedrag" style="font-size:var(--fs-lg)" data-insgetal>${euro0(uit)}</b> <span class="muted" data-insgetal>van ${euro0(bud)}${soort==='alle'&&S.limiet?' inkomen-limiet':''}</span></span>${tempoTxt?`<span class="small" data-instempotxt data-insgetal style="white-space:nowrap;font-weight:700;color:${dt>0?'var(--amber)':'var(--green)'}">${tempoTxt}</span>`:''}</div>
     ${inlegTxt}<div class="ins-mb" id="insMbBalk" style="margin:8px 0 ${bud>0?20:4}px">${segs}${streep}</div>
     <div class="ins-leg2"><div class="ins-legk">Uitgegeven</div><div class="ins-legk">Nog te gaan</div>
       ${insLegPaar(delen.filter(d=>d.v!==0), nog.filter(d=>d.v!==0), m)}
@@ -34723,7 +34724,7 @@ function insEruitGing(){
   const vakIn=`<div class="ins-eruitvak" data-eruitvak="uitinkomen" data-eruitvakbedrag="${uitIn}"${C?` data-eruitvakdelta="${dIn}"`:''}${S.doel>0?'':' style="grid-column:1/-1"'}><div class="l">Uit inkomen</div><div class="v">${euro0(uitIn)}</div>${pIn}<div class="s" data-eruitvakvergelijk${C?` style="color:${deltaKleur(dIn)}"`:''}>${C?`potjes <span style="white-space:nowrap">${deltaTxt(dIn)}</span> tegen vorige`:'nog geen vorige periode'}</div></div>`;
   const vakDoel=S.doel>0?`<div class="ins-eruitvak" data-eruitvak="doel" data-eruitvakbedrag="${S.doel}"><div class="l">Uit spaargeld</div><div class="v">${euro0(S.doel)}</div>${pDoel}<div class="s" data-eruitvakdoel>${esc(doelNamen.length>1?doelNamen.length+' doelen':(doelNamen[0]||'je spaardoelen'))}</div></div>`:'';
   return `<div class="card" id="insEruit" data-eruit="${E.totaal}" data-eruitopen="${open?1:0}" data-eruitpotjes="${S.potjes}" data-eruitvast="${S.vast}" data-eruitdoel="${S.doel}" data-eruiteenmalig="${S.eenmalig}"${C?` data-eruitvorigtotaal="${vt}" data-eruitvorigstart="${esc(C.W.start)}" data-eruitvorigtot="${esc(C.W.tot)}"`:''} style="padding:12px 13px${open?'':';cursor:pointer'}"${open?'':' role="button" onclick="eruitZetOpen(true)"'}>
-    <div class="row" data-eruitkop style="justify-content:space-between;gap:8px${open?';cursor:pointer':''}"${open?' role="button" onclick="event.stopPropagation();eruitZetOpen(false)"':''}><span class="hlabel" style="margin:0">Uitgegeven <span style="color:var(--teal);font-weight:700;display:inline-block;transform:rotate(${open?90:0}deg)">›</span></span><b data-eruittotaal>${euro0(E.totaal)}</b></div>${eruitBrugHtml(E)}
+    <div class="row" data-eruitkop style="justify-content:space-between;gap:8px${open?';cursor:pointer':''}"${open?' role="button" onclick="event.stopPropagation();eruitZetOpen(false)"':''}><span class="hlabel" style="margin:0">Uitgegeven <span style="color:var(--teal);font-weight:700;display:inline-block;transform:rotate(${open?90:0}deg)">›</span></span><b class="hoofdbedrag" data-eruittotaal>${euro0(E.totaal)}</b></div>${eruitBrugHtml(E)}
     ${open?`<div class="ins-eruitbalk">${balk}</div>
     ${zin?`<div class="small" data-eruitzin style="margin:2px 0 6px;line-height:1.45">${zin}</div>`:''}
     ${C?'':`<div class="small muted" data-eruitgeenvorige style="margin:2px 0 6px">nog geen vorige periode om mee te vergelijken</div>`}
@@ -36427,6 +36428,8 @@ function applyTheme(){
   const k=themeKey();
   if(k==='standaard') delete document.documentElement.dataset.theme;
   else document.documentElement.dataset.theme=k;
+  /* v563: de statusbalk van het toestel volgt de achtergrond van het thema */
+  const m=document.querySelector('meta[name="theme-color"]'); if(m) m.content=THEMES[k].bg;
 }
 function setTheme(k){
   if(!THEMES[k]) return;

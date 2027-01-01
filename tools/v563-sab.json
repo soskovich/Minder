@@ -1,0 +1,9 @@
+{"specs":["tests/v563.spec.js"],"timeout":120,"sabotages":[
+{"naam":"icoon weer naast label","zoek":"min-width:0;display:flex;flex-direction:column;align-items:center;text-align:center;","vervang":"text-align:center;"},
+{"naam":"niet gecentreerd","zoek":".nav a{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;","vervang":".nav a{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;"},
+{"naam":"menubalk kaartkleur","zoek":"--nav-bg:var(--bg); ","vervang":"--nav-bg:var(--card); "},
+{"naam":"statusbalk volgt thema niet","zoek":"if(m) m.content=THEMES[k].bg;","vervang":""},
+{"naam":"koppen weer schreef","zoek":".hoofdbedrag{font-family:var(--font-head)}","vervang":".hoofdbedrag,.hlabel{font-family:var(--font-head)}"},
+{"naam":"Inzichten zonder schreef","zoek":"<b class=\"hoofdbedrag\" data-eruittotaal>","vervang":"<b data-eruittotaal>"},
+{"naam":"hele kop van de budgetbalk schreef","zoek":"<span data-bbkop style=\"","vervang":"<span data-bbkop class=\"hoofdbedrag\" style=\""}
+]}
