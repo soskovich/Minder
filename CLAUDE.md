@@ -183,6 +183,18 @@ rij zonder functie, en op een periode-lezer die `SET.salVerdeling` rechtstreeks 
 ## Staande regels
 *(De redenering, de gemeten aanleiding en de valkuil per regel staan in `BESLISSINGEN.md` onder de
 genoemde versietag.)*
+- **v564: EEN MINTEKEN BLIJFT BIJ ZIJN BEDRAG, ONDER DE KNOP "VRAAG" SCHIJNT NIETS DOOR, EN TERUGBLIK TOONT ELKE AFSPRAAK EEN KEER; GEEN ENKEL GETAL** (`v564`,
+  gevraagd door de gebruiker; cache `minder-v564`). (1) `bedragHeel()` is de ENE plek: een MutationObserver op body zet om elk "−€424", "-€12" en "+€9" een
+  `<bedrag-heel>` (nowrap, een eigen element en geen span). GEMETEN: Chromium breekt af tussen elk van die tekens en €. De tekst verandert niet, wel de DOM: een tekstknoop met zo'n bedrag wordt
+  gesplitst (in een flex- of grid-vak blijft hij een kind), dus bind niet op `firstChild` of `childNodes` van zo'n element. `renderMaand()` roept hem zelf aan, voor de
+  pasmeting. "€5 + €3" (met spatie) is een optelling en mag wel afbreken. (2) De menubalk is 72,5px en `--nav-h` rekent met 73: in die halve pixel scheen de inhoud door;
+  `.grip-koopbalk::after` loopt achter de menubalk door. De schaduw boven de menubalk is weg (een grijze band in creme). (3) Een gemeten rij in Terugblik draagt naam, teken
+  en meting alleen in zijn kop, voluit zodra hij open is; `terugKeuzeRij(k, U, true)` is de inhoud zonder die drie. De namen achter "nog N" verdwijnen als hij open
+  is, en "Wat bij jou werkt" noemt alleen namen die nog niet als rij staan (`bijJouNamenHtml(staan)`). Dezelfde afspraak in twee periodes staat per periode, want de
+  uitkomst verschilt. Veld `.terug-veld`, knoppen `.terug-knoppen` (Bewaren / Overslaan). GEMELD, NIET GEWIJZIGD: de regel "waardoor" bij een tekort op Kiezen
+  (`kiesKrap()`) toont het saldo en de TWEE grootste afschrijvingen, dus hij telt niet op tot het tekort; Home telt alleen vragen over boekingen (`cijferVragen()`), Grip ook
+  meldingen en weekvragen (`gegevensTelling()`). Spec `v564.spec.js`, sabotages `tools/v564-sab.json` (draai `tools/sabotage.py` in een kloon: in een worktree is .git een
+  bestand en stopt hij).
 - **v563: HET ICOON STAAT BOVEN ZIJN LABEL, DE SYSTEEMBALKEN VOLGEN HET THEMA, EN ALLEEN HET HOOFDBEDRAG IS SCHREEF; GEEN ENKEL GETAL** (`v563`, gevraagd door
   de gebruiker; cache `minder-v563`). GEMETEN op 6d9cb06: het icoonvak was een inline-flex in een tekstregel, dus op 360 px stond het label van Home, Plan en Grip naast
   het icoon en dat van Inzichten eronder, en op 412 px alle vier ernaast. (1) `.nav a` is een kolom; de menubalk is op 360 EN 412 px 73px (was 73 en 58). (2)

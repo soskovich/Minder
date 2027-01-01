@@ -17,7 +17,7 @@ const terugblik = (page) => page.evaluate(() => { go('maand'); gripKiesTab('teru
   return { t: el ? el.innerText : '', vraag: [...document.querySelectorAll('[data-terugafsluitvraag]')].map((e) => ({ key: e.dataset.terugafsluitvraag, t: e.innerText,
     knoppen: [...e.querySelectorAll('[data-terugafsluit]')].map((b) => b.className + '|' + (b.getAttribute('aria-pressed') || '')) })),
     perioden: [...document.querySelectorAll('[data-terugperiode]')].map((e) => e.dataset.terugperiode),
-    rijen: [...document.querySelectorAll('[data-terugperiode] [data-terugkeuze]')].map((e) => ({ id: e.dataset.terugkeuze, s: e.dataset.terugstand, k: e.dataset.klasse, t: e.innerText })),
+    rijen: [...document.querySelectorAll('[data-terugperiode] [data-terugkeuze]')].map((e) => ({ id: e.dataset.terugkeuze, s: e.dataset.terugstand, k: e.dataset.klasse, t: ((e.closest('details[data-terugrij]') || { querySelector: () => null }).querySelector('summary') || { innerText: '' }).innerText + ' ' + e.innerText })),   // v564: naam, teken en meting staan in de kop van de rij
     log: [...document.querySelectorAll('[data-teruglog]')].map((e) => e.dataset.teruglog), tussen: !!document.querySelector('[data-tussenstand]') }; });
 
 test('a: geen lopende periode, EEN afsluitvraag zonder selectie; ja toont november (1–23) met ✗ en "telt niet mee"; later laat de vraag staan', async ({ page }) => {

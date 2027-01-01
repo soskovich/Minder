@@ -151,7 +151,7 @@ test.describe('v551 deel 2 · Grip compact', () => {
     expect(await H.onderViewport(page, 'maand')).toEqual([]);
   });
 
-  test('C2. "Wat speelde er?" op een niet gelukte rij opent de invoer en "Bewaar in je logboek"', async ({ page }) => {
+  test('C2. "Wat speelde er?" op een niet gelukte rij opent de invoer en "Bewaren"', async ({ page }) => {
     test.setTimeout(90000);
     await S.boot(page, { dag: '2026-12-23', kas: false, mis: true });
     await page.evaluate(() => { terugAfsluitJa('P:2026-11-24'); });
@@ -159,7 +159,7 @@ test.describe('v551 deel 2 · Grip compact', () => {
     const link = page.locator('[data-terugspeeldelink]').first();
     if (!(await link.count())) { test.info().annotations.push({ type: 'stand', description: 'geen niet gelukte keuze' }); return; }
     await page.evaluate(() => { try { closeSheet(); } catch (_) {} const l = document.querySelector('[data-terugspeeldelink]'); const d = l.closest('details'); for (let e = d.parentElement.closest('details'); e; e = e.parentElement.closest('details')) e.open = true; l.click(); });
-    const z = await page.evaluate(() => { const d = document.querySelector('[data-terugspeeldelink]').closest('details'); const v = d.querySelector('[data-terugspeelveld]'); const b = [...d.querySelectorAll('button')].find((x) => /Bewaar in je logboek/.test(x.textContent));
+    const z = await page.evaluate(() => { const d = document.querySelector('[data-terugspeeldelink]').closest('details'); const v = d.querySelector('[data-terugspeelveld]'); const b = [...d.querySelectorAll('button')].find((x) => /^Bewaren$/.test(x.textContent));
       return { open: d.open, veld: !!v && v.getBoundingClientRect().height > 0, knop: !!b && b.getBoundingClientRect().height > 0 }; });
     expect(z).toEqual({ open: true, veld: true, knop: true });
   });

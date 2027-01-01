@@ -1,0 +1,13 @@
+/* v564: waar breekt een bedrag af van zijn minteken? Loopt de schermen en de sheets langs op 320, 360 en 412 px. MINDER_EXPORT_11DEC1 (anders de v540-stand). */
+const fs = require('fs'); const { test } = require('../klok'); const { pinDatum } = require('../vaste-dag');
+test('breekt', async ({ page }) => { test.setTimeout(240000);
+  const p = process.env.MINDER_EXPORT_11DEC1; await page.route(u => u.hostname !== 'localhost', r => r.abort());
+  if (p) { const d = JSON.parse(fs.readFileSync(p, 'utf8')); d.set.theme = 'prive'; const ls = {}; for (const k of ['tx', 'ovr', 'own', 'accmeta', 'plan', 'set']) ls['minder_' + k] = JSON.stringify(d[k]);
+    await page.addInitScript((o) => { for (const k in o) localStorage.setItem(k, o[k]); }, ls); await pinDatum(page, '2027-01-01'); await page.goto('/index.html'); await page.waitForTimeout(1500); } else await require('../v540-stand').boot(page, {});
+  console.log('M basis', JSON.stringify(await page.evaluate(() => { const uit = {}; for (const t of ['-€12', '−€12', '+€12', '–€12']) { const e = document.createElement('div'); e.style.cssText = 'width:1px;position:absolute'; e.textContent = t; document.body.append(e); uit[t] = Math.round(e.offsetHeight / parseFloat(getComputedStyle(e).lineHeight)); e.remove(); } return uit; })));
+  const scan = () => page.evaluate(() => { const uit = [], W = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let n, tot = 0; while ((n = W.nextNode())) { for (const m of n.data.matchAll(/[-−+–]\s?€[\d.,]+/g)) { const r = document.createRange(); r.setStart(n, m.index); r.setEnd(n, m.index + m[0].length); const q = [...r.getClientRects()].filter(x => x.width > 0); if (!q.length) continue; tot++; if (new Set(q.map(x => Math.round(x.top))).size > 1) uit.push(n.data.trim().slice(0, 90)); } } return { tot, uit }; });
+  for (const w of [320, 360, 412]) { await page.setViewportSize({ width: w, height: 800 });
+    for (const t of ['dash', 'ins', 'vooruit', 'maand:zien', 'maand:begrijpen', 'maand:kiezen', 'maand:terugblik', 'vermogen', 'logboek', 'openMarge', 'openSalVerdeling', 'openKanIkBetalen', 'openTotSalaris', 'openVerwachtEind', 'openGripLagen', 'openGripFundament']) {
+      await page.evaluate(t => { try { closeSheet(); const [a, b] = t.split(':'); if (a.startsWith('open')) { if (a === 'openTotSalaris') openTotSalaris(rekBetaal()[0]); else window[a](); } else { go(a); closeSheet(); if (b) gripKiesTab(b); } document.querySelectorAll('.screen.active details').forEach(x => { x.open = true; }); } catch (e) { console.log(e.message); } }, t); await page.waitForTimeout(150);
+      const r = await scan(); console.log('M', w, t, r.tot, JSON.stringify([...new Set(r.uit)])); } }
+});

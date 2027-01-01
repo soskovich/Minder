@@ -1,0 +1,10 @@
+{"specs":["tests/v564.spec.js"],"timeout":150,"sabotages":[
+{"naam":"kier onder de balk weer open","zoek":"top:100%;height:24px;background:var(--bg)}","vervang":"top:100%;height:0;background:var(--bg)}"},
+{"naam":"schaduw boven het menu terug","zoek":"border-top:1px solid var(--ln2);display:flex;justify-content:space-around","vervang":"border-top:1px solid var(--ln2);box-shadow:0 -6px 24px rgba(0,0,0,.28);display:flex;justify-content:space-around"},
+{"naam":"minteken mag weer los","zoek":"bedrag-heel{white-space:nowrap}","vervang":"bedrag-heel{white-space:normal}"},
+{"naam":"flexvak valt uiteen","zoek":"if(F.childNodes.length>1 && /flex|grid/","vervang":"if(false && /flex|grid/"},
+{"naam":"naam weer dubbel in de open rij","zoek":"terugKeuzeRij(k, U, true)); });","vervang":"terugKeuzeRij(k, U)); });"},
+{"naam":"link blijft naast de vraag staan","zoek":"details[data-terugrij][open]>summary [data-terugspeeldelink],","vervang":""},
+{"naam":"kaal veld","zoek":"<input class=\"terug-veld\" ","vervang":"<input "},
+{"naam":"knoppen ongelijk","zoek":".terug-knoppen{display:grid;grid-template-columns:1fr 1fr;","vervang":".terug-knoppen{display:grid;grid-template-columns:2fr 1fr;"}
+]}
