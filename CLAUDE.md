@@ -195,7 +195,8 @@ genoemde versietag.)*
   onderweg (afgeschreven, niet bijgeschreven), klaar, laat. Alleen nog en onderweg tellen in de projectie (`kiesOverOpen()` in `openA`, met `vanBedrag`). HET
   NOODFONDS (`kiesNoodfonds()`) is wat er staat min de bevestigde overboekingen waarvan de AFSCHRIJVING nog niet gezien is; daarna telt alleen het saldo. `had`
   zijn de boekingen die er bij het bevestigen al stonden. Te laat: de keuze telt niet meer en het tekort komt terug. (6) Je afspraken: naam en "EUR 0 van EUR
-  50" (`kiesAfspRij()`), niet op koers eerst met het bedrag erboven; de volle kaart staat na een tik. (7) Al gekozen en Laten lopen staan op Kiezen
+  50" (`kiesAfspRij()`), met het AFGESPROKEN bedrag per periode ("EUR 0 van EUR 50 · eigen Space"), niet het bedrag over de hele
+  meetweken (EUR 58): dat staat achter het pijltje (`data-afspduur`), en de status blijft eraan hangen. Niet op koers eerst; de volle kaart staat na een tik. (7) Al gekozen en Laten lopen staan op Kiezen
   (`kiesEerderHtml()`), Je gedrag daarna in Terugblik; geen gegeven gewijzigd. (8) KIEZEN SCROLT: `gripTabPas()` slaat hem over en de knop "Stel een vraag over
   je geld" staat onder de inhoud (`.grip-koopbalk.los`). De regel "Kloppen mijn gegevens" staat alleen op Zien. Spec `v565.spec.js` (op GECONSTRUEERDE standen),
   sabotages `tools/v565-sab.json` (20 van 20 rood).

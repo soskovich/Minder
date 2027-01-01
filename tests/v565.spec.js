@@ -106,11 +106,12 @@ test('6. Al gekozen en Laten lopen staan op Kiezen en niet in Terugblik; er vera
   await S.tab(page, 'terugblik'); expect(await page.evaluate(() => document.querySelectorAll('#gripInhoud #gripAlGekozen, #gripInhoud #gripKiesLaten').length)).toBe(0); expect(await velden()).toBe(voor);
 });
 
-test('7. een afspraak toont naam en gebruikt van limiet; niet op koers staat eerst en zegt met hoeveel', async ({ page }) => {
+test('7. een afspraak toont naam en gebruikt van het afgesproken bedrag, niet van het bedrag over de meetweken; niet op koers staat eerst en zegt met hoeveel', async ({ page }) => {
   await S.boot(page); await page.evaluate(() => { const af = (id, cat, bedrag) => ({ id, ts: 5, op: '2026-12-24', sinds: '2026-12', soort: 'gedrag', oorzaak: 'catalogus', key: 'cat|' + cat, cat, mech: 'apart geld', sterkte: 'sterk', titel: cat + ' eigen Space', meet: { soort: 'som', bedrag, start: '2026-12-24' }, eind: '2027-01-27', van: '2026-12', tot: '2027-01' });
     SET.afspraken = [af('a1', 'kleding' in CATS ? 'kleding' : 'zorg', 50), af('a2', 'vices', 40)]; save(); window._gripCyc = null; }); await S.tab(page, 'kiezen');
-  const r = await page.evaluate(() => { const A = document.getElementById('gripAfsprakenPeriode'); return { kop: A.querySelector('.kv-kop').innerText.replace(/\s+/g, ' '), R: [...A.querySelectorAll('[data-afsprij]')].map((e) => ({ id: e.dataset.afsprij, st: e.dataset.afspstatus, t: e.querySelector('[data-afspgebruikt]').textContent, z: (e.querySelector('[data-afsprijzin]') || {}).textContent || '', M: (() => { const M = afspMeting(afsprakenLijst().find((a) => a.id === e.dataset.afsprij)); return [M.nu, M.lim]; })() })) }; });
-  expect(r.kop).toBe('Je afspraken, 1 van 2 op koers week 1 van 5'); expect(r.R.map((x) => x.id)).toEqual(['a2', 'a1']); for (const x of r.R) expect(x.t).toBe(`€${x.M[0]} van €${x.M[1]}`);
+  const r = await page.evaluate(() => { const A = document.getElementById('gripAfsprakenPeriode'); return { kop: A.querySelector('.kv-kop').innerText.replace(/\s+/g, ' '), R: [...A.querySelectorAll('[data-afsprij]')].map((e) => ({ id: e.dataset.afsprij, st: e.dataset.afspstatus, t: e.querySelector('[data-afspgebruikt]').textContent, z: (e.querySelector('[data-afsprijzin]') || {}).textContent || '', M: (() => { const M = afspMeting(afsprakenLijst().find((a) => a.id === e.dataset.afsprij)); return [M.nu, M.per, M.lim]; })(), duur: (e.querySelector('.kv-in [data-afspduur]') || {}).textContent || '' })) }; });
+  expect(r.kop).toBe('Je afspraken, 1 van 2 op koers week 1 van 5'); expect(r.R.map((x) => x.id)).toEqual(['a2', 'a1']); for (const x of r.R) { expect(x.M[2], 'invoer: het bedrag over de meetweken is een ander bedrag').not.toBe(x.M[1]); expect(x.t).toBe(`€${x.M[0]} van €${x.M[1]} · eigen Space`); expect(x.duur).toBe(`€${x.M[1]} per periode is €${x.M[2]} over de 5 weken die Minder meet.`); }
+  expect(r.R.map((x) => x.M[1])).toEqual([40, 50]);
   expect(r.R[0].M[0]).toBeGreaterThan(r.R[0].M[1]); expect(r.R[0].z).toBe(`€${r.R[0].M[0] - r.R[0].M[1]} boven je afspraak`); expect(r.R[1].z).toBe('');
 });
 
@@ -124,6 +125,13 @@ test('9. de kop is de bestaande marge, en zegt alleen "zonder eenmalig geld" als
   await nood(page); await page.evaluate(() => { const e = window.margeLopend; window.__echt = e; window.margeLopend = () => Object.assign({}, e(), { eenmMee: 0 }); renderMaand(); }); const lees = () => page.evaluate(() => [document.querySelector('[data-kiesmarge]').dataset.kiesmarge, document.querySelector('[data-kiesmarge]').textContent, Math.round(margeData().marge), Math.round(margeLopend().eenmMee)]);
   const a = await lees(); expect(+a[0]).toBe(a[2]); expect(a[3]).toBe(0); expect(a[1]).toMatch(/^(Tekort|Over) zonder eenmalig geld€/);
   await page.evaluate(() => { window.margeLopend = () => Object.assign({}, window.__echt(), { eenmMee: 500 }); renderMaand(); }); expect((await lees())[1]).not.toContain('zonder eenmalig');
+});
+
+test('7b. boven het afgesproken bedrag maar binnen de meetweken: op koers, en de rij zegt waarom; een aantal heet "1 van 4 keer"', async ({ page }) => {
+  await S.boot(page); await page.evaluate(() => { SET.afspraken = [{ id: 'a1', ts: 5, op: '2026-12-24', sinds: '2026-12', soort: 'gedrag', oorzaak: 'catalogus', key: 'cat|zorg', cat: 'zorg', mech: 'apart geld', sterkte: 'sterk', titel: 'Zorg eigen Space', meet: { soort: 'som', bedrag: 50, start: '2026-12-24' }, eind: '2027-01-27', van: '2026-12', tot: '2027-01' }]; save(); });
+  const r = await page.evaluate(() => { const a = SET.afspraken[0], M = afspMeting(a), e = window.afspMeting, rij = (o) => { window.afspMeting = () => Object.assign({}, M, o); const d = document.createElement('div'); d.innerHTML = kiesAfspRij(afspMeetItem(a)); window.afspMeting = e; return [d.querySelector('[data-afspgebruikt]').textContent, (d.querySelector('[data-afsprijzin]') || {}).textContent || '', d.querySelector('details').dataset.afspstatus]; };
+    return { som: rij({ nu: 54, X: 54 }), n: rij({ som: false, nu: 1, per: 4, lim: 5, X: 1 }), lim: M.lim }; });
+  expect(r.som).toEqual(['€54 van €50 · eigen Space', `binnen €${r.lim} over de 5 weken die Minder meet`, 'koers']); expect(r.n).toEqual(['1 van 4 keer · eigen Space', '', 'koers']);
 });
 
 for (const [w, h] of [[360, 640], [390, 844], [412, 915]]) test(`10. de maten op ${w}: niets loopt over, een lange naam duwt zijn lijn omlaag, de knop staat onder de inhoud`, async ({ page }) => {

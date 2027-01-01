@@ -85,9 +85,9 @@
    "vervang": "zonder=true"
   },
   {
-   "naam": "afspraak toont verwacht",
-   "zoek": "nu:afspEenh(M, M.nu), lim:",
-   "vervang": "nu:afspEenh(M, M.X+1), lim:"
+   "naam": "afspraak toont het bedrag over de meetweken",
+   "zoek": "lim:M.som?euro0(M.per):",
+   "vervang": "lim:M.som?euro0(M.lim):"
   },
   {
    "naam": "vaste hoogte van een rij",
