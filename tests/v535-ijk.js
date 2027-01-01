@@ -19,7 +19,7 @@ function ijk(k, nu, voor, N, V) {
   if (N && V && GRIP.includes(k)) {
     if (k !== 'grip-zien') return [[], []];
     const a = [].concat(...GRIP.map((g) => N[g] || [])).sort();
-    const b = zonder([].concat(...GRIP.map((g) => g === 'grip-terugblik' ? zonder(V[g] || [], TERUG_WEG) : (V[g] || []))), GRIP_WEG).sort();
+    const b = zonder([].concat(...GRIP.map((g) => g === 'grip-terugblik' ? zonder(V[g] || [], TERUG_WEG) : (V[g] || []))), GRIP_WEG.concat(N.vragen || [])).sort();   // v566: wat op Home als vraag staat, stond op Grip en is daar weg
     return [a, b];
   }
   if (k === 'grip-kiezen') return [[...nu].sort(), [...voor].sort()];
