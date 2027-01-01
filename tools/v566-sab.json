@@ -71,8 +71,8 @@
   },
   {
    "naam": "10 de naam breekt niet meer af",
-   "zoek": ".saldo-leg>span{min-width:0;overflow-wrap:anywhere;",
-   "vervang": ".saldo-leg>span{min-width:0;white-space:nowrap;"
+   "zoek": ".kv-rij .n{flex:1;min-width:0;font-weight:700;line-height:1.35;overflow-wrap:anywhere}",
+   "vervang": ".kv-rij .n{flex:1;min-width:0;font-weight:700;line-height:1.35;white-space:nowrap}"
   },
   {
    "naam": "11 de pil weer om de hele knop",
