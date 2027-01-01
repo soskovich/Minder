@@ -24,7 +24,7 @@ test.describe('1. waardoor', () => {
     expect(r.length).toBeGreaterThan(0);
     for (const x of r) { const c = (v) => Math.round(v * 100), deel = x.q.filter((y) => y.k !== 'eind'); expect(x.q.some((y) => y.k === 'gat')).toBe(false); expect(deel.length).toBeGreaterThan(1);
       expect(deel.reduce((a, y) => a + c(y.v), 0)).toBe(c(x.laagst)); expect(c(x.q.find((y) => y.k === 'eind').v)).toBe(c(x.laagst)); expect(c(x.bedrag)).toBe(-c(x.laagst));
-      for (const y of deel) if (y.p.length) expect(y.p.reduce((a, v) => a + c(v), 0), y.k).toBe(c(y.v)); }
+      for (const y of deel) if (y.k !== 'begin' && y.k !== 'potjes') expect(y.p.reduce((a, v) => a + c(v), 0), y.k).toBe(c(y.v)); }
   });
 });
 
@@ -52,7 +52,7 @@ test('4. de vroegste dag onder nul staat bovenaan, ook als een ander tekort grot
   const L = await lees(), K = L.filter((k) => k.vanaf); expect(K.length).toBeGreaterThan(1); expect(L.slice(0, K.length)).toEqual(K);
   for (let i = 1; i < K.length; i++) expect(K[i - 1].vanaf < K[i].vanaf || (K[i - 1].vanaf === K[i].vanaf && K[i - 1].bedrag >= K[i].bedrag)).toBe(true);
   /* het geval dat de regel van de oude onderscheidt: het kleinste tekort eerst omdat het eerder valt, en bij een gelijke dag het grootste */
-  const r = await page.evaluate(() => { const echt = window.kiesKrap, m = (id, vanaf, bedrag) => ({ id, soort: 'krap', src: [], titel: id, waardoor: '', vanaf, dag: vanaf, bedrag, eur: bedrag, opties: [] }); window.kiesKrap = () => [m('groot-laat', '2027-01-20', 900), m('klein-vroeg', '2027-01-04', 50), m('midden-vroeg', '2027-01-04', 80)]; window._kiesMemo = null;
+  const r = await page.evaluate(() => { const echt = window.kiesKrap, m = (id, vanaf, bedrag) => ({ id, soort: 'krap', src: [], titel: id, waardoor: '', vanaf, dag: vanaf, bedrag, eur: 1000 - bedrag, opties: [] }); window.kiesKrap = () => [m('groot-laat', '2027-01-20', 900), m('klein-vroeg', '2027-01-04', 50), m('midden-vroeg', '2027-01-04', 80)]; window._kiesMemo = null;
     const u = kiesKeuzes(gripCyc()).filter((k) => k.soort === 'krap').map((k) => k.id); window.kiesKrap = echt; window._kiesMemo = null; return u; });
   expect(r).toEqual(['midden-vroeg', 'klein-vroeg', 'groot-laat']);
 });

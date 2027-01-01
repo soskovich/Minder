@@ -216,7 +216,7 @@ test('h: een potje Abonnementen van EUR 14 haalt het signaal meteen weg, op elke
   const r = await page.evaluate(({ BET }) => {
     const add = (d, a, n) => { const t = { id: 'v535ab' + d + a, date: d, amount: -a, acc: BET, name: n, desc: n, typ: '', ref: '', src: 'csv', accName: '', refNums: [] }; categorize(t); TX.push(t); OVR[t.id] = 'abonnement'; };
     add('2026-11-26', 14, 'Netflix'); add('2026-12-02', 5, 'Icloud'); delete SET.budgets.abonnement; save(); render();
-    const alle = () => { go('maand'); closeSheet(); const o = []; for (const t of ['zien', 'begrijpen', 'kiezen', 'terugblik']) { gripKiesTab(t); o.push(...document.getElementById('gripInhoud').innerText.split('\n')); } openKiesNog(); o.push(...document.getElementById('sheet').textContent ? [...document.querySelectorAll('#kiesNog [data-kiestitel]')].map((e) => e.textContent) : []); closeSheet(); return o; };   // v558: ook de keuzes achter "nog N"
+    const alle = () => { go('maand'); closeSheet(); const o = []; for (const t of ['zien', 'begrijpen', 'kiezen', 'terugblik']) { gripKiesTab(t); o.push(...document.getElementById('gripInhoud').innerText.split('\n')); } gripKiesTab('kiezen'); openKiesNog(); o.push(...[...document.querySelectorAll('#gripKiesOpen [data-kiestitel]')].map((e) => e.textContent)); return o; };   // v565: "nog N" klapt uit op het scherm zelf
     const a = alle(); setCatBudget('abonnement', '14'); const b = alle(); return { a, b, pot: SET.budgets.abonnement };
   }, { BET: S.BET });
   const abo = (L) => L.filter((l) => /^(Potje )?Abonnementen\b/.test(l.trim()));
@@ -235,7 +235,7 @@ test('i: geen kaart "Te kiezen"; elk item op een plek, contant bij je gegevens, 
      Kiezen of achter "nog N"), administratie in Kloppen mijn gegevens (contant), of het staat op de kaart van de afspraak die al op dat potje
      loopt (gripNaarKeuze opent die kaart). Nergens weg en nergens dubbel. */
   const r = await page.evaluate(() => { go('maand'); closeSheet(); gripKiesTab('kiezen'); const C = gripCyc(), I = document.getElementById('gripInhoud');
-    const src = (w) => [...w.querySelectorAll('[data-kiessrc]')].flatMap((e) => e.dataset.kiessrc.split(' ').filter(Boolean)); const S1 = src(I); openKiesNog(); const S2 = src(document.getElementById('sheet')); closeSheet(); const alle = S1.concat(S2);
+    const src = (w) => [...w.querySelectorAll('[data-kiessrc]')].flatMap((e) => e.dataset.kiessrc.split(' ').filter(Boolean)); openKiesNog(); const alle = src(I);
     const loopt = afspLoopCats(), adm = gegevensTelling(C).G.map((x) => x.id);
     const naar = (id) => { gripNaarKeuze(id); const e = document.querySelector('#gripAfsprakenPeriode details[data-afsprij][open]'); const u = e ? e.dataset.afsprij : null; gripKiesTab('kiezen'); return u; };
     const kies = C.kies.map((x) => { const n = alle.filter((y) => y === x.id).length, k = gripKiesCat(x); if (n) return [x.id, 'keuze', n]; if (x.id === 'lo:contant:') return [x.id, 'gegevens', adm.filter((y) => /^adm:(kas|contant|kasmoment)$/.test(y)).length]; return [x.id, loopt.has(k) && naar(x.id) ? 'afspraak' : 'weg', 1]; });
@@ -294,15 +294,15 @@ test('j: "Andere patronen" alleen met een staaf; elk signaal op precies een plek
    "Wacht op oorzaak", geen lege kaart, geen regel "je budget klopt". Een correctie die je deed of liet staan staat onder Al gekozen. */
 test('k: Kiezen zonder Wacht op oorzaak; blok 1 verdwijnt als alles gedaan of afgewezen is, en de keuzes staan onder Al gekozen', async ({ page }) => {
   await S.boot(page, { dag: '2026-12-03' });
-  /* v558 (gemigreerd): elke open correctie is een keuze (corr:<id>) en de kaart staat erachter; Al gekozen staat in Terugblik */
+  /* v558 (gemigreerd): elke open correctie is een keuze (corr:<id>) en de kaart staat erachter; v565: Al gekozen staat weer op Kiezen */
   const kaarten = () => page.evaluate(() => { go('maand'); closeSheet(); gripKiesTab('kiezen'); const I = document.getElementById('gripInhoud'), ids = [...I.querySelectorAll('.card')].map((k) => k.id || '(zonder id)'), tekst = I.innerText;
     const keuzes = kiesKeuzes(gripCyc()).map((x) => x.id).filter((x) => x.startsWith('corr:')).map((x) => x.slice(5)); openKiesKaart('kiesbudget'); const kaart = !!document.querySelector('#kiesKaart #gripBudgetKloppen'); closeSheet();
-    gripKiesTab('terugblik'); const T = document.getElementById('gripInhoud'), al = !!T.querySelector('#gripAlGekozen');
+    gripKiesTab('kiezen'); const al = !!document.querySelector('#gripKiesEerder #gripAlGekozen'); gripKiesTab('terugblik'); const T = document.getElementById('gripInhoud');
     const leeg = [...T.querySelectorAll('[data-terugeerder] .card')].filter((k) => !k.innerText.replace(/^[^\n]*\n?/, '').trim()).map((k) => k.id || k.innerText.slice(0, 30));
-    return { ids, tekst, keuzes, kaart, al, leeg, open: (gripBudgetCorrecties() || { correcties: [] }).correcties.map((c) => c.id) }; });
+    gripKiesTab('kiezen'); return { ids, tekst, keuzes, kaart, al, leeg, open: (gripBudgetCorrecties() || { correcties: [] }).correcties.map((c) => c.id) }; });
   const a = await kaarten();
   expect(a.ids).not.toContain('gripWachtOorzaak'); expect(a.tekst).not.toMatch(/Wacht op oorzaak/i);
-  expect(a.ids).not.toContain('gripTeKiezen'); expect(a.ids).not.toContain('gripGedragKiezen'); expect(a.ids).not.toContain('gripAlGekozen');
+  expect(a.ids).not.toContain('gripTeKiezen'); expect(a.ids).not.toContain('gripGedragKiezen');
   expect(a.al).toBe(true); expect(a.leeg).toEqual([]);
   expect(a.tekst).not.toMatch(/Je budget klopt met je staven/);
   expect(a.open.length, 'invoer: er staat een correctie open').toBeGreaterThan(0);

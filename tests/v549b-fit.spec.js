@@ -84,7 +84,8 @@ for (const b of [...BACKUPS, ...GEPIND, ...OUDESYNC, ...RONDE3]) {
       if (s === 'maand') { const m = await eersteMelding(page); console.log('V549B eerste melding', b.naam, JSON.stringify(m));
         if (m && m.bodem > m.grens) fout.push(`Grip: eerste melding van Wat nu opvalt eindigt op ${m.bodem}, onder de koopbalk (${m.grens})`); }
       /* v551 (deel 2, punt 90): ook Kiezen en Terugblik passen boven de koopbalk (de meting schuift rijen naar "nog N"); na laden niets onder de viewport */
-      if (s === 'maand') for (const t of ['kiezen', 'terugblik']) { await page.evaluate((t) => { try { closeSheet(); } catch (_) {} gripKiesTab(t); }, t); await page.waitForTimeout(250);
+      if (s === 'maand') for (const t of ['terugblik']) {   // v565: Kiezen scrolt (keuze van de gebruiker)
+        await page.evaluate((t) => { try { closeSheet(); } catch (_) {} gripKiesTab(t); }, t); await page.waitForTimeout(250);
         await page.evaluate(() => { try { closeSheet(); } catch (_) {} }); const r2 = await H.pas(page, 'maand'); console.log('V549B fit', b.naam, 'Grip ' + t, JSON.stringify(r2));
         if (r2.bodem > r2.grens) fout.push(`Grip ${t}: onderkant ${r2.bodem} onder de koopbalk (${r2.grens})`);
         if (r2.scrollH > r2.clientH) fout.push(`Grip ${t}: scrollHeight ${r2.scrollH} > ${r2.clientH}`);

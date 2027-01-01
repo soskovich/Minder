@@ -36,7 +36,8 @@ for (const dag of ['2026-11-29', '2026-12-02']) test(`l (${dag}): blok 1 is alle
   expect(K.kies.filter((id) => punt1.test(id))).toEqual([]);
   /* v551 (deel 2): de kaarten staan in een kaart voor de hele tab (gripKiezenKaart), elk in een dichte rij */
   /* v558: en verder geen kaart; de keuzes en je afspraken staan in die ene kaart, administratie en Al gekozen elders */
-  expect(K.ids).toEqual(['gripKiezenKaart']);
+  /* v565: de keuze, je afspraken en wat je al koos zijn drie stukken; een kaart met een naam is alleen die van Eerder gekozen */
+  expect(K.ids.filter((x) => x !== '(zonder id)').every((x) => ['gripAlGekozen', 'gripKiesLaten'].includes(x))).toBe(true);
 });
 
 test('m: elk item uit punt 1 op zijn eigen plek', async ({ page }) => {

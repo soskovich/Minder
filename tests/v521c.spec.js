@@ -11,8 +11,8 @@ const VOOR = require('./v521c-voor.json');
 const regel = (page) => page.evaluate(() => { const r = maandRegels().find((x) => x.key === 'dekking'); const C = gripCyclusLees();
   return { status: r.status, gevolg: r.gevolg, kies: C.kies.map((x) => x.id) }; });
 const kiezenDom = (page) => page.evaluate(() => { go('maand'); gripKiesTab('kiezen'); const k = kiesKeuzes(gripCyc()).find((x) => x.src.includes('accept:dekking'));   // v558: de keuze draagt het id in src
-  const inDom = [...document.querySelectorAll('[data-kiessrc]')].some((e) => e.dataset.kiessrc.split(' ').includes('accept:dekking')) || (openKiesNog(), [...document.querySelectorAll('#kiesNog [data-kiessrc]')].some((e) => e.dataset.kiessrc.split(' ').includes('accept:dekking'))); closeSheet();
-  if (!!k !== inDom) throw new Error('de lijst en het scherm verschillen'); gripKiesTab('terugblik');   // Al gekozen staat in Terugblik
+  const inDom = [...document.querySelectorAll('[data-kiessrc]')].some((e) => e.dataset.kiessrc.split(' ').includes('accept:dekking')) || (openKiesNog(), [...document.querySelectorAll('#gripKiesOpen [data-kiessrc]')].some((e) => e.dataset.kiessrc.split(' ').includes('accept:dekking'))); closeSheet();
+  if (!!k !== inDom) throw new Error('de lijst en het scherm verschillen');   // v565: Al gekozen staat op Kiezen
   return { accept: inDom, al: [...document.querySelectorAll('#gripAlGekozen [data-afspraak]')].map((x) => x.dataset.afspraak + ':' + x.textContent.replace(/\s+/g, ' ').trim()) }; });
 
 test.describe('v521c', () => {

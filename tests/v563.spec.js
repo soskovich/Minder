@@ -6,7 +6,7 @@ const TABS = [['dash', 'Home'], ['ins', 'Inzichten'], ['vooruit', 'Plan'], ['maa
 const naar = (page, tab, thema) => page.evaluate(({ tab, thema }) => { SET.theme = thema; applyTheme(); closeSheet(); go(tab); closeSheet(); }, { tab, thema });
 /* elk zichtbaar element met eigen tekst in een schreefletter, in de kop, het scherm en de menubalk */
 const schreef = (page) => page.evaluate(() => [...document.querySelectorAll('.app-head *,.screen.active *,.nav *')].filter((e) => e.getClientRects().length && /Georgia/.test(getComputedStyle(e).fontFamily)
-  && [...e.childNodes].some((n) => n.nodeType === 3 && n.data.trim())).map((e) => ({ tekst: e.textContent.trim(), plek: ['data-totaalsaldo', 'data-eruittotaal', 'data-lagenkoptekst', 'data-kpigeldtekst', 'data-insgetal'].find((a) => e.hasAttribute(a)) || (e.closest('[data-bbkop]') ? 'data-bbkop' : '?') })));
+  && [...e.childNodes].some((n) => n.nodeType === 3 && n.data.trim())).map((e) => ({ tekst: e.textContent.trim(), plek: ['data-totaalsaldo', 'data-eruittotaal', 'data-lagenkoptekst', 'data-kpigeldtekst', 'data-insgetal', 'data-kiestekort'].find((a) => e.hasAttribute(a)) || (e.closest('[data-bbkop]') ? 'data-bbkop' : '?') })));
 
 for (const w of [360, 412]) test(`a · ${w}px: icoon boven label, gecentreerd en gelijk op alle vier de tabs`, async ({ page }) => {
   await page.setViewportSize({ width: w, height: 844 });
@@ -67,7 +67,7 @@ test('c2 · koppen zijn schreefloos, ook op de andere tabs van Grip en op de sch
     await page.evaluate((t) => { gripKiesTab(t); closeSheet(); }, t);
     koppen += await page.locator('#s-maand .hlabel').count();
     /* de budgetbalk staat alleen op Zien en Begrijpen (v549) */
-    expect((await schreef(page)).map((x) => x.plek), t).toEqual(t === 'zien' || t === 'begrijpen' ? ['data-bbkop'] : []);
+    expect((await schreef(page)).map((x) => x.plek), t).toEqual(t === 'zien' || t === 'begrijpen' ? ['data-bbkop'] : t === 'kiezen' && await page.locator('[data-kiestekort]').count() ? ['data-kiestekort'] : []);   // v565: het tekort op Kiezen
   }
   expect(koppen).toBeGreaterThan(3);      // invoermeting: er staan koppen
   for (const s of ['vermogen', 'set', 'tx', 'logboek']) { await naar(page, s, 'prive'); expect(await schreef(page), s).toEqual([]); }

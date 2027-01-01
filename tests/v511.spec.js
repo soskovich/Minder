@@ -46,7 +46,7 @@ test('v511 b: "Op je salarisdag eerst €X opzij" toont het bedrag van het momen
       /* v534 (C5): Mee uit vorige periode staat in de sheet achter de regel in Terugblik */
       const te = tekst('#gripInhoud [data-kies],#gripInhoud [data-kieskeuze]'), alle = (document.getElementById('gripInhoud').innerText.match(/Op je salarisdag eerst €[\d.]+ opzij/g) || []);
       let al = tekst('#gripAlGekozen [data-kiesgekozen]');
-      gripKiesTab('terugblik'); if (eraEenheidNu()) { al = tekst('#gripAlGekozen [data-kiesgekozen]'); alle.push(...(document.getElementById('gripInhoud').innerText.match(/Op je salarisdag eerst €[\d.]+ opzij/g) || [])); }   // v558: in de salarisperiode staat Al gekozen in Terugblik
+      gripKiesTab('terugblik'); if (eraEenheidNu()) { alle.push(...(document.getElementById('gripInhoud').innerText.match(/Op je salarisdag eerst €[\d.]+ opzij/g) || [])); }   // v565: Al gekozen staat weer op Kiezen
       openGripMee(); const mee = tekst('#gripMeeSheet [data-kiesmee]'); alle.push(...(document.getElementById('gripMeeSheet').innerText.match(/Op je salarisdag eerst €[\d.]+ opzij/g) || [])); closeSheet();
       return { te, al, mee, alle }; });
     /* een gemaakte keuze staat op een plek: in november bij Al gekozen, op 1 dec bij Mee uit vorige periode; nooit bij Te kiezen */

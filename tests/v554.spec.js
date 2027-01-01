@@ -15,6 +15,8 @@ const lees = (page) => page.evaluate(() => {
     for (const o of document.querySelectorAll('#s-maand [data-begrow="vast"] [data-begvastoverig]')) { while (o.previousElementSibling && !o.previousElementSibling.classList.contains('hlabel')) o.previousElementSibling.remove(); o.remove(); }
     for (const q of ['#gripGegevens', '[data-keuzesopen]', '[data-tabkeuzes]', '[data-terugeerder]', '[data-margevorige]']) for (const e of document.querySelectorAll('#s-maand ' + q)) e.remove();
     const tab = [...document.querySelectorAll('#gripTabs *')].filter((e) => !e.children.length || /^Kiezen/.test(e.textContent.trim())).find((e) => /^Kiezen/.test(e.textContent.trim())); if (tab) tab.textContent = 'Kiezen';
+    /* v565: op Kiezen staat in de kop alleen de marge en onderaan de knop met een andere tekst (tests/v565.spec.js) */
+    if (kiezen) for (const e of document.querySelectorAll('#gripKopRegel > summary, #gripKoopbalk')) e.remove();
     if (kiezen) document.getElementById('gripInhoud').innerHTML = ''; document.getElementById('gripInhoud').classList.remove('zien-krap'); };
   /* v560: wat die ronde bewust veranderde gaat er aan beide kanten uit en staat in tests/v560.spec.js: de kaart Uitgegeven op Inzichten, en het woord voor
      een categorie zonder bedrag ("zonder potje" heet "zonder budget"). */

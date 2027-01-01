@@ -183,6 +183,22 @@ rij zonder functie, en op een periode-lezer die `SET.salVerdeling` rechtstreeks 
 ## Staande regels
 *(De redenering, de gemeten aanleiding en de valkuil per regel staan in `BESLISSINGEN.md` onder de
 genoemde versietag.)*
+- **v565: KIEZEN IS EEN KEUZE TEGELIJK MET HAAR GEVOLG IN EURO'S, BEVESTIGEN LEGT ALLEEN JE KEUZE VAST, EN WAT JE AL KOOS STAAT OP KIEZEN** (`v565`, gevraagd
+  door de gebruiker met een schermafdruk; cache `minder-v565`). Alleen in de salarisperiode (`gripKiezenEra()`). (1) De kop is `margeLopend().marge`, de
+  bestaande marge; "zonder eenmalig geld" alleen als er geen eenmalig inkomen in zit (`gripKopMarge()`). (2) VOLGORDE (`kiesKeuzesKern()`): eerst wat een dag
+  onder nul heeft (`vanaf`), vroegste dag eerst, bij dezelfde dag het grootste tekort; daarna op effect in euro's. Een keuze staat open met rondjes
+  (`kiesOpenHtml()`, `data-kiesfocus`), de andere als rij; NIETS AANGEVINKT, de knop is uit tot je kiest (`window._kiesKeus`, alleen weergave). Een optie die
+  eerst nog een bedrag vraagt heet "Verder" (`kiesVerder()`). (3) "Waardoor?" (`kiesWaardoorData()`) is `liqRekOpbouw(betaalPlan().Lp, rekening)` met elke
+  post: de som is op de cent het tekort, een verschil staat er als eigen regel. (4) Een aanvulling (`kiesAanvulOptie()`) leest de bronnen van het betaalplan
+  plus je noodfonds voor wat die niet dragen; kan je noodfonds het niet heel dragen, dan zegt de optie wat er ontbreekt. (5) BEVESTIGEN BOEKT NIETS:
+  `SET.kiesOver=[{van, naar, bedrag, delen, voor, op, had}]` (`kiesOverZet()`), los van `SET.betaalPlan`. `kiesOverStand()` volgt de twee kanten apart: nog,
+  onderweg (afgeschreven, niet bijgeschreven), klaar, laat. Alleen nog en onderweg tellen in de projectie (`kiesOverOpen()` in `openA`, met `vanBedrag`). HET
+  NOODFONDS (`kiesNoodfonds()`) is wat er staat min de bevestigde overboekingen waarvan de AFSCHRIJVING nog niet gezien is; daarna telt alleen het saldo. `had`
+  zijn de boekingen die er bij het bevestigen al stonden. Te laat: de keuze telt niet meer en het tekort komt terug. (6) Je afspraken: naam en "EUR 0 van EUR
+  50" (`kiesAfspRij()`), niet op koers eerst met het bedrag erboven; de volle kaart staat na een tik. (7) Al gekozen en Laten lopen staan op Kiezen
+  (`kiesEerderHtml()`), Je gedrag daarna in Terugblik; geen gegeven gewijzigd. (8) KIEZEN SCROLT: `gripTabPas()` slaat hem over en de knop "Stel een vraag over
+  je geld" staat onder de inhoud (`.grip-koopbalk.los`). De regel "Kloppen mijn gegevens" staat alleen op Zien. Spec `v565.spec.js` (op GECONSTRUEERDE standen),
+  sabotages `tools/v565-sab.json` (20 van 20 rood).
 - **v564: EEN MINTEKEN BLIJFT BIJ ZIJN BEDRAG, ONDER DE KNOP "VRAAG" SCHIJNT NIETS DOOR, EN TERUGBLIK TOONT ELKE AFSPRAAK EEN KEER; GEEN ENKEL GETAL** (`v564`,
   gevraagd door de gebruiker; cache `minder-v564`). (1) `bedragHeel()` is de ENE plek: een MutationObserver op body zet om elk "−€424", "-€12" en "+€9" een
   `<bedrag-heel>` (nowrap, een eigen element en geen span). GEMETEN: Chromium breekt af tussen elk van die tekens en €. De tekst verandert niet, wel de DOM: een tekstknoop met zo'n bedrag wordt
