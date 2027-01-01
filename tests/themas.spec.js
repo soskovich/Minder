@@ -77,7 +77,7 @@ test.describe('b · de hele app volgt', () => {
   test('de onderbalk en de kaarten kleuren mee', async ({ page }) => {
     await boot(page, 'dash');
     const meet = () => page.evaluate(() => {
-      const nav = document.querySelector('.nav'), pill = document.querySelector('.nav a.on'), card = document.querySelector('#s-dash .card');
+      const nav = document.querySelector('.nav'), pill = document.querySelector('.nav a.on .i'), card = document.querySelector('#s-dash .card');
       return { nav: getComputedStyle(nav).backgroundColor, pill: getComputedStyle(pill).backgroundColor,
                card: getComputedStyle(card).backgroundColor, blur: getComputedStyle(card).backdropFilter };
     });

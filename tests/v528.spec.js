@@ -100,9 +100,16 @@ test('Home: de laatste 7 zonder eigen overboekingen, kastelling of gemarkeerde d
   expect(na.ids).not.toContain(na.weg);
 });
 
+/* v566: de vragen staan met hooguit drie rijen op Home; zonder vragen past Home als voorheen, met vragen houdt de lijst zijn minimum van drie rijen en scrolt de pagina */
+const geenVragen = (page) => page.evaluate(() => { gegevensTelling = () => ({ S: [], Q: [], G: [], n: 0 }); save(); go('dash'); renderDash(); });
+test('Home met drie vragen of meer: de recente lijst houdt precies drie rijen, de rest achter de knop', async ({ page }) => {
+  await home(page, '2026-11-27', { width: 360, height: 700 });
+  const r = await page.evaluate(() => { go('dash'); renderDash(); return { v: document.querySelectorAll('#homeVragen [data-vraagrij]').length, z: [...document.querySelectorAll('#homeRecent [data-recentrij]')].filter((e) => e.style.display !== 'none').length, t: document.querySelector('[data-recenttoggle]').textContent }; });
+  expect(r).toEqual({ v: 3, z: 3, t: 'Nog 4 boekingen' });
+});
 for (const vp of [{ width: 360, height: 700 }, { width: 390, height: 844 }]) {
   test(`Home: ingeklapt past tussen de lijst en de navbalk op ${vp.width}×${vp.height}, zichtbaar + achter de knop = 7`, async ({ page }) => {
-    await home(page, '2026-11-27', vp);
+    await home(page, '2026-11-27', vp); await geenVragen(page);
     const r = await page.evaluate(() => { const list = document.getElementById('homeRecent'), nav = document.querySelector('.nav');
       const rows = [...list.querySelectorAll('[data-recentrij]')];
       const zicht = rows.filter((el) => el.style.display !== 'none').length;
@@ -121,7 +128,7 @@ for (const vp of [{ width: 360, height: 700 }, { width: 390, height: 844 }]) {
 /* v528b: met de lijst DICHT scrolt Home niet (de echte maat, inclusief de opvulling onder de body). Minimaal 3 rijen. */
 for (const vp of [{ width: 360, height: 700 }, { width: 390, height: 844 }]) {
   test(`Home: scrolt niet met de lijst dicht op ${vp.width}×${vp.height}`, async ({ page }) => {
-    await home(page, '2026-11-27', vp);
+    await home(page, '2026-11-27', vp); await geenVragen(page);
     const r = await page.evaluate(async () => {
       go('dash'); renderDash();
       await new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(res)));
@@ -144,7 +151,7 @@ test('Home: "Nog N boekingen ▾" opent de rest op zijn plek, en de keuze blijft
   await page.click('#homeRecent [data-recenttoggle]');
   const open = await page.evaluate(() => { const l = document.getElementById('homeRecent'); const rows = [...l.querySelectorAll('[data-recentrij]')];
     const tog = l.querySelector('[data-recenttoggle]'); return { zicht: rows.filter((el) => el.style.display !== 'none').length, open: !!SET.homeRecentOpen, tog: tog.textContent, opgeslagen: JSON.parse(localStorage.getItem('minder_set') || '{}').homeRecentOpen }; });
-  expect(open.zicht).toBe(7); expect(open.open).toBe(true); expect(open.tog).toMatch(/Minder/); expect(open.opgeslagen).toBe(true);
+  expect(open.zicht).toBe(7); expect(open.open).toBe(true); expect(open.tog).toMatch(/minder/); expect(open.opgeslagen).toBe(true);
   // herladen: nog steeds open
   await page.reload(); await page.evaluate(() => { go('dash'); renderDash(); });
   const na = await page.evaluate(() => { const l = document.getElementById('homeRecent'); const rows = [...l.querySelectorAll('[data-recentrij]')];

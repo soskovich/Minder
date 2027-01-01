@@ -147,7 +147,7 @@ test.describe('H · Home telt wat Vermogen toont', () => {
       return { t, rijen: [...bez.querySelectorAll('.cz-pot')].length, schulden: document.querySelectorAll('[data-schuldrij]').length }; });
     // invoer: vijf rijen (rekeningen, drie bezittingen, de leaseauto) en twee uitgeleende bedragen
     expect(r.rijen).toBe(7);
-    expect(r.t).toBe('5 bezittingen · 2 uitgeleend · 2 schulden');
+    expect(r.t).toBe('5 bezittingen, 2 uitgeleend, 2 schulden');
     expect(r.schulden).toBe(2);
   });
   test('Recent toont een opgeschoonde naam, de bankomschrijving staat in de details', async ({ page }) => {

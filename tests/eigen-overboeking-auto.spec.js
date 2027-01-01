@@ -93,6 +93,7 @@ test.describe('E7 · een overboeking tussen eigen rekeningen telt nooit als uitg
   });
   test('eenmalige melding bij de eerste herkenning, met wat eerder als uitgave telde', async ({ page }) => {
     await grip(page);
+    await page.waitForFunction(() => !_boekhoudOpen && !_boekPlan && !window._ctrlTimer);   // de boekhouding van de eerste render mag niet tussen de drie boekingen door lopen
     const id = await voeg(page, 'From Reservering to Leefgeld', -150);
     await zonderPotje(page, id);
     await voeg(page, 'From Leefgeld to Reservering', -60);

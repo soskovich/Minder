@@ -16,6 +16,7 @@ test.describe('blok 20: salaris over vast, potjes en opzij', () => {
   });
   test('leest alleen: geen setItem, en SET is na het lezen gelijk', async ({ page }) => {
     await S.boot(page);
+    await page.waitForFunction(() => !_boekhoudOpen && !_boekPlan && !window._ctrlTimer);   // de uitgestelde boekhouding van het tekenen zelf (v554) is geen schrijver van dit blok
     const r = await page.evaluate(async () => { const voor = JSON.stringify(SET); let n = 0; const o = Storage.prototype.setItem;
       Storage.prototype.setItem = function () { n++; return o.apply(this, arguments); };
       try { diagSalarisVerdeling(); await diagTekst(); } finally { Storage.prototype.setItem = o; }

@@ -266,15 +266,15 @@ test.describe('f · de regel staat in de opbouw-sheet, bij het saldo', () => {
       const zin = saldoAchterZinnen().join(' ').replace(/<[^>]*>/g, '');
       const d = document.createElement('div');
       renderDash();
-      /* v378: op Home staat de zin achter de i van het label "bijgewerkt", niet meer als regel */
-      d.innerHTML = NOTES.saldoachter || ''; const hero = (d.firstChild && d.firstChild.textContent || '').trim();
+      /* v566: de zin staat in het overzicht achter het saldoblok, niet meer achter een i op Home */
+      openBalances(); const hero = document.querySelector('#sheet [data-saldoachterzin]').innerText.trim(), label = !!document.querySelector('#sheet [data-bijgewerkt]'); closeSheet();
       d.innerHTML = saldoAchterRegel(); const sheet = d.innerText.trim();
       return { zin, hero, sheet, opHome: (document.getElementById('s-dash').innerText.match(/nieuwste boeking erop/g) || []).length,
-        label: !!document.querySelector('#s-dash [data-bijgewerkt]') };
+        label };
     });
-    expect(r.hero).toBe(r.zin);        // de popover verzint niets
+    expect(r.hero).toBe(r.zin);        // het overzicht verzint niets
     expect(r.sheet).toBe(r.zin);       // de sheet ook niet
-    expect(r.opHome).toBe(0);          // v378: op Home alleen het label, de zin staat in de popover
+    expect(r.opHome).toBe(0);          // op Home staat de zin niet
     expect(r.label).toBe(true);
   });
 
@@ -285,10 +285,10 @@ test.describe('f · de regel staat in de opbouw-sheet, bij het saldo', () => {
   test('het label heeft geen eigen tik en geen kleur', async ({ page }) => {
     await boot(page, { accmeta: { [MAIN]: { balance: 4000, date: dagenGeleden(9) } },
       set: { manualBal: {} }, laatsteTx: 3 });
-    const h = await page.evaluate(() => { renderDash(); return document.querySelector('#s-dash [data-bijgewerkt]').outerHTML; });
+    const h = await page.evaluate(() => { renderDash(); openBalances(); const e = document.querySelector('#sheet [data-bijgewerkt]'); return e.outerHTML + ' kleur ' + (getComputedStyle(e).color === getComputedStyle(e.parentElement).color); });
     expect((h.match(/onclick="([^"]*)"/g) || []).every((x) => /showTip/.test(x))).toBe(true);
     expect(h).not.toMatch(/--amber|--red|--green/);
-    expect(h).toContain('var(--mut)');
+    expect(h).toContain('kleur true');   // dezelfde gedempte kleur als de regel waar hij in staat
   });
 
   test('bij een onbekend saldo staat hij er niet: dan is er al een andere melding', async ({ page }) => {
