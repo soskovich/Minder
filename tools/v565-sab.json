@@ -1,0 +1,108 @@
+{
+ "specs": [
+  "tests/v565.spec.js"
+ ],
+ "timeout": 240,
+ "sabotages": [
+  {
+   "naam": "volgorde weer op effect",
+   "zoek": "(a.vanaf?0:1)-(b.vanaf?0:1) || (a.vanaf?String(a.vanaf).localeCompare(String(b.vanaf)) || b.bedrag-a.bedrag:0) || b.eur-a.eur",
+   "vervang": "b.eur-a.eur"
+  },
+  {
+   "naam": "gelijke dag zonder grootste bedrag",
+   "zoek": "|| b.bedrag-a.bedrag:0)",
+   "vervang": ":0)"
+  },
+  {
+   "naam": "noodfonds trekt niets af",
+   "zoek": "vrij:Math.max(bpR2(g-wacht),0)}",
+   "vervang": "vrij:g}"
+  },
+  {
+   "naam": "noodfonds trekt ook na de afschrijving af",
+   "zoek": "bedrag:o.S.naarRest, vanBedrag:o.S.vanRest",
+   "vervang": "bedrag:o.S.naarRest, vanBedrag:o.bedrag"
+  },
+  {
+   "naam": "afschrijving alleen telt niet",
+   "zoek": "if(u){ vanRest=0; dag=String(u.date).slice(0,10); }",
+   "vervang": "if(false){ vanRest=0; }"
+  },
+  {
+   "naam": "oude boekingen tellen mee",
+   "zoek": "&& !had.has(t.id))",
+   "vervang": "&& true)"
+  },
+  {
+   "naam": "klaar telt nog in de projectie",
+   "zoek": "return kiesOverLijst().filter(o=>o.S.stand==='nog' || o.S.stand==='onderweg').map(",
+   "vervang": "return kiesOverLijst().map(o=>Object.assign({},o,{S:Object.assign({},o.S,o.S.stand==='klaar'?{naarRest:o.bedrag}:{})})).filter(o=>o.S.stand!=='laat').map("
+  },
+  {
+   "naam": "laat blijft tellen",
+   "zoek": "return {vanRest, naarRest, dag, stand:!vanRest && !naarRest?'klaar':vd>grens?'laat'",
+   "vervang": "return {vanRest, naarRest, dag, stand:!vanRest && !naarRest?'klaar':false?'laat'"
+  },
+  {
+   "naam": "eerste optie aangevinkt",
+   "zoek": "${keus===o?' checked':''}",
+   "vervang": "${keus===o||k===0?' checked':''}"
+  },
+  {
+   "naam": "knop altijd aan",
+   "zoek": "${keus?'':' disabled'} onclick=\"kiesBevestig()\"",
+   "vervang": "${keus?'':''} onclick=\"kiesBevestig()\""
+  },
+  {
+   "naam": "bevestigen verlaagt het noodfonds",
+   "zoek": "SET.kiesOver=B; save();",
+   "vervang": "SET.kiesOver=B; SET.nfToegewezen-=tot; save();"
+  },
+  {
+   "naam": "bevestigen in het betaalplan",
+   "zoek": "vastA=((V&&V.plan.overboekingen)||[]).filter(o=>o.aanvul)",
+   "vervang": "vastA=((V&&V.plan.overboekingen)||[]).concat(kiesA).filter(o=>o.aanvul)"
+  },
+  {
+   "naam": "waardoor laat posten weg",
+   "zoek": "const rijen=Q.rijen.map(y=>{ const per=",
+   "vervang": "const rijen=Q.rijen.slice(0,1).map(y=>{ const per="
+  },
+  {
+   "naam": "waardoor mist een post na de dag",
+   "zoek": "z.d>R.dag || !v) continue;",
+   "vervang": "z.d>=R.dag || !v) continue;"
+  },
+  {
+   "naam": "terugblik houdt Al gekozen",
+   "zoek": "gripKiezenNieuw(gripCyc(), 'gedrag')",
+   "vervang": "gripKiezenNieuw(gripCyc(), 'gekozen')"
+  },
+  {
+   "naam": "kop altijd zonder eenmalig",
+   "zoek": "zonder=Math.abs(+M.eenmMee||0)<1",
+   "vervang": "zonder=true"
+  },
+  {
+   "naam": "afspraak toont verwacht",
+   "zoek": "nu:afspEenh(M, M.nu), lim:",
+   "vervang": "nu:afspEenh(M, M.X+1), lim:"
+  },
+  {
+   "naam": "vaste hoogte van een rij",
+   "zoek": ".kv-rij{display:flex;align-items:center;gap:10px;min-height:48px;",
+   "vervang": ".kv-rij{display:flex;align-items:center;gap:10px;height:48px;box-sizing:border-box;"
+  },
+  {
+   "naam": "knop weer vast",
+   "zoek": ".grip-koopbalk.los{position:static;",
+   "vervang": ".grip-koopbalk.los{"
+  },
+  {
+   "naam": "te klein noodfonds zwijgt",
+   "zoek": "if(rest>0) gevolg.push(",
+   "vervang": "if(false) gevolg.push("
+  }
+ ]
+}

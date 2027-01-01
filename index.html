@@ -728,7 +728,12 @@ label.fld{display:block;font-size:var(--fs-sm);color:var(--mut);margin:14px 0 6p
 /* v549 (Minder compact): een dichtklapbare sectie met de samenvatting in de kop (vak()), de regel-vorm van een lijst (.lregel) en de tegelregel
    op een regel. De inhoud van een dichte sectie staat wel in de DOM (verborgen), zodat tests en tellers dezelfde gegevens lezen. */
 /* v558: een optie van een keuze (soort, effect, handeling) en de sterkte van een afspraak */
-[data-kieskeuze]>summary [data-kiestitel]{white-space:normal}[data-kieskeuze]>summary .kz-een:first-child{white-space:normal}.kz-nr{width:20px;height:20px;border-radius:50%;background:var(--card2);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:var(--fs-xs);flex:none}.kz-opt.btn{display:block;width:100%;text-align:left;white-space:normal;padding:8px 11px;margin:0 0 6px;font-size:var(--fs-sm);line-height:1.35;font-weight:400}.kz-optk{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:2px}.kz-optk [data-kieseffect]{font-weight:700;text-align:right;min-width:0;overflow-wrap:anywhere}.kz-optt{display:block;overflow-wrap:anywhere}.kiezen-krap details.kz-rij>summary{padding:4px 0}.kiezen-krap [data-kieskeuze] .small,.kiezen-krap [data-afsprij] .small{line-height:1.25}.kiezen-krap #gripKiezenKaart{padding-top:9px;padding-bottom:7px}.kiezen-krap #gripKiezenKaart .kz-blok{margin-top:7px}.kiezen-krap #gripKiezenKaart .row.small{padding:4px 0!important}.kiezen-mini [data-kieskeuze]:not([open])>summary [data-kiestitel]{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.kiezen-mini details.kz-rij>summary{padding:2px 0}.kz-type{color:var(--mut);background:var(--card)}.kz-chip.kz-st-sterk{color:var(--teal)}.kz-chip.kz-st-gemiddeld{color:var(--txt)}.kz-chip.kz-st-zwak{color:var(--mut2)}
+.kz-opt.btn{display:block;width:100%;text-align:left;white-space:normal;padding:8px 11px;margin:0 0 6px;font-size:var(--fs-sm);line-height:1.35;font-weight:400}.kz-optk{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:2px}.kz-optk [data-kieseffect]{font-weight:700;text-align:right;min-width:0;overflow-wrap:anywhere}.kz-optt{display:block;overflow-wrap:anywhere}.kz-chip.kz-st-sterk{color:var(--teal)}.kz-chip.kz-st-gemiddeld{color:var(--txt)}.kz-chip.kz-st-zwak{color:var(--mut2)}
+/* v565: Kiezen. Een keuze open met rondjes, de rest als rij; afspraken en eerder gekozen in een kaart met lijnen */
+.grip-koopbalk.los{position:static;transform:none;border-top:0;background:none;padding:6px 0 4px;max-width:none}.grip-koopbalk.los::after{display:none}.grip-koopbalk.los .grip-koop{min-height:48px;color:var(--teal);font-weight:700}
+.kv-kop{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:0 2px 8px;color:var(--mut)}.kv-kop>span:last-child:not(:first-child){white-space:nowrap}.kv-blok{margin-bottom:18px}.kv-bedrag{font-size:40px;font-weight:800;line-height:1.1;color:var(--red);white-space:nowrap;font-variant-numeric:lining-nums}.kv-titel{font-size:var(--fs-lg);font-weight:800;line-height:1.3;overflow-wrap:anywhere}
+.kv-opt{display:flex;gap:12px;align-items:center;background:var(--card);border:1.5px solid var(--ln2);border-radius:14px;padding:12px 14px;margin-bottom:8px;cursor:pointer;min-height:44px}.kv-opt:has(input:checked){border-color:var(--teal)}.kv-opt:focus-within{outline:2px solid var(--teal);outline-offset:2px}.kv-opt input{appearance:none;-webkit-appearance:none;flex:none;width:20px;height:20px;margin:0;border:1.5px solid var(--mut);border-radius:50%;background:transparent;outline:none}.kv-opt input:checked{border:6px solid var(--teal)}.kv-opt>span{min-width:0;overflow-wrap:anywhere}.kv-opt b{display:block;line-height:1.35}.kv-opt [data-kieseffect]{display:block;color:var(--mut);line-height:1.4}
+.card.kv-kaart{padding:0 14px;margin-bottom:0}.kv-rij{display:flex;align-items:center;gap:10px;min-height:48px;padding:10px 0;border-top:1px solid var(--line);cursor:pointer}.kv-kaart>:first-child.kv-rij,.kv-kaart>details:first-child>summary.kv-rij{border-top:0}.kv-rij .n{flex:1;min-width:0;font-weight:700;line-height:1.35;overflow-wrap:anywhere}.kv-rij .n .small{display:block;font-weight:400;color:var(--mut)}.kv-rij .w{flex:none;color:var(--mut);white-space:nowrap}.kv-kaart details>summary.kv-rij{list-style:none}.kv-kaart details>summary.kv-rij::-webkit-details-marker{display:none}.kv-pijl{flex:none;width:16px;text-align:center;font-size:22px;line-height:1;color:var(--mut);transition:transform .15s}.kv-pijl.d,.kv-kaart details[open]>summary .kv-pijl{transform:rotate(90deg)}.kv-kaart details[open]>summary .kv-pijl.d{transform:rotate(-90deg)}.kv-kaart details:not([open])>.kv-in{display:none}.kv-in{padding-bottom:10px}.kv-in>.card{background:none;border:0;box-shadow:none;padding:0;margin:0}#gripKiesEerder .kv-in>.card>.hlabel{display:none}#gripKiezenKaart{padding-top:10px}#gripKiezenKaart .btn{font-family:inherit}
 bedrag-heel{white-space:nowrap}   /* v564: bedragHeel(); een eigen element, zodat geen regel of lezer op span hem raakt */
 /* v564: een open rij in Terugblik toont zijn naam en meting een keer, voluit in de kop; het antwoordveld en de twee knoppen hebben de vorm van de app */
 details[data-terugrij][open]>summary .kz-een{white-space:normal;overflow:visible}details[data-terugrij][open]>summary [data-terugspeeldelink],details[data-kznog][open]>summary [data-kznogrest]{display:none}
@@ -18352,7 +18357,7 @@ function weekmVragenHtml(A, x, deel){ const op=deel==='open'; const iq=esc(x.a.i
       if(op && D && D.stand==='open') h+=`<div data-doorvraag="${st.week}" style="margin-top:6px;padding:8px 10px;border-radius:10px;background:var(--card2)"><div class="small" style="line-height:1.4">Er ging ${euro0(st.sp)} naar ${esc(x.cn)}. Was er geen ${esc(weekmSituatie(x.a))}?</div>
         <div class="row" style="gap:6px;margin-top:6px">${[['ja','ja'],['nee','nee']].map(([k,l])=>`<button class="btn sec" data-doorantw="${k}" style="flex:1" onclick="weekmDoorAntw('${iq}',${st.week},'${k}')">${l}</button>`).join('')}</div></div>`; }
     return h; }
-function gripAfsprakenPeriodeHtml(){
+function gripAfsprakenPeriodeHtml(kiezen){
   let A=null; try{ A=gripAfsprakenPeriode(); }catch(_){}
   /* v538: een lopende afspraak om extra af te lossen (Grip › Fundament, v539) staat hier als eigen regel, met zijn meting uit de gekoppelde
      termijnen (aflosAfspraakStand); geen weekstipjes, want hij meet geen potje. */
@@ -18361,8 +18366,8 @@ function gripAfsprakenPeriodeHtml(){
     <div class="row" style="justify-content:space-between;gap:8px"><span style="font-weight:700">${esc(a.titel||'Extra aflossen')} <span class="small" style="font-weight:400;color:var(--mut2)">vanzelf</span></span></div>
     <div class="small" style="color:var(--mut2);margin-top:4px;line-height:1.4">${esc(St.feit||'')}</div></div>`; }, afH=AF.map(afItem).join('');
   let ML=[]; try{ ML=afspMeetLopend().map(afspMeetItem); }catch(_){}   // v558: de afspraken met een eigen meetregel (catalogus, grens)
-  if((!A || !A.afspraken.length) && afH && !ML.length) return `<div class="card gm-stage" id="gripAfsprakenPeriode" data-afsprakenperiode="0"><div class="row" style="justify-content:space-between;align-items:baseline"><span class="hlabel" style="margin:0">Je afspraken deze periode</span></div>${afH}</div>`;
-  if((!A || !A.afspraken.length) && !ML.length) return '';
+  if(!kiezen && (!A || !A.afspraken.length) && afH && !ML.length) return `<div class="card gm-stage" id="gripAfsprakenPeriode" data-afsprakenperiode="0"><div class="row" style="justify-content:space-between;align-items:baseline"><span class="hlabel" style="margin:0">Je afspraken deze periode</span></div>${afH}</div>`;
+  if((!A || !A.afspraken.length) && !ML.length && !(kiezen && afH)) return '';
   const tl=x=>`<div class="row" data-afsptl style="gap:4px;margin:8px 0 2px">${x.stips.map(st=>`<div data-afspstip="${st.s||'leeg'}"${st.nu?' data-afspstipnu':''} data-afspstipweek="${st.week}" style="flex:1;text-align:center"><i style="display:block;height:8px;border-radius:50%;margin:0 auto 3px;width:8px;background:${st.s==='over'?'var(--red)':st.s==='ok'?'var(--teal)':st.nu?'var(--amber)':'var(--line)'}"></i><span class="small" style="font-size:var(--fs-xs);color:var(--mut2)">${esc(st.label)}</span></div>`).join('')}</div>`;
   const half=x=>{ const H=weekmHalverwege(A, x); if(!H) return '';
     return `<div class="small" data-afsphalverwege="${H.haal?'haal':'niet'}" data-afsphalvex="${H.X}" data-afsphalvelat="${H.lat}" style="margin-top:6px;line-height:1.4;font-weight:700;color:${H.haal?'var(--txt)':'var(--amber)'}">Als je zo doorgaat ${H.haal?'haal je het':'haal je het niet'}: ≈ ${euro0(H.X)} tegen je meetlat van ${euro0(H.lat)}</div>`; };
@@ -18382,8 +18387,12 @@ function gripAfsprakenPeriodeHtml(){
   const kort=r=>kzRij('afsp:'+r.x.a.id, {voor:'', naam:esc(r.x.naam), onder:`<span class="row small" style="gap:8px;align-items:center;margin-top:2px;color:var(--mut2)${r.S.L?';flex-wrap:wrap;row-gap:2px':''}"><span data-afsprijstips style="display:inline-flex;gap:4px">${r.x.stips.map(st=>`<i title="${esc(st.label)}" style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${stipK(st)}"></i>`).join('')}</span><span data-afsprijverwacht="${r.S.X}"${r.S.L?' style="flex:1 0 100%;min-width:0"':''}>${r.S.L?afspDelenRij(r.S):`≈ ${euro0(r.S.X)} tegen ${euro0(r.S.lat)}`}</span></span>`,
     rechts:`<span class="kz-chip ${r.S.st}" data-afsprijstatus="${r.S.st}">${r.S.tekst}</span>`, attr:` data-afsprij="${esc(r.x.a.id)}" data-afspstatus="${r.S.st}" data-afspverwacht="${r.S.X}" data-afsplat="${r.S.lat}"${r.S.L?` data-afspaantaldelen="${r.S.L.length}"`:''}`}, rij(r.x));
   const afR=AF.map(a=>{ const St=aflosAfspraakStand(a)||{}; return kzRij('afsp:'+a.id, {voor:'', naam:esc(a.titel||'Extra aflossen'), regel:esc(St.feit||'vanzelf'), attr:` data-afsprij="${esc(a.id)}"`}, afItem(a)); });
-  const alle=R.map(r=>({S:r.S, naam:r.x.naam, html:kort(r)})).concat(ML).sort((a,b)=>a.S.rang-b.S.rang);
+  const alle=R.map(r=>({a:r.x.a, S:r.S, naam:r.x.naam, nu:euro0(r.x.spNu), lim:euro0(r.x.lat), over:r.x.spNu-r.x.lat, eenh:euro0, body:kiezen?rij(r.x):'', html:kiezen?'':kort(r)})).concat(ML).sort((a,b)=>a.S.rang-b.S.rang);
   const rijen=alle.map(r=>r.html).concat(afR), namen=alle.map(r=>r.naam).concat(AF.map(a=>a.titel||'Extra aflossen'));
+  /* v565: op Kiezen een rij per afspraak: naam en "gebruikt van limiet"; wat niet op koers ligt staat eerst en zegt met hoeveel */
+  if(kiezen){ const wT=A?`week ${wk>=0?wk+1:A.weken.length} van ${A.weken.length}`:ML.length?`week ${ML[0].week} van ${AFSP_WEKEN}`:'';
+    const kv=alle.map(y=>kiesAfspRij(y)).concat(afR);
+    return `<div id="gripAfsprakenPeriode" data-afsprakenperiode="${nA}" data-afspopkoers="${op}"><div class="kv-kop"><span>Je afspraken${nA?`, ${nA===1?(op?'op koers':'niet op koers'):op===nA?`alle ${nA} op koers`:`${op} van ${nA} op koers`}`:''}</span><span class="small muted" data-afspweek>${wT}</span></div><div class="card kv-kaart">${kv.join('')}</div></div>`; }
   return `<div class="card gm-stage" id="gripAfsprakenPeriode" data-afsprakenperiode="${nA}" data-afspopkoers="${op}"><div class="row" style="justify-content:space-between;align-items:baseline;gap:8px"><span class="hlabel" style="margin:0">Je afspraken · ${op} van ${nA} op koers</span><span class="small muted" data-afspweek style="white-space:nowrap">${A?`wk ${wk>=0?wk+1:A.weken.length} van ${A.weken.length}`:`wk ${ML[0].week} van ${AFSP_WEKEN}`}</span></div>${kzMax('afspnog', rijen, namen)}</div>`; }
 function gripAfspraakKlasseTag(a){ const k=afspraakKlasse(a); return k==='regel'?'regel':k==='vanzelf'?'vanzelf':''; }
 /* ===== v533 (deel 1, blok 2): JE GEDRAG DAARNA =====
@@ -18516,7 +18525,7 @@ function kzRij(k, o, inhoud){ const kop=`${o.voor||`<i class="kz-dot" style="bac
 /* v551b (punt 1): de meting schuift nooit onder het minimum van een blok: twee keuzes onder Open, twee afspraken, twee gemeten keuzes in de
    Terugblik; elk ander blok houdt minstens een rij. "N: tekst" als enige regel is geen samenvatting. */
 const GRIP_KZ_MIN={kiesopennog:2, afspnog:2, terugnog:2};
-function kzMin(k){ if(k==='afspnog' && eraEenheidNu()) return 1; return GRIP_KZ_MIN[k]!=null?GRIP_KZ_MIN[k]:1; }
+function kzMin(k){ return GRIP_KZ_MIN[k]!=null?GRIP_KZ_MIN[k]:1; }
 function kzZicht(k){ const m=(window._kzMax||{})[k]; return m==null?GRIP_KZ_MAX:Math.max(kzMin(k), Math.min(m, GRIP_KZ_MAX)); }
 function kzMax(k, rijen, namen){ const M=kzZicht(k); if(rijen.length<=M) return rijen.join('');
   const rest=rijen.slice(M), rn=namen.slice(M);
@@ -18524,12 +18533,12 @@ function kzMax(k, rijen, namen){ const M=kzZicht(k); if(rijen.length<=M) return 
 /* v551 (deel 2): KIEZEN EN TERUGBLIK PASSEN, zoals Zien (gripZienPas, v549b). Na het tekenen schuift deze meting rijen naar "nog N" (het blok met
    de meeste zichtbare rijen eerst, de onderste rij eerst) tot de pagina niet meer scrolt; er gaat niets weg. Alleen weergave. */
 const GRIP_PAS_BLOKKEN={kiezen:['kiesopennog','afspnog'], terugblik:['terugnog']};
-function gripTabPas(C, tab){ try{ const keys=tab==='kiezen'&&eraEenheidNu()?['afspnog']:GRIP_PAS_BLOKKEN[tab]; if(!keys) return; const de=document.documentElement, g=document.getElementById('gripInhoud');
+function gripTabPas(C, tab){ try{ if(tab==='kiezen' && eraEenheidNu()) return;   // v565: Kiezen scrolt (keuze van de gebruiker)
+  const keys=GRIP_PAS_BLOKKEN[tab]; if(!keys) return; const de=document.documentElement, g=document.getElementById('gripInhoud');
   if(!g || !g.offsetHeight) return; window._kzMax=window._kzMax||{};
   /* een rij die je zelf openklapte telt niet mee: gemeten wordt de pagina met alles dicht (anders schuift je open rij naar "nog N") */
   const extra=()=>{ let x=0; for(const d of g.querySelectorAll('details[open]')){ if(d.parentElement.closest('details[open]')) continue; const sm=d.querySelector(':scope > summary'); x+=d.getBoundingClientRect().height-(sm?sm.getBoundingClientRect().height:0); } return x; };
   const past=()=>de.scrollHeight-extra()<=de.clientHeight;
-  if(tab==='kiezen' && eraEenheidNu()) for(const c of ['kiezen-krap','kiezen-mini']) if(!past()) g.classList.add(c);   // v558: eerst kleinere tussenruimtes, dan pas een afspraak naar "nog N"
   for(let n=0; n<12 && !past(); n++){ const zicht=k=>{ const el=g.querySelector(`[data-vak="${k}"]`); if(el) return +el.dataset.kzzicht;
         const sel={afspnog:'#gripAfsprakenPeriode > details[data-afsprij]', kiesopennog:'#gripKiesOpen > [data-kiesopen]', terugnog:'[data-terugperiode] > details[data-terugrij]'}[k];
         return g.querySelectorAll(sel).length; };
@@ -18551,15 +18560,15 @@ function afspStatus(A, x){ return afspDelenStand(x.a, A.P) || afspStatusVan(afsp
    geschiedenis stond op Kiezen. kiesKeuzes(C) is de ENE lijst, met vier lezers: Kiezen, de telling op de tab, "N keuzes open" op Zien
    (gripOpenAantal) en het sheet achter "nog N". Elke keuze heeft dezelfde vorm:
      {id, titel, waardoor, eur, opties:[{type, tekst, eur, effect, act}], src}
-   titel = het probleem met bedrag en datum; waardoor uit Begrijpen of de vorige periodes; per optie een soort (KIES_TYPE), de handeling en het
+   titel = het probleem met bedrag en datum; waardoor uit Begrijpen of de vorige periodes; per optie een soort (type), de handeling en het
    effect in euro's; de laatste optie is altijd "Laten lopen" met het gevolg. Niets voorgekozen.
+   v565: EERST WAT EEN DATUM HEEFT: de keuze met de vroegste dag onder nul staat bovenaan, bij dezelfde dag het grootste tekort. Daarna
    DE VOLGORDE is het grootste effect in euro's (eur = het hoogste |effect| van de opties, zonder laten lopen) op de laagste stand van een
    betaalrekening (rekLaagstePerRek) of op de Marge (margeData), welke van de twee de keuze raakt. Een potje aanpassen verandert geen van beide:
    het budget is een grens, de Marge volgt wat er werkelijk uitgaat. Zo'n keuze telt EUR 0 en staat dus achteraan.
    src draagt de ids van de oude keuzelijst (C.kies) die in deze keuze opgaan: er valt geen keuze weg.
    ALLEEN IN DE SALARISPERIODE (eraEenheidNu): daarbuiten bestaan de Marge en de stand per periode niet en houdt Kiezen de vorm van v551. */
 const KIES_MAX=3, KIES_TEMPO_MIN=10, KIES_TERUG_FACTOR=1.25;
-const KIES_TYPE={overboeking:'overboeking', grens:'grens', gedrag:'gedrag', bijstellen:'bijstellen', laten:'niets doen'};
 const kzNw=t=>esc(t).replace(/[−+]?€[\d.]+/g, m=>nwB(m));   // een bedrag breekt nooit over twee regels
 const kzQ=s=>esc(String(s)).replace(/'/g,"\\'");
 function kiesOptie(type, tekst, eur, effect, act, o){ return Object.assign({type, tekst, eur:eur==null?null:Math.round(eur*100)/100, effect, act}, o||{}); }
@@ -18574,19 +18583,19 @@ function kiesKeuzesKern(C, P){ const uit=[], voeg=f=>{ try{ const x=f(); if(Arra
   voeg(()=>((gripBudgetCorrecties()||{}).correcties||[]).map(kiesCorrectie));
   voeg(()=>kiesOverig(C));
   const L=((SET.kiesLaten||{})[P.start])||{};
-  return uit.filter(x=>{ const l=L[x.id]; return !(l && x.eur<=Math.max((+l.eur||0)*KIES_TERUG_FACTOR, 1)); }).sort((a,b)=>b.eur-a.eur || String(a.titel).localeCompare(String(b.titel))); }
+  return uit.filter(x=>{ const l=L[x.id]; return !(l && x.eur<=Math.max((+l.eur||0)*KIES_TERUG_FACTOR, 1)); }).sort((a,b)=>(a.vanaf?0:1)-(b.vanaf?0:1) || (a.vanaf?String(a.vanaf).localeCompare(String(b.vanaf)) || b.bedrag-a.bedrag:0) || b.eur-a.eur || String(a.titel).localeCompare(String(b.titel))); }
 /* a. EEN BETAALREKENING KOMT ONDER NUL, of een betaling is niet gedekt: dezelfde rekening, hetzelfde bedrag en dezelfde bronnen als de kaart
    Reserveren op Plan (reserverenOordeel, bpAanvulBronnen, v557). Er staat hier geen eigen som. */
 function kiesKrap(){ const P=betaalPlan(), O=reserverenOordeel(), G=bpGroepen(P.voorstellen), uit=[];
-  const optie=(stap, onm, eur, na)=>stap?kiesOptie('overboeking', `Aanvullen vóór ${liqDag(stap.voor)} · ${stap.delen.map(d=>`${euro0(d.bedrag)} van ${d.naam}`).join(' · ')}`, eur, na, 'openBetaalStap()'):onm?kiesOptie('overboeking', `${bpNoodTekst(onm)}${onm.delen.length?' · '+onm.delen.map(d=>`${euro0(d.bedrag)} van ${d.naam}`).join(' · '):''}`, eur, `€0 tekort`, 'openBetaalStap()'):kiesOptie('overboeking', 'Zie wat er kan in Kan ik dit betalen?', eur, `${euro0(eur)} nodig`, 'openKanIkBetalen()');
+  const optie=(stap, onm, eur, na, naar)=>kiesAanvulOptie(stap, onm, eur, na, naar)||kiesOptie('overboeking', 'Zie wat er kan in Kan ik dit betalen?', eur, `${euro0(eur)} nodig`, 'openKanIkBetalen()');
   for(const x of P.perRek.filter(r=>r.nul)){ const zelfde=!!(O && !O.tekort && O.krap && O.krap.acc===x.acc), stap=zelfde?O.stap:(G.find(o=>o.naar===x.acc)||null), onm=zelfde?O.onmogelijk:(P.onmogelijk.find(o=>o.naar===x.acc)||null), tek=-x.laagst;
     let na='€0 tekort', eur=tek; if(stap){ let y=null; try{ y=rekLaagstePerRek(liqVooruit(Object.assign({}, liqKeuzeHuidig().opties||{}, {plan:{betalingen:P.betalingen, aanvul:P.openA.concat(stap.stappen)}}))).find(z=>z.acc===x.acc); }catch(_){}
       if(y && y.laagst<-0.5){ na=`nog ${euro0(-y.laagst)} tekort`; eur=y.laagst-x.laagst; } }
     let door=''; try{ const Q=liqRekOpbouw(P.Lp, x); door=`saldo nu ${liqMin(Q.begin)} · ${Q.rijen.filter(r=>r.som<0).sort((a,b)=>a.som-b.som).slice(0,2).map(r=>`${r.t.toLowerCase()} ${liqMin(r.som)}`).join(' · ')}`; }catch(_){}
-    uit.push(kiesMaak({id:'krap:'+x.acc, soort:'krap', acc:x.acc, bedrag:tek, dag:x.dag, stap, src:[], titel:`${x.naam} komt ${euro0(tek)} tekort op ${liqDag(x.dag)}`, waardoor:door,
-      opties:[optie(stap, onm, eur, na), kiesOptie('laten', 'Laten lopen', 0, `${x.naam} ${liqMin(x.laagst)} op ${liqDag(x.dag)}`)]})); }
-  if(O && O.tekort && !uit.some(k=>k.acc===(O.stap||O.onmogelijk||{}).naar)) uit.push(kiesMaak({id:'tekort:'+O.tekort.naam, soort:'krap', bedrag:O.tekort.bedrag, dag:O.tekort.datum, stap:O.stap, src:[], titel:`${O.tekort.naam} komt ${euro0(O.tekort.bedrag)} tekort op ${liqDag(O.tekort.datum)}`,
-    waardoor:`${O.n} ${O.n===1?'betaling':'betalingen'} tot ${liqDag(O.tot)}, samen ${euro0(O.som)}`, opties:[optie(O.stap, O.onmogelijk, O.tekort.bedrag, '€0 tekort'), kiesOptie('laten', 'Laten lopen', 0, `${euro0(O.tekort.bedrag)} niet gedekt op ${liqDag(O.tekort.datum)}`)]}));
+    uit.push(kiesMaak({id:'krap:'+x.acc, soort:'krap', acc:x.acc, naam:x.naam, bedrag:tek, dag:x.dag, vanaf:x.nul, stap, src:[], titel:`${x.naam} komt ${euro0(tek)} tekort op ${liqDag(x.dag)}`, waardoor:door,
+      opties:[optie(stap, onm, eur, na, x.acc), kiesOptie('laten', 'Laat het lopen', 0, `${kiesRekNaam(x.naam, 1)} komt op ${liqMin(x.laagst)}`)]})); }
+  if(O && O.tekort && !uit.some(k=>k.acc===(O.stap||O.onmogelijk||{}).naar)) uit.push(kiesMaak({id:'tekort:'+O.tekort.naam, soort:'krap', post:O.tekort.naam, bedrag:O.tekort.bedrag, dag:O.tekort.datum, vanaf:O.tekort.datum, stap:O.stap, src:[], titel:`${O.tekort.naam} komt ${euro0(O.tekort.bedrag)} tekort op ${liqDag(O.tekort.datum)}`,
+    waardoor:`${O.n} ${O.n===1?'betaling':'betalingen'} tot ${liqDag(O.tot)}, samen ${euro0(O.som)}`, opties:[optie(O.stap, O.onmogelijk, O.tekort.bedrag, '€0 tekort', (O.stap||O.onmogelijk||{}).naar), kiesOptie('laten', 'Laat het lopen', 0, `${euro0(O.tekort.bedrag)} niet gedekt op ${liqDag(O.tekort.datum)}`)]}));
   return uit; }
 function kiesMarge(){ try{ const M=margeData(); return M?Math.round(M.marge):null; }catch(_){ return null; } }
 const kiesMargeT=(M, d)=>M==null?(d?`${euro0(Math.abs(d))} ${d>0?'minder':'meer'} uitgegeven`:'je Marge verandert niet'):d?`Marge ${liqMin(M)} → ${liqMin(M+Math.round(d))}`:`Marge blijft ${liqMin(M)}`;
@@ -18609,21 +18618,21 @@ function kiesPotjes(C, P){ let T=null, V=null; try{ T=periodeTegelData(); }catch
     if(r.x && r.x.act && !op.some(o=>o.type==='bijstellen')) op.push(kiesOptie('bijstellen', r.x.naam, 0, kiesMargeT(Mg, 0), r.x.act||''));
     if(!op.length) continue;
     const titel=r.d>=KIES_TEMPO_MIN?`${cn} loopt ${euro0(r.d)} voor op tempo`:over>=1?`${cn} eindigt ${euro0(over)} boven je potje op ${eind}`:r.x?r.x.naam:`${cn}: potje of afspraak`;
-    op.push(kiesOptie('laten', 'Laten lopen', 0, proj!=null?`eindigt op ≈ ${euro0(proj)} van ${euro0(bud)} · ${kiesMargeT(Mg, 0)}`:kiesMargeT(Mg, 0)));
+    op.push(kiesOptie('laten', 'Laat het lopen', 0, proj!=null?`eindigt op ≈ ${euro0(proj)} van ${euro0(bud)} · ${kiesMargeT(Mg, 0)}`:kiesMargeT(Mg, 0)));
     uit.push(kiesMaak({id:'pot:'+k, soort:'potje', cat:k, src:r.src, titel, waardoor:Z?afspZietKort(Z):String((r.x&&r.x.reden)||'').replace(/^signaal:\s*/,''), opties:op})); }
   return uit; }
 /* c. een verwachte vaste last die niet in zijn potje past (v553a) */
 function kiesVvPot(D){ return kiesMaak({id:'vvpot:'+D.cat, soort:'vvpot', cat:D.cat, src:[], titel:`Potje ${D.naam} is ${euro0(D.nodig-D.bud)} per maand te laag voor wat je verwacht`, waardoor:D.eigen.concat(D.ander).map(x=>`${x.naam} ${euro0(x.maand)}`).join(' · '),
-  opties:[kiesOptie('bijstellen', `Potje ${euro0(D.bud)} → ${euro0(D.nodig)} per maand`, 0, kiesMargeT(kiesMarge(), 0), `openVvPot('${kzQ(D.cat)}')`), kiesOptie('laten', 'Laten lopen', 0, `vaste lasten ${euro0(D.nodig-D.bud)} per maand boven budget`)]}); }
+  opties:[kiesOptie('bijstellen', `Potje ${euro0(D.bud)} → ${euro0(D.nodig)} per maand`, 0, kiesMargeT(kiesMarge(), 0), `openVvPot('${kzQ(D.cat)}')`), kiesOptie('laten', 'Laat het lopen', 0, `vaste lasten ${euro0(D.nodig-D.bud)} per maand boven budget`)]}); }
 /* d. een budgetcorrectie (v532): je budget verandert, je uitgaven niet */
 function kiesCorrectie(c){ const q=kzQ(c.id), Mg=kiesMarge(), d=Math.round(+c.delta||0), bt=`budget ${d>=0?'+':'−'}${euro0(Math.abs(d))} · ${kiesMargeT(Mg, 0)}`, op=[kiesOptie('bijstellen', c.knop||c.naam, 0, bt, `gripBudgetKlopPas('${q}')`)];
   if(c.eigen) op.push(kiesOptie('bijstellen', 'Zelf een bedrag kiezen', 0, 'het verschil volgt uit je bedrag', `openKiesKaart('kiesbudget')`));
   if(c.res) op.push(kiesOptie('bijstellen', 'Een reservering in Plan', 0, `inleg ${euro0(Math.abs(d))} per periode in Plan`, `gripBudgetKlopRes('${q}')`));
-  op.push(kiesOptie('laten', 'Laten lopen', 0, 'je budget blijft zoals het is', `gripBudgetKlopAf('${q}')`));
+  op.push(kiesOptie('laten', 'Laat het lopen', 0, 'je budget blijft zoals het is', `gripBudgetKlopAf('${q}')`));
   const nP=(c.actie||[]).length, titel=c.id==='bzu'?`${nP===1&&CATS[c.actie[0].k]?CATS[c.actie[0].k].name:nP+' potjes'}: ${euro0(Math.abs(d))} budget niet gebruikt`:d<0&&c.staaf!=='zonder'?`${euro0(-d)} budget te ruim: ${c.naam}`:c.naam;
   return kiesMaak({id:'corr:'+c.id, soort:'correctie', cat:c.k||null, src:[], titel, waardoor:[c.id==='bzu'?c.naam:'', c.sub].filter(Boolean).join(' · '), opties:op}); }
 /* e. de salarisverdeling, en wat er verder in de keuzelijst van Grip staat (C.kies) plus de bestemmingskaarten */
-function kiesOverig(C){ const uit=[], laten=t=>kiesOptie('laten', 'Laten lopen', 0, t), nz='niet in euro\'s te zeggen';
+function kiesOverig(C){ const uit=[], laten=t=>kiesOptie('laten', 'Laat het lopen', 0, t), nz='niet in euro\'s te zeggen';
   for(const x of (C.kies||[])){ const k=gripKiesCat(x); if((k && CATS[k] && KIES_POT(x)) || x.id==='lo:contant:') continue;
     if(x.id==='salm2:herzien' || x.soort==='salverdeling'){ let P=null, D=null, kort='', opz=''; try{ P=salVerdeelP(); D=salKaartData(P); kort=salVoorstelKort(P); opz=salOpzijKort(salAfspraakBedragen(P, {}).opzij); }catch(_){}
       const tk=D?D.tekort.reduce((a,y)=>a-(+y.verschil||0),0):0;
@@ -18637,22 +18646,86 @@ function kiesLaat(id){ const C=gripCyc(), x=kiesKeuzes(C).find(y=>y.id===id), P=
   SET.kiesLaten=SET.kiesLaten||{}; (SET.kiesLaten[P.start]=SET.kiesLaten[P.start]||{})[id]={op:vandaagYMD(), eur:x.eur, titel:x.titel, gevolg:(x.opties[x.opties.length-1]||{}).effect||''}; save(); keuzeKlaar('Laten lopen', h); }
 function kiesLatenHtml(){ const P=eraEenheidNu(), L=P?Object.entries(((SET.kiesLaten||{})[P.start])||{}):[]; if(!L.length) return '';
   return `<div class="card" id="gripKiesLaten"><div class="hlabel" style="margin:0 0 4px">Laten lopen deze periode</div>${L.map(([id,x])=>`<div data-kieslatenrij="${esc(id)}" style="padding:7px 0;border-top:1px solid var(--line)"><span class="small" style="display:block;font-weight:700">${esc(x.titel||id)}</span><span class="small" style="color:var(--mut2)">op ${esc(dagKort(x.op))}${x.gevolg?' · '+esc(x.gevolg):''}</span></div>`).join('')}</div>`; }
-/* ---- weergave ---- */
-function kiesChip(t){ return `<span class="kz-chip kz-type" data-kieschip="${esc(t)}">${esc(KIES_TYPE[t]||t)}</span>`; }
-function kiesOptiesHtml(x, sheet){ return `<div data-kiesopties="${esc(x.id)}">${x.opties.map(o=>{ const act=o.act||(o.type==='laten'?`kiesLaat('${kzQ(x.id)}')`:'');
-  return `<button class="btn sec kz-opt" data-kiesoptie="${esc(o.type)}"${o.eur!=null?` data-kieseur="${o.eur}"`:''} onclick="${sheet?'closeSheet();':''}${act}"><span class="kz-optk">${kiesChip(o.type)}<span class="small" data-kieseffect>${kzNw(o.effect)}</span></span><span class="kz-optt">${kzNw(o.tekst)}</span></button>`; }).join('')}</div>`; }
 /* een patroonkeuze die blijft liggen (v388, v551): sinds wanneer; leest de cyclus en schrijft niets */
 function gripStapLigtK(C){ try{ const P0=((C&&C.kies)||[]).find(x=>x.bron==='patroon'), sinds=gripMaandLees('gripStapSinds', thisYM());
   if(P0 && sinds[P0.p.id]){ const d=Math.round((new Date(vandaagYMD()+'T00:00:00')-new Date(sinds[P0.p.id]+'T00:00:00'))/864e5), M=gripMomentDatum();
     if(d>=GRIP_STAP_LIGT || (M.d && M.d<=vandaagYMD())) return {id:P0.id, d, txt:`open sinds ${gripKortDatum(sinds[P0.p.id])}`}; } }catch(_){} return null; }
-function kiesRij(x, i, sheet){ const lg=gripStapLigtK(gripCyc()), ligt=lg && x.src.includes(lg.id)?`<div class="small" data-stapligt="${lg.d}" style="color:var(--mut2);margin:0 0 6px">${esc(lg.txt)}</div>`:'';
-  return kzRij((sheet?'kzs:':'kz:')+x.id, {voor:`<span class="kz-nr">${i+1}</span>`, naam:`<span data-kiestitel title="${esc(x.titel)}">${kzNw(x.titel)}</span>`, regel:`<span data-kieswaardoor title="${esc(x.waardoor)}">${kzNw(x.waardoor)}</span>`, attr:` data-kieskeuze="${esc(x.id)}" data-kiessoort="${esc(x.soort)}" data-kieseur="${x.eur}"${sheet?'':' data-kiesopen="keuze"'} data-kiessrc="${esc(x.src.join(' '))}"`}, `${x.waardoor?`<div class="small" style="color:var(--mut2);line-height:1.4;margin:0 0 6px">waardoor: ${kzNw(x.waardoor)}</div>`:''}${ligt}${kiesOptiesHtml(x, sheet)}`); }
-function openKiesNog(id){ const L=kiesKeuzes(gripCyc()), R=L.slice(KIES_MAX); if(!R.length){ closeSheet(); return; }
-  if(id) try{ vakZet('kzs:'+id, true); }catch(_){}
-  $('#sheet').innerHTML=`<div class="grab"></div><div id="kiesNog" data-kiesnogn="${R.length}"><div style="font-weight:800;font-size:var(--fs-lg)">Nog ${R.length} ${R.length===1?'keuze':'keuzes'}</div><div class="small muted" style="margin:2px 0 6px">Op volgorde van het effect in euro's. Niets is voorgekozen.</div>${R.map((x,i)=>kiesRij(x, i+KIES_MAX, true)).join('')}${sheetVoet('<button class="btn sec" onclick="closeSheet()">Sluiten</button>','')}</div>`; showSheetBg(); }
+/* v565: HET SCHERM KIEZEN */
+/* DE OPTIE "AANVULLEN". Dezelfde bronnen als het betaalplan (bpAanvulBronnen), plus je noodfonds voor wat die niet dragen. Het gevolg noemt per bron wat er
+   overblijft. `over` is wat "Bevestig keuze" vastlegt: per bronrekening een overboeking die jij zelf doet. */
+function kiesRekNaam(n, hoofd){ const t=/^[A-Za-z]*rekening$/i.test(n)?'je '+n.toLowerCase():n; return hoofd?t.charAt(0).toUpperCase()+t.slice(1):t; }
+const kiesBron=n=>String(n).replace(/ \([^()]*\)$/,'');
+function kiesAanvulOptie(stap, onm, eur, na, naar){ if((!stap && !onm) || !naar) return null; const sp=liqSpaarDoelRek(), D=[], voor=(stap||onm).voor; let rest=0;
+  if(stap) for(const s of stap.stappen) for(const d of (s.delen||[{naam:s.vanNaam, bedrag:s.bedrag, bron:s.bron, doel:s.doel}])) D.push({naam:kiesBron(d.naam), bedrag:d.bedrag, acc:s.van, soort:d.bron, doel:d.doel||null});
+  const nf=kiesNoodfonds();
+  if(onm){ const heel=Math.round(onm.bedrag); for(const d of onm.delen) if(Math.floor(d.bedrag)>0) D.push({naam:kiesBron(d.naam), bedrag:Math.floor(d.bedrag), acc:d.acc, soort:d.soort, doel:d.doel||null});
+    const nood=heel-D.reduce((a,d)=>a+d.bedrag,0), kan=nf && sp && sp!==naar?Math.min(nood, Math.floor(nf.vrij+0.004)):0; rest=nood-kan; if(kan>0) D.push({naam:'noodfonds', bedrag:kan, acc:sp, soort:'nood', doel:null}); }
+  if(!D.length) return null; const tot=bpR2(D.reduce((a,d)=>a+d.bedrag,0)), rekening=d=>d.soort==='rekening' || d.soort==='reserveren';
+  const tekst=D.length===1?`Vul ${euro0(tot)} aan ${rekening(D[0])?'van':'uit'} ${D[0].naam}`:`Vul ${euro0(tot)} aan: ${opsomming(D.map(d=>`${euro0(d.bedrag)} ${rekening(d)?'van':'uit'} ${d.naam}`))}`;
+  const gevolg=D.map(d=>d.soort==='nood'?`je noodfonds daalt naar ${euro0(nf.vrij-d.bedrag)}`:`${euro0(d.bedrag)} minder ${rekening(d)?'op':'in'} ${d.naam}`); if(rest>0) gevolg.push(`je komt dan nog ${euro0(rest)} tekort`); else if(na && na!=='€0 tekort') gevolg.push(na);
+  const g=gevolg.join(' · '), per=new Map(); for(const d of D){ const o=per.get(d.acc)||{van:d.acc, naar, voor, bedrag:0, delen:[]}; o.bedrag=bpR2(o.bedrag+d.bedrag); o.delen.push(d); per.set(d.acc, o); }
+  return kiesOptie('overboeking', tekst, eur, g.charAt(0).toUpperCase()+g.slice(1), '', {over:[...per.values()]}); }
+/* ===== v565: EEN BEVESTIGDE OVERBOEKING (SET.kiesOver) =====
+   Bevestigen legt alleen je keuze vast; Minder boekt niets. {id, keuze, van, naar, bedrag, voor, op, start, delen, had}. `had` zijn de boekingen die er bij het
+   bevestigen al stonden: die tellen niet als jouw overboeking. De twee kanten worden los gevolgd, want een afschrijving kan er eerder staan dan de
+   bijschrijving: vanRest is wat er nog van de bron af moet, naarRest wat er nog bij moet komen.
+     nog      niets of een deel gezien: het open deel telt mee in de projectie en gaat van je noodfonds af (kiesNoodfonds)
+     onderweg de afschrijving is gezien, de bijschrijving niet: het noodfonds leest het saldo, de projectie wacht nog op de bijschrijving
+     klaar    beide gezien: alleen je saldo telt
+     laat     de dag is voorbij zonder afschrijving: de keuze telt niet meer en het tekort komt terug */
+function kiesOverStand(o){ const vd=vandaagYMD(), b=+o.bedrag||0, had=new Set(o.had||[]), L=telbareTx().filter(t=>!t.pending && (t.acc===o.van || t.acc===o.naar) && String(t.date).slice(0,10)>=String(o.op) && !had.has(t.id));
+  const uit=L.filter(t=>t.acc===o.van && t.amount<0), bij=L.filter(t=>t.acc===o.naar && t.amount>0), vrij=new Set(bij); let uitS=0, bijS=0, dag=''; const los=[];
+  for(const u of uit){ const w=[...vrij].find(x=>Math.abs(x.amount+u.amount)<0.005 && Math.abs(salDagenTussen(u.date, x.date))<=BP_STAP_DAGEN); if(!w){ los.push(u); continue; } vrij.delete(w); uitS-=u.amount; bijS+=w.amount; dag=String(u.date).slice(0,10)>dag?String(u.date).slice(0,10):dag; }
+  let vanRest=Math.max(bpR2(b-uitS),0), naarRest=Math.max(bpR2(b-bijS),0);
+  if(vanRest>0.5){ const u=los.find(t=>Math.abs(-t.amount-vanRest)<=0.5); if(u){ vanRest=0; dag=String(u.date).slice(0,10); } }
+  if(naarRest>0.5){ const w=[...vrij].find(t=>Math.abs(t.amount-naarRest)<=0.5); if(w){ naarRest=0; dag=dag||String(w.date).slice(0,10); } }
+  if(vanRest<=0.5) vanRest=0; if(naarRest<=0.5) naarRest=0; const grens=vanRest?o.voor:dag && rekDag(dag, BP_STAP_DAGEN)>o.voor?rekDag(dag, BP_STAP_DAGEN):o.voor;
+  return {vanRest, naarRest, dag, stand:!vanRest && !naarRest?'klaar':vd>grens?'laat':vanRest?'nog':'onderweg'}; }
+function kiesOverLijst(){ return bkMemo('kiesOverLijst', ()=>(SET.kiesOver||[]).map(o=>Object.assign({}, o, {S:kiesOverStand(o)}))); }
+/* wat nog openstaat, in de vorm van een aanvulling van het betaalplan */
+function kiesOverOpen(){ return kiesOverLijst().filter(o=>o.S.stand==='nog' || o.S.stand==='onderweg').map(o=>({id:o.id, van:o.van, vanNaam:rekNaam(o.van), naar:o.naar, naam:rekNaam(o.naar), bedrag:o.S.naarRest, vanBedrag:o.S.vanRest, bedrag0:+o.bedrag||0, voor:o.voor, aanvul:true, kies:true, stand:o.S.stand, delen:o.delen||[]})); }
+/* je noodfonds voor een nieuwe keuze: het geld dat er staat (lagenData, dus het saldo) min wat je al bevestigde en nog niet van die rekening af is */
+function kiesNoodfonds(){ let g=null; try{ const D=lagenData(); if(D && !D.beschermenOnbekend && !D.saldoMiss) g=+D.beschermen||0; }catch(_){} if(g==null) return null;
+  const wacht=bpR2(kiesOverOpen().reduce((a,o)=>a+(o.bedrag0>0?o.vanBedrag/o.bedrag0:0)*o.delen.filter(d=>d.soort==='nood').reduce((b,d)=>b+d.bedrag,0),0)); return {geld:g, wacht, vrij:Math.max(bpR2(g-wacht),0)}; }
+const kiesOverZin=o=>`Van ${rekNaam(o.van)} naar ${rekNaam(o.naar)}, ${o.voor<=vandaagYMD()?'vandaag nog':'uiterlijk '+liqDag(o.voor)}.`;
+function kiesOverStappen(){ return kiesOverLijst().filter(o=>o.S.stand!=='laat').map(o=>({k:'ko:'+o.id, zelf:`maak ${euro0(o.bedrag)} over. ${kiesOverZin(o)}`, minder:'Minder boekt niets en vinkt de stap af zodra de overboeking in je boekingen staat.',
+  S:{stand:o.S.stand==='klaar'?'klaar':'nog', tekst:o.S.stand==='klaar'?`klaar · ${liqDag(o.S.dag)}`:o.S.stand==='onderweg'?'afgeschreven, nog niet bijgeschreven':'nog niet gezien'}, terug:o.S.stand==='klaar'?null:`kiesOverWeg('${kzQ(o.id)}')`})); }
+function kiesOverZet(x, opt){ const P=eraEenheidNu(), op=vandaagYMD(), h=setSnap(['kiesOver']), B=(SET.kiesOver||[]).filter(o=>!(opt.over.some(n=>n.naar===o.naar) && kiesOverStand(o).stand==='laat')), tot=opt.over.reduce((a,o)=>a+o.bedrag,0);
+  for(const o of opt.over) B.push(Object.assign({id:'ko'+Date.now().toString(36)+B.length, keuze:x.id, op, start:P?P.start:op}, JSON.parse(JSON.stringify(o)), {had:TX.filter(t=>(t.acc===o.van || t.acc===o.naar) && String(t.date).slice(0,10)>=op).map(t=>t.id)}));
+  SET.kiesOver=B; save(); try{ runMemoVergeten(); }catch(_){} keuzeKlaar(`Keuze vastgelegd. Maak zelf ${euro0(tot)} over`, h); }
+function kiesOverWeg(id){ const h=setSnap(['kiesOver']); SET.kiesOver=(SET.kiesOver||[]).filter(o=>o.id!==id); save(); try{ runMemoVergeten(); }catch(_){} keuzeKlaar('Keuze ongedaan gemaakt', h); }
+/* ---- een keuze open, met rondjes. Niets is vooraf aangevinkt; window._kiesKeus is alleen weergave ---- */
+function kiesFocus(L){ return L.find(x=>x.id===window._kiesFocus)||L[0]||null; }
+const kiesVerder=o=>/^open|^go\(/.test(o.act||'');   // die optie vraagt eerst nog een bedrag of een vorm: dan legt pas dat scherm iets vast
+function kiesOpenHtml(x, i, n){ const keus=window._kiesKeus && window._kiesKeus.id===x.id?x.opties[window._kiesKeus.i]:null, vd=vandaagYMD(), lg=gripStapLigtK(gripCyc()), krap=x.soort==='krap', van=n>1?`<span class="small muted" data-kiesvan style="white-space:nowrap">${i+1} van ${n}</span>`:'';
+  const oud=krap?kiesOverLijst().find(o=>o.naar===(x.acc||(x.stap||{}).naar) && o.S.stand==='laat'):null, nu=x.vanaf && x.vanaf<=rekDag(vd,1);
+  const wanneer=!krap?'':x.vanaf===x.dag?(nu?`Op ${liqDag(x.dag)}, kies vandaag nog`:`Op ${liqDag(x.dag)}, kies vóór die dag`):`Onder nul vanaf ${liqDag(x.vanaf)}, laagste punt op ${liqDag(x.dag)}. ${nu?'Kies vandaag nog.':`Kies vóór ${liqDag(x.vanaf)}.`}`;
+  const kop=krap?`<div class="kv-kop" style="margin-bottom:0"><span>${x.post?`Tekort voor ${esc(x.post)}`:`Tekort op ${esc(kiesRekNaam(x.naam||''))}`}</span>${van}</div><div class="kv-bedrag hoofdbedrag" data-kiestekort="${x.bedrag}">${euro0(x.bedrag)}</div><div class="kv-kop" style="margin:4px 2px 0"><span data-kieswanneer>${kzNw(wanneer)}</span><span data-kieswaardoorknop role="button" tabindex="0" style="color:var(--teal);font-weight:700;cursor:pointer;padding:6px 0" onclick="openKiesWaardoor('${kzQ(x.id)}')">Waardoor?</span></div>${oud?`<div class="small" data-kiesoverlaat style="margin:4px 2px 0;color:var(--amber);line-height:1.4">Je koos eerder om ${kzNw(euro0(oud.bedrag))} over te maken. Minder zag die overboeking niet.</div>`:''}`
+    :`<div class="kv-kop" style="margin-bottom:2px"><span>Je keuze</span>${van}</div><div class="kv-titel">${kzNw(x.titel)}</div>${x.waardoor?`<div class="small" data-kieswaardoor style="color:var(--mut);line-height:1.45;margin-top:3px">${kzNw(x.waardoor)}</div>`:''}${lg && x.src.includes(lg.id)?`<div class="small" data-stapligt="${lg.d}" style="color:var(--mut)">${esc(lg.txt)}</div>`:''}`;
+  return `<div data-kieskeuze="${esc(x.id)}" data-kiesopen="keuze" data-kiesfocus data-kiessoort="${esc(x.soort)}" data-kieseur="${x.eur}" data-kiessrc="${esc(x.src.join(' '))}"><span data-kiestitel hidden>${esc(x.titel)}</span>${kop}
+    <div data-kiesvraag style="font-weight:800;margin:14px 2px 8px">Wat wil je doen?</div><div role="radiogroup" aria-label="Wat wil je doen?" data-kiesopties="${esc(x.id)}">${x.opties.map((o,k)=>`<label class="kv-opt" data-kiesoptie="${esc(o.type)}"${o.eur!=null?` data-kieseur="${o.eur}"`:''}><input type="radio" name="kiesopt"${keus===o?' checked':''} onchange="kiesOptZet('${kzQ(x.id)}',${k})"><span><b data-kiesopttekst>${kzNw(o.tekst)}</b><span data-kieseffect>${kzNw(o.effect)}</span></span></label>`).join('')}</div>
+    <button class="btn" data-kiesbevestig style="min-height:48px;margin-top:12px"${keus?'':' disabled'} onclick="kiesBevestig()">${keus && kiesVerder(keus)?'Verder':'Bevestig keuze'}</button></div>`; }
+function kiesOptZet(id, i){ window._kiesKeus={id, i}; const x=kiesKeuzes(gripCyc()).find(y=>y.id===id), b=document.querySelector('[data-kiesbevestig]'); if(!x || !b) return; b.disabled=false; b.textContent=kiesVerder(x.opties[i])?'Verder':'Bevestig keuze'; }
+function kiesBevestig(){ const K=window._kiesKeus, x=K?kiesKeuzes(gripCyc()).find(y=>y.id===K.id):null, o=x?x.opties[K.i]:null; if(!o) return; window._kiesKeus=null; if(!kiesVerder(o)) window._kiesFocus=null;
+  if(o.over) kiesOverZet(x, o); else if(o.act) (new Function(o.act))(); else if(o.type==='laten') kiesLaat(x.id);
+  if(kiesVerder(o)) for(const r of document.querySelectorAll('input[name=kiesopt]')) r.checked=false; const b=document.querySelector('[data-kiesbevestig]'); if(b && !document.querySelector('input[name=kiesopt]:checked')) b.disabled=true; }
+function kiesKies(id){ window._kiesFocus=id; window._kiesKeus=null; renderMaand(); const e=document.querySelector('[data-kiesfocus]'); if(e) e.scrollIntoView({block:'nearest'}); }
+/* de andere keuzes: een tik zet hem open. Hooguit KIES_MAX samen zichtbaar, de rest achter "nog N" */
+function kiesRij(x){ return `<div class="kv-rij" data-kieskeuze="${esc(x.id)}" data-kiesopen="keuze" data-kiessoort="${esc(x.soort)}" data-kieseur="${x.eur}" data-kiessrc="${esc(x.src.join(' '))}" role="button" tabindex="0" onclick="kiesKies('${kzQ(x.id)}')"><span class="n" data-kiestitel>${kzNw(x.titel)}</span><span class="kv-pijl">›</span></div>`; }
+function openKiesNog(){ window._kiesAlles=true; renderMaand(); }
 /* van een id uit de oude keuzelijst (Begrijpen, een melding) naar de keuze waarin hij opging */
-function kiesNaar(id){ const L=kiesKeuzes(gripCyc()), i=L.findIndex(x=>x.id===id || x.src.includes(id)); if(i<0) return false; const x=L[i];
-  if(i>=KIES_MAX){ openKiesNog(x.id); return true; } try{ vakZet('kz:'+x.id, true); }catch(_){} const e=document.querySelector(`[data-kieskeuze="${CSS.escape(x.id)}"]`); if(e){ e.open=true; e.scrollIntoView({block:'center'}); } return true; }
+function kiesNaar(id){ const x=kiesKeuzes(gripCyc()).find(y=>y.id===id || y.src.includes(id)); if(!x) return false; kiesKies(x.id); return true; }
+/* ---- WAARDOOR? Alle posten tussen je saldo nu en het laagste punt (liqRekOpbouw op de projectie van het betaalplan), op de cent. De som IS het tekort;
+   komt hij er niet op uit, dan staat het verschil er als eigen regel. ---- */
+function kiesWaardoorData(id){ const x=kiesKeuzes(gripCyc()).find(y=>y.id===id); if(!x || !x.acc) return null; const P=betaalPlan(), R=P.perRek.find(y=>y.acc===x.acc); if(!R) return null; const Q=liqRekOpbouw(P.Lp, R);
+  const rijen=Q.rijen.map(y=>{ const per=new Map(); if(y.k!=='potjes') for(const z of P.Lp.stappen){ const v=+((z.rek||{})[x.acc])||0; if(z.soort!==y.k || z.d>R.dag || !v) continue; const k=z.verwacht&&z.laat?z.verwacht:z.d; per.set(k+'|'+z.naam, {d:k, naam:z.naam, v:bpR2((per.get(k+'|'+z.naam)||{v:0}).v+v)}); } return {k:y.k, t:y.t, som:y.som, posten:[...per.values()]}; });
+  const som=bpR2(Q.begin+rijen.reduce((a,y)=>a+y.som,0)); return {naam:R.naam, dag:R.dag, begin:bpR2(Q.begin), rijen, som, eind:bpR2(R.laagst), gat:bpR2(R.laagst-som)}; }
+function openKiesWaardoor(id){ const D=kiesWaardoorData(id), x=kiesKeuzes(gripCyc()).find(y=>y.id===id); if(!x) return; const c=v=>{ const t=euro(Math.abs(v)); return (v<0?'−':'')+t; };
+  const rij=(l, v, sub, vet, attr)=>`<div class="row" ${attr||''} style="justify-content:space-between;align-items:baseline;gap:10px;padding:9px 0;border-top:1px solid var(--line);flex-wrap:wrap"><span style="flex:1;min-width:0;${vet?'font-weight:800':''}">${l}</span><b style="white-space:nowrap${vet && v<0?';color:var(--red)':''}">${c(v)}</b>${sub?`<span class="small" style="flex:0 0 100%;color:var(--mut);line-height:1.45">${sub}</span>`:''}</div>`;
+  const posten=y=>y.k==='potjes'?'wat je naar verwachting nog uit je potjes betaalt':y.posten.map(z=>`<span data-kwpost="${z.v}" style="display:flex;justify-content:space-between;gap:10px"><span style="min-width:0">${esc(liqDag(z.d))} · ${esc(z.naam)}</span><span style="white-space:nowrap">${c(z.v)}</span></span>`).join('');
+  $('#sheet').innerHTML=`<div class="grab"></div><div id="kiesWaardoor"><div style="font-weight:800;font-size:var(--fs-lg);line-height:1.3">Waardoor kom je ${euro0(x.bedrag)} tekort?</div>${D?`<div class="small muted" style="margin:3px 0 8px;line-height:1.45">Alles wat er op ${esc(kiesRekNaam(D.naam))} bij komt en af gaat tot en met ${esc(liqDag(D.dag))}.</div>
+    ${rij('Saldo nu', D.begin, '', 0, `data-kwrij="begin" data-kwbedrag="${D.begin}"`)}${D.rijen.map(y=>rij(esc(y.t), y.som, posten(y), 0, `data-kwrij="${esc(y.k)}" data-kwbedrag="${y.som}"`)).join('')}${Math.abs(D.gat)>0.004?rij('Niet te verklaren', D.gat, 'Minder kan dit verschil niet aan een post koppelen', 0, `data-kwrij="gat" data-kwbedrag="${D.gat}"`):''}${rij(`Stand op ${esc(liqDag(D.dag))}`, D.eind, '', 1, `data-kwrij="eind" data-kwbedrag="${D.eind}"`)}`:`<div class="small" data-kieswaardoor style="line-height:1.5;margin-top:6px">${kzNw(x.waardoor||'Minder kan dit niet verder uitsplitsen.')}</div>`}
+    ${sheetVoet('<button class="btn sec" onclick="closeSheet()">Sluiten</button>','')}</div>`; showSheetBg(); }
 /* een bestaande kaart (budget kloppen, wat over is, eenmalig, terugzetten, dubbele opname, storting, salarissoort) in een sheet, met zijn eigen
    knoppen; na een keuze erin tekent hij opnieuw, en is er niets meer te kiezen dan sluit hij (kiesKaartVers, na renderMaand) */
 const KIES_KAART={kiesbudget:()=>gripBudgetKloppenHtml(), kiesover:()=>watOverKaart(), kiesonr:()=>onregKaart(), kiestzb:()=>terugzetBronKaart(), kiesopnbron:()=>opnameBronVraagKaart(), kiesopndub:()=>opnDubbelKaart(), kiesopndub2:()=>opnameDubbelKaart(), kiesstort:()=>stortingBestemmingKaart(), kiessalsoort:()=>gripSalarisSoortHtml(), kieskasmoment:()=>kasVraagHtml()};
@@ -18669,13 +18742,30 @@ function gripAdminKern(C){ const uit=[], a=(id, naam, reden, act)=>uit.push({id,
   const kasW=W.some(q=>q.soort==='kas'), km=kasW?'':kiesKaartHtml('kieskasmoment'); if(km) a('adm:kasmoment', 'Hoeveel contant heb je nog?', 'einde van deze periode · wordt de stand eind en begin', `openKiesKaart('kieskasmoment')`);
   if(!kasW && !km) for(const x of ((C&&C.kies)||[])) if(x.id==='lo:contant:') a('adm:contant', 'Hoeveel contant heb je nog?', x.naam, x.act||'');
   return uit; }
-function gripKiezenEra(C){ const L=kiesKeuzes(C), P=eraEenheidNu(), Z=L.slice(0, KIES_MAX), nog=L.length-Z.length; let n=0; try{ n=gegevensTelling(C).n; }catch(_){} let af=''; try{ af=gripAfsprakenPeriodeHtml(); }catch(_){}
-  const open=`<div class="kz-blok" id="gripKiesOpen" data-kiesopenn="${L.length}"><div class="row" style="justify-content:space-between;align-items:baseline;gap:8px"><span class="hlabel" style="margin:0">Keuzes · ${L.length}</span><span class="small muted" style="white-space:nowrap">kies vóór ${esc(dagKort(P.eind))}</span></div>${Z.map((x,i)=>kiesRij(x,i)).join('')||'<div class="small muted" data-kiesleeg style="padding:6px 0">Er is nu niets te kiezen.</div>'}${nog?`<div class="row small" data-kiesnog="${nog}" role="button" onclick="openKiesNog()" style="gap:8px;padding:7px 0;border-top:1px solid var(--line);cursor:pointer;color:var(--teal);font-weight:700"><span style="flex:1;min-width:0">nog ${nog} ›</span></div>`:''}</div>`;
-  const link=(attr, t, act)=>`<div class="row small" ${attr} role="button" onclick="${act}" style="gap:8px;padding:7px 0;border-top:1px solid var(--line);cursor:pointer;color:var(--teal);font-weight:700"><span style="flex:1;min-width:0">${t}</span></div>`;
-  return `<div class="card" id="gripKiezenKaart" data-kiezenera>${open}${af.replace('class="card gm-stage" id="gripAfsprakenPeriode"', 'class="kz-blok" id="gripAfsprakenPeriode"')}<div class="kz-blok" id="gripKiesVoet">${n?link(`data-kiesgegevens="${n}"`, `Kloppen mijn gegevens · ${n} ${n===1?'vraag':'vragen'} ›`, 'openGegevensVragen()'):''}${link('data-kieseerder', 'Eerdere keuzes en wat ze deden › Terugblik', `vakZet('terugeerder', true);gripKiesTab('terugblik')`)}</div></div>`; }
-/* deel 1e: wat je al koos, je gedrag daarna en wat je liet lopen: tot v559 een dichte rij in Terugblik */
-function gripEerderHtml(){ if(!eraEenheidNu()) return ''; let h=''; try{ h=gripKiezenNieuw(gripCyc(), 'eerder'); }catch(_){} h+=kiesLatenHtml(); const n=h.split('data-kiesstand="gekozen"').length-1;
-  return h?kzRij('terugeerder', {voor:'', naam:`Eerdere keuzes en wat ze deden · ${n}`, attr:' data-terugeerder'}, h):''; }
+/* v565 (gevraagd door de gebruiker, op zijn schermafdruk): van boven naar beneden de keuze die nu telt, wat je zelf nog moet doen, je afspraken, en wat je deze
+   periode al koos of liet lopen (tot v565 in Terugblik). Vragen over je gegevens staan op Zien (Kloppen mijn gegevens?). */
+function gripKiezenEra(C){ const L=kiesKeuzes(C), x=kiesFocus(L), R=L.filter(y=>y!==x), Z=window._kiesAlles?R:R.slice(0, KIES_MAX-1), nog=R.length-Z.length; let af=''; try{ af=gripAfsprakenPeriodeHtml(true); }catch(_){}
+  const open=`<div class="kv-blok" id="gripKiesOpen" data-kiesopenn="${L.length}">${x?kiesOpenHtml(x, L.indexOf(x), L.length):`<div class="card kv-kaart" data-kiesleeg style="padding:14px"><div class="kv-titel">Je hoeft nu niets te kiezen</div><div class="small" style="color:var(--mut);line-height:1.45;margin-top:3px">Komt er een tekort of een potje dat te hard gaat, dan staat het hier.</div></div>`}${R.length?`<div class="kv-kop" style="margin-top:16px"><span>Daarna</span></div><div class="card kv-kaart">${Z.map(kiesRij).join('')}${nog?`<div class="kv-rij" data-kiesnog="${nog}" role="button" tabindex="0" onclick="openKiesNog()"><span class="n" style="color:var(--teal)">nog ${nog}</span><span class="kv-pijl">›</span></div>`:''}</div>`:''}</div>`;
+  const TD=kiesOverLijst().filter(o=>o.S.stand==='nog' || o.S.stand==='onderweg'), todo=TD.length?`<div class="kv-blok" id="gripKiesTodo"><div class="kv-kop"><span>Zelf nog doen</span></div>${TD.map(o=>{ const deel=o.S.vanRest && o.S.vanRest<o.bedrag-0.5; return `<div class="card" data-kiesover="${esc(o.id)}" data-kiesoverstand="${o.S.stand}" style="margin-bottom:8px"><div class="kv-titel">${o.S.stand==='onderweg'?`${kzNw(euro0(o.bedrag))} is onderweg`:`Maak zelf ${deel?'nog ':''}${kzNw(euro0(deel?o.S.vanRest:o.bedrag))} over`}</div><div style="color:var(--mut);line-height:1.45;margin-top:3px">${o.S.stand==='onderweg'?`Afgeschreven van ${esc(rekNaam(o.van))}, nog niet bijgeschreven op ${esc(rekNaam(o.naar))}.`:`${esc(kiesOverZin(o))} Minder boekt niets.`}</div>${o.S.stand==='nog'?`<div class="small" data-kiesoverweg role="button" tabindex="0" onclick="kiesOverWeg('${kzQ(o.id)}')" style="color:var(--teal);font-weight:700;cursor:pointer;padding:10px 0 2px">Keuze ongedaan maken</div>`:''}</div>`; }).join('')}</div>`:'';
+  return `<div id="gripKiezenKaart" data-kiezenera>${open}${todo}${af?`<div class="kv-blok">${af}</div>`:''}${kiesEerderHtml(C)}</div>`; }
+/* een afspraak: naam, gebruikt van limiet; niet op koers zegt hij met hoeveel. De volle kaart (meetlat, weken, acties) staat eronder */
+function kiesAfspRij(y){ const S=y.S, st=S.st, k=y.a.id, rood=st==='mis'?'var(--red)':'var(--amber)';
+  const zin=S.L?S.L.filter(d=>st==='koers' || d.st!=='koers').map(d=>d.t).join(' · '):st==='koers'?'':y.over>0?`${y.eenh(y.over)} boven je afspraak`:`gaat naar ≈ ${y.eenh(S.X)}`;
+  return `<details data-vak="afsp:${esc(k)}" data-afsprij="${esc(k)}" data-afspstatus="${st}" data-afspverwacht="${S.X}" data-afsplat="${S.lat}"${y.a.meet?` data-afspmeet="${esc(y.a.meet.soort)}"`:''}${S.L?` data-afspaantaldelen="${S.L.length}"`:''}${vakOpen('afsp:'+k, false)?' open':''} ontoggle="vakZet('afsp:${kzQ(k)}', this.open)"><summary class="kv-rij"><span class="n">${esc(kiesAfspNaam(y.a))}${zin?`<span class="small" data-afsprijzin style="${st==='koers'?'':`color:${rood};font-weight:700`}">${kzNw(zin)}</span>`:''}</span>${S.L?'':`<span class="w" data-afspgebruikt>${nwB(`${esc(y.nu)} van ${esc(y.lim)}`)}</span>`}<span hidden data-afsprijstatus="${st}">${S.tekst}</span><span class="kv-pijl d">›</span></summary><div class="kv-in"><div class="small" data-afspvol style="font-weight:700;line-height:1.4">${kzNw(y.naam)}</div>${y.duur?`<div class="small" data-afspduur style="color:var(--mut);line-height:1.4">${kzNw(y.duur)}</div>`:''}${y.body}</div></details>`; }
+/* de korte naam in de rij: het potje, met de winkel als de afspraak daarover gaat; de volle titel staat in de open kaart */
+function kiesAfspNaam(a){ const cn=CATS[a.cat]?CATS[a.cat].name:a.titel||a.cat, w=afspWinkelEigen(a); return w?`${cn} bij ${w}`:cn; }
+/* WAT JE DEZE PERIODE AL KOOS en wat je liet lopen. Dezelfde kaarten en gegevens als voorheen in Terugblik (#gripAlGekozen, #gripKiesLaten) */
+function kiesOnderwerp(t){ t=String(t||''); const n=Object.keys(CATS).map(k=>CATS[k].name).filter(n=>n && t.toLowerCase().includes(n.toLowerCase())).sort((a,b)=>b.length-a.length)[0]; return n||t.split(/[:·]/)[0].trim(); }
+function kiesOnderwerpen(L){ const u=[...new Set(L.map(kiesOnderwerp).filter(Boolean))], t=u.slice(0,3); return u.length>3?`${t.join(', ')} en nog ${u.length-3}`:opsomming(t); }
+function kiesEerderHtml(C){ const P=eraEenheidNu(); let al=''; try{ al=gripKiezenNieuw(C, 'gekozen'); }catch(_){} const OV=kiesOverLijst().filter(o=>P && o.start===P.start && (o.S.stand==='klaar' || o.S.stand==='laat'));
+  const ov=OV.map(o=>`<div data-kiesoverklaar="${esc(o.id)}" data-kiesstand="gekozen" style="padding:8px 0;border-top:1px solid var(--line)"><span style="display:block;font-weight:700">${esc(rekNaam(o.naar))}: ${kzNw(euro0(o.bedrag))} aangevuld</span>${gripSub(o.S.stand==='klaar'?`overgemaakt op ${esc(liqDag(o.S.dag))}`:`niet gezien, ${esc(liqDag(o.voor))} is voorbij`)}</div>`).join('');
+  const d=document.createElement('div'); d.innerHTML=al+ov; const G=[...d.querySelectorAll('[data-kiesstand="gekozen"],[data-uitgevoerd]')].map(e=>(e.querySelector('[style*="font-weight:700"],.small')||e).textContent.trim());
+  const LT=P?Object.values(((SET.kiesLaten||{})[P.start])||{}):[], pot=P?Object.keys(((SET.kiesLaten||{})[P.start])||{}).every(k=>k.startsWith('pot:')):false;
+  const rij=(k, t, sub, h)=>`<details data-vak="${k}"${vakOpen(k, false)?' open':''} ontoggle="vakZet('${k}', this.open)"><summary class="kv-rij"><span class="n">${t}${sub?`<span class="small">${esc(sub)}</span>`:''}</span><span class="kv-pijl">›</span></summary><div class="kv-in">${h}</div></details>`;
+  const nG=G.length, nL=LT.length; return `<div class="kv-blok" id="gripKiesEerder" data-kiesgekozenn="${nG}" data-kieslatenn="${nL}"><div class="kv-kop"><span>Eerder gekozen deze periode</span></div><div class="card kv-kaart">${rij('kiesgekozen', nG?`${nG} ${nG===1?'keuze':'keuzes'} gemaakt`:'Nog geen keuze gemaakt', kiesOnderwerpen(G), al+ov)}${nL?rij('kieslaten', `${nL} ${pot?(nL===1?'potje':'potjes'):(nL===1?'keuze':'keuzes')} laten lopen`, kiesOnderwerpen(LT.map(x=>x.titel)), kiesLatenHtml()):''}</div></div>`; }
+/* je gedrag daarna hoort bij de Terugblik: het is wat er na je keuze gebeurde */
+function gripEerderHtml(){ if(!eraEenheidNu()) return ''; let h=''; try{ h=gripKiezenNieuw(gripCyc(), 'gedrag'); }catch(_){} 
+  return h?kzRij('terugeerder', {voor:'', naam:'Je gedrag daarna', attr:' data-terugeerder'}, h):''; }
 
 /* ===== v558 (deel 2 en 3): AFSPRAKEN. EEN PER GEDRAG, MET EEN STERKTE, EEN MEETREGEL EN EEN UITVOERDER =====
    Een gedrag is een categorie, of een categorie plus winkel. Er loopt hooguit een afspraak per gedrag; bij het laden worden dubbele samengevoegd
@@ -18818,7 +18908,7 @@ function afspMeetItem(a){ const G=afspDelenStand(a), M=afspMeting(a), S=G||afspS
     ${W?`<div class="small" data-afspwinkeltel="${W.nu}|${W.vorig}|${W.daarvoor}" style="margin-top:4px;line-height:1.4">${esc(afspWinkelTekst(W))}${a.meet.soort==='winkel'?` · ${esc(cn)} ${euro0(afspTx(a.cat, M.van, vandaagYMD()).reduce((s,t)=>s+uitgaveNorm(t),0))} sinds je afspraak`:''}</div>`:''}
     <div class="row" data-afsptl style="gap:4px;margin:8px 0 2px">${M.stips.map(st=>`<div data-afspstip="${st.s||'leeg'}" data-afspstipweek="${st.week}" style="flex:1;text-align:center"><i style="display:block;height:8px;border-radius:50%;margin:0 auto 3px;width:8px;background:${kl(st)}"></i><span class="small" style="font-size:var(--fs-xs);color:var(--mut2)">${esc(st.label)}</span></div>`).join('')}</div>
     <div class="small" style="color:var(--mut2)">${esc(afspSterkte(a))} · ${esc(afspMechs(a).join(' + '))}</div>${afspActies(a, M.stips, S.st==='mis')}</div>`;
-  return {a, naam:afspNaam(a), S, week:M.week, html:kzRij('afsp:'+a.id, {voor:'', naam:esc(afspNaam(a)), onder:`<span class="row small" style="gap:8px;align-items:center;margin-top:2px;color:var(--mut2)${G?';flex-wrap:wrap;row-gap:2px':''}"><span data-afsprijstips style="display:inline-flex;gap:4px">${M.stips.map(st=>`<i title="${esc(st.label)}" style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${kl(st)}"></i>`).join('')}</span><span data-afsprijverwacht="${S.X}"${G?' style="flex:1 0 100%;min-width:0"':''}>${G?afspDelenRij(G):W?`${W.nu}× bij ${esc(W.naam)}`:`≈ ${afspEenh(M, M.X)} tegen ${afspEenh(M, M.lim)}`}</span></span>`,
+  return {a, naam:afspNaam(a), S, week:M.week, nu:afspEenh(M, M.nu), lim:afspEenh(M, M.lim), duur:M.per!==M.lim?`${afspEenh(M, M.per)} per periode is ${afspEenh(M, M.lim)} over de ${M.weken} weken die Minder meet.`:'', over:M.nu-M.lim, eenh:v=>afspEenh(M, v), body, html:kzRij('afsp:'+a.id, {voor:'', naam:esc(afspNaam(a)), onder:`<span class="row small" style="gap:8px;align-items:center;margin-top:2px;color:var(--mut2)${G?';flex-wrap:wrap;row-gap:2px':''}"><span data-afsprijstips style="display:inline-flex;gap:4px">${M.stips.map(st=>`<i title="${esc(st.label)}" style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${kl(st)}"></i>`).join('')}</span><span data-afsprijverwacht="${S.X}"${G?' style="flex:1 0 100%;min-width:0"':''}>${G?afspDelenRij(G):W?`${W.nu}× bij ${esc(W.naam)}`:`≈ ${afspEenh(M, M.X)} tegen ${afspEenh(M, M.lim)}`}</span></span>`,
     rechts:`<span class="kz-chip ${S.st}" data-afsprijstatus="${S.st}">${S.tekst}</span>`, attr:` data-afsprij="${esc(a.id)}" data-afspmeet="${esc(a.meet.soort)}" data-afspstatus="${S.st}" data-afspverwacht="${S.X}" data-afsplat="${S.lat}"${G?` data-afspaantaldelen="${G.L.length}"`:''}`}, body)}; }
 /* ---- het sheet van de catalogus ---- */
 function openCatalogus(k, sterkerDan){ window._cat={k, sterker:sterkerDan||null, item:null, dagen:[], avonden:[]}; renderCatalogus(); showSheetBg(); }
@@ -18915,7 +19005,7 @@ function gripOpenAantal(C){ if(!C) return 0; if(eraEenheidNu()) return kiesKeuze
   try{ C._openN=gripOpenItems(C).length; }catch(_){ C._openN=(C.kies||[]).length; }
   window._gripOpenMemo={k, n:C._openN}; return C._openN; }
 function gripKiezenNieuw(C, deel){
-  if(!deel && eraEenheidNu()) return gripKiezenEra(C);   // v558; deel 'eerder': alleen wat je al koos en je gedrag daarna (Terugblik)
+  if(!deel && eraEenheidNu()) return gripKiezenEra(C);   // v558; v565: deel 'gekozen' is wat je al koos (Kiezen), deel 'gedrag' je gedrag daarna (Terugblik)
   const m=thisYM(), n=C.kies.length;
   const nr=(i,teken,on)=>`<span style="width:22px;height:22px;border-radius:50%;background:${on?'var(--teal)':'var(--card2)'};color:${on?'var(--bg)':'var(--txt)'};display:flex;align-items:center;justify-content:center;font-weight:800;font-size:var(--fs-xs);flex-shrink:0">${teken||i}</span>`;
   /* a. Mee uit vorige maand: de terugblikken (acceptatie, afspraak, voornemen) en de laatste gemeten maand */
@@ -18983,7 +19073,8 @@ function gripKiezenNieuw(C, deel){
      salarisdag tot de verdeling gedaan is (gripKiesPlek). Blok 1 draagt niets anders dan de correcties. */
   const salK=KV.budget.map(x=>`<div class="card" id="gripSalVerdeelKies" data-kies="${esc(x.id)}" role="button" style="cursor:pointer" onclick="${x.act||''}"><div class="row" style="gap:10px;align-items:center"><span style="flex:1;min-width:0"><span style="display:block;font-weight:700">${esc(x.naam)}</span>${gripSub(esc(x.reden||''))}</span>${gripPijl}</div></div>`).join('');
   const kasW=(()=>{ try{ return weekmKasHtml(KV.contant[0]); }catch(_){ return ''; } })(), bijst=(()=>{ try{ return weekmBijstelHtml(); }catch(_){ return ''; } })();   // v536: contant hoort bij de weekmeting; het bijstelmoment staat in blok 2
-  if(deel==='eerder'){ let g=''; try{ g=gripGedragHtml(C, wachtG+bijst); }catch(_){} return al+g; }
+  if(deel==='gekozen') return al;
+  if(deel==='gedrag'){ let g=''; try{ g=gripGedragHtml(C, wachtG+bijst); }catch(_){} return g; }
   /* v551 (deel 2, punt 90 B): van boven naar beneden Open · N (elke open kaart een dichte rij, "Zo verdeel je je salaris" opent zijn sheet),
      Je afspraken · X van N op koers, een voetregel (Weekmeting: N vragen ›, Al gekozen · N) en Je gedrag daarna als dichte regel. Elke kaart
      staat er nog, in de DOM; een tik klapt hem open. */
@@ -19085,6 +19176,7 @@ function gripKoopbalkMaat(){ try{ const nav=document.querySelector('.nav'), b=do
      dus een pagina waarvan de inhoud boven de koopbalk eindigde scrolde toch 37 px (gemeten door de gebruiker: inhoud tot 694, koopbalk
      op 699, scrollHeight 876). Nu eindigt een pagina die past op de bovenkant van de koopbalk, en na volledig scrollen ligt de laatste
      inhoud tegen die balk; de knop houdt zijn 16 px boven de menubalk (die zitten in de balk zelf). */
+  if(b && g && b.classList.contains('los')){ g.style.paddingBottom='0px'; return; }   // v565
   if(b && g && b.offsetHeight){ const px=(e)=>{ const c=getComputedStyle(e); return parseFloat(c.paddingBottom)||0; };
     const sm=document.getElementById('s-maand'), nh=nav && nav.offsetHeight || 0;
     g.style.paddingBottom=Math.max(0, Math.round(b.offsetHeight+nh-(sm?px(sm):0)-px(document.body)))+'px'; } }catch(_){} }
@@ -19100,8 +19192,12 @@ function gripKopDelen(){ const d=[];
   if(D) d.push({k:'budget', t:`Budget ${D.kop}`});
   else { let FB=null; try{ FB=fundamentBufferNorm(); }catch(_){} if(FB && !FB.ontbreekt){ const mt=v=>String(Math.round(v*10)/10).replace('.',','); d.push({k:'fundament', t:`Fundament ${mt(FB.maanden)} van ${mt(FB.norm)}`}); } }
   return d; }
-function gripKopRegel(){ const d=gripKopDelen();
-  return `<details class="vak vak-plat" data-vak="gripkop" id="gripKopRegel" data-gripkop="${esc(d.map(x=>x.k).join(','))}"${vakOpen('gripkop', false)?' open':''} ontoggle="vakZet('gripkop', this.open)" style="margin:0 2px 8px"><summary class="vak-kop"><span class="kz-een" data-gripkoptekst style="flex:1;min-width:0;font-weight:700">${esc(d.map(x=>x.t).join(' · '))||'Tegels en budget'}</span><span class="vak-pijl">▾</span></summary><div class="vak-in">${gripMeters()}${gripBudgetBalk()}</div></details>`; }
+/* v565: op Kiezen staat in de kop EEN getal: de marge die de tegel en het sheet al tonen (margeLopend().marge = margeData().marge), geen nieuwe som.
+   "zonder eenmalig geld" staat er alleen als er geen eenmalig inkomen in die marge zit (eenmMee, hele euro's). */
+function gripKopMarge(){ let M=null; try{ M=margeLopend(); }catch(_){} if(!M) return ''; const v=Math.round(M.marge), zonder=Math.abs(+M.eenmMee||0)<1;
+  return `<span data-kiesmarge="${v}" style="display:flex;flex:1;min-width:0;justify-content:space-between;gap:10px"><span style="color:var(--mut);min-width:0">${v<0?'Tekort':'Over'} ${zonder?'zonder eenmalig geld':'aan het eind van deze periode'}</span><b style="white-space:nowrap${v<0?';color:var(--red)':''}">${euro0(Math.abs(v))}</b></span>`; }
+function gripKopRegel(){ const d=gripKopDelen(), km=gripTab()==='kiezen' && eraEenheidNu()?gripKopMarge():'';
+  return `<details class="vak vak-plat" data-vak="gripkop" id="gripKopRegel" data-gripkop="${esc(d.map(x=>x.k).join(','))}"${vakOpen('gripkop', false)?' open':''} ontoggle="vakZet('gripkop', this.open)" style="margin:0 2px 8px"><summary class="vak-kop">${km||`<span class="kz-een" data-gripkoptekst style="flex:1;min-width:0;font-weight:700">${esc(d.map(x=>x.t).join(' · '))||'Tegels en budget'}</span>`}<span class="vak-pijl">▾</span></summary><div class="vak-in">${gripMeters()}${gripBudgetBalk()}</div></details>`; }
 function renderMaand(){ rekenIn(); try{
   /* v428: GRIP ALS CYCLUS (fase 1). Een vaste bovenkant (gripMeters, gripTabsHtml) en per tab een eigen inhoud; Grip opent
      altijd op Zien (go('maand')). De cyclus (gripCyclus) wordt een keer per render opgehaald: valtOpSignals() schrijft
@@ -19139,7 +19235,7 @@ function renderMaand(){ rekenIn(); try{
      (gripKoopbalkMaat), zodat de laatste kaart helemaal leesbaar is als je naar beneden scrolt. */
   if(!window._kzPasBezig) window._kzMax={};
   $('#s-maand').innerHTML=`${(tab==='kiezen'||tab==='terugblik')?gripKopRegel():gripMeters()+gripBudgetBalk()}${gripTabsHtml()}<div id="gripInhoud" data-griptabinhoud="${tab}" style="padding-bottom:${GRIP_KOOPBALK_H+16}px">${inhoud}</div>
-    <div class="grip-koopbalk" id="gripKoopbalk" data-koopbalk>${koopbalkKnop()}</div>`;   // v519: "Vraag" met vragen aan en online
+    <div class="grip-koopbalk${tab==='kiezen'&&eraEenheidNu()?' los':''}" id="gripKoopbalk" data-koopbalk>${koopbalkKnop()}</div>`;   // v565: op Kiezen staat de knop onder de inhoud en scrolt hij mee. v519: "Vraag" met vragen aan en online
   try{ bedragHeel($('#s-maand')); }catch(_){}   // v564: voor de pasmeting, zodat die met de echte regels rekent
   $('#s-maand').classList.remove('zien-mini'); gripKoopbalkMaat();   // v555: elke tekening begint op de gewone maat
   if(tab==='zien') gripZienPas(C); else gripTabPas(C, tab);
@@ -28315,7 +28411,7 @@ function vraagOnline(){ try{ return navigator.onLine!==false; }catch(_){ return 
 /* de knop in de balk is "Vraag" alleen met vragen aan, online en een ingestelde backend; anders de koopknop zoals hij was */
 function vraagKnopAan(){ return !!SET.vraagAan && vraagOnline() && psd2Ready(); }
 function koopbalkKnop(){ return vraagKnopAan()
-  ? `<button class="btn sec grip-koop" id="gripKoopcheck" data-koopknop data-vraagknop onclick="openVraag()">${ICON('robot')} Vraag</button>`
+  ? `<button class="btn sec grip-koop" id="gripKoopcheck" data-koopknop data-vraagknop onclick="openVraag()">${gripTab()==='kiezen'&&eraEenheidNu()?'Stel een vraag over je geld':ICON('robot')+' Vraag'}</button>`
   : `<button class="btn sec grip-koop" id="gripKoopcheck" data-koopknop onclick="openBuy()">${ICON('cart')} Ik wil iets kopen</button>`; }
 function koopbalkHerteken(){ try{ const b=document.getElementById('gripKoopbalk'); if(b) b.innerHTML=koopbalkKnop(); }catch(_){} }
 try{ window.addEventListener('online', koopbalkHerteken); window.addEventListener('offline', koopbalkHerteken); }catch(_){}
@@ -32579,8 +32675,8 @@ function liqVooruit(opties){ const O=opties||{}, vd=vandaagYMD(), R=liqResKomend
       if(bronB===afB){ if(afB && van!==af) stap(r.datum, 'plan', nm, 0, 0, {res:r.id, rek:{[van]:-x.bedrag, [af]:x.bedrag}}); continue; }   // v557: tussen twee betaalrekeningen: de som blijft, de rekeningen niet
       stap(r.datum, 'plan', nm, afB?x.bedrag:-x.bedrag, afB?-x.bedrag:x.bedrag, {res:r.id, rek:afB?{[af]:x.bedrag}:{[van]:-x.bedrag}}); } }
   /* v557: de aanvullingen van je betaalplan (O.plan.aanvul: van, naar, bedrag, voor), op de dag ervoor waarop je ze doet */
-  for(const o of ((O.plan&&O.plan.aanvul)||[])){ const d=o.voor<morgen?morgen:o.voor, vB=betaalSet.has(o.van), nB=betaalSet.has(o.naar), n=(nB?o.bedrag:0)-(vB?o.bedrag:0);
-    stap(d, 'aanvulling', 'Aanvulling '+rekNaam(o.naar), n, -n, {rek:Object.assign({}, vB?{[o.van]:-o.bedrag}:null, nB?{[o.naar]:o.bedrag}:null)}); }
+  for(const o of ((O.plan&&O.plan.aanvul)||[])){ const d=o.voor<morgen?morgen:o.voor, vB=betaalSet.has(o.van), nB=betaalSet.has(o.naar), bv=o.vanBedrag!=null?o.vanBedrag:o.bedrag;   // v565: is het geld wel af maar nog niet bij, dan telt alleen de kant die nog komt
+    stap(d, 'aanvulling', 'Aanvulling '+rekNaam(o.naar), (nB?o.bedrag:0)-(vB?bv:0), (nB?0:o.bedrag)-(vB?0:bv), {rek:Object.assign({}, vB?{[o.van]:-bv}:null, nB?{[o.naar]:o.bedrag}:null)}); }
   /* vrij geld uit een doel: van spaar naar betaal, op de eerste salarisdag (v548; v547: morgen) */
   const doelDag=sal[0]||morgen;
   const naarKrap=()=>{ const R0=rekLaagstePerRek({stappen, vd, tot, sal, K, dagen:liqReeks()}); return R0.length?R0[0].acc:af0; };   // v557: naar de krapste betaalrekening
@@ -32972,8 +33068,12 @@ function betaalPlanKern(opties){ const O=opties||(()=>{ try{ return liqKeuzeHuid
     if(over>0.004) pool.push({k:'o:'+r.acc, soort:r.sal?'salrest':'overschot', acc:r.acc, naam:r.naam, rest:bpR2(over)});
     if(buf>0.004) pool.push({k:'b:'+r.acc, soort:'buffer', acc:r.acc, naam:r.naam, rest:bpR2(buf)}); }
   const doelRest={}; for(const g of (SET.goals||[])){ if(!g || !g.id) continue; let v=null; try{ v=vrijDoel(g.id); }catch(_){} doelRest[g.id]=Math.max(bpR2(v),0); }
-  const ra=resAccId(), resSt=Math.max(+liqResSaldo()||0,0); let resVrijIn=false; try{ resVrijIn=!!ra && n26SavingsAccounts().includes(ra); }catch(_){}
-  let spaar=0; try{ const A=spaarPlanAansl(); spaar=Math.max(bpR2(A&&A.vrij)-(resVrijIn?resSt:0),0); }catch(_){}   // telt Reserveren als spaarrekening, dan zit dat geld al in vrij spaargeld: hier een keer
+  /* v565: wat je in Kiezen bevestigde en nog niet van de bronrekening af is, is voor niets anders meer beschikbaar (kiesOverOpen). Zodra Minder de
+     afschrijving ziet telt alleen het saldo. Je noodfonds is hier nooit een bron; kiesNoodfonds() trekt dat deel daar af. */
+  const kiesA=kiesOverOpen(), kzWeg=f=>bpR2(kiesA.reduce((a,o)=>a+(o.delen||[]).filter(f).reduce((b,d)=>b+d.bedrag,0)*(o.bedrag0>0?o.vanBedrag/o.bedrag0:0),0));
+  for(const id of Object.keys(doelRest)) doelRest[id]=Math.max(bpR2(doelRest[id]-kzWeg(d=>d.soort==='doel' && d.doel===id)),0);
+  const ra=resAccId(), resSt=Math.max(bpR2((+liqResSaldo()||0)-kzWeg(d=>d.soort==='reserveren')),0); let resVrijIn=false; try{ resVrijIn=!!ra && n26SavingsAccounts().includes(ra); }catch(_){}
+  let spaar=0; try{ const A=spaarPlanAansl(); spaar=Math.max(bpR2(A&&A.vrij)-(resVrijIn?resSt:0)-kzWeg(d=>d.soort==='spaar'),0); }catch(_){}   // telt Reserveren als spaarrekening, dan zit dat geld al in vrij spaargeld: hier een keer
   if(spaar>0.004 && sp) pool.push({k:'s', soort:'spaar', acc:sp, naam:spNaam, rest:spaar});
   /* v557: staat er dan nog iets open, dan het geld in Reserveren zelf: het staat daar voor deze betalingen, dus zonder deze bron zou de kaart
      "tekort" zeggen terwijl het er staat */
@@ -33000,7 +33100,7 @@ function betaalPlanKern(opties){ const O=opties||(()=>{ try{ return liqKeuzeHuid
      (rekLaagstePerRek, v557) en alle betaalrekeningen samen (samen); zonder plan (L0) staat ernaast. */
   /* v557 (deel 3): de aanvullingen die je al vastlegde en die nog open staan tellen mee in de projectie; een gedane staat al in je saldo, een te
      late telt niet meer. */
-  const V=bpVast(), vastA=((V&&V.plan.overboekingen)||[]).filter(o=>o.aanvul).map(o=>Object.assign({}, o, {stand:bpStapStand(o, V.op).stand, vast:true})).filter(o=>o.stand!=='laat'), openA=vastA.filter(o=>o.stand!=='klaar');
+  const V=bpVast(), vastA=((V&&V.plan.overboekingen)||[]).filter(o=>o.aanvul).map(o=>Object.assign({}, o, {stand:bpStapStand(o, V.op).stand, vast:true})).filter(o=>o.stand!=='laat'), openA=vastA.filter(o=>o.stand!=='klaar').concat(kiesA);   // v565: kiesA staat niet in vastA, want die hoort bij je vastgelegde betaalplan (bpVinger)
   const som=betalingen.filter(b=>!b.later).reduce((a,b)=>a+b.bedrag,0), projectie=A=>liqVooruit(Object.assign({}, O, {plan:{betalingen, aanvul:A}}));
   let Lp=null, L0=null; try{ Lp=projectie(openA); L0=liqVooruit(O); }catch(_){}
   const perRek=rekLaagstePerRek(Lp), krap=perRek[0]||null;
@@ -33009,16 +33109,16 @@ function betaalPlanKern(opties){ const O=opties||(()=>{ try{ return liqKeuzeHuid
   const tekort=bpR2(betalingen.reduce((a,b)=>a+tekA(b),0)), eerste=betalingen.find(b=>tekA(b)>0.004)||null;
   /* DE VOORGESTELDE AANVULLINGEN: per rekening onder nul het tekort, naar boven op EUR 10, op de dag voor de eerste dag onder nul; en voor een
      betaling zonder dekking op of na je salaris (buiten het venster) haar tekort op de dag ervoor. Niets is vastgelegd tot "Dit is mijn plan". */
-  const voorstellen=[], onmogelijk=[], X={sp, spaar:(pool.find(x=>x.k==='s')||{rest:0}).rest, doelRest, som, gebruikt:{}, naSal:{}, uitRes:0, uitSpaar:0, laterSom:betalingen.filter(b=>b.later).reduce((a,b)=>a+b.bedrag,0)};
+  const voorstellen=[], onmogelijk=[], X={sp, spaar:(pool.find(x=>x.k==='s')||{rest:0}).rest, doelRest, som, gebruikt:{res:kzWeg(d=>d.soort==='reserveren'), sp:kzWeg(d=>d.soort!=='reserveren' && d.soort!=='rekening')}, naSal:{}, uitRes:0, uitSpaar:0, laterSom:betalingen.filter(b=>b.later).reduce((a,b)=>a+b.bedrag,0)};
   for(const b of betalingen) for(const x of b.bronnen){ if(x.soort==='reserveren') X.uitRes+=x.bedrag; else if(x.soort==='spaar'||x.soort==='doel') X.uitSpaar+=x.bedrag; }
   for(const b of betalingen) if(!b.later && BB.s1 && b.datum>=BB.s1) for(const x of b.bronnen) if(x.acc && x.soort!=='salaris') X.naSal[x.acc]=(X.naSal[x.acc]||0)+x.bedrag;
   if(Lp){ let L=Lp;   // ook zonder komende betalingen: de krap-pop-up leest dezelfde aanvulling
      const gehad=new Set(), stel=(naar, naam, bedrag, nul, dag, post)=>{ const v0=rekDag(nul,-1), voor=v0<vd?vd:v0, V=bpAanvulDelen(bpAanvulBronnen(naar, voor, L, X), bedrag); gehad.add(naar);
       const tel=d=>{ X.gebruikt[d.k]=(X.gebruikt[d.k]||0)+d.bedrag; if(d.k==='s' || d.soort==='doel') X.gebruikt.sp=(X.gebruikt.sp||0)+d.bedrag; };
-      if(V.nood>0.004){ for(const d of V.delen) tel(d); onmogelijk.push({naar, naam, bedrag:bpR2(bedrag), nood:V.nood, delen:V.delen.map(d=>({naam:d.naam, bedrag:d.bedrag})), voor, dag}); return; }
+      if(V.nood>0.004){ for(const d of V.delen) tel(d); onmogelijk.push({naar, naam, bedrag:bpR2(bedrag), nood:V.nood, delen:V.delen.map(d=>({naam:d.naam, bedrag:d.bedrag, acc:d.acc, soort:d.soort, doel:d.doel||null})), voor, dag}); return; }
       /* een overboeking per rekening: twee bronnen op dezelfde rekening (spaargeld en een doel) gaan in een keer */
-      const per=new Map(); for(const d of V.delen){ if(d.soort!=='rekening') tel(d); const o=per.get(d.acc); if(o){ o.bedrag=bpR2(o.bedrag+d.bedrag); o.vanNaam+=' en '+d.naam; o.delen.push({naam:d.naam, bedrag:d.bedrag, bron:d.soort}); }
-        else per.set(d.acc, {van:d.acc, vanNaam:d.naam, bron:d.soort, doel:d.doel, naar, naam, bedrag:d.bedrag, voor, aanvul:true, nul, onder:bpR2(-bedrag), dag, post:post||null, delen:[{naam:d.naam, bedrag:d.bedrag, bron:d.soort}]}); }
+      const per=new Map(); for(const d of V.delen){ if(d.soort!=='rekening') tel(d); const o=per.get(d.acc); if(o){ o.bedrag=bpR2(o.bedrag+d.bedrag); o.vanNaam+=' en '+d.naam; o.delen.push({naam:d.naam, bedrag:d.bedrag, bron:d.soort, doel:d.doel||null}); }
+        else per.set(d.acc, {van:d.acc, vanNaam:d.naam, bron:d.soort, doel:d.doel, naar, naam, bedrag:d.bedrag, voor, aanvul:true, nul, onder:bpR2(-bedrag), dag, post:post||null, delen:[{naam:d.naam, bedrag:d.bedrag, bron:d.soort, doel:d.doel||null}]}); }
       for(const o of per.values()){ o.id=bpAanvulId(o); voorstellen.push(o); } L=projectie(openA.concat(voorstellen)); };
     for(let n=0;n<L.K.betaal.length;n++){ const x=rekLaagstePerRek(L).find(y=>y.nul && !gehad.has(y.acc)); if(!x) break; stel(x.acc, x.naam, -x.laagst, x.nul, x.dag); }
     const naarT=eerste&&(eerste.afschrijf||RK.salAcc); if(eerste && naarT && !gehad.has(naarT)) stel(naarT, rekNaam(naarT), tekA(eerste), eerste.datum, eerste.datum, eerste.naam); }
@@ -33090,14 +33190,15 @@ function bpStapStand(o, op){ const vd=vandaagYMD(), b=+o.bedrag||0; if(!o.naar) 
   const laat=vd>o.voor; return {stand:laat?'laat':'nog', tekst:laat?`nog niet gezien, en ${liqDag(o.voor)} is voorbij`:`nog niet: vóór ${liqDag(o.voor)}`}; }
 function bpStapTekst(o){ return `vóór ${liqDag(o.voor)} · ${euro0(o.bedrag)} ${o.van?rekNaam(o.van):'?'} → ${o.naar?rekNaam(o.naar):'?'}`; }
 /* de stappen van het vastgelegde plan voor Jouw stappen */
-function bpStappen(){ const V=bpVast(); if(!V) return []; return (V.plan.overboekingen||[]).map(o=>({k:'bp:'+o.id, zelf:`${liqBank(o.van)} · ${bpStapTekst(o)}`,
-  minder:'Minder vinkt de stap af zodra de overboeking tussen je eigen rekeningen in je boekingen staat.', S:bpStapStand(o, V.op), terug:null, bp:o})); }
+function bpStappen(){ const V=bpVast(), K=kiesOverStappen(); if(!V) return K; return K.concat((V.plan.overboekingen||[]).map(o=>({k:'bp:'+o.id, zelf:`${liqBank(o.van)} · ${bpStapTekst(o)}`,
+  minder:'Minder vinkt de stap af zodra de overboeking tussen je eigen rekeningen in je boekingen staat.', S:bpStapStand(o, V.op), terug:null, bp:o}))); }
 /* v557: bij een aanvulling zegt de melding wat er zonder die stap gebeurt, uit dezelfde projectie (rekLaagstePerRek) zonder deze ene stap */
 function bpMeldingSub(o){ if(o.aanvul){ try{ const P=betaalPlan(), L=liqVooruit(Object.assign({}, liqKeuzeHuidig().opties||{}, {plan:{betalingen:P.betalingen, aanvul:P.openA.filter(x=>x.id!==o.id)}})), x=rekLaagstePerRek(L).find(y=>y.acc===o.naar);
     if(x && x.nul) return `Anders staat ${esc(x.naam)} op ${liqDag(x.dag)} op ${liqMin(x.laagst)}.`; }catch(_){} }
   return 'Volgens je betaalplan · Minder verplaatst niets.'; }
 /* de melding een dag vooraf (Wat nu opvalt): een stap die nog open staat en morgen of eerder moet */
-function bpMeldingen(){ const V=bpVast(); if(!V) return []; const vd=vandaagYMD(), morgen=rekDag(vd,1), uit=[];
+function bpMeldingen(){ const V=bpVast()||{plan:{}}, vd=vandaagYMD(), morgen=rekDag(vd,1), uit=[];
+  for(const o of kiesOverOpen()) if(o.voor<=morgen && o.vanBedrag>0.5) uit.push({soort:'bpstap', k:'bpstap:'+o.id, naam:`${o.voor===morgen?'Morgen':'Vandaag'}: maak zelf ${euro0(o.bedrag)} over van ${esc(rekNaam(o.van))} naar ${esc(rekNaam(o.naar))}`, sub:'Je koos dit in Kiezen. Minder boekt niets.', act:`go('maand');gripKiesTab('kiezen')`, chev:'›'});
   for(const o of (V.plan.overboekingen||[])){ if(o.voor>morgen) continue; const S=bpStapStand(o, V.op); if(S.stand==='klaar' || S.stand==='wacht') continue;
     uit.push({soort:'bpstap', k:'bpstap:'+o.id, naam:`${o.voor===morgen?'Morgen':o.voor===vd?'Vandaag':'Te laat'}: ${euro0(o.bedrag)} van ${esc(rekNaam(o.van))} naar ${esc(rekNaam(o.naar))}`, sub:bpMeldingSub(o), act:'openKanIkBetalen()', chev:'›'}); }
   return uit; }
