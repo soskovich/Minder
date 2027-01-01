@@ -168,7 +168,7 @@ test.describe('v561', () => {
       const betaal = P.salaris + P.eenmInk - P.vast - P.uit - P.eenmalig - 100 - res - oud - 800 - doel;
       expect(x.A.dBetaal, m).toBeCloseTo(betaal, 2); expect(x.A.verwacht, m).toBeCloseTo(betaal, 2); expect(x.A.verschil, m).toBe(0); expect(x.A.sluit).toBe(true); expect(x.A.posten).toEqual([]);
       expect(x.inleg, 'de betaling van spaar verlaagt de inleg niet').toBeCloseTo(800 + 100 + oud, 2); expect(x.A.dLaag).toBeCloseTo(800 + oud + (m === '2026-09' ? 3 : 0) - spaar, 2); expect(x.reserves).toBeCloseTo(res + doel + spaar, 2);
-      expect(x.niet).toBe(false); expect(x.aansl).toContain('Sluit aan'); expect(x.di, 'uit je doel, betaald uit inkomen').toBeCloseTo(doel + res, 2); }
+      expect(x.niet).toBe(false); expect(x.aansl).toContain('Sluit aan'); expect(x.di, 'uit je doel, betaald uit inkomen').toBeCloseTo(doel + res, 2); expect(x.A.resSoort, 'de betaling van spaar telt hier niet').toBe(m === '2026-10' ? 'doel of reservering' : 'doel'); }
   });
   test('T15 c · een boeking die nergens in de opbouw staat: "sluit niet aan" met die boeking, en een stippellijn-staaf', async ({ page }) => {
     await S.boot(page, null, { gemeten: true }); await dicht(page); await t15(page);

@@ -273,6 +273,11 @@
    "naam": "controle: altijd klopt",
    "zoek": "id:'margeaansl', soort:2, status:N.length?'wacht':'klopt'",
    "vervang": "id:'margeaansl', soort:2, status:'klopt'"
+  },
+  {
+   "naam": "d: een betaling van spaar maakt er een reservering van",
+   "zoek": "resBetaal-(G.doel-G.doelLaag)>0.004?",
+   "vervang": "G.res>0.004?"
   }
  ]
 }

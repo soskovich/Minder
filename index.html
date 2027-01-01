@@ -33326,9 +33326,9 @@ function margeSalaris(P, tot){ const I=periodeInk(P, tot), D=I.salTx.map(margeSa
   return {ink:I, salaris:som('salaris'), salEenm:som('eenmalig'), los:Math.round((I.eenmalig-I.salEenm)*100)/100, overig:Math.round(I.overig*100)/100, vraag:D.filter(x=>x.vraag).map(x=>({id:x.id, datum:x.datum, bedrag:x.bedrag}))}; }
 /* de uitgaven van een venster: vast, uit inkomen en eenmalig drukken op de marge, uit een doel en uit een reservering niet */
 function margeUitgaven(P, tot, U, terugL, nogL){ U=U||uitgegevenStand({start:P.start, eind:tot}); const ST=margeStromen(), E=eruitVenster(P.start, tot, U, terugL||vastTerugLijst(U, [])), c=E.cent, r2=x=>Math.round(x*100)/100;
-  const o={vast:c.vast, uit:c.potjes+c.terug+c.zonder+c.buiten, eenmalig:c.eenmalig, doel:c.doel, res:c.reservering, resLaag:0}, resPer={};
+  const o={vast:c.vast, uit:c.potjes+c.terug+c.zonder+c.buiten, eenmalig:c.eenmalig, doel:c.doel, res:c.reservering, resLaag:0, doelLaag:0}, resPer={};
   const bij=(t,v)=>{ const n=txNaam(t), g=ST.laag.has(t.acc) && t.acc!==ST.ra && !(uitReserveringBedrag(t)>0)?'rek':'res', k=g+n; (resPer[k]=resPer[k]||{naam:n, soort:g, n:0, bedrag:0}).n++; resPer[k].bedrag+=v; };
-  for(const t of E.resTx){ bij(t, uitReserveringBedrag(t)); if(ST.laag.has(t.acc)) o.resLaag+=uitReserveringBedrag(t); } for(const t of E.doelTx) if(ST.laag.has(t.acc)) o.resLaag+=uitDoelDeel(t);
+  for(const t of E.resTx){ bij(t, uitReserveringBedrag(t)); if(ST.laag.has(t.acc)) o.resLaag+=uitReserveringBedrag(t); } for(const t of E.doelTx) if(ST.laag.has(t.acc)){ o.resLaag+=uitDoelDeel(t); o.doelLaag+=uitDoelDeel(t); }
   /* wat rechtstreeks van een laag-rekening betaald is, is ook zonder vlag uit je reserves (margeReservering); een overboeking naar een eigen rekening
      is geen uitgave, ook niet met een uitgavencategorie (ronde 4) */
   const weg=(t,v)=>{ if(inVast.has(t)) o.vast-=v; else if(geenNormTx(t) && eenmaligLabel(t)) o.eenmalig-=v; else o.uit-=v; };
@@ -33370,7 +33370,7 @@ function margeAansluitingKern(P, OV, R, G, L, ink){ const S=margeStromen(), r2=x
   const resBetaal=r2(G.reserves-G.resLaag), verwacht=r2(R.salaris+R.eenmInk+R.overigInk-renteL/100-R.vast-R.uit-R.eenmalig-resBetaal-L.netto+contant/100), dBetaal=betaal/100, verschil=r2(dBetaal-verwacht);
   const O=[...open].map(([t,o])=>({id:t.id, naam:txNaam(t), datum:String(t.date).slice(0,10), bedrag:o/100})).sort((a,b)=>Math.abs(b.bedrag)-Math.abs(a.bedrag) || (a.datum<b.datum?-1:1)), top=O.slice(0, MARGE_POSTEN);
   const grens=r2(Math.max(MARGE_AANSL_EUR, MARGE_AANSL_DEEL*Math.abs(R.salaris+R.eenmInk+R.overigInk)));
-  return {dBetaal, dLaag:L.dLaag, verwacht, verschil, grens, sluit:Math.abs(verschil)<=grens, contant:contant/100, netto:L.netto, resBetaal, uitInkomen:r2(Math.max(resBetaal-L.opname,0)), resSoort:G.doel>0.004?(G.res>0.004?'doel of reservering':'doel'):'reservering',
+  return {dBetaal, dLaag:L.dLaag, verwacht, verschil, grens, sluit:Math.abs(verschil)<=grens, contant:contant/100, netto:L.netto, resBetaal, uitInkomen:r2(Math.max(resBetaal-L.opname,0)), resSoort:G.doel-G.doelLaag>0.004?(resBetaal-(G.doel-G.doelLaag)>0.004?'doel of reservering':'doel'):'reservering',
     posten:top, rest:{n:O.length-top.length, bedrag:r2(O.slice(top.length).reduce((a,x)=>a+x.bedrag,0))}, open:r2(O.reduce((a,x)=>a+x.bedrag,0))}; }
 /* een voorbije periode: vastgelegd, anders live. Stond bij het afsluiten je salarisvraag nog open, dan verandert je antwoord alleen salaris, eenmalig en wat daarvan opzij ging. */
 function margePeriode(P){ if(!P) return null; const V=(SET.margeVast||{})[P.start]; if(!V) return margePMemo('p|'+P.start, ()=>margePeriodeKern(P));
