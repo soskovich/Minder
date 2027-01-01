@@ -83,7 +83,7 @@ test('actueel: geen regel, Home onveranderd', async ({ page }) => {
 test('een dicht vak op Grip heeft geen hoogte, ook met lange inhoud; open staat de inhoud er', async ({ page }) => {
   await H.laad(page, seed(), 390, 844, null, '2026-12-19');
   await H.naar(page, 'maand');
-  const voor = await page.evaluate(() => { document.getElementById('gripInhoud').insertAdjacentHTML('beforeend', vak('gripGegevens', 'Toets', '<span></span>')); const d = document.querySelector('#gripInhoud details.vak:last-of-type'); d.id = 'gripGegevens'; if (!d || d.open) return null;   /* v566: het blok zelf staat op Home; hier een dicht vak uit dezelfde bouwer */
+  const voor = await page.evaluate(() => { const plek = document.createElement('div'); plek.innerHTML = vak('gripGegevens', 'Toets', '<span></span>'); const d = plek.querySelector('details.vak'); d.id = 'gripGegevens'; const L = document.getElementById('gripVragen'); if (L) L.replaceWith(d); else document.getElementById('gripInhoud').append(d); if (!d || d.open) return null;   /* v566: het blok zelf staat op Home; hier een dicht vak uit dezelfde bouwer */
     const i = d.querySelector(':scope > .vak-in'); for (let n = 0; n < 12; n++) i.insertAdjacentHTML('beforeend', `<div class="row small" data-extra style="padding:7px 0;border-top:1px solid var(--line)">extra regel ${n}</div>`);
     i.insertAdjacentHTML('beforeend', '<button class="btn sec" data-extra>knop</button>');
     return { regels: i.querySelectorAll('[data-extra]').length, h: Math.round(i.getBoundingClientRect().height), tekst: i.textContent.includes('extra regel 11') }; });

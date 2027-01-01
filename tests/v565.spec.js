@@ -136,7 +136,7 @@ test('7b. boven het afgesproken bedrag maar binnen de meetweken: op koers, en de
 
 for (const [w, h] of [[360, 640], [390, 844], [412, 915]]) test(`10. de maten op ${w}: niets loopt over, een lange naam duwt zijn lijn omlaag, de knop staat onder de inhoud`, async ({ page }) => {
   await page.setViewportSize({ width: w, height: h }); await S.boot(page, { vices: true }); await page.evaluate(() => { CATS.vices.name = 'Uit eten en café met een heel lange naam erbij'; }); await S.tab(page, 'kiezen');
-  const r = await page.evaluate(() => { const D = document.documentElement, K = document.getElementById('gripKoopbalk'), g = document.getElementById('gripInhoud').getBoundingClientRect(), R = [...document.querySelectorAll('.kv-rij')]; return { b: D.scrollWidth, pos: getComputedStyle(K).position, onder: K.getBoundingClientRect().top >= g.bottom - 1, n: R.length,
+  const r = await page.evaluate(() => { const D = document.documentElement, K = document.getElementById('gripKoopbalk'), g = document.getElementById('gripInhoud').getBoundingClientRect(), R = [...document.querySelectorAll('#s-maand .kv-rij')]; return { b: D.scrollWidth, pos: getComputedStyle(K).position, onder: K.getBoundingClientRect().top >= g.bottom - 1, n: R.length,
     uit: R.filter((e) => [...e.querySelectorAll('.n,.w')].some((z) => z.getBoundingClientRect().bottom > e.getBoundingClientRect().bottom + 0.5 || z.getBoundingClientRect().right > innerWidth)).length, laag: [...R, ...document.querySelectorAll('.kv-opt,[data-kiesbevestig]')].filter((e) => e.getBoundingClientRect().height < 44).length }; });
   expect(r).toMatchObject({ b: w, pos: 'static', onder: true, uit: 0, laag: 0 }); expect(r.n).toBeGreaterThan(2);
 });

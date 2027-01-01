@@ -40,7 +40,7 @@ test.describe('v541', () => {
     const M = await md(page);
     expect(M.aanvoer).toBeGreaterThan(0); expect(M.marge).toBeLessThanOrEqual(0); expect(M.stand).toBe('letop');
     const t = await page.evaluate(() => { go('maand'); render(); const e = document.querySelector('[data-meter="marge"]'); return { st: e.dataset.margestand, ring: +e.dataset.margering, v: e.querySelector('.gm-v').innerText }; });
-    expect(t.st).toBe('letop'); expect(t.ring).toBe(0); expect(t.v).toMatch(/^−€/);
+    expect(t.st).toBe('letop'); expect(t.ring).toBe(0); expect(t.v).toMatch(/^€/); expect(await page.locator('[data-meter="marge"]').innerText()).toMatch(/^Tekort[\s\S]*je geeft deze periode meer uit dan je salaris/);
   });
 
   test('d · Zorg: een uitgave die de aanvoer onder nul zet', async ({ page }) => {

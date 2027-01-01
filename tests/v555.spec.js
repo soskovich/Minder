@@ -159,7 +159,7 @@ test('T5 · 0 vragen en 1 melding: "alle vragen" opent een sheet met die melding
   await page.evaluate(() => openGegevensVragen('alle'));   /* v566: met een melding is er geen rij "Alle vragen"; het sheet is hetzelfde */
   let s = await sheet(page); expect([s.open, s.id]).toEqual([true, 'gegevensSheet']); expect(s.t).toContain('Verhoog je automatische overboeking naar Reserveringen naar €298'); expect(await page.locator('#gegevensSheet [data-gegevenskies]').count()).toBe(1);
   await page.locator('#gegevensSheet [data-gegevenskies]').click(); s = await sheet(page); expect([s.open, s.id]).toEqual([true, 'overboekActie']); expect(s.t).toContain('€298'); const uitSheet = s.t;
-  await page.evaluate(() => closeSheet()); await page.locator('#gripVragen').click(); await page.locator('#homeVragen [data-vraagrij]').click(); s = await sheet(page); expect(s.t, 'op Home doet de tik hetzelfde').toBe(uitSheet);
+  await page.evaluate(() => closeSheet()); await page.locator('#gripVragen').click(); await page.evaluate(() => { save(); renderDash(); });   /* de stand is vervangen, dus Home opnieuw */ await page.locator('#homeVragen [data-vraagrij]').click(); s = await sheet(page); expect(s.t, 'op Home doet de tik hetzelfde').toBe(uitSheet);
 });
 test('T5 · 0 vragen en 0 meldingen: geen kaart en geen knop', async ({ page }) => {
   await S.boot(page, '2026-12-30'); await alleen(page, false, false); await S.zien(page);

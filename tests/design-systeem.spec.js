@@ -111,11 +111,11 @@ test.describe('c · kaarten, knoppen en navbar', () => {
     const nav = await page.evaluate(() => {
       const n = document.querySelector('.nav'); const a = document.querySelector('.nav a.on .i');   // v566: de pill zit om het icoon
       const sn = getComputedStyle(n), sa = getComputedStyle(a);
-      return { blur: sn.backdropFilter || sn.webkitBackdropFilter, bg: sn.backgroundColor, pill: sa.backgroundColor, radius: sa.borderRadius };
+      return { blur: sn.backdropFilter || sn.webkitBackdropFilter, bg: sn.backgroundColor, pill: sa.backgroundColor, rond: parseFloat(sa.borderRadius) >= a.getBoundingClientRect().height / 2 - 1, half: a.getBoundingClientRect().height };
     });
     expect(nav.blur).toContain('blur');
     expect(nav.pill).not.toBe('rgba(0, 0, 0, 0)');                      // actieve tab krijgt een achtergrondje
-    expect(nav.radius).toBe('999px');
+    expect(nav.half).toBeGreaterThan(20); expect(nav.rond).toBe(true);
   });
 });
 

@@ -134,8 +134,8 @@ test.describe('B5 · versheid per rekening', () => {
   });
   test('b. een sync ouder dan 24 uur geeft de kaart op Home met Opnieuw koppelen; de pill zegt hoeveel actueel zijn', async ({ page }) => {
     await boot(page, { spaceDiag: { balGeland: true, txFout: '' }, set: { syncGelukt: { [N26]: Date.parse('2026-10-24T07:00:00Z'), [ABN]: Date.parse('2026-10-22T06:00:00Z'), [SPACE]: Date.parse('2026-10-24T07:00:00Z') } } });
-    const r = await page.evaluate(() => { renderDash(); openVersheid(); /* onderhoud 11 (punt 88): de kaart staat in de sheet achter de regel bovenaan Home */  const k = document.querySelector('[data-homerekkaart]'), p = document.querySelector('[data-versheid]');
-      return { kaart: k ? k.innerText.replace(/\s+/g, ' ') : '', knop: !!(k && k.querySelector('[data-opnieuwkoppelen]')), pill: p ? p.innerText : '', rek: [...document.querySelectorAll('[data-reknietactueel]')].map((e) => e.dataset.reknietactueel) }; });
+    const r = await page.evaluate(() => { renderDash(); openVersheid(); /* onderhoud 11 (punt 88): de kaart staat in de sheet achter de regel bovenaan Home */  const k = document.querySelector('[data-homerekkaart]'), u = { kaart: k ? k.innerText.replace(/\s+/g, ' ') : '', knop: !!(k && k.querySelector('[data-opnieuwkoppelen]')), rek: [...document.querySelectorAll('[data-reknietactueel]')].map((e) => e.dataset.reknietactueel) };
+      openBalances(); u.pill = (document.querySelector('#sheet [data-versheid]') || { innerText: '' }).innerText;   /* v566: de versheid staat in het overzicht achter het saldo */ return u; });
     expect(r.kaart).toContain('niet bijgewerkt sinds 22 okt');
     expect(r.rek).toEqual([ABN]);
     expect(r.knop).toBe(true);
@@ -144,14 +144,14 @@ test.describe('B5 · versheid per rekening', () => {
   test('c. alles actueel: geen kaart, de pill noemt het aantal en de tijd van de oudste sync in Nederlandse tijd', async ({ page }) => {
     const t = Date.parse('2026-10-24T08:26:00Z');
     await boot(page, { spaceDiag: { balGeland: true, txFout: '' }, set: { syncGelukt: { [N26]: t, [ABN]: t, [SPACE]: t } } });
-    const r = await page.evaluate(() => { renderDash(); return { kaart: !!document.querySelector('[data-homerekkaart]'), pill: document.querySelector('[data-versheid]').innerText }; });
+    const r = await page.evaluate(() => { renderDash(); const kaart = !!document.querySelector('[data-homerekkaart]'); openBalances(); return { kaart, pill: document.querySelector('[data-versheid]').innerText }; });
     expect(r.kaart).toBe(false);
     expect(r.pill).toBe('3 rekeningen · 10:26');
   });
   test('d. 14 dagen voor het verlopen van de toestemming: de kaart met de datum en het aantal rekeningen', async ({ page }) => {
     const t = Date.parse('2026-12-20T08:00:00Z');
     await boot(page, { spaceDiag: { balGeland: true, txFout: '' }, set: { syncGelukt: { [N26]: t, [ABN]: t, [SPACE]: t } } }, '2026-12-20');
-    const r = await page.evaluate(() => { renderDash(); openVersheid(); /* onderhoud 11 (punt 88): de kaart staat in de sheet achter de regel bovenaan Home */  const k = document.querySelector('[data-homerekkaart]'); return { kaart: k ? k.innerText.replace(/\s+/g, ' ') : '', pill: document.querySelector('[data-versheid]').innerText }; });
+    const r = await page.evaluate(() => { renderDash(); openVersheid(); /* onderhoud 11 (punt 88): de kaart staat in de sheet achter de regel bovenaan Home */  const k = document.querySelector('[data-homerekkaart]'); const kaart = k ? k.innerText.replace(/\s+/g, ' ') : ''; openBalances(); return { kaart, pill: document.querySelector('[data-versheid]').innerText }; });
     expect(r.kaart).toContain('N26: toestemming verloopt op 3 januari');
     expect(r.kaart).toContain('daarna stopt de sync van 2 rekeningen');
     expect(r.kaart).not.toContain('ABN');       // ABN verloopt op 8 januari: 19 dagen, buiten de 14
@@ -175,8 +175,11 @@ test.describe('B6 · de regel onder het saldo en Je cijfers', () => {
       save(); buildAccMeta(); runControles('sync'); renderDash(); });
   }
   test('a. altijd een regel onder het saldo; een tik opent Je cijfers', async ({ page }) => {
-    await boot(page);
-    await page.evaluate(() => { gegevensTelling = () => ({ S: [], Q: [], G: [], n: 0 }); runControles('sync'); renderDash(); });
+    /* v566: "Je cijfers kloppen" alleen met elke rekening vers; zonder vragen maar met een oude rekening staat er "Geen vragen voor jou" */
+    await boot(page); await page.evaluate(() => { gegevensTelling = () => ({ S: [], Q: [], G: [], n: 0 }); save(); runControles('sync'); renderDash(); });
+    expect(await page.evaluate(() => [document.querySelector('[data-cijferregel]').dataset.cijferregel, document.querySelector('[data-cijferregel]').innerText.includes('kloppen')])).toEqual(['geen', false]);
+    await page.evaluate(() => { const t = Date.now() - 36e5; for (const a of rekVersheid().map((x) => x.acc)) { SET.syncGelukt = Object.assign({}, SET.syncGelukt, { [a]: t }); if (SET.psd2Diag && SET.psd2Diag[a]) Object.assign(SET.psd2Diag[a], { balGeland: true, txFout: '', balFout: '' }); } save(); });
+    await page.evaluate(() => { gegevensTelling = () => ({ S: [], Q: [], G: [], n: 0 }); save(); runControles('sync'); renderDash(); });
     const r = await page.evaluate(() => { const e = document.querySelector('[data-cijferregel]'); const t = e.innerText; e.click();
       return { t, st: e.dataset.cijferregel, h: e.getBoundingClientRect().height, sheet: !!document.querySelector('#sheet [data-jecijfers]') }; });
     expect(r.st).toBe('gecontroleerd');

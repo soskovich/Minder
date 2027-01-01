@@ -197,7 +197,7 @@ test.describe('v425', () => {
     for (let i = 1; i < open.length; i++) expect(open[i - 1][1]).toBeGreaterThanOrEqual(open[i][1]);
     const W = await page.evaluate(() => { openGegevensVragen(); return [document.querySelectorAll('[data-vraagwrap]').length, document.querySelector('[data-gegevenswacht]').innerText]; });
     expect(W[0]).toBe(await page.evaluate(() => gegevensOpen().length));
-    expect(W[1]).toBe(`nog ${alle - 3} vragen wachten ›`);
+    expect(W[1]).toBe(alle - W[0] === 1 ? 'nog 1 vraag wacht ›' : `nog ${alle - W[0]} vragen wachten ›`);
     /* v566: het getal is alles wat openstaat; hooguit 3 rijen direct op Home (foutenlijst 122) */
     const eerste = open[0][0];
     await page.locator(`[data-vraagwrap="${eerste}"] [data-later]`).click();

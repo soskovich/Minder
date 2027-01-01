@@ -36,7 +36,7 @@ test('4 · de salarissplitsing en een dubbele boeking zijn rijen in de lijst en 
   await page.evaluate(() => { dubSamenvoeg(dubbelNormParen()[0].sleutel); closeSheet(); });
   b = await blok(page); expect(b.rijen.map((x) => x.split(':')[0])).toEqual(['salsplit']);
   /* na het antwoord (geen vergoeding) blijft EUR 216 eenmalig: dezelfde drie keuzes als voorheen, nu in een sheet */
-  await page.evaluate(() => { const id = salSplitStortingen(45)[0].id; SET.salSplitAntw = { [id]: { verg: 0 } }; save(); render(); });
+  await page.evaluate(() => { const id = salSplitStortingen(45)[0].id; SET.salSplitAntw = Object.assign({}, SET.salSplitAntw, { [id]: { verg: 0 } }); save(); render(); });
   b = await blok(page); expect(b.rijen[0]).toMatch(/^saleenm:/);
   await page.click('[data-vraagsoort="saleenmalig"]');
   expect(await page.evaluate(() => ['gezien', 'tochvast', 'verdeel'].map((k) => document.querySelectorAll(`#sheet [data-salsplit${k}]`).length))).toEqual([1, 1, 1]);

@@ -1,6 +1,6 @@
 /* v422: DE HOLDING ALS SALARISBRON, GEEN STILLE OMZETTING VAN EEN GESTOPTE POST, EEN TIKKIE IS EEN UITGAVE, EN DE PREVIEW VAN
    "DIT IS MIJN HOLDING" PER BOEKING (besluiten van de gebruiker op v421). Op v421-stand (10 oktober 2026, GECONSTRUEERD: de
-   boekingen van het toestel staan alleen daar; mei 5637,28 en augustus 4007,21 vallen buiten de marge van 10%). */
+   boekingen van het toestel staan alleen daar; mei 5637,28 en augustus 4007,21 vallen buiten de speling van 10%). */
 const { test, expect } = require('./klok');
 const S = require('./v421-stand');
 const lees = page => page.evaluate(() => diagSalarisVerdeling());
@@ -22,7 +22,7 @@ test.describe('v422', () => {
     expect(await cat(page, '2026-08-26', 1500)).toBe('intern');   // v510b: Holding vervalt, Eigen rekening
     expect(await cat(page, '2026-09-07', 2491.71)).toBe('intern');   // v510b: Holding vervalt, Eigen rekening   // september: SKF is de salarisbron
     const L = await lees(page), H = sectie(L, 'HOLDING');
-    expect(H).toContain('  extra in salaris (v422, buiten de marge van 10%, de grootste bijschrijving van die maand): mei 24-05 5637.28 = mediaan 3463.86 + extra 2173.42, aug 24-08 4007.21 = mediaan 3463.86 + extra 543.35');
+    expect(H).toContain('  extra in salaris (v422, buiten de speling van 10%, de grootste bijschrijving van die maand): mei 24-05 5637.28 = mediaan 3463.86 + extra 2173.42, aug 24-08 4007.21 = mediaan 3463.86 + extra 543.35');
     expect(H).toContain('  maanden met een andere salarisbron (alle bijschrijvingen van de holding staan hier): sep');
     expect(H.find(x => x.startsWith('  netto:'))).toBe('  netto: apr 0 · mei -50 · jun -326 · jul 5000 · aug -3500 · sep 2492 · okt* 0');
     const I = sectie(L, '1. INKOMSTEN');
@@ -35,7 +35,7 @@ test.describe('v422', () => {
 
   test('1. met alles in de marge is er geen extra; een nieuwe werkgever vanaf zijn eerste betaling is de salarisbron', async ({ page }) => {
     await S.boot(page, { marge: true });
-    expect(sectie(await lees(page), 'HOLDING')).toContain('  extra in salaris (v422, buiten de marge van 10%, de grootste bijschrijving van die maand): geen');
+    expect(sectie(await lees(page), 'HOLDING')).toContain('  extra in salaris (v422, buiten de speling van 10%, de grootste bijschrijving van die maand): geen');
     /* SKF betaalt in september alleen (een maand): toch de salarisbron, want hij is de bron van je laatste salarisbetaling */
     expect(await page.evaluate(() => TX.filter(t => recurKey(t) === 'SKF' && t.amount > 0).map(t => t.date.slice(0, 7)))).toEqual(['2026-09']);
     expect(await cat(page, '2026-09-07', 2491.71)).toBe('intern');   // v510b: Holding vervalt, Eigen rekening

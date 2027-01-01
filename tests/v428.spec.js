@@ -92,7 +92,7 @@ test.describe('v428 · Grip als cyclus', () => {
 
   test('1f. Kloppen mijn gegevens?: de eerste drie op Home, elke regel opent die vraag', async ({ page }) => {
     await boot(page);
-    const r = await page.evaluate(() => (go('dash'), { dom: [...document.querySelectorAll('#homeVragen [data-vraagrij]')].map(e => e.dataset.vraagrij), Q: vragenLijst().slice(0, 3).map(q => q.id), kop: vragenLijst()[0].soort !== 'melding' }));
+    const r = await page.evaluate(() => (go('dash'), renderDash(), { dom: [...document.querySelectorAll('#homeVragen [data-vraagrij]')].map(e => e.dataset.vraagrij), Q: vragenLijst().slice(0, 3).map(q => q.id), kop: vragenLijst()[0].soort !== 'melding' }));
     expect(r.dom.length).toBeGreaterThan(0); expect(r.dom.length).toBeLessThanOrEqual(3); expect(r.dom).toEqual(r.Q);
     expect(r.kop).toBe(true);   // v566: de wachtrij staat op Home, de vragen voor de meldingen
     await page.locator('#homeVragen [data-vraagrij]').first().click();

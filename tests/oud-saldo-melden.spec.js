@@ -481,7 +481,8 @@ test.describe('6 · herstel: een geslaagde sync haalt de rekening eruit', () => 
       const B = bankStand();
       return { falend: psd2Falend().map((x) => x.acc), achter: saldoAchter().length,
         zin: saldoAchterZinnen().join(' '), col: B.col, sub: B.sub,
-        hero: document.querySelector('.homehero').innerText };
+        /* v566: de versheid staat in het overzicht achter het saldoblok */
+        hero: document.querySelector('.homehero').innerText + ' ' + (openBalances(), document.getElementById('sheet').innerText) };
     }, acc);
 
     let r = await page.evaluate(() => ({ falend: psd2Falend().length, col: bankStand().col }));
