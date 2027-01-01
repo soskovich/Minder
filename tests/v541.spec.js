@@ -46,7 +46,7 @@ test.describe('v541', () => {
   test('d · Zorg: een uitgave die de aanvoer onder nul zet', async ({ page }) => {
     await boot(page);
     const v = await md(page);
-    await page.evaluate((x) => { const acc = __acc(resAccId());
+    await page.evaluate((x) => { const acc = rekBetaal().find((a) => accBalance(a) != null);   // v561 ronde 4: van een betaalrekening; wat je van je spaarrekening betaalt is uit je reserves
       const t = { id: 'v541zorg', date: '2026-11-28', amount: -x, acc, name: 'Garage Groot', desc: 'BEA, Betaalpas Garage Groot', typ: '', ref: '', src: 'csv', accName: '', refNums: [] };
       categorize(t); TX.push(t); OVR[t.id] = 'vervoer'; __bal(acc, -x); save(); render(); }, Math.ceil(v.aanvoer) + 200);
     const M = await md(page);

@@ -183,6 +183,21 @@ rij zonder functie, en op een periode-lezer die `SET.salVerdeling` rechtstreeks 
 ## Staande regels
 *(De redenering, de gemeten aanleiding en de valkuil per regel staan in `BESLISSINGEN.md` onder de
 genoemde versietag.)*
+- **v561 RONDE 4: DE INLEG IS WAT ER OP JE LAAG-REKENINGEN BIJKWAM, EN ELKE VOORBIJE PERIODE SLUIT AAN OP JE SALDI OF ZEGT WELKE BOEKINGEN HET VERSCHIL
+  MAKEN** (`v561`, gemeten door de gebruiker op zijn back-up van 30 dec: geld ging van laag-rekeningen af zonder als opname te tellen; cache `minder-v562a`). VERVANGT
+  in ronde 3 de som (a) en de keuze (c). (a) `margeInlegGestort(van, tot, P)`: netto = dLaag (de som van de boekingen op je laag-rekeningen) − rente − wat tussen twee
+  laag-rekeningen schoof + wat er RECHTSTREEKS van betaald is (`margeDirect()`) + beleggen, nooit onder nul. Elke andere afschrijving verlaagt de inleg, welke categorie ook,
+  OOK EEN OPNAME WAARMEE JE IETS UIT EEN DOEL BETAALDE. Een overboeking naar een eigen rekening met een uitgavencategorie (`margeStromen().over`) is hier geen uitgave. WAT JE
+  RECHTSTREEKS VAN EEN SPAARREKENING BETAALT STAAT BIJ "UIT JE RESERVES" (`margeReservering()`, ook in `margeData()`), zoals tot ronde 4 alleen van je
+  reserveringsrekening: onder "uit inkomen" drukten storting en uitgave allebei op de marge. Uitgaven vallen in de periode, overboekingen in het venster van het salaris
+  (`margeVenster()`). (b) Het eenmalige deel van een salarisboeking (`margeSalarisVan()`) is een bron voor "door", ook na een antwoord op een afgesloten periode; een
+  storting telt tot wat er van de bron over is, en Income Sorter (je salarisverdeling) alleen bij precies dat bedrag. (c) `margeAansluiting(P)` (in `margePeriodeKern()`, alleen
+  voorbije periodes): verwacht = salaris + eenmalig en overig inkomen − vast − uit inkomen − eenmalig − reserves betaald vanaf een andere rekening − DE HELE netto inleg (ook
+  beleggen, want dat ging ook van je betaalrekening) + contant (uitgegeven min opgenomen), naast dBetaal. Grens: EUR 25 of 1% van wat er binnenkwam. Het verschil is per
+  constructie de som van de boekingen die nergens in de opbouw staan (`open`), dus een rekenfout kan zich er niet in verstoppen. Sluit het niet: "sluit niet aan · EUR X
+  verschil ›" met die boekingen, een stippellijn-staaf (`data-sluitniet`) en de run-controle `margeaansl`. De gemeten inleg telt, ook als de marge met je verdeling van toen rekent;
+  de opbouw noemt dan wat er netto heen ging. (d) "Uit je doel, betaald uit inkomen" (`data-opbouw="doeluitinkomen"`): betaald vanaf een andere rekening en niet opgenomen. Spec
+  `v561.spec.js` T12 t/m T15, sabotages `tools/v561-sab.json`.
 - **v561 RONDE 3: DE GEMETEN INLEG IS WAT ER NETTO UIT JE INKOMEN NAAR JE LAGEN GING, EN GELD VAN BUITEN DRUKT NIET OP DE MARGE** (`v561`, gemeten door de gebruiker op
   zijn back-ups van 29 en 30 dec: overboekingen van spaar naar spaar, geld van de holding en opnames die terugkwamen telden als inleg). VERVANGT in ronde 2 wat
   gemeten is. `margeStromen()` is de ENE indeling (memo per datastand): elke eigen overboeking krijgt een andere kant (zelfde bedrag, hooguit `MARGE_PAAR_DAGEN` 3

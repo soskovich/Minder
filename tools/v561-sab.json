@@ -80,16 +80,6 @@
    "vervang": "try{ SV=salAfspraakVan(P.ym); }catch(_){}"
   },
   {
-   "naam": "T6: beleggen volgens de instelling van nu",
-   "zoek": "if(bezitVan(t)) beleggen-=t.amount; else gedekt+=",
-   "vervang": "if(bezitVan(t)) beleggen+=(+bezitVan(t).per||0); else gedekt+="
-  },
-  {
-   "naam": "T10a: van spaar naar spaar telt mee",
-   "zoek": "if(op && ((m && laag.has(m.acc)) || (n && laagNaam(n)))) continue;",
-   "vervang": ""
-  },
-  {
    "naam": "T6b: de vervangen verdeling gaat verloren",
    "zoek": "SET.salVerdelingOud=Object.assign({}, SET.salVerdelingOud||{}, {[y]:c}); } }",
    "vervang": "} }"
@@ -135,29 +125,9 @@
    "vervang": "const L=x.vastPosten||[]; if(!L.length) return ''; const top=L.slice(0, 2)"
   },
   {
-   "naam": "T10a: alleen de andere kant telt, niet de naam",
-   "zoek": "if(op && ((m && laag.has(m.acc)) || (n && laagNaam(n)))) continue;",
-   "vervang": "if(op && m && laag.has(m.acc)) continue;"
-  },
-  {
    "naam": "T10a: de andere kant moet dezelfde dag vallen",
    "zoek": "const MARGE_PAAR_DAGEN=3,",
    "vervang": "const MARGE_PAAR_DAGEN=0,"
-  },
-  {
-   "naam": "T10b: opnames gaan niet van de inleg af",
-   "zoek": "const gestort=som(S.stort,'b'), opname=som(S.opn,'b'),",
-   "vervang": "const gestort=som(S.stort,'b'), opname=0,"
-  },
-  {
-   "naam": "T10b: de inleg mag onder nul",
-   "zoek": "bedrag=Math.max(gestort+beleggen-af, 0);",
-   "vervang": "bedrag=gestort+beleggen-af;"
-  },
-  {
-   "naam": "T11: alleen de inleg telt",
-   "zoek": "buiten.push({d:x.d, b:x.b}); if(op) x.door=x.b; else bron.push({d:x.d, rest:x.b, acc:p.acc, ext:true}); }",
-   "vervang": "}"
   },
   {
    "naam": "T11: het doorgezette deel drukt op de marge",
@@ -175,14 +145,134 @@
    "vervang": "for(const B of []) if(B.ext) for(const s of stort)"
   },
   {
-   "naam": "T12: de opname gaat ook van de inleg af",
-   "zoek": "af=Math.max(opname-gedekt, 0)",
-   "vervang": "af=Math.max(opname, 0)"
+   "naam": "T6: beleggen volgens de instelling van nu",
+   "zoek": "if(op) belLaag-=t.amount; else beleggen-=t.amount;",
+   "vervang": "if(op) belLaag-=t.amount; else beleggen+=(+(SET.assets||[])[0].per||0);"
   },
   {
-   "naam": "T12: de opname gaat van de inleg af en de uitgave telt als uit inkomen",
-   "zoek": "const o={vast:c.vast, uit:c.potjes+c.terug+c.zonder+c.buiten, eenmalig:c.eenmalig, doel:c.doel, res:c.reservering}, resPer={};",
-   "vervang": "const o={vast:c.vast, uit:c.potjes+c.terug+c.zonder+c.buiten+c.doel, eenmalig:c.eenmalig, doel:0, res:c.reservering}, resPer={};"
+   "naam": "T10a: van spaar naar spaar telt mee",
+   "zoek": "netto=r2(dLaag-rente-onderling+",
+   "vervang": "netto=r2(dLaag-rente+"
+  },
+  {
+   "naam": "T10a: alleen de andere kant telt, niet de naam",
+   "zoek": "if(op && ((m && laag.has(m.acc)) || (n && laagNaam(n)))){ onder.add(p); continue; }",
+   "vervang": "if(op && m && laag.has(m.acc)){ onder.add(p); continue; }"
+  },
+  {
+   "naam": "T10b: opnames gaan niet van de inleg af",
+   "zoek": "if(!op) continue; dLaag+=t.amount;",
+   "vervang": "if(!op) continue; dLaag+=t.amount<0 && (CATS[catOf(t)]||{}).type==='internal' && !S.onder.has(t)?0:t.amount;"
+  },
+  {
+   "naam": "T10b: de inleg mag onder nul",
+   "zoek": "bedrag=Math.max(netto, 0);",
+   "vervang": "bedrag=netto;"
+  },
+  {
+   "naam": "T11: alleen de inleg telt",
+   "zoek": "buiten.push({d:x.d, b:x.b, t:p}); if(op) x.door=x.b; else bron.push({d:x.d, rest:x.b, acc:p.acc, ext:true}); }",
+   "vervang": "}"
+  },
+  {
+   "naam": "T12: een opname voor iets uit een doel gaat niet van de inleg af (ronde 3)",
+   "zoek": "const netto=r2(dLaag-rente-onderling+direct+belLaag+beleggen)",
+   "vervang": "const netto=r2(dLaag-rente-onderling+direct+belLaag+beleggen+Math.min(som(S.opn,'b'), margeVenster(van, tot, P).filter(t=>!S.laag.has(t.acc)).reduce((a,t)=>a+uitDoelDeel(t),0)))"
+  },
+  {
+   "naam": "T12: de uitgave uit een doel telt als uit inkomen",
+   "zoek": "uit:c.potjes+c.terug+c.zonder+c.buiten, eenmalig:c.eenmalig, doel:c.doel,",
+   "vervang": "uit:c.potjes+c.terug+c.zonder+c.buiten+c.doel, eenmalig:c.eenmalig, doel:0,"
+  },
+  {
+   "naam": "T13: alleen internal opnames tellen",
+   "zoek": "const netto=r2(dLaag-rente-onderling+direct+belLaag+beleggen)",
+   "vervang": "const netto=r2(som(S.stort,'b')-margeVenster(van, tot, P).filter(t=>t.amount<0 && S.laag.has(t.acc) && (CATS[catOf(t)]||{}).type==='internal' && !S.onder.has(t)).reduce((a,t)=>a-t.amount,0)+beleggen)"
+  },
+  {
+   "naam": "T13: de rechtstreekse betaling verlaagt de inleg",
+   "zoek": "-onderling+direct+belLaag",
+   "vervang": "-onderling+belLaag"
+  },
+  {
+   "naam": "T13: de rechtstreekse betaling staat onder uit inkomen",
+   "zoek": "ra?-t.amount:margeDirect(t, S)-ud); }",
+   "vervang": "ra?-t.amount:0); }"
+  },
+  {
+   "naam": "T13: een overboeking met een uitgavencategorie is een uitgave",
+   "zoek": "for(const m of exMin) if(mv.has(m) || eigen(m)) over.add(m);",
+   "vervang": ""
+  },
+  {
+   "naam": "T14: geen bron voor het eenmalige deel",
+   "zoek": "const e=margeSalarisVan(t).eenmalig; if(e>0) bron.push(",
+   "vervang": "const e=0; if(e>0) bron.push("
+  },
+  {
+   "naam": "T14: alleen een storting van precies dat bedrag of kleiner",
+   "zoek": "const v=Math.min(B.rest, s.b-s.door);",
+   "vervang": "const v=s.b<=B.rest+0.004?s.b:0;"
+  },
+  {
+   "naam": "T14: je salarisverdeling telt als doorgezet eenmalig geld",
+   "zoek": "!INLEG_AUTO_RE.test(s.t.name||'') && !vast.has(",
+   "vervang": "!vast.has("
+  },
+  {
+   "naam": "T14: een antwoord na het afsluiten is geen bron",
+   "zoek": "if(af>0 && V.inlegBron==='gemeten'){",
+   "vervang": "if(false){"
+  },
+  {
+   "naam": "T15: de rechtstreekse betaling valt weg uit de aansluiting",
+   "zoek": "const resBetaal=r2(G.reserves-G.resLaag), verwacht",
+   "vervang": "const resBetaal=r2(G.reserves), verwacht"
+  },
+  {
+   "naam": "T15: het deel naar je beleggingen gaat er niet af",
+   "zoek": "-resBetaal-L.netto+contant/100)",
+   "vervang": "-resBetaal-(L.netto-L.beleggen)+contant/100)"
+  },
+  {
+   "naam": "T15: een verschil blijft stil",
+   "zoek": "sluit:Math.abs(verschil)<=grens",
+   "vervang": "sluit:true"
+  },
+  {
+   "naam": "T15: geen stippellijn",
+   "zoek": "kl, x.loopt, 'data-staafmarge', nietS(x))}",
+   "vervang": "kl, x.loopt, 'data-staafmarge')}"
+  },
+  {
+   "naam": "T15: elke cent is een verschil",
+   "zoek": "const MARGE_AANSL_EUR=25, MARGE_AANSL_DEEL=0.01;",
+   "vervang": "const MARGE_AANSL_EUR=0, MARGE_AANSL_DEEL=0;"
+  },
+  {
+   "naam": "T15: contant telt niet",
+   "zoek": "-L.netto+contant/100)",
+   "vervang": "-L.netto)"
+  },
+  {
+   "naam": "T15: rente op spaar telt als inkomen op je betaalrekening",
+   "zoek": "-renteL/100-R.vast",
+   "vervang": "-R.vast"
+  },
+  {
+   "naam": "d: de regel \"betaald uit inkomen\" staat er niet",
+   "zoek": "x.aansluiting && x.aansluiting.uitInkomen>0.004?",
+   "vervang": "false?"
+  },
+  {
+   "naam": "d: een opname telt niet als dekking",
+   "zoek": "uitInkomen:r2(Math.max(resBetaal-L.opname,0))",
+   "vervang": "uitInkomen:resBetaal"
+  },
+  {
+   "naam": "controle: altijd klopt",
+   "zoek": "id:'margeaansl', soort:2, status:N.length?'wacht':'klopt'",
+   "vervang": "id:'margeaansl', soort:2, status:'klopt'"
   }
  ]
 }
