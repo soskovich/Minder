@@ -1,7 +1,7 @@
 /* v539 · de aflos-scenario's van v538 staan niet meer op Plan maar in Grip › Fundament.
  * Op tests/v538-stand.js (4 dec, GECONSTRUEERD): Auto Lease is de enige dure schuld (10,5%), met een lopende inleg naar Peaks.
  *   TZ=Europe/Amsterdam npx playwright test tests/v539.spec.js
- * a: Plan draagt geen kaart "Fundament · dure schuld" en geen enkele ingang naar het scenario-sheet.
+ * a: (v568) op Plan staat de dure schuld een keer, in de uitklap van Beschermen; de losse kaart van v538 bestaat niet.
  * b: in het Fundament-sheet opent een tik op de dure schuld het scenario-sheet; Terug gaat naar het Fundament-sheet.
  * c: "Ik kijk naar aflossen" heet zo, legt de keuze vast zoals in v537 en opent het scenario-sheet (niet Plan).
  * d: een afspraak uit het sheet (via Grip) werkt zoals in v538.
@@ -9,13 +9,13 @@
 const { test, expect } = require('./klok');
 const S = require('./v538-stand');
 
-test('a · op Plan geen dure-schuldkaart en geen ingang naar de scenario\'s', async ({ page }) => {
+test('a · op Plan geen losse kaart; de dure schuld staat in de uitklap van Beschermen (v568)', async ({ page }) => {
   test.setTimeout(120000);
   await S.boot(page, { woning: true });
   const r = await page.evaluate(() => { go('vooruit'); render(); const p = document.querySelector('#s-vooruit');
-    return { kaart: !!document.getElementById('planFundament'), rij: p.querySelectorAll('[data-planfundschuld]').length, tik: p.innerHTML.includes('openAflossen('), tekst: /dure schuld|wat extra aflossen doet/i.test(p.innerText), dure: dureSchulden().length, fn: typeof window.planFundamentKaart }; });
+    return { kaart: !!document.getElementById('planFundament'), rij: p.querySelectorAll('[data-planfundschuld]').length, tik: p.innerHTML.split('openAflossen(').length - 1, inLaag: p.querySelectorAll('[data-planlaag="beschermen"] [data-fundschuld], [data-laagdetail="beschermen"] [data-fundschuld]').length, tekst: /dure schuld|wat extra aflossen doet/i.test(p.innerText), dure: dureSchulden().length, fn: typeof window.planFundamentKaart }; });
   expect(r.dure, 'de stand draagt een dure schuld').toBe(1);
-  expect(r.kaart).toBe(false); expect(r.rij).toBe(0); expect(r.tik).toBe(false); expect(r.tekst).toBe(false);
+  expect(r.kaart).toBe(false); expect(r.rij).toBe(0); expect(r.tik).toBeGreaterThan(0); expect(r.inLaag).toBe(1); expect(r.tekst, 'dicht tot je de laag opent').toBe(false);
   expect(r.fn, 'de kaartfunctie is weg').toBe('undefined');
 });
 
@@ -46,7 +46,7 @@ test('c · "Ik kijk naar aflossen" legt vast en opent het scenario-sheet, niet P
   await knop.click();
   const r = await page.evaluate(() => ({ scherm: document.querySelector('.screen.active') && document.querySelector('.screen.active').id, sheet: !!document.querySelector('#aflosSheet[data-aflosschuld="lease"]'), terug: !!document.querySelector('#aflosSheet [data-aflosterug]'), K: SET.fundamentAfweging[fundamentPeriodeStart()] }));
   expect(r.sheet, 'het scenario-sheet staat open').toBe(true);
-  expect(r.terug).toBe(true);
+  expect(r.terug, 'v568: de schuld staat op Plan, dus hier Sluiten').toBe(false);
   expect(r.scherm, 'niet naar Plan').not.toBe('s-vooruit');
   expect(r.K.keuze).toBe('aflossen'); expect(r.K.op).toBe('2026-12-04'); expect(r.K.schuld).toBe('lease');
   // daarna: gekozen, zonder "(Plan)"

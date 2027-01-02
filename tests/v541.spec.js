@@ -20,27 +20,28 @@ test.describe('v541', () => {
     expect(r).toEqual(['rustig', 'letop', 'letop', 'letop', 'zorg', 'zorg', 'rustig']);
   });
 
-  test('b · Rustig op de stand: de tegel Marge staat op de plek van Budget, met "dit hou je over na alles, ook je inleg" (v566) en de ring marge ÷ aanvoer', async ({ page }) => {
+  /* v568: de tegel is weg; het hoofdbedrag staat bovenaan Zien (#gripTop) en het oordeel in het sheet. Deze stand heeft geen eenmalig geld van voor de
+     periode, dus het hoofdbedrag (over) is de marge. */
+  const top = (page) => page.evaluate(() => { go('maand'); gripKiesTab('zien'); const t = document.querySelector('#gripTop'); const r = { over: +t.dataset.over, tekst: t.innerText, kleur: t.querySelector('[data-gripover]').getAttribute('style'), tegels: document.querySelectorAll('#s-maand [data-meter]').length };
+    openMarge(); r.label = document.querySelector('#margeSheet [data-margestandlabel]').innerText; closeSheet(); return r; });
+  test('b · Rustig op de stand: het bedrag staat bovenaan Zien, zonder tegels (v568)', async ({ page }) => {
     await boot(page);
     const M = await md(page);
     expect(M.stand).toBe('rustig');
     expect(Math.abs(M.marge - (M.aanvoer - M.inleg))).toBeLessThan(0.01);
-    const r = await page.evaluate(() => { go('maand'); render(); const m = document.querySelector('#gripMeters'); const t = m.querySelector('[data-meter="marge"]');
-      return { eerste: m.firstElementChild.dataset.meter, budget: !!m.querySelector('[data-meter="budget"]'), tekst: t.innerText, stand: t.dataset.margestand, ring: +t.dataset.margering, marge: +t.dataset.marge, ringTekst: t.querySelector('.gm-ring span').innerText }; });
-    expect(r.eerste).toBe('marge'); expect(r.budget).toBe(false);
-    expect(r.tekst).toMatch(/dit hou je over na alles, ook je inleg/); expect(r.tekst).toMatch(/^Overschot\s+€/); expect(r.tekst).not.toMatch(/marge/i);
-    expect(r.stand).toBe('rustig'); expect(r.marge).toBe(Math.round(M.marge));
-    expect(r.ring).toBe(Math.round(M.marge / M.aanvoer * 100)); expect(r.ringTekst).toBe('');
+    const r = await top(page);
+    expect(r.tegels).toBe(0); expect(r.over).toBe(Math.round(M.marge));
+    expect(r.tekst).toMatch(/^Dit houd je over\s+€/); expect(r.tekst).not.toMatch(/marge/i); expect(r.kleur).toContain('--green'); expect(r.label).toBe('Rustig');
   });
 
-  test('c · Let op: een inleg boven de aanvoer (aanvoer > 0), de ring leeg', async ({ page }) => {
+  test('c · Let op: een inleg boven de aanvoer (aanvoer > 0) geeft een tekort', async ({ page }) => {
     await boot(page);
     const v = await md(page);
     await page.evaluate((extra) => { SET.salVerdeling = Object.assign({}, SET.salVerdeling || {}, { opzij: Math.round((+(SET.salVerdeling || {}).opzij || 0) + extra) }); save(); render(); }, v.marge + 50);
     const M = await md(page);
     expect(M.aanvoer).toBeGreaterThan(0); expect(M.marge).toBeLessThanOrEqual(0); expect(M.stand).toBe('letop');
-    const t = await page.evaluate(() => { go('maand'); render(); const e = document.querySelector('[data-meter="marge"]'); return { st: e.dataset.margestand, ring: +e.dataset.margering, v: e.querySelector('.gm-v').innerText }; });
-    expect(t.st).toBe('letop'); expect(t.ring).toBe(0); expect(t.v).toMatch(/^€/); expect(await page.locator('[data-meter="marge"]').innerText()).toMatch(/^Tekort[\s\S]*je geeft deze periode meer uit dan je salaris/);
+    const t = await top(page);
+    expect(t.over).toBe(Math.round(M.marge)); expect(t.tekst).toMatch(/^Dit kom je tekort\s+€/); expect(t.kleur).toContain('--red'); expect(t.label).toBe('Let op');
   });
 
   test('d · Zorg: een uitgave die de aanvoer onder nul zet', async ({ page }) => {
@@ -51,7 +52,7 @@ test.describe('v541', () => {
       categorize(t); TX.push(t); OVR[t.id] = 'vervoer'; __bal(acc, -x); save(); render(); }, Math.ceil(v.aanvoer) + 200);
     const M = await md(page);
     expect(M.aanvoer).toBeLessThanOrEqual(0); expect(M.stand).toBe('zorg');
-    expect(await page.evaluate(() => { go('maand'); render(); return document.querySelector('[data-meter="marge"]').dataset.margestand; })).toBe('zorg');
+    expect((await top(page)).label).toBe('Zorg');
   });
 
   test('e · de som: begin + delen = nu, netto = eind − begin, aanvoer = netto + spaardoel + reservering + uitgeleend + Groeien', async ({ page }) => {
@@ -116,34 +117,15 @@ test.describe('v541', () => {
     expect(Math.abs((na.potGemeten - voor.potGemeten) - 200)).toBeLessThan(0.02);
   });
 
-  test('i · "Tempo boven plan": EUR 9 per week erboven geen melding, EUR 10 wel; de marge uit dezelfde functie als de tegel', async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 1600 });   // v555: ruimte genoeg, dan wijkt er geen melding en staat hij bovenaan
-    await boot(page);
-    const r = await page.evaluate(() => [margeTempo(9 * 11 / 7 * 0 + (471 + 9) * 11 / 7, 471 * 30 / 7, 11, 30), margeTempo((471 + 10) * 11 / 7, 471 * 30 / 7, 11, 30)]);
-    expect(r[0].verschil).toBe(9); expect(r[0].toon).toBe(false);
-    expect(r[1].verschil).toBe(10); expect(r[1].toon).toBe(true);
-    /* op de stand: maak de potjes duur genoeg en lees Wat nu opvalt */
-    const z = await page.evaluate(() => { const acc = __acc(resAccId());
-      const t = { id: 'v541tmp', date: '2026-12-01', amount: -900, acc, name: 'Albert Heijn', desc: 'BEA, Betaalpas Albert Heijn', typ: '', ref: '', src: 'csv', accName: '', refNums: [] }; categorize(t); TX.push(t); OVR[t.id] = 'boodschappen'; __bal(acc, -900); save();
-      const T = periodeTegelData(), X = margeTempo(T.potUit, T.potBud, T.el, T.dagen), M = margeData();
-      go('maand'); render(); const o = document.getElementById('gripOpvalt'), nog = o.querySelector('details[data-opvaltnog]'); if (nog) nog.open = true;
-      /* v555 (deel 1c): met meer dan drie meldingen wijkt deze naar "nog N" voordat een tempo met vergelijking wijkt; in de lijst blijft hij de eerste */
-      const e = o.querySelector('[data-opvaltsoort="tempoplan"]'); return { X, marge: Math.round(M.marge), eerste: gripZienOpvaltItems(gripCyc())[0].soort, tekst: e && e.innerText }; });
-    expect(z.X.toon).toBe(true);
-    expect(z.eerste).toBe('tempoplan');
-    expect(z.tekst).toMatch(/Tempo boven plan/);
-    expect(z.tekst).toContain(`per week, plan`);
-    expect(z.tekst.replace(/\./g, '')).toContain(z.marge < 0 ? `je tekort van €${-z.marge} loopt op als dit zo blijft` : `je overschot van €${z.marge} zakt als dit zo blijft`);
-  });
-
+  /* v568: test i ("Tempo boven plan" per week) is vervallen: die melding is "Potjes gaan te snel" met wat je uitgaf en wat gepland was (v568.spec.js 12) */
   test('j · 0.3: 20 dec ingevuld geeft "salaris rond 21 dec" (weekendregel) en de periode blijft 24 nov – 23 dec', async ({ page }) => {
     await boot(page);
-    const voor = await page.evaluate(() => { go('maand'); render(); return { meta: document.querySelector('#gripSlim').innerText, P: periodeVan(vandaagYMD()) }; });
-    expect(voor.meta).toMatch(/salaris rond 24 dec/);   // zonder instelling de regeldatum (niets voorgeselecteerd)
+    const voor = await page.evaluate(() => { openMarge(); const r = { meta: document.querySelector('[data-margevolgendsalaris],[data-margesalverwacht]').innerText, P: periodeVan(vandaagYMD()) }; closeSheet(); return r; });   // v568: de datum staat in Je kasstroom en niet meer als regel op Zien
+    expect(voor.meta).toMatch(/24 dec/);   // zonder instelling de regeldatum (niets voorgeselecteerd)
     const r = await page.evaluate(() => { salTonenZet('2026-12', '2026-12-20'); go('maand'); render(); const P = periodeVan(vandaagYMD());
-      return { meta: document.querySelector('#gripSlim').innerText, rond: document.querySelector('#gripSlim [data-salrond]').dataset.salrond, P: { start: P.start, eind: P.eind },
+      return { rond: salTonenDatum('2026-12'), P: { start: P.start, eind: P.eind },
         regel: salarisVerwacht('2026-12').datum, volgend: periodeVan('2026-12-24').start, pDec20: periodeVan('2026-12-20').start, sp: salPeriode().cur.eind }; });
-    expect(r.rond).toBe('2026-12-21'); expect(r.meta).toMatch(/salaris rond 21 dec/);
+    expect(r.rond).toBe('2026-12-21');
     expect(r.P).toEqual({ start: '2026-11-24', eind: '2026-12-23' });
     expect(r.regel).toBe('2026-12-24'); expect(r.volgend).toBe('2026-12-24'); expect(r.pDec20).toBe('2026-11-24'); expect(r.sp).toBe('2026-12-23');
     const s = await page.evaluate(() => { openMarge(); const e = document.querySelector('[data-margevolgendsalaris],[data-margesalverwacht]'); return e && e.innerText; });
@@ -155,7 +137,7 @@ test.describe('v541', () => {
   test('k · de budget-uitkomst staat in de budgetbalk (v542, was "Als je zo doorgaat"), zonder "Totaal saldo op"', async ({ page }) => {
     await boot(page);
     /* v542: "Als je zo doorgaat" is de budgetbalk onder de tegels (#gripBudgetBalk, data-budgetbalk = verwacht − budget, dezelfde begBrug) */ 
-    const r = await page.evaluate(() => { go('maand'); render(); const e = document.querySelector('#gripBudgetBalk'); return { t: e.innerText, oud: !!document.querySelector('#gripZoDoorgaat'), v: !!e.querySelector('[data-bbkop]') }; });
+    const r = await page.evaluate(() => { go('maand'); gripKiesTab('begrijpen'); const e = document.querySelector('#gripBudgetBalk'); return { t: e.innerText, oud: !!document.querySelector('#gripZoDoorgaat'), v: !!e.querySelector('[data-bbkop]') }; });
     expect(r.t).not.toMatch(/Totaal saldo op/); expect(r.oud).toBe(false); expect(r.v).toBe(true);
   });
 
@@ -168,9 +150,9 @@ test.describe('v541', () => {
           stappen: [...s.querySelectorAll('[data-margestap]')].map((e) => e.dataset.margestap), marge: +s.querySelector('[data-margesom="marge"]').innerText.replace(/[^\d-−]/g, '').replace('−', '-'),
           aanvoer: s.querySelector('[data-margesom="aanvoer"]').innerText, koppel: s.querySelector('[data-margekoppel]').innerText, voet: s.querySelector('[data-margevoet]').innerText,
           over: sh.scrollWidth > sh.clientWidth + 1, M: Math.round(M.marge), band: !!s.querySelector('[data-margedoelband]'), sal: !!s.querySelector('[data-margesalaris]'),
-          zdv: (() => { closeSheet(); go('maand'); render(); const z = document.querySelector('#gripBudgetBalk'); return z ? +z.dataset.budgetbalk : null; })() }; });   // v542: de budgetbalk
+          zdv: (() => { closeSheet(); go('maand'); gripKiesTab('begrijpen'); const z = document.querySelector('#gripBudgetBalk'); return z ? +z.dataset.budgetbalk : null; })() }; });   // v542: de budgetbalk
       expect(r.stand).toBe('Rustig'); expect(r.kaarten).toEqual([true, true]);
-      expect(r.stappen.slice(0, 4)).toEqual(['begin', 'salaris', 'vast', 'potjes']);
+      expect(r.stappen.filter((k) => !['vergoeding', 'eenmalig', 'inkoverig'].includes(k)).slice(0, 4)).toEqual(['begin', 'salaris', 'vast', 'potjes']); expect(r.stappen).toContain('nu');   // v568: overig inkomen is een eigen stap en Nu staat ertussen
       expect(r.stappen).toContain('doel'); expect(r.stappen.slice(-3)).toEqual(['vastnog', 'potnog', 'eind']);
       expect(r.marge).toBe(r.M); expect(r.koppel).toMatch(/^Waarom €/); expect(r.koppel).toMatch(/onder budget/);
       /* het bedrag onder budget in de koppelregel is dat van "Als je zo doorgaat" (de export-run op 7961872: €178 op beide) */

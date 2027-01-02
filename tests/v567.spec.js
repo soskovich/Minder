@@ -1,5 +1,6 @@
 /* v567: Plan als rustige lijst. Op tests/v567-stand.js (GECONSTRUEERD: verzonnen namen en bedragen, niets uit een back-up). */
 const { test, expect } = require('./klok'); const P = require('./v567-stand'); const { BET, RESV } = P;
+require('./grip-tegels').probe(test);   // v568: in de periode staan er geen ringen op Zien
 const S = P.STANDEN, rij = (page, k) => page.locator(`#planLagenKaart [data-laag="${k}"]`);
 const open = (page, k) => page.locator(`[data-laagregel="${k}"]`).click();
 
@@ -92,7 +93,7 @@ test('15 · Groeien zegt wat er gestort is, ook zonder vaste inleg; "Geen inleg"
 });
 /* ronde 3: de synthetische tegenhanger van v549 i. De inleg op Reserveren is gehaald (o.netto), maar een post is op zijn betaaldag niet gedekt. */
 const status = (page) => page.evaluate(() => { closeSheet(); go('vooruit'); renderVooruit(); const O = reserverenOordeel(), plan = Object.fromEntries([...document.querySelectorAll('#planLagenKaart [data-laag]')].map((e) => [e.dataset.laag, [e.dataset.laagstatus, e.querySelector('.ls').textContent, e.querySelector('.ls').classList.contains('let')]]));
-  go('maand'); gripKiesTab('zien'); const G = lagenGripData(), l = G.lagen.find((x) => x.k === 'reserveren'), m = document.querySelector('#gripMeters [data-meter="lagen"]'), s = m.querySelector('[data-lagensub]'), g = m.querySelector('[data-lagengroot]'); openGripLagen(); const o = document.querySelector('[data-lagenoordeel="reserveren"]');
+  go('maand'); gripKiesTab('zien'); const G = lagenGripData(), l = G.lagen.find((x) => x.k === 'reserveren'), m = __tegels().querySelector('[data-meter="lagen"]'), s = m.querySelector('[data-lagensub]'), g = m.querySelector('[data-lagengroot]'); openGripLagen(); const o = document.querySelector('[data-lagenoordeel="reserveren"]');
   return { O: O.stand, plan, inleg: l.stand, res: l.opPlan, n: G.opPlan, anders: G.lagen.filter((x) => x.k !== 'reserveren' && x.opPlan).length, tegel: [+s.dataset.lagenopplan, s.textContent, g.dataset.lagenachter, +g.dataset.lagengroot], sheet: o.textContent, kop: +document.getElementById('gripLagenSheet').dataset.lagengehaald }; });
 test('16 · de status van Reserveren volgt de zin: een tekort op de betaaldag of een rekening onder nul is achter, op Plan en in de tegel Lagen', async ({ page }) => {
   await P.boot(page, { netto: 1 }); const goed = await status(page); expect(goed.inleg).toBe('gehaald'); expect([goed.O, goed.plan.reserveren[0], goed.res]).toEqual(['op plan', 'op plan', true]); expect(goed.n).toBe(goed.anders + 1); expect(goed.tegel[0]).toBe(goed.n);
@@ -102,6 +103,6 @@ test('16 · de status van Reserveren volgt de zin: een tekort op de betaaldag of
   /* een laag die zonder tekort achterloopt is rustig van kleur en toch achter */
   expect(r.plan.groeien).toEqual(['achter', '€200 minder ingelegd dan gepland', false]);
   /* komt het moment van de inleg nog, dan gaat het tekort toch voor en heet het niet "nog niet" */
-  const nn = await page.evaluate(() => { const e = window.lagenTegelData, T = e(); window.lagenTegelData = () => Object.assign({}, T, { lagen: T.lagen.map((l) => l.k === 'reserveren' ? Object.assign({}, l, { stand: 'nognie', plan: 50, voorStort: 0, gestort: 0 }) : l) }); closeSheet(); renderMaand(); const t = document.querySelector('#gripMeters [data-lagensub]').textContent; window.lagenTegelData = e; return t; }); expect(nn).toMatch(/^Reserveren achter/);
+  const nn = await page.evaluate(() => { const e = window.lagenTegelData, T = e(); window.lagenTegelData = () => Object.assign({}, T, { lagen: T.lagen.map((l) => l.k === 'reserveren' ? Object.assign({}, l, { stand: 'nognie', plan: 50, voorStort: 0, gestort: 0 }) : l) }); closeSheet(); renderMaand(); const t = __tegels().querySelector('[data-lagensub]').textContent; window.lagenTegelData = e; return t; }); expect(nn).toMatch(/^Reserveren achter/);
   await P.boot(page, S.tekort); const k = await status(page); expect(k.plan.reserveren.slice(0, 2)).toEqual(['achter', 'Betaalrekening komt €424 tekort']); expect([k.O, k.res, k.n, k.tegel[3]]).toEqual(['achter', false, k.anders, 424]);
 });

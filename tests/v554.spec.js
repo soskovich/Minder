@@ -3,7 +3,7 @@ const { test, expect } = require('./klok');
 const S = require('./v554-stand');
 
 /* alle vier de schermen (Grip met al zijn tabs) en de twee sheets, als zichtbare tekst */
-const lees = (page) => page.evaluate(() => {
+const lees = (page, tegenMain) => page.evaluate((tegenMain) => {
   const uit = {}; closeSheet();
   /* v566: de vergelijking loopt tegen main 084423e, waar v558 t/m v565 in zitten, dus al hun blokken doen weer mee (Uitgegeven, de vorige periode, de regels per
      vaste post). Wat v566 bewust veranderde gaat er aan beide kanten uit en staat in tests/v566.spec.js: Home (alleen het totaal blijft vergeleken), de vragen die
@@ -15,6 +15,11 @@ const lees = (page) => page.evaluate(() => {
     for (const e of document.querySelectorAll('#s-maand [data-meter="marge"]')) e.textContent = 'tegel ' + e.dataset.marge + ' ' + e.dataset.margestand + ' ' + e.dataset.margering;
     /* v567 ronde 3: de tegel Lagen telt Reserveren met een tekort niet meer als op plan (tests/v567.spec.js 16); vergeleken blijft de inleg per laag waar hij uit rekent */
     for (const e of document.querySelectorAll('#s-maand [data-meter="lagen"]')) e.textContent = 'tegel lagen ' + JSON.stringify(lagenGripData().lagen.map((l) => [l.k, l.stand, l.plan, l.gestort, l.voorStort]));
+    /* v568: bovenaan Grip en Wat nu opvalt kregen een andere vorm (tests/v568.spec.js). Die blokken gaan er aan beide kanten uit; vergeleken blijft de inhoud
+       van elk tabblad en, als getal uit de bron, wat de blokken lieten zien: de budgetbalk en het overschot zonder eenmalig geld. */
+    if (tegenMain) { for (const e of document.querySelectorAll('.zien-krap, .zien-mini')) e.classList.remove('zien-krap', 'zien-mini');   /* de ingekorte vorm verviel: Zien scrolt */
+      for (const e of document.querySelectorAll('#s-maand #gripMeters, #s-maand #gripTop, #s-maand #gripWaardoorVak, #s-maand #gripBudgetBalk, #s-maand #gripKopRegel, #s-maand #gripOpvalt, #s-maand #gripSlim, #s-maand [data-gripvoet], #s-maand #gripTabs, #s-maand #gripKoopbalk')) e.remove();
+      const B = gripBudgetBalkData(), p = document.createElement('p'); p.textContent = 'bron ' + JSON.stringify([Math.round(margeData().marge), B && B.uit, B && B.Bud, B && B.P]); document.getElementById('s-maand').append(p); }
     if (kiezen) for (const e of document.querySelectorAll('#gripKopRegel > summary, #gripKoopbalk')) e.remove();
     if (kiezen) document.getElementById('gripInhoud').innerHTML = ''; };
   const woord = (t) => t.replace(/je marge van -?(€[\d.]+) zakt als dit zo blijft|je (?:tekort|overschot) van (€[\d.]+) (?:loopt op|zakt) als dit zo blijft/g, (m, a, b) => 'je M ' + (a || b)).replace(/(?:Marge [+−-]?|Overschot |Tekort )(?=€[\d.]+ · Lagen)/g, 'M ').replace(/· Lagen \d\/3/g, '· Lagen');
@@ -26,15 +31,15 @@ const lees = (page) => page.evaluate(() => {
   openPeriodeStart(); uit.periode = tekst('sheet'); closeSheet();
   openKanIkBetalen(); uit.betalen = tekst('sheet'); closeSheet();
   return uit;
-});
+}, tegenMain);
 
-test.describe('T6 · elk scherm en elke sheet is byte voor byte gelijk aan main ' + S.REF + ' (zonder wat v566 en v567 veranderden)', () => {
+test.describe('T6 · elk scherm en elke sheet is byte voor byte gelijk aan main ' + S.REF + ' (zonder wat v566, v567 en v568 veranderden)', () => {
   for (const dag of S.DAGEN) test(dag, async ({ page }) => {
     test.setTimeout(120000);
     await page.setViewportSize({ width: 390, height: 844 });
-    await S.laad(page, dag, S.mainHtml()); const oud = await lees(page);
+    await S.laad(page, dag, S.mainHtml()); const oud = await lees(page, true);
     await S.laad(page, dag, null);
-    const nu = await lees(page);
+    const nu = await lees(page, true);
     expect(Object.keys(nu)).toEqual(Object.keys(oud));
     for (const k in oud) { expect(oud[k].length, k + ' is leeg op main, dus de vergelijking zegt niets').toBeGreaterThan(40); expect(nu[k], k).toBe(oud[k]); }
   });

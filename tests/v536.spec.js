@@ -241,16 +241,17 @@ test('g · contant: op maandag een vraag zonder selectie; het antwoord wordt een
   expect(await page.evaluate(() => weekmKasVraag())).toBeNull();
 });
 
-test('h · Zien: "Weekmeting: 1 vraag ›" alleen zolang er een vraag open staat', async ({ page }) => {
+/* v568: de regel "Weekmeting: N vraag ›" staat niet meer op Zien; de weekvragen staan in de lijst vragen op Home (vragenLijst, v566) */
+test('h · Home: de weekvragen alleen zolang er een vraag open staat', async ({ page }) => {
   test.setTimeout(120000);
-  const regel = () => page.evaluate(() => { go('maand'); window._gripTab = 'zien'; renderMaand(); const e = document.querySelector('[data-weekmetingregel]'); return e ? e.innerText.replace(/\s+/g, ' ').trim() : null; });
+  const regel = () => page.evaluate(() => { go('maand'); window._gripTab = 'zien'; renderMaand(); if (document.querySelector('[data-weekmetingregel]')) throw new Error('de regel staat nog op Zien'); return vragenLijst(gripCyc()).filter((x) => /^(actie:)?adm:(week|kas)(:|$)/.test(String(x.id))).map((x) => x.titel); });
   await S.boot(page, { dag: '2026-11-26', kas: false });
-  expect(await regel(), 'in week 1 nog geen vraag').toBeNull();
+  expect(await regel(), 'in week 1 nog geen vraag').toEqual([]);
   await S.boot(page, { dag: '2026-11-30', kas: false });
-  expect(await regel()).toBe('Weekmeting: 1 vraag ›');
+  expect(await regel()).toHaveLength(1);
   await page.evaluate(() => weekmAntw('af10m', 1, 'nee'));
-  expect(await regel(), 'na het antwoord geen regel').toBeNull();
+  expect(await regel(), 'na het antwoord geen vraag').toEqual([]);
   // met contant erbij: twee vragen
   await S.boot(page, { dag: '2026-11-30' });
-  expect(await regel()).toBe('Weekmeting: 2 vragen ›');
+  const r = await regel(); expect(r).toHaveLength(2); expect(r.join(' ')).toContain('contant');
 });

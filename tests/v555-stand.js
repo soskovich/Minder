@@ -33,10 +33,8 @@ async function boot(page, dag, o) {
 }
 /* Grip › Zien tekenen, met de echte meting (gripZienPas) */
 const zien = async (page) => { await page.evaluate(() => { try { runMemoVergeten(); } catch (_) {} window._rekV = null; window._gripCyc = null; go('maand'); window._gripTab = 'zien'; renderMaand(); closeSheet(); }); await page.waitForTimeout(250); };
-/* wat je echt ziet: innerText van de zichtbare rijen, en of de tekst binnen de kaart valt */
-const kaart = (page) => page.evaluate(() => { const o = document.getElementById('gripOpvalt'), z = [...o.querySelectorAll(':scope > [data-opvalt]')].filter((e) => e.offsetHeight > 0), nog = o.querySelector('[data-opvaltnog]');
-  return { n: +o.dataset.opvaltn, kop: o.querySelector('[data-opvaltkop]').innerText.replace(/\s+/g, ' ').trim(), kopLinks: o.querySelectorAll('[data-opvaltkop] [role="button"]').length, zicht: z.map((e) => e.dataset.opvaltsoort), tekst: z.map((e) => e.innerText.replace(/\s+/g, ' ').trim()),
-    nog: nog ? +nog.dataset.opvaltnog : 0, nogTekst: nog ? nog.innerText.replace(/\s+/g, ' ').trim() : '', verborgen: [...o.querySelectorAll('[data-opvaltr3],[data-opvaltnogrijen]')].filter((e) => getComputedStyle(e).display === 'none').length,
-    krap: document.getElementById('gripInhoud').classList.contains('zien-krap'), kort: o.querySelectorAll('[data-opvaltkort]').length,
-    verg: z.filter((e) => e.dataset.opvaltsoort === 'tempo').map((e) => { const v = e.querySelector('[data-opvaltverg]'); if (!v) return null; const b = v.getBoundingClientRect(), k = v.closest('[data-opvaltr3],[data-opvaltr2]').getBoundingClientRect(); return { t: v.innerText.replace(/\s+/g, ' '), in: b.width > 0 && b.right <= k.right + 1 }; }) }; });
+/* wat je echt ziet (v568): de zichtbare rijen buiten "nog N", en wat in de dichte sectie "nog N" staat */
+const kaart = (page) => page.evaluate(() => { const o = document.getElementById('gripOpvalt'), nog = o.querySelector('details[data-opvaltnog]'), p = (e) => e.textContent.replace(/\s+/g, ' ').trim(), alle = [...o.querySelectorAll('[data-opvalt]')], z = alle.filter((e) => !(nog && nog.contains(e)) && e.offsetHeight > 0);
+  return { n: +o.dataset.opvaltn, kop: o.querySelector('[data-opvaltkop]').innerText.replace(/\s+/g, ' ').trim(), kopLinks: o.querySelectorAll('[data-opvaltkop] [role="button"]').length, zicht: z.map((e) => e.dataset.opvaltsoort), tekst: z.map(p),
+    nog: nog ? +nog.dataset.opvaltnog : 0, inNog: nog ? nog.querySelectorAll('[data-opvalt]').length : 0, nogTekst: nog ? p(nog) : '', zonderTik: alle.filter((e) => !e.getAttribute('onclick')).length }; });
 module.exports = { boot, zien, kaart, BET, LEEF };

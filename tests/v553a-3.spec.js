@@ -42,21 +42,18 @@ test('punt 1 · alleen de partij die door deel 3 uit het schema valt verschuift:
 });
 
 /* n andere meldingen naast de salariskaart van v551y en de potjevraag; de hoogtes per blok staan in de changelog */
-for (const w of [390, 360]) for (const dag of ['2026-12-22', '2026-12-23']) test(`punt 2 · ${dag.slice(8)} dec, ${w} x 844: Zien past met de salariskaart, de potjevraag en 1 tot 3 andere meldingen`, async ({ page }) => {
+for (const w of [390, 360]) for (const dag of ['2026-12-22', '2026-12-23']) test(`punt 2 · ${dag.slice(8)} dec, ${w} x 844: Zien toont de salariskaart, de potjevraag en 1 tot 3 andere meldingen`, async ({ page }) => {
   await page.setViewportSize({ width: w, height: 844 }); await S523.boot(page, { salDec: '2026-12-21', dag });
   for (const n of [1, 2, 3]) {
     await page.evaluate(({ n, BET }) => { SET.irregularIncome = ['Bonus een', 'Bonus twee', 'Bonus drie'].slice(0, n).map((naam, i) => ({ id: 'irr' + i, naam, ym: '2026-12', dag: 1 + i, amount: 100 + i }));
       SET.vastVerwacht = [{ id: 'vvx', naam: 'Woonlast', bedrag: 1600, ritme: 1, eerste: '2026-12-29', laatste: '', rest: null, cat: 'huur', acc: BET, schatting: true, op: '2026-12-01' }]; save(); runMemoVergeten(); window._rekV = null; window._gripCyc = null;
       go('maand'); window._gripTab = 'zien'; renderMaand(); const g = document.querySelector('#gripOpvalt [data-vak="opvaltnog"]'); if (g) g.open = true; }, { n, BET: S523.BET });
-    await page.waitForTimeout(200); const p = await H.pas(page, 'maand');
-    const r = await page.evaluate(() => { const h = (q) => { const e = document.querySelector(q); return e ? Math.round(e.getBoundingClientRect().height) : 0; }, k = document.querySelector('[data-salvbinnenkop]'), o = document.getElementById('gripOpvalt'), z = o.querySelector('[data-opvaltnogsheet]');
-      return { tegels: h('#gripMeters'), budget: h('#gripBudgetBalk'), tabs: h('#gripTabs'), salaris: h('[data-salvmelding]'), opvalt: h('#gripOpvalt'), gegevens: h('#gripVragen'), voet: h('#gripSlim'),
-        krap: document.getElementById('gripInhoud').classList.contains('zien-krap'), kop: k.textContent.replace(/\s+/g, ' '), titel: k.title, kopAf: k.scrollWidth > k.clientWidth + 1, zichtbaar: k.innerText.replace(/\s+/g, ' '), rijen: [...o.querySelectorAll(':scope > .row[data-opvalt]')].filter((e) => e.offsetHeight > 20).length, kopVraag: /past niet/.test(o.querySelector('[data-opvaltkop]').innerText), n: +o.dataset.opvaltn, zicht: +o.dataset.opvaltzicht, nog: z ? +z.dataset.opvaltnog : 0, namen: z ? z.textContent : '' }; });
-    console.log(`V553A3 ${dag} ${w} n=${n} bodem ${p.bodem}/${p.grens} ` + JSON.stringify(r));
-    expect(p.bodem, `${n}: boven de koopbalk`).toBeLessThanOrEqual(p.grens); expect(p.scrollH).toBeLessThanOrEqual(p.clientH);
-    /* v555 (deel 1): de potjevraag is een gewone melding; wat geteld wordt is een zichtbare rij of staat in "nog N" */
-    expect([r.n, r.rijen + r.nog, r.zicht], 'geen melding verdwijnt').toEqual([n + 1, n + 1, r.rijen]); expect(r.kopVraag).toBe(false);
+    await page.waitForTimeout(200);
+    /* v568: Zien scrolt; wat blijft is dat elke melding er staat (als rij of in "nog N") en dat de kop van de salariskaart niet afkapt */
+    const r = await page.evaluate(() => { const k = document.querySelector('[data-salvbinnenkop]'), o = document.getElementById('gripOpvalt'), z = o.querySelector('details[data-opvaltnog]');
+      return { kop: k.textContent.replace(/\s+/g, ' '), titel: k.title, kopAf: k.scrollWidth > k.clientWidth + 1, zichtbaar: k.innerText.replace(/\s+/g, ' '), rijen: [...o.querySelectorAll('[data-opvalt]')].filter((e) => e.offsetHeight > 20).length, kopVraag: /past niet/.test(o.querySelector('[data-opvaltkop]').innerText), n: +o.dataset.opvaltn, zicht: +o.dataset.opvaltzicht, nog: z ? +z.dataset.opvaltnog : 0, namen: z ? z.textContent : '', over: document.documentElement.scrollWidth }; });
+    expect([r.n, r.zicht + r.nog, r.rijen], 'geen melding verdwijnt').toEqual([n + 1, n + 1, n + 1]); expect(r.kopVraag).toBe(false); expect(r.over).toBeLessThanOrEqual(w);
     expect(r.kop).toMatch(/^Salaris binnen · 21 dec · nog verwacht €[\d.]+ · Nu verdelen ›/); expect(r.titel).toMatch(/nog verwacht €/); expect(r.kopAf, 'de kop van de salariskaart kapt niet af').toBe(false); expect(r.zichtbaar).toMatch(/€[\d.]+ · Nu verdelen ›/);
-    if (r.nog) { expect(r.namen).toMatch(/nog niet binnen|past niet/); const s = await page.evaluate(() => { document.querySelector('[data-opvaltnogsheet]').click(); const e = document.getElementById('opvaltNogSheet'), u = { n: e.querySelectorAll('[data-opvalt]').length, open: document.getElementById('sheetBg').classList.contains('show'), t: e.innerText, h: e.getBoundingClientRect().height }; closeSheet(); return u; }); expect([s.n, s.open]).toEqual([r.nog, true]); expect(s.t).toMatch(/verwacht op|Potje Huur past niet/); expect(s.h).toBeGreaterThan(60); }
+    if (r.nog) expect(r.namen).toMatch(/nog niet binnen|past niet/);
   }
 });

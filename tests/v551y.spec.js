@@ -109,8 +109,8 @@ async function bootBinnen(page, dag, o) {
     return JSON.parse(JSON.stringify(SET.periodeBudgetVast || {}));
   }, { dag, o, MAIN: S.MAIN, LEEF: S.LEEF, BET: S.BET, RES: S.RES, SPAAR: S.SPAAR });
 }
-const marge = (page) => page.evaluate(() => { const M = margeData(); return { marge: M.marge, uit: M.vastBet + M.potGemeten, besch: (M.lagen.find((l) => l.k === 'beschermen') || {}).plan, res: (M.lagen.find((l) => l.k === 'reserveren') || {}).plan,
-  tegel: (() => { go('maand'); render(); const e = document.querySelector('[data-meter="marge"]'); return e ? +e.dataset.marge : null; })() }; });
+const marge = (page) => page.evaluate(() => { const M = margeData(); return { marge: M.marge, over: M.over, uit: M.vastBet + M.potGemeten, besch: (M.lagen.find((l) => l.k === 'beschermen') || {}).plan, res: (M.lagen.find((l) => l.k === 'reserveren') || {}).plan,
+  tegel: (() => { go('maand'); gripKiesTab('zien'); const e = document.querySelector('#gripTop'); return e ? +e.dataset.over : null; })() }; });
 
 test.describe('v551y-2 · na het salaris', () => {
   test('4. de Marge volgt tot en met 23 dec de lopende periode, ook na een nieuwe afspraak op de dag van het salaris', async ({ page }) => {
@@ -125,7 +125,7 @@ test.describe('v551y-2 · na het salaris', () => {
       expect([dag, r.besch, r.res]).toEqual([dag, voor.besch, voor.res]);
       /* gelijk aan de dag voor het salaris, op de uitgaven van die dagen na */
       expect([dag, Math.abs(r.marge - voor.marge) <= Math.abs(r.uit - voor.uit) + 1]).toEqual([dag, true]);
-      expect([dag, r.tegel]).toEqual([dag, Math.round(r.marge)]);
+      expect([dag, r.tegel]).toEqual([dag, Math.round(r.over)]);   // v568: het hoofdbedrag op Zien
     }
     /* vanaf de nieuwe periode geldt de nieuwe afspraak */
     await bootBinnen(page, '2026-12-24', { afspraak: true, vast });

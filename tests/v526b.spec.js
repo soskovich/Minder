@@ -1,9 +1,10 @@
 /* v526b: vervolg op v526, gevraagd door de gebruiker na een meting op de eigen back-up (1 en 2 dec).
    Stand: tests/v526-stand.js (GECONSTRUEERD). Elke test heeft een sabotage die hem rood zet (tests/wip/v526b-sabotage.json, tools/sabotage.py). */
 const { test, expect } = require('./klok');
+require('./grip-tegels').probe(test);   // v568: in de periode staan er geen ringen op Zien; de inhoud van de tegels in een probe
 const S = require('./v526-stand');
 
-const fundamentTegel = (page) => page.evaluate(() => { go('maand'); gripKiesTab('zien'); closeSheet(); const e = document.querySelector('#gripMeters [data-meter="fundament"]');
+const fundamentTegel = (page) => page.evaluate(() => { go('maand'); gripKiesTab('zien'); closeSheet(); __tegels(); const e = document.querySelector('#gripMeters [data-meter="fundament"]');
   const v = e.querySelector('.gm-v'); const p = document.createElement('span'); p.style.color = 'var(--txt)'; document.body.appendChild(p); const txt = getComputedStyle(p).color; p.style.color = 'var(--amber)'; const amb = getComputedStyle(p).color; p.remove();
   return { kleur: getComputedStyle(v).color, txt, amb, v: v.innerText.trim() }; });
 
@@ -16,7 +17,7 @@ test.describe('v526b', () => {
     await S.boot(page, '2026-11-27', { resGestort: 36 });
     const r = await page.evaluate(() => { const sal = TX.find((t) => t.amount > 5000 && String(t.date).slice(0, 10) === '2026-11-24');
       SET.salSplit = { vast: 4900, key: recurKey(sal), naam: 'Werkgever', marge: 50 }; save(); try { runMemoVergeten(); } catch (_) {}
-      const G = lagenGestort(), LG = lagenGripData(); go('maand'); gripKiesTab('zien');
+      const G = lagenGestort(), LG = lagenGripData(); go('maand'); gripKiesTab('zien'); __tegels();
       const e = document.querySelector('#gripMeters [data-meter="lagen"]'); openGripLagen(); const st = document.querySelector('[data-lagenstroom]'); const o = { erin: +st.dataset.erin, eruit: +st.dataset.eruit }; closeSheet();
       return { netto: G.netto, sg: G.surplusGestort, op: LG.opPlan, n: LG.n, tek: LG.lagen.filter((l) => l.stand === 'tekort').length, opzij: !!e.querySelector('[data-lagenopzij]'), groot: e.querySelector('[data-lagengroot]').innerText, tekst: e.innerText, o }; });
     expect(r.sg).toBeGreaterThan(0);   // invoer: er is een surplus dat op je spaarrekening landde

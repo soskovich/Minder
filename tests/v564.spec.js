@@ -6,7 +6,7 @@ const grip = (page, tab) => page.evaluate((tab) => { SET.theme = 'prive'; applyT
 for (const w of [360, 412]) test(`a · ${w}px: tussen de balk "Vraag" en de menubalk is geen kier`, async ({ page }) => {
   await page.setViewportSize({ width: w, height: 740 });
   await S.boot(page, {});
-  for (const tab of ['zien', 'begrijpen', 'terugblik']) {   // v565: op Kiezen staat de knop onder de inhoud (tests/v565.spec.js 10)
+  for (const tab of ['begrijpen', 'terugblik']) {   // v565 en v568: op Kiezen en Zien staat de knop onder de inhoud (tests/v565.spec.js 10)
     await grip(page, tab);
     const r = await page.evaluate(() => { const b = document.getElementById('gripKoopbalk'), n = document.querySelector('.nav'), c = getComputedStyle(b, '::after'), B = b.getBoundingClientRect(), N = n.getBoundingClientRect();
       return { kier: N.top - B.bottom, na: parseFloat(c.height), kleur: c.backgroundColor, bg: getComputedStyle(document.documentElement).backgroundColor, boven: +getComputedStyle(n).zIndex > +getComputedStyle(b).zIndex, schaduw: getComputedStyle(n).boxShadow }; });

@@ -32,7 +32,7 @@ test.describe('deel 1: Kiezen', () => {
   test('T1b laten lopen haalt de keuze weg tot het effect groeit, met ongedaan maken, en staat onder Eerder gekozen', async ({ page }) => {
     await S.boot(page); await S.tab(page, 'kiezen');
     const r = await page.evaluate(() => { const L = () => kiesKeuzes(gripCyc()), x = L().find((k) => k.id.startsWith('pot:')), n = L().length; kiesLaat(x.id); const na = L().length, weg = !L().some((k) => k.id === x.id); const t = !!document.querySelector(`#gripKiesEerder [data-kieslatenrij="${x.id}"]`);
-      const P = eraEenheidNu().start; SET.kiesLaten[P][x.id].eur = x.eur / 2; save(); renderMaand(); const terug = L().some((k) => k.id === x.id); SET.kiesLaten[P][x.id].eur = x.eur; save(); renderMaand(); keuzeOngedaan(); return { n, na, weg, t, terug, eind: L().length }; });
+      const P = eraEenheidNu().start; /* v568: bij een potje telt waar het op uitkomt (bedrag); terug bij 25% en minstens EUR 25 meer dan bij je keuze */ const B0 = SET.kiesLaten[P][x.id].bedrag; if (!(B0 > 60)) throw new Error('invoer: een bedrag van boven EUR 60, nu ' + B0); SET.kiesLaten[P][x.id].bedrag = B0 / 2; save(); renderMaand(); const terug = L().some((k) => k.id === x.id); SET.kiesLaten[P][x.id].bedrag = B0; save(); renderMaand(); keuzeOngedaan(); return { n, na, weg, t, terug, eind: L().length }; });
     expect(r).toEqual({ n: r.n, na: r.n - 1, weg: true, t: true, terug: true, eind: r.n });
   });
   test('T2 de krap-keuze is reserverenOordeel(): dezelfde rekening, hetzelfde bedrag, dezelfde bronnen', async ({ page }) => {

@@ -11,11 +11,12 @@
  * g: deel 3a: de kop van een afspraakkaart toont de laatste afgeronde week.
  * h: deel 3b: weken van voor v536 staan op "–", niet op "niet beantwoord". */
 const { test, expect } = require('./klok');
+require('./grip-tegels').probe(test);   // v568: in de periode staan er geen ringen op Zien; de inhoud van de tegels in een probe
 require('./grip-open').alles(test);   // v551 (deel 2): Grip staat in dichte rijen; eerst openen, bewering gelijk
 const S = require('./v537-stand');
 const S6 = require('./v536-stand');
 
-const grip = (page) => page.evaluate(() => { try { closeSheet(); } catch (_) {} go('maand'); window._gripTab = 'zien'; renderMaand(); });
+const grip = (page) => page.evaluate(() => { try { closeSheet(); } catch (_) {} go('maand'); window._gripTab = 'zien'; renderMaand(); __tegels(); });
 const tegel = (page, k) => page.evaluate((k) => { const e = document.querySelector(`#gripMeters [data-meter="${k}"]`); return e ? e.innerText : null; }, k);
 const sheet = (page, fn) => page.evaluate((fn) => { try { closeSheet(); } catch (_) {} window[fn](); const s = document.querySelector('#sheet'); return s ? s.innerText : ''; }, fn);
 
@@ -93,7 +94,7 @@ test('c · Fundament: het buffer-getal met oordeel; de tegel "x van norm" met he
   expect(p.oordeel).toMatch(p.opPlan ? /^op plan$/ : /onder plan$/);
   expect(p.t, 'een getal, geen streepje').not.toMatch(/—/);
   // onder de norm: ring "x van norm", groot het tekort
-  await page.evaluate(() => { SET.bufferNorm = 5; save(); try { runMemoVergeten(); } catch (_) {} go('maand'); window._gripTab = 'zien'; renderMaand(); });
+  await page.evaluate(() => { SET.bufferNorm = 5; save(); try { runMemoVergeten(); } catch (_) {} go('maand'); window._gripTab = 'zien'; renderMaand(); __tegels(); });
   const t = await page.evaluate(() => { const B = fundamentBufferNorm(), e = document.querySelector('#gripMeters [data-meter="fundament"]');
     return { B, tekst: e.innerText, groot: +e.querySelector('[data-fundamentgroot]').getAttribute('data-fundamentgroot') }; });
   expect(t.B.gehaald).toBe(false);

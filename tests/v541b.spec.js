@@ -31,7 +31,7 @@ test.describe('v541b', () => {
   test('b · de koppelregel in drie delen: vast − budget − inleg, salaris − vast (= vergoedingen en eenmalig van Inzichten), budget − projectie; samen met de rest de marge', async ({ page }) => {
     await boot(page); await vast5000(page);
     const r = await page.evaluate(() => { const M = margeData(), K = M.koppel, T = periodeTegelData();
-      go('maand'); render(); const z = document.querySelector('#gripBudgetBalk');   // v542: de budgetbalk (was #gripZoDoorgaat)
+      go('maand'); gripKiesTab('begrijpen'); const z = document.querySelector('#gripBudgetBalk');   /* v568: op Begrijpen */   // v542: de budgetbalk (was #gripZoDoorgaat)
      
       openMarge(); const k = document.querySelector('[data-margekoppel]');
       return { M: { marge: M.marge, salaris: M.salaris, inleg: M.inleg }, K, ink: T.ink, vast: inkVast(), tekst: k.innerText, delen: [...k.querySelectorAll('[data-koppeldeel]')].map((e) => e.dataset.koppeldeel), zdv: z ? +z.dataset.budgetbalk : null }; });

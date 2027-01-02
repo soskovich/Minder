@@ -25,7 +25,7 @@ const zien = (page) => page.evaluate(() => { go('maand'); gripKiesTab('zien');
   document.querySelectorAll('details[data-vak="salbinnen"], details[data-vak="salvoorstel"]').forEach((d) => { d.open = true; });
   /* v529 (deel 1): de losse regel "Volgend salaris rond <dag>" (data-salvvolgend) is weg; die datum staat nu in de metaregel
      (#gripSlim data-salrond, altijd aanwezig in de era). De staat dit/rust/volgend wordt onderscheiden door de voorstelkaart. */
-  const k = document.getElementById('salVoorstelKaart'), m = document.querySelector('[data-salvmelding]'), v = document.querySelector('[data-salvvolgend]'), mv = document.querySelector('#gripSlim [data-salrond]');
+  const k = document.getElementById('salVoorstelKaart'), m = document.querySelector('[data-salvmelding]'), v = document.querySelector('[data-salvvolgend]'), mv = (() => { openMarge(); const e = document.querySelector('#margeSheet [data-margevolgendsalaris]'); const d = e ? e.dataset.margevolgendsalaris : null; closeSheet(); return d ? { dataset: { salrond: d } } : null; })();   // v568: de metaregel is weg van Zien; de datum staat in Je kasstroom (zelfde bron, salTonenDatum)
   return { K: salKaartStand(), kaart: k ? { start: k.dataset.salvoorstel, t: k.innerText, oordeel: k.querySelector('[data-salvoordeel]').innerText,
       rijen: [...k.querySelectorAll('[data-salvrekrij]')].map((e) => ({ k: e.dataset.salvrekrij, erbij: +e.dataset.erbij, ov: e.dataset.overboeking, verschil: e.dataset.verschil, st: e.dataset.st })),
       detail: k.querySelectorAll('[data-salvrekensom]').length } : null,

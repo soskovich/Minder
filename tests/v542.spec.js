@@ -65,27 +65,27 @@ test.describe('v542 · punt 2: de budgetbalk', () => {
     expect(k[5].kleur).toBe('green');   // potjes precies 0 en onder budget: groen (de grens van blauw is potjes > 0)
     expect(k[3].chips).toEqual([]); expect(k[4].chips).toEqual(['potjes']);
   });
-  test('f · in de app: onder de tegels en boven de tabs, uit = uitgegevenStand, dag van de periode, deel 3 van de koppelregel = de kop', async ({ page }) => {
+  test('f · in de app (v568: op Begrijpen): boven de tabs, uit = uitgegevenStand, dag van de periode, deel 3 van de koppelregel = de kop', async ({ page }) => {
     await S.boot(page, { dag: '2026-12-06' });
-    const r = await page.evaluate(() => { go('maand'); render(); const e = document.querySelector('#gripBudgetBalk'), T = periodeTegelData(), P = periodeVan(vandaagYMD());
+    const r = await page.evaluate(() => { go('maand'); gripKiesTab('begrijpen'); const e = document.querySelector('#gripBudgetBalk'), T = periodeTegelData(), P = periodeVan(vandaagYMD());
       const U = uitgegevenStand({ start: P.start, eind: vandaagYMD() }), M = margeData(), B = begBrug(maandVooruit());
       const pos = (q) => document.querySelector(q).getBoundingClientRect().top;
       return { vs: +e.dataset.budgetbalk, bud: +e.dataset.bbbudget, verw: +e.dataset.bbverwacht, uit: +e.dataset.bbuit, dag: +e.dataset.bbdag, dagen: +e.dataset.bbdagen,
         stip: document.querySelector('[data-bbvandaag]').style.left, Utot: U.totaal, B: { Bud: B.Bud, P: B.P, vs: B.verschil }, onder: M.koppel.onder,
-        volg: [pos('#gripMeters'), pos('#gripBudgetBalk'), pos('#gripTabs')], chips: [...e.querySelectorAll('[data-budgetchip]')].map((c) => c.dataset.budgetchip), T: !!T }; });
+        volg: [document.querySelector('#gripMeters'), pos('#gripBudgetBalk'), pos('#gripTabs')], chips: [...e.querySelectorAll('[data-budgetchip]')].map((c) => c.dataset.budgetchip), T: !!T }; });
     expect(r.bud).toBe(r.B.Bud); expect(r.verw).toBe(r.B.P); expect(r.vs).toBe(r.B.vs);
     expect(Math.round(r.onder)).toBe(-Math.round(r.vs));
     expect(r.uit).toBeCloseTo(r.Utot, 2);
     expect(r.dag).toBe(13); expect(r.dagen).toBe(30); expect(r.stip).toBe('43.33%');   // 24 nov is dag 1; de kalendermaand zou 6 van 31 zijn
-    expect(r.volg[0]).toBeLessThan(r.volg[1]); expect(r.volg[1]).toBeLessThan(r.volg[2]);
+    expect(r.volg[0], 'v568: geen ringen meer in de periode').toBe(null); expect(r.volg[1]).toBeLessThan(r.volg[2]);
     expect(r.chips).toEqual(['potjes', 'vast', 'bzu']);
   });
-  test('g · een tik op de balk opent de tab Begrijpen; "Als je zo doorgaat" staat niet meer op Zien; geen horizontaal scrollen op 360 en 390', async ({ page }) => {
+  test('g · een tik op de balk opent Begrijpen (v568: vanaf Begrijpen zelf); "Als je zo doorgaat" staat niet meer op Zien; geen horizontaal scrollen op 360 en 390', async ({ page }) => {
     for (const w of [360, 390]) {
       await page.setViewportSize({ width: w, height: 800 });
       await S.boot(page, { dag: '2026-12-06' });
       const r = await page.evaluate(() => { go('maand'); window._gripTab = 'zien'; renderMaand();
-        const zien = document.querySelector('#gripInhoud').innerText, oud = !!document.querySelector('#gripZoDoorgaat'), e = document.querySelector('#gripBudgetBalk');
+        const zien = document.querySelector('#gripInhoud').innerText, oud = !!document.querySelector('#gripZoDoorgaat'); if (document.querySelector('#gripBudgetBalk')) throw new Error('v568: de budgetbalk staat niet op Zien'); gripKiesTab('begrijpen'); const e = document.querySelector('#gripBudgetBalk');
         const over = document.documentElement.scrollWidth > document.documentElement.clientWidth || e.scrollWidth > e.clientWidth;
         e.click(); return { zien, oud, over, tab: gripTab(), beg: !!document.querySelector('#gripInhoud [data-griptabinhoud], #gripInhoud') && document.querySelector('#gripInhoud').dataset.griptabinhoud, balkNa: !!document.querySelector('#gripBudgetBalk') }; });
       expect(r.oud).toBe(false); expect(r.zien).not.toMatch(/Als je zo doorgaat/);

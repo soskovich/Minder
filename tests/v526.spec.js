@@ -4,12 +4,13 @@
    Test h vergelijkt met de vorige main (278655e, git show; tot de rebase op onderhoud 4 was dat 4ce6ffa), dus de spec draait in een checkout met die commit. */
 const { execSync } = require('child_process');
 const { test, expect } = require('./klok');
+require('./grip-tegels').probe(test);   // v568: in de periode staan er geen ringen op Zien; de inhoud van de tegels in een probe
 const S = require('./v526-stand');
 const MAIN_HTML = (() => { try { return execSync('git show 278655e:index.html', { cwd: __dirname + '/..', maxBuffer: 64 << 20 }).toString(); } catch (_) { return null; } })();
 
-const tegels = (page) => page.evaluate(() => { go('maand'); gripKiesTab('zien'); closeSheet();
+const tegels = (page) => page.evaluate(() => { go('maand'); gripKiesTab('zien'); closeSheet(); const opZien = document.querySelectorAll('#s-maand [data-meter]').length; __tegels();
   const d = (k) => { const e = document.querySelector(`#gripMeters [data-meter="${k}"]`); return e ? { t: e.innerText.replace(/\s+/g, ' ').trim(), ring: e.querySelector('.gm-ring').innerText.trim(), v: e.querySelector('.gm-v').innerText.trim(), s: e.querySelector('.gm-s').innerText.trim() } : null; };
-  return { budget: d('budget'), marge: d('marge'), lagen: d('lagen'), fundament: d('fundament'), doelen: d('doelen'), beleggen: d('beleggen'), n: document.querySelectorAll('#gripMeters [data-meter]').length }; });
+  return { opZien, budget: d('budget'), marge: d('marge'), lagen: d('lagen'), fundament: d('fundament'), doelen: d('doelen'), beleggen: d('beleggen'), n: document.querySelectorAll('#gripMeters [data-meter]').length }; });
 
 test.describe('v526', () => {
   test.beforeEach(async ({ page }) => { await page.setViewportSize({ width: 390, height: 844 }); });
@@ -17,10 +18,11 @@ test.describe('v526', () => {
   test('a: Lagen 2/3, groot EUR 36, "Reserveren niet gestort"; Groeien "nog niet" is geen tekort', async ({ page }) => {
     await S.boot(page, '2026-11-27');
     const r = await tegels(page);
+    expect(r.opZien, 'v568: in de periode geen ringen op Zien').toBe(0);
     expect(r.n).toBe(3);
     expect(r.doelen).toBe(null); expect(r.beleggen).toBe(null);   // Doelen en Beleggen zijn vervangen
-    /* v541: in de periode staat op de plek van Budget de tegel Marge */
-    expect(r.budget).toBe(null); expect(r.marge).not.toBe(null);
+    /* v568: de tegel van v541 is weg; buiten de periode is de eerste tegel Budget */
+    expect(r.marge).toBe(null); expect(r.budget).not.toBe(null);
     /* v537: Lagen is Reserveren, Doelen en Groeien: 1 van 3 op plan (Doelen), groot de laag die het meest achter ligt (Reserveren, niet
        gestort); Groeien "nog niet" is geen achterstand en gaat na Reserveren */
     expect(r.lagen.ring).toBe('1/3');
@@ -81,7 +83,7 @@ test.describe('v526', () => {
   test('e: Fundament groot = het tekort tot je norm, de ring "x van norm"; met een opbouwpad tegen de ondergrens van nu', async ({ page }) => {
     await S.boot(page, '2026-11-27', { nf: 1000 });
     const r = await page.evaluate(() => { const B = fundamentBufferNorm();
-      go('maand'); gripKiesTab('zien'); const e = document.querySelector('#gripMeters [data-meter="fundament"]');
+      go('maand'); gripKiesTab('zien'); __tegels(); const e = document.querySelector('#gripMeters [data-meter="fundament"]');
       return { B, groot: +e.querySelector('[data-fundamentgroot]').dataset.fundamentgroot, sub: e.querySelector('[data-fundamentsub]').innerText, ring: e.querySelector('.gm-ring').innerText.trim() }; });
     expect(r.B.gehaald).toBe(false);
     expect(r.groot).toBe(r.B.nodig - r.B.teller);

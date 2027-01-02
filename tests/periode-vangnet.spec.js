@@ -35,8 +35,8 @@ const lees = (page) => page.evaluate(({ LEEF }) => {
   go('maand'); const teg = document.querySelector('[data-meternetto]');
   o.tegel = teg ? +teg.dataset.meternetto : null;
   /* v541: in de periode staat op de plek van Budget de tegel Marge (margeData()); buiten de periode blijft Budget */
-  const mtg = document.querySelector('#gripMeters [data-meter="marge"]'); o.marge = mtg ? +mtg.dataset.marge : null; try { const MD = margeData(); o.margeData = MD ? Math.round(MD.marge) : null; } catch (_) { o.margeData = null; }
-  const zienTxt = document.getElementById('gripInhoud').innerText;
+  /* v568: bovenaan Zien staat wat je overhoudt (margeData().over, met eenmalig geld) */ const mtg = document.querySelector('#gripTop'); o.marge = mtg ? +mtg.dataset.over : null; try { const MD = margeData(); o.margeData = MD ? Math.round(MD.over) : null; } catch (_) { o.margeData = null; }
+  const zienTxt = ((document.getElementById('gripTop') || {}).innerText || '') + '\n' + document.getElementById('gripInhoud').innerText;   // v568
   gripKiesTab('kiezen'); const kiesTxt = document.getElementById('gripInhoud').innerText;
   gripKiesTab('terugblik'); const terugTxt = document.getElementById('gripInhoud').innerText;
   go('dash'); const dashTxt = document.getElementById('s-dash').innerText;
@@ -94,7 +94,7 @@ for (const dag of S.DAGEN) {
 
 /* b: 24 nov, de eerste dag van de periode. Inzichten zegt de periode, en de Grip-kop en de tegel dragen hetzelfde netto, met het
    buiten budget van de PERIODE (de leges van 20 nov horen bij de vorige periode). Sabotage: Grip leest de kalendermaand. */
-test('v507 b: 24 nov, Inzichten zegt de periode, het netto is van de periode en Grip draagt de Marge-tegel', async ({ page }) => {
+test('v507 b: 24 nov, Inzichten zegt de periode, het netto is van de periode en Grip draagt wat je overhoudt', async ({ page }) => {
   await S.boot(page, '2026-11-24');
   const r = await lees(page);
   expect(r.ins.tekst).toMatch(/^Deze periode · 24 nov – 23 dec ▾ · dag 1 van 30/);   // v527: de dagteller boven de tegels
@@ -117,7 +117,7 @@ test('v507 c: 23 dec, de laatste dag van de periode', async ({ page }) => {
   expect(r.week.dagenTeGaan).toBe(1);
   expect(r.week.over).toBeGreaterThanOrEqual(1);
   expect(Number.isFinite(r.week.bedrag) && Number.isFinite(r.week.nog)).toBe(true);
-  expect(r.teksten.zienTxt).toContain('nog 0 dagen');
+  expect(r.teksten.zienTxt).toContain('Verwacht op 23 dec');   // v568: de teller "nog N dagen" is van Zien af; bovenaan staat het eind van de periode
   for (const t of Object.values(r.teksten)) expect(t).not.toMatch(RAAR);
 });
 

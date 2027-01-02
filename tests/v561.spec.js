@@ -31,9 +31,10 @@ test.describe('v561', () => {
     expect(r.x.inlegBron).toBe('gemeten'); expect(r.x.inleg).toBe(450); expect(r.x.marge).toBe(5000 - 1120 - 1300 - 450);   /* 350 gestort en 100 belegd */ expect(r.t).toContain('gemeten');
   });
 
-  test('T2 · de laatste staaf is margeData() en het getal van de tegel, en de opbouw telt daar precies op uit', async ({ page }) => {
+  test('T2 · de laatste staaf is margeData() en het getal bovenaan Zien (v568), en de opbouw telt daar precies op uit', async ({ page }) => {
     await S.boot(page);
-    const r = await page.evaluate(() => { go('maand'); const tegel = +document.querySelector('[data-meter="marge"]').dataset.marge; openMarge(); const L = [...document.querySelectorAll('[data-margestaaf]')], e = L[L.length - 1], o = {}; document.querySelectorAll(`[data-margeopbouw="${e.dataset.margestaaf}"] [data-opbouw]`).forEach((x) => { o[x.dataset.opbouw] = +x.dataset.bedrag; });
+    const r = await page.evaluate(() => { go('maand'); const tegel = Math.round(margeData().marge); if (+document.querySelector('#gripTop').dataset.over !== Math.round(margeData().over)) throw new Error('Zien toont niet margeData().over'); openMarge();   // v568: bovenaan Zien staat over (met eenmalig geld), de staaf is zonder
+      const L = [...document.querySelectorAll('[data-margestaaf]')], e = L[L.length - 1], o = {}; document.querySelectorAll(`[data-margeopbouw="${e.dataset.margestaaf}"] [data-opbouw]`).forEach((x) => { o[x.dataset.opbouw] = +x.dataset.bedrag; });
       return { tegel, staaf: +e.dataset.marge, loopt: 'loopt' in e.dataset, md: margeData().marge, o, n: L.filter((x) => 'loopt' in x.dataset).length }; });
     expect(r.loopt).toBe(true); expect(r.n).toBe(1); expect(r.staaf).toBe(r.md); expect(Math.round(r.staaf)).toBe(r.tegel);
     expect(r.o.salaris + (r.o.eenmaligmee || 0) - r.o.vast - r.o.uit - r.o.inleg - r.o.eenmalig).toBeCloseTo(r.md, 2); expect(r.o.inleg).toBeGreaterThan(0);
@@ -260,10 +261,11 @@ test.describe('v561', () => {
     expect(r).toEqual({ n: 2, t: 'Hoe vast ben je? nog te weinig perioden' });
   });
 
-  test('b · de tegel noemt de vorige periode en een tik opent het sheet', async ({ page }) => {
+  /* v568: de tegel is weg; de vorige periode staat in Je kasstroom, dat je opent vanuit Waardoor op Zien */
+  test('b · "Bekijk je kasstroom" op Zien opent het sheet met de vorige periode', async ({ page }) => {
     await S.boot(page);
-    const r = await page.evaluate(() => { go('maand'); const t = document.querySelector('[data-meter="marge"]'), v = t.querySelector('[data-margevorige]').innerText.replace(/\s+/g, ' '); t.click(); return { v, open: !!document.querySelector('#margePerioden') }; });
-    expect(r).toEqual({ v: 'vorige periode €1.280 over', open: true });
+    const r = await page.evaluate(() => { go('maand'); gripKiesTab('zien'); document.querySelector('#gripWaardoor').click(); document.querySelector('#gripWaardoorVak [onclick*="openMarge"]').click(); return { open: !!document.querySelector('#margePerioden'), v: document.querySelector('[data-margeperiode="2026-11-24"] [data-margeb]').innerText }; });
+    expect(r).toEqual({ v: '€1.280 over', open: true });
   });
 
   test('T5 · per post verwacht tegen budget; alleen een gestopte post zonder opvolger heet "oude … (gestopt)"', async ({ page }) => {
@@ -294,9 +296,9 @@ test.describe('v561', () => {
     /* een bedrag van vijf cijfers in een voorbije periode is het breedste geval */
     await page.evaluate(() => { const P = margePeriode(vorigePeriode(periodeVan(vandaagYMD()))); SET.margeVast = { [P.start]: Object.assign({}, P, { marge: -23456, reserves: 12345 }) }; save(); go('maand'); });
     const f = `(sel) => [...document.querySelectorAll(sel)].filter((e) => e.getClientRects().length).map((e) => { const r = document.createRange(); r.selectNodeContents(e); const L = [...r.getClientRects()], b = e.getBoundingClientRect(); return { t: e.textContent, regels: new Set(L.map((x) => Math.round(x.top))).size, buiten: b.right > innerWidth + 0.5 || b.left < -0.5, breed: r.getBoundingClientRect().width }; })`;
-    const tegel = await page.evaluate(`(${f})('[data-meter="marge"] .gm-v, [data-margevorige] b')`);
-    expect(tegel).toHaveLength(2); for (const x of tegel) { expect(x.regels, x.t).toBe(1); expect(x.buiten).toBe(false); }
-    const T = await page.evaluate(() => { const e = document.querySelector('[data-meter="marge"]'); return e.scrollWidth <= e.clientWidth; }); expect(T).toBe(true);
+    const tegel = await page.evaluate(`(${f})('#gripTop [data-gripover], #gripTop .gt-voet span')`);   // v568: bovenaan Zien
+    expect(tegel).toHaveLength(3); for (const x of tegel) { expect(x.regels, x.t).toBe(1); expect(x.buiten).toBe(false); }
+    const T = await page.evaluate(() => { const e = document.querySelector('#gripTop'); return e.scrollWidth <= e.clientWidth; }); expect(T).toBe(true);
     await page.evaluate(() => { openMarge(); document.querySelectorAll('#margePerioden [data-margeperiode]').forEach((e) => e.click()); });
     const r = await page.evaluate(`(${f})('#margePerioden [data-margeb]')`), kol = await page.evaluate(() => { const K = [...document.querySelectorAll('[data-margestaaf]')]; return { n: K.length, past: K.every((k) => [...k.querySelectorAll('[data-margeb]')].every((e) => e.scrollWidth <= k.clientWidth + 1)), sheet: document.querySelector('#sheet').scrollWidth <= document.querySelector('#sheet').clientWidth }; });
     expect(kol).toEqual({ n: 6, past: true, sheet: true }); expect(r.length).toBeGreaterThan(40);

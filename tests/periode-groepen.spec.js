@@ -90,13 +90,13 @@ for (const dag of ['2026-11-26', '2026-12-01']) {
          onbekend, en dat leest de Doelen/Lagen-meter (gripMeterDoelen), geen verzonnen EUR 0 */
       expect(r.md.onbekend).toBe(true); expect(r.md.geenMeting).toBe(true);
     });
-    test(`zwijg 3 · ${dag}: het budget is nooit "nog niet te rekenen" zolang het periodebudget bekend is, en de tegel is Marge`, async ({ page }) => {
+    test(`zwijg 3 · ${dag}: het budget is nooit "nog niet te rekenen" zolang het periodebudget bekend is, en bovenaan staat wat je overhoudt`, async ({ page }) => {
       await S.boot(page, dag);
       /* v541: in de periode staat op de plek van Budget de Marge-tegel; de budgetmeter (gripMeterBudget) blijft bekend, en de tegel zegt een bedrag */
-      const r = await page.evaluate(() => { const M = gripMeterBudget(); go('maand'); const t = document.querySelector('#gripMeters [data-meter="marge"]');
+      const r = await page.evaluate(() => { const M = gripMeterBudget(); go('maand'); const t = document.querySelector('#gripTop');   /* v568: bovenaan Zien in plaats van de tegel */
         return { onb: !!M.onbekend, budget: M.budget, budgetTegel: !!document.querySelector('#gripMeters [data-meter="budget"]'), tekst: t ? t.innerText : '' }; });
       expect(r.onb).toBe(false); expect(r.budget).toBeGreaterThan(0);
-      expect(r.budgetTegel).toBe(false); expect(r.tekst).toMatch(/^Overschot\b[\s\S]*dit hou je over na alles, ook je inleg/);
+      expect(r.budgetTegel).toBe(false); expect(r.tekst).toMatch(/^Dit houd je over\s+€[\d.]+\s+Verwacht op 23 dec/);
       expect(r.tekst).not.toMatch(/nog niet te rekenen/);
     });
     test(`zwijg 4 · ${dag}: verse data rekent gewoon door`, async ({ page }) => {
@@ -122,9 +122,9 @@ for (const dag of ['2026-11-26', '2026-12-01']) {
       const ins = { uit: +k.dataset.insuit, bud: +k.dataset.insbudget, el: +k.dataset.insel, dagen: +k.dataset.insdagen, tempo: +k.dataset.instempo, T: { uit: T.potUit, bud: T.potBud, tempo: T.tempo, tempoBud: T.tempoBud, tempoUit: T.tempoUit, kas: Math.round(+T.U.per[CONTANT_CAT] || 0) },
         balk: parseFloat((k.querySelector('[data-insseg="potjes"]') || { style: {} }).style.width || '0') };
       go('maand'); gripKiesTab('zien'); const M = gripMeterBudget();
-      /* v542: "Als je zo doorgaat" is de budgetbalk onder de tegels (#gripBudgetBalk, data-budgetbalk = verwacht − budget, dezelfde begBrug) */ const zd = document.querySelector('#gripBudgetBalk');
+      /* v542: "Als je zo doorgaat" is de budgetbalk onder de tegels (#gripBudgetBalk, data-budgetbalk = verwacht − budget, dezelfde begBrug) */ gripKiesTab('begrijpen'); /* v568: de budgetbalk staat op Begrijpen */ const zd = document.querySelector('#gripBudgetBalk');
       const grip = { budget: M.budget, verwacht: M.verwacht, netto: M.netto, verschil: zd ? +zd.dataset.budgetbalk : null };
-      const over = +document.querySelector('#gripSlim [data-dagenover]').dataset.dagenover;
+      const bb = gripBudgetBalkData(), over = bb.dagen - bb.dag;   /* v568: de dagteller van Grip staat in de budgetbalk */
       return { PS: { uit: PS.uit, pot: PS.potDeel, vast: PS.vast, ct: PS.contant, tempo: PS.potTempo, el: PS.el, dagen: PS.dagen }, PB: { tot: PB.totaal, vast: PB.vast.totaal, pot: PB.potjes.totaal, ct: PB.contant }, ins, grip, over, HV: huidigVenster() }; });
     test(`potjes 1 · ${dag}: de kop van Inzichten is de periodestand`, async ({ page }) => {
       await S.boot(page, dag); const r = await stand(page);
@@ -185,11 +185,11 @@ for (const dag of ['2026-11-26', '2026-12-01']) {
       const r = await page.evaluate(() => { const W = insWeekTegelP(), P = periodeVan(vandaagYMD()); return { van: W.cur.van, tot: W.cur.tot, start: P.start, eind: P.eind, te: W.dagenTeGaan, b: W.bedrag }; });
       expect(r.van >= r.start && r.tot <= r.eind).toBe(true); expect(r.te).toBeGreaterThanOrEqual(1); expect(Number.isFinite(r.b)).toBe(true);
     });
-    test(`dagen 4 · ${dag}: Zien zegt "deze periode" en geen maandnaam`, async ({ page }) => {
+    test(`dagen 4 · ${dag}: Zien zegt het eind van de periode en geen maandnaam`, async ({ page }) => {
       await S.boot(page, dag);
-      const t = await page.evaluate(() => { go('maand'); return document.querySelector('#gripSlim').innerText; });
+      const t = await page.evaluate(() => { go('maand'); if (document.querySelector('#gripSlim')) throw new Error('de metaregel staat er nog'); return document.querySelector('#gripTop').innerText + '\n' + document.querySelector('#gripInhoud').innerText; });
       /* v529 (deel 1): de metaregel is "nog N dagen · salaris rond <dag>"; geen kalendermaandnaam als periodelabel */
-      expect(t).toMatch(/^nog \d+ dagen/);
+      expect(t).toContain('Verwacht op 23 dec');   // v568: geen dagteller meer, wel het eind van de periode
       expect(t).not.toMatch(/\bin (januari|februari|maart|april|mei|juni|juli|augustus|september|oktober|november|december)\b/i);
     });
 

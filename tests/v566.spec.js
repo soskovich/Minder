@@ -18,12 +18,12 @@ for (const [n, zicht, alle, kop] of [[1, 1, null, '1 vraag'], [3, 3, null, '3 vr
     if (alle) { await page.click('[data-allevragen]'); expect(await page.evaluate(() => [document.getElementById('gegevensSheet').dataset.gegevensn, document.querySelectorAll('#gegevensSheet [data-vraagwrap],#gegevensSheet [data-meldwrap]').length])).toEqual(['5', 5]); }
   });
 
-test('3 · Home, Grip, Je cijfers en het sheet tonen hetzelfde aantal, ook ver boven 3', async ({ page }) => {
+test('3 · Home, Je cijfers en het sheet tonen hetzelfde aantal, ook ver boven 3', async ({ page }) => {
   await S.boot(page, { split: 1, dubbel: 1 }); const b = await blok(page);
   expect(b.n).toBeGreaterThan(8);   // invoermeting
-  const r = await page.evaluate(() => { const uit = {}; openJeCijfers(); uit.je = document.querySelector('[data-cijfersvraag]').textContent; openGegevensVragen('alle'); uit.sheet = +document.getElementById('gegevensSheet').dataset.gegevensn; uit.rijen = document.querySelectorAll('#gegevensSheet [data-vraagwrap],#gegevensSheet [data-meldwrap]').length; closeSheet(); go('maand'); closeSheet(); uit.grip = +document.getElementById('gripVragen').dataset.gripvragen; uit.tekst = document.getElementById('gripVragen').textContent; uit.lijst = vragenLijst().length; go('dash'); uit.terug = +document.getElementById('homeVragen').dataset.vragenn; return uit; });
-  expect([r.sheet, r.rijen, r.grip, r.lijst, r.terug]).toEqual([b.n, b.n, b.n, b.n, b.n]);
-  expect(r.je).toContain(`${b.n} vragen`); expect(r.tekst).toBe(`Kloppen je cijfers?${b.n} vragen op Home ›`);
+  const r = await page.evaluate(() => { const uit = {}; openJeCijfers(); uit.je = document.querySelector('[data-cijfersvraag]').textContent; openGegevensVragen('alle'); uit.sheet = +document.getElementById('gegevensSheet').dataset.gegevensn; uit.rijen = document.querySelectorAll('#gegevensSheet [data-vraagwrap],#gegevensSheet [data-meldwrap]').length; closeSheet(); go('maand'); closeSheet(); uit.grip = document.querySelectorAll('#gripVragen').length; /* v568: Zien draagt ook de link niet meer */ uit.lijst = vragenLijst().length; go('dash'); uit.terug = +document.getElementById('homeVragen').dataset.vragenn; return uit; });
+  expect([r.sheet, r.rijen, r.lijst, r.terug, r.grip]).toEqual([b.n, b.n, b.n, b.n, 0]);
+  expect(r.je).toContain(`${b.n} vragen`);
 });
 
 test('4 · de salarissplitsing en een dubbele boeking zijn rijen in de lijst en tellen mee; hun antwoord haalt ze weg', async ({ page }) => {
@@ -80,11 +80,10 @@ test('8 · recente boekingen: de dag staat in de kop, zonder boekingen staat er 
   expect(leeg).toContain('Nog geen boekingen'); expect(leeg).toContain('Alle transacties');
 });
 
-test('9 · Grip draagt het blok niet meer; de link en een verwijzing naar een vraag komen op Home uit', async ({ page }) => {
+test('9 · Grip draagt het blok en de link niet meer; een verwijzing naar een vraag komt op Home uit', async ({ page }) => {
   await S.boot(page, {});
   await page.evaluate(() => { go('maand'); closeSheet(); });
-  expect(await page.locator('#gripGegevens,[data-gegevenskop]').count()).toBe(0);
-  await page.click('#gripVragen'); expect(await page.evaluate(() => document.querySelector('.screen.active').id)).toBe('s-dash');
+  expect(await page.locator('#gripGegevens,[data-gegevenskop],#gripVragen').count()).toBe(0);
   const r = await page.evaluate(() => { go('maand'); closeSheet(); const G = gripCyc().gegevens; window.__g = G.length; gripCyc().gegevens = [{ id: 'toets', naam: 'Toets', act: '' }]; gripNaarKeuze('toets'); return document.querySelector('.screen.active').id; });
   expect(r).toBe('s-dash');
 });
@@ -108,10 +107,10 @@ test('11 · kop, menubalk en kaarten staan op elk tabblad op dezelfde plek', asy
   for (const x of M) { expect([x.kop, x.logo, x.nav]).toEqual([M[0].kop, M[0].logo, M[0].nav]); expect(x.kaart).toContain('16,344'); expect(x.pil[0]).toBe('rgba(0, 0, 0, 0)'); expect(x.pil[1]).not.toBe('rgba(0, 0, 0, 0)'); }
 });
 
-test('12 · de tegel zegt Tekort of Overschot met het teken mee, zonder minteken', async ({ page }) => {
+test('12 · Je kasstroom zegt Tekort of Overschot met het teken mee, zonder minteken', async ({ page }) => {
   await S.boot(page, {});
-  const r = await page.evaluate(() => { const o = margeData, uit = []; for (const v of [-744, 300, 0]) { const M = Object.assign({}, o(), { marge: v }); window.margeData = () => M; const d = document.createElement('div'); d.innerHTML = margeTegel(null, () => ''); uit.push(['.gm-l', '.gm-v', '[data-margeuitleg]'].map((k) => d.querySelector(k).textContent)); } window.margeData = o; return { uit, T: [kiesMargeT(300, 200), kiesMargeT(-100, 150), kiesMargeT(-744, 0), kiesMargeT(300, 0), kiesMargeT(-744, 44), kiesMargeT(null, 0)] }; });
-  expect(r.uit).toEqual([['Tekort', '€744', 'je geeft deze periode meer uit dan je salaris'], ['Overschot', '€300', 'dit hou je over na alles, ook je inleg'], ['Overschot', '€0', 'dit hou je over na alles, ook je inleg']]);
+  const r = await page.evaluate(() => { const o = margeData, uit = []; for (const v of [-744, 300, 0]) { const M = Object.assign({}, o(), { marge: v, over: v }), d = document.createElement('div'); d.innerHTML = margeSheetHtml(M); uit.push([d.querySelector('.htitle').textContent, d.querySelector('[data-margevoet]').textContent.slice(0, 20)]); } return { uit, T: [kiesMargeT(300, 200), kiesMargeT(-100, 150), kiesMargeT(-744, 0), kiesMargeT(300, 0), kiesMargeT(-744, 44), kiesMargeT(null, 0)] }; });
+  expect(r.uit).toEqual([['Tekort €744', 'Dit kom je tekort na'], ['Overschot €300', 'Dit is geld zonder b'], ['Overschot €0', 'Dit is geld zonder b']]);
   expect(r.T).toEqual(['Overschot €300 → €500', 'Tekort €100 → overschot €50', 'Tekort blijft €744', 'Overschot blijft €300', 'Tekort €744 → €700', 'je overschot verandert niet']);
 });
 
@@ -121,8 +120,8 @@ test('13 · het woord Marge staat op geen scherm en in geen sheet meer', async (
     for (const t of ['dash', 'ins', 'vooruit', 'vermogen', 'logboek', 'tx']) { closeSheet(); go(t); zie(t, document.querySelector('.screen.active')); }
     for (const t of ['zien', 'begrijpen', 'kiezen', 'terugblik']) { closeSheet(); go('maand'); closeSheet(); gripKiesTab(t); zie(t, document.querySelector('.screen.active')); }
     for (const s of SET_SUBS.map((x) => x.id || x[0] || x)) { try { openSetSub(s); zie('set ' + s, document.querySelector('.screen.active')); } catch (_) {} }
-    openMarge(); zie('sheet', document.getElementById('sheet')); const s = document.querySelector('#margeSheet .htitle').textContent; openJeCijfers(); zie('je cijfers', document.getElementById('sheet')); openKanIkBetalen(); zie('betalen', document.getElementById('sheet')); return { uit, min: Math.min(...T), s, v: margeData().marge }; });
-  expect(r.uit).toEqual([]); expect(r.min).toBeGreaterThan(30); expect(r.s).toBe(r.v < 0 ? 'Tekort' : 'Overschot');
+    openMarge(); zie('sheet', document.getElementById('sheet')); const s = document.querySelector('#margeSheet .htitle').textContent; openJeCijfers(); zie('je cijfers', document.getElementById('sheet')); openKanIkBetalen(); zie('betalen', document.getElementById('sheet')); return { uit, min: Math.min(...T), s, v: margeData().over }; });
+  expect(r.uit).toEqual([]); expect(r.min).toBeGreaterThan(30); expect(r.s).toMatch(r.v < 0 ? /^Tekort €/ : /^Overschot €/);
 });
 
 test('14 · een aanvulling op tientjes noemt het exacte bedrag dat nodig is; uit je noodfonds is het al exact', async ({ page }) => {

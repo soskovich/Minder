@@ -102,7 +102,7 @@ test('v508 d: dag 1 van de periode, potjes verwacht minstens de historische basi
     const lift = V.potjes.reduce((a, x) => a + (x.basisLift || 0), 0);
     /* v529 (deel 1/2): de Zien-kop (data-zienkopnetto) en de oude Begrijpen-groepbrug (#gripGroepKaart) zijn weg. Het netto staat in de
        Budget-tegel (data-meternetto); Begrijpen toont het VERSCHIL (verwacht − budget = netto − buiten, data-begwaarom). */
-    const M = gripMeterBudget(); go('maand'); gripKiesTab('zien'); const tegE = document.querySelector('#gripMeters [data-meternetto]'), teg = tegE ? +tegE.dataset.meternetto : null, marge = !!document.querySelector('#gripMeters [data-meter="marge"]');   // v541: de Marge-tegel
+    const M = gripMeterBudget(); go('maand'); gripKiesTab('zien'); const tegE = document.querySelector('#gripMeters [data-meternetto]'), teg = tegE ? +tegE.dataset.meternetto : null, marge = !!document.querySelector('#gripTop');   // v568: het hoofdbedrag op Zien (was de tegel van v541)
     gripKiesTab('begrijpen'); const w = document.getElementById('gripBegWaarom');
     return { el: V.el, eind: V.variabel.eind, basis, lift, netto: M.netto, buiten: M.buiten, teg, marge, verschil: w ? +w.dataset.begwaarom : null }; });
   expect(r.el).toBe(1);
@@ -123,7 +123,7 @@ test('v508 e: een goedkopere vervanger vastleggen sluit het punt af, ook in de v
   await S501.boot(page, { vast: true });
   await page.evaluate(() => { for (const t of TX) if (/SportCity/.test(t.name)) { t.amount = -38; categorize(t); } save(); try { runMemoVergeten(); } catch (_) {} render(); });
   const voor = await page.evaluate(() => { const G = vastGestegenData(); const sp = G.posten.find(p => /sportcity/i.test(p.naam)); const hc = vastGestoptePosten(sp.key).find(p => /sportschool oost/i.test(p.naam));
-    return { key: sp.key, hcKey: hc.key, status: sp.status, n: gripCyclus().kies.length, open: (() => { go('maand'); return +document.querySelector('[data-keuzesopen]').dataset.keuzesopen; })() }; });
+    return { key: sp.key, hcKey: hc.key, status: sp.status, n: gripCyclus().kies.length, open: (() => { go('maand'); return gripOpenAantal(gripCyc()); })() }; });
   expect(voor.status).toBe('nieuw');
   await page.evaluate((k) => openVastPostKeuze(k), voor.key);
   await page.locator('#vastPostKeuze [data-vpkoptie="vervangt"]').click();
@@ -131,8 +131,9 @@ test('v508 e: een goedkopere vervanger vastleggen sluit het punt af, ook in de v
   await expect(page.locator('#vastPostKeuze [data-vpkverschil]')).toHaveAttribute('data-vpkverschil', '-2');
   await page.locator('#vastPostKeuze [data-vpkbevestig]').click();
   const na = await page.evaluate((k) => { const G = vastGestegenData(); const sp = G.posten.find(p => p.key === k); const C = gripCyclus();
-    go('maand'); return { status: sp.status, verschil: sp.verschil, af: !!sp.geaccepteerd, inKies: C.kiesAlle.some(x => x.id === 'vastpost:' + k), n: C.kies.length, open: +document.querySelector('[data-keuzesopen]').dataset.keuzesopen }; }, voor.key);
+    go('maand'); return { status: sp.status, verschil: sp.verschil, af: !!sp.geaccepteerd, inKies: C.kiesAlle.some(x => x.id === 'vastpost:' + k), n: C.kies.length, open: gripOpenAantal(gripCyc()) }; }, voor.key);
   /* v535b (punt 1): een vaste post staat bij de staaf op Begrijpen en niet op Kiezen, dus het aantal open keuzes op Kiezen blijft gelijk */
+  /* v568: de regel staat in de periode niet meer op Zien; dezelfde telling draagt de stip op Kiezen */
   /* v551b (ronde 2): "N keuzes open" op Zien is de lijst Open (de keuzes plus de open vraag-kaarten); de bewering is gelijk: het aantal verandert niet */
   expect(na).toEqual({ status: 'vervangt', verschil: -2, af: true, inKies: false, n: voor.n, open: voor.open });
   /* de voorbeeldweergave respecteert je keuze */

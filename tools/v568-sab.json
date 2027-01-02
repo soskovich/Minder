@@ -1,0 +1,158 @@
+{
+ "specs": [
+  "tests/v568.spec.js"
+ ],
+ "timeout": 300,
+ "sabotages": [
+  {
+   "naam": "1 vakantiegeld telt niet mee in wat je overhoudt",
+   "zoek": "over:r2(over), eenmVroeg",
+   "vervang": "over:r2(marge), eenmVroeg"
+  },
+  {
+   "naam": "2 een eigen naam bij een losse storting wordt niet herkend",
+   "zoek": "if(n) eigenNm.add(k);",
+   "vervang": ""
+  },
+  {
+   "naam": "3 centen zijn een eenmalige inkomst",
+   "zoek": "const EENMALIG_KLEIN=10",
+   "vervang": "const EENMALIG_KLEIN=0"
+  },
+  {
+   "naam": "4 vergoeding telt als inkomen in Waardoor",
+   "zoek": "voeg('na', 'Over na deze uitgaven', na);",
+   "vervang": "voeg('na', 'Over na deze uitgaven', na); rijen.push({k:'sal', l:'Salaris', v:0.4});"
+  },
+  {
+   "naam": "5 tekort heet nog overhouden",
+   "zoek": "<div class=\"gt-l\">${D.over<0?'Dit kom je tekort':'Dit houd je over'}</div>",
+   "vervang": "<div class=\"gt-l\">Dit houd je over</div>"
+  },
+  {
+   "naam": "6 nul is groen",
+   "zoek": "kl=D.over<0?'red':D.over>0?'green':'txt'",
+   "vervang": "kl=D.over<0?'red':'green'"
+  },
+  {
+   "naam": "7 een afrondingsverschil blijft liggen",
+   "zoek": "if(Math.abs(gat)<=WAARDOOR_KLEIN){ na+=gat; gat=0; }",
+   "vervang": "if(Math.abs(gat)<=WAARDOOR_KLEIN) gat=0;"
+  },
+  {
+   "naam": "8 de balk telt wat overblijft als uitgave",
+   "zoek": "nog=Math.max(totaal-Math.max(over,0)-uit,0);",
+   "vervang": "nog=Math.max(totaal-uit,0);"
+  },
+  {
+   "naam": "9 onder budget in de waarschuwingskleur",
+   "zoek": "`color:var(--${D.vs>0?'amber':'green'});font-weight:700`",
+   "vervang": "`color:var(--amber);font-weight:700`"
+  },
+  {
+   "naam": "10 eigen uitleg wordt niet getoond",
+   "zoek": "  if(U) return `<div class=\"opv-uitleg\" data-opvaltantwoord",
+   "vervang": "  if(0) return `<div class=\"opv-uitleg\" data-opvaltantwoord"
+  },
+  {
+   "naam": "11 laten lopen alleen is genoeg om te verdwijnen",
+   "zoek": "return false; return !!opvaltUitleg(k, P); }",
+   "vervang": "return false; return true; }"
+  },
+  {
+   "naam": "11 de grens van 25 euro weg",
+   "zoek": "nu>=was*KIES_TERUG_FACTOR && nu>=was+KIES_TERUG_EUR",
+   "vervang": "nu>=was*KIES_TERUG_FACTOR"
+  },
+  {
+   "naam": "12 potjes op naam in plaats van op overschrijding",
+   "zoek": ".sort((a,b)=>b.d-a.d || (a.naam<b.naam?-1:1)), stil=",
+   "vervang": ".sort((a,b)=>(a.naam<b.naam?1:-1)), stil="
+  },
+  {
+   "naam": "13 terug vergeet de plek",
+   "zoek": "const y=(window._gripTerugZien||{}).y||0;",
+   "vervang": "const y=0;"
+  },
+  {
+   "naam": "14 de ringen staan er weer, op Begrijpen",
+   "zoek": "  return (window._gripTerugZien?`",
+   "vervang": "  return gripMeters()+(window._gripTerugZien?`"
+  },
+  {
+   "naam": "14 de ringen staan er weer, op Zien",
+   "zoek": "if(tab==='zien') return gripZienTop()||gripBudgetBalk();",
+   "vervang": "if(tab==='zien') return gripMeters()+gripZienTop();"
+  },
+  {
+   "naam": "15 het hoofdbedrag breekt niet en loopt uit beeld",
+   "zoek": "<div class=\"gt-rij gt-voet\">",
+   "vervang": "<div class=\"gt-rij gt-voet\" style=\"white-space:nowrap;width:130%\">"
+  },
+  {
+   "naam": "16 de cijfers bij de balk in schreef",
+   "zoek": "<span>${euro0(D.uit)} al uitgegeven</span>",
+   "vervang": "<span class=\"hoofdbedrag\">${euro0(D.uit)} al uitgegeven</span>"
+  },
+  {
+   "naam": "17 uitgeleend geld staat niet in de kasstroom",
+   "zoek": "  for(const t of M.uitgeleendTx) add('uitgeleend',",
+   "vervang": "  for(const t of []) add('uitgeleend',"
+  },
+  {
+   "naam": "18 de afspraak eigen Space telt niet",
+   "zoek": "if([a.cat, cn, cn.split(' & ')[0]].some(x=>spaceNorm(x)===n)) return a.cat; }",
+   "vervang": "}"
+  },
+  {
+   "naam": "19 inleg buiten het plan telt niet mee",
+   "zoek": "telt:l.k==='groeien'?Math.max(+l.plan||0, groeien):+l.plan||0",
+   "vervang": "telt:+l.plan||0"
+  },
+  {
+   "naam": "20 de regel uitgeleend verliest zijn bestemming",
+   "zoek": "`Uitgeleend ${dagKort(String(t.date).slice(0,10))} · komt terug`",
+   "vervang": "`Uitgave ${dagKort(String(t.date).slice(0,10))}`"
+  },
+  {
+   "naam": "21 de vergoeding telt als salaris",
+   "zoek": "const salNetto=M.salaris-(M.salVroeg?0:M.salEenm)-M.verg,",
+   "vervang": "const salNetto=M.salaris-(M.salVroeg?0:M.salEenm),"
+  },
+  {
+   "naam": "21 geen regel bij Vervoer",
+   "zoek": "if(k!=='vervoer') return ''; let v=0;",
+   "vervang": "return ''; let v=0;"
+  },
+  {
+   "naam": "22 het woord draait niet mee",
+   "zoek": "const margeWoord=v=>Math.round(+v||0)<0?'Tekort':'Overschot'",
+   "vervang": "const margeWoord=v=>'Overschot'"
+  },
+  {
+   "naam": "23 Kiezen opent een andere laag",
+   "zoek": "window._planLaag=k; planLaagToon();\n  const e=",
+   "vervang": "window._planLaag='doelen'; planLaagToon();\n  const e="
+  },
+  {
+   "naam": "24 het plan telt niet mee in de datum",
+   "zoek": "if(k>=0) een[k]=bedrag;",
+   "vervang": "if(k>=0) een[k]=0;"
+  },
+  {
+   "naam": "24 opslaan zonder bedragen",
+   "zoek": "if(reden){ toast(reden); return; }",
+   "vervang": "if(reden) toast(reden);"
+  },
+  {
+   "naam": "25 openklappen schrijft in je instellingen",
+   "zoek": "function zienWaardoorTik(){",
+   "vervang": "function zienWaardoorTik(){ SET.aflosPlan={x:1};"
+  },
+  {
+   "naam": "17 het salaris voor de periode telt niet in Nu",
+   "zoek": "  if(!M.salVerwacht) add('salaris', M.salVroeg?",
+   "vervang": "  if(!M.salVerwacht && !M.salVroeg) add('salaris', M.salVroeg?"
+  }
+ ]
+}

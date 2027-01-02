@@ -29,21 +29,17 @@ test.describe('v551 deel 2 · Grip compact', () => {
     expect(r.tekst).not.toMatch(/dreigt mis|twee weken mis/);
   });
 
-  test('A2. een signaal op een categorie met een afspraak krijgt de chip; een tik opent Kiezen met die afspraak open', async ({ page }) => {
+  /* v568: de chip "afspraak" stond in de rij van een potje; Wat nu opvalt noemt een potje nu in het scherm erachter, en daar staan zijn afspraken */
+  test('A2. een potje met een afspraak noemt elke afspraak in zijn scherm; een tik opent Kiezen met die afspraak open', async ({ page }) => {
     await S.boot(page, { dag: '2026-12-07', mis: true });
-    /* invoer: uit eten (de afspraak die mis gaat) is een potje van elke dag, dus een signaal "boven tempo" op die categorie */
     await page.evaluate(() => { SET.potWekelijks = Object.assign({}, SET.potWekelijks, { uiteten: true }); save(); render(); });
-    const r = await page.evaluate(() => { const A = gripAfsprakenPeriode(), cats = new Set(A.afspraken.map((x) => x.cat));
-      const it = gripZienOpvaltItems(gripCyc()); return { met: it.filter((x) => x.k && cats.has(x.k)).map((x) => ({ k: x.k, n: (x.afsp || []).length, per: A.afspraken.filter((y) => y.cat === x.k).length })), zonder: it.filter((x) => !(x.k && cats.has(x.k)) && x.afsp).length }; });
-    expect(r.zonder, 'geen chip zonder afspraak').toBe(0);
-    expect(r.met.length, 'invoer: een signaal op een categorie met een afspraak').toBeGreaterThan(0);
-    for (const x of r.met) expect(x.n).toBe(x.per);
     await tab(page, 'zien');
-    const c = await page.evaluate(() => { const e = document.querySelector('#gripOpvalt [data-opvaltafspraak]'); return e ? { t: e.textContent, n: +e.dataset.opvaltafspraak } : null; });
-    expect(c).not.toBeNull(); expect(c.t).toBe(c.n === 1 ? 'afspraak' : `${c.n} afspraken`);
-    await page.evaluate(() => document.querySelector('#gripOpvalt [data-opvaltafspraak]').click());
-    const o = await page.evaluate(() => ({ tab: gripTab(), open: [...document.querySelectorAll('[data-afsprij]')].some((d) => d.open) }));
-    expect(o.tab).toBe('kiezen'); expect(o.open).toBe(true);
+    const r = await page.evaluate(() => { const A = gripAfsprakenPeriode().afspraken.filter((x) => x.cat === 'uiteten').map((x) => x.a.id); openOpvaltPot('uiteten');
+      return { A, sheet: [...document.querySelectorAll('#opvaltWaarom [data-opvaltafsp]')].map((e) => e.dataset.opvaltafsp) }; });
+    expect(r.A.length, 'invoer: een afspraak op uit eten').toBeGreaterThan(0); expect(r.sheet).toEqual(r.A);
+    await page.evaluate(() => document.querySelector('#opvaltWaarom [data-opvaltafsp]').click());
+    const o = await page.evaluate((id) => ({ tab: gripTab(), open: document.querySelector(`[data-afsprij="${id}"]`).open }), r.A[0]);
+    expect(o).toEqual({ tab: 'kiezen', open: true });
   });
 
   test('B1. de status-chip heeft drie standen: op koers, krap (tot 10% boven), mis', async ({ page }) => {
@@ -152,7 +148,7 @@ test.describe('v551 deel 2 · Grip compact', () => {
     for (const dag of ['2026-12-17', '2026-12-23']) {
       await S.boot(page, { dag, kas: false, mis: true });
       await tab(page, 'zien');
-      const zien = await page.evaluate(() => +((document.querySelector('[data-keuzesopen]') || { dataset: {} }).dataset.keuzesopen || 0));
+      const zien = await page.evaluate(() => { const s = document.querySelector('[data-griptab="kiezen"] .gm-stip'), n = gripOpenAantal(gripCyc()); if (!!s !== n > 0) throw new Error('de stip op Kiezen volgt de telling niet'); return n; });   // v568: op Zien een stip op de tab in plaats van "N keuzes open"
       await tab(page, 'kiezen');
       const r = await page.evaluate(() => { const o = document.getElementById('gripKiesOpen'), C = gripCyc();
         const zicht = o ? o.querySelectorAll('[data-kiesopen]').length : 0, nog = (() => { const e = o && o.querySelector('[data-kiesnog]'); return e ? +e.dataset.kiesnog : 0; })();
@@ -171,11 +167,11 @@ test.describe('v551 deel 2 · Grip compact', () => {
     await S.boot(page, { dag: '2026-12-17', kas: false, mis: true });
     for (const t of ['kiezen', 'terugblik']) { await tab(page, t);
       const r = await page.evaluate(() => { const k = document.getElementById('gripKopRegel'); return k ? { open: k.open, tekst: (k.querySelector('[data-gripkoptekst]') || k.querySelector('[data-kiesmarge]')).textContent, meters: !!k.querySelector('#gripMeters'), balk: !!k.querySelector('#gripBudgetBalk'), buiten: !!document.querySelector('#s-maand > #gripMeters') } : null; });
-      expect(r, t).not.toBeNull(); expect(r.open).toBe(false); expect(r.meters).toBe(true); expect(r.balk).toBe(true); expect(r.buiten).toBe(false);
+      expect(r, t).not.toBeNull(); expect(r.open).toBe(false); expect(r.meters, 'v568: geen ringen').toBe(false); expect(r.balk).toBe(true); expect(r.buiten).toBe(false);
       if (t === 'kiezen') expect(r.tekst).toMatch(/^(Tekort|Overschot) .+€[\d.]+$/);   // v565: op Kiezen alleen de marge
-      else expect(r.tekst).toMatch(/^(Overschot|Tekort) €[\d.]+ · Lagen \d\/\d · Budget (€[\d.]+ (onder|boven)|op budget)$/); }
+      else expect(r.tekst).toMatch(/^(Overschot|Tekort) €[\d.]+ · Budget (€[\d.]+ (onder|boven)|op budget)$/); }
     await tab(page, 'zien');
-    expect(await page.evaluate(() => [!!document.getElementById('gripKopRegel'), !!document.querySelector('#s-maand > #gripMeters')])).toEqual([false, true]);
+    expect(await page.evaluate(() => [!!document.getElementById('gripKopRegel'), !!document.querySelector('#s-maand > #gripTop')])).toEqual([false, true]);
   });
 
   test('D3. de meting schuift nooit onder twee rijen in Open, Je afspraken en de Terugblik; nooit "N: tekst" als enige regel', async ({ page }) => {

@@ -131,7 +131,7 @@ test.describe('v550', () => {
   test('4: de salarisdatum op de kaart is die van Grip, en een post tussen salaris en periodestart maak je op die dag over', async ({ page }) => {
     await stand(page, { salDatum: '2026-12-20', res: [{ id: 'rnot21', naam: 'Notaris', bedrag: 1200, vervalmaand: '2026-12', dag: 21, intervalM: 0 }] });
     const r = await page.evaluate(({ MAIN }) => { const P = rekVoorstel(); go('maand'); try { gripKiesTab('zien'); } catch (_) {}
-      const grip = (document.querySelector('[data-salrond]') || {}).getAttribute ? document.querySelector('[data-salrond]').getAttribute('data-salrond') : null;
+      openMarge(); const ge = document.querySelector('[data-margevolgendsalaris]'), grip = ge ? ge.dataset.margevolgendsalaris : null; closeSheet();   // v568: de datum staat op Grip in Je kasstroom
       openSalVerdeling('salverdeling'); const sub = ((document.querySelector(`[data-salvrekblok="${MAIN}"] [data-salvsaldo]`) || {}).textContent || '');
       window._salv.resHoe = true; renderSalVerdeling(); const w = (document.querySelector('[data-salvreswaarom="rnot21"]') || {}).textContent || ''; closeSheet();
       const x = resPeriodeRijen(P).find((y) => y.id === 'rnot21');

@@ -175,13 +175,11 @@ test.describe('pasvorm', () => {
     await page.evaluate(() => { for (const a of SET.assets) a.pauze = { tot: '2027-02', op: '2026-12-26' }; save(); });
     for (const f of ['openTotSalaris(' + JSON.stringify(S.BET) + ')', 'openKanIkBetalen()', 'openGroeien()', 'openGripLagen()']) { await page.evaluate((f) => (0, eval)(f), f); await ok(f); }
   });
-  /* tot v555 paste deze stand ook zonder de melding niet (een verwachte vaste last en twee salariskaarten); sinds v555 past hij, met en zonder */
-  test('met de melding past Grip nog, ook naast twee andere meldingen', async ({ page }) => {
-    await S.boot(page, { dag: '2027-01-15' }); await H.naar(page, 'maand'); const a = await H.pas(page, 'maand');
-    /* v555: een melding is een zichtbare rij of telt in "nog N"; Grip wordt eerst krapper (zien-mini) voordat dat nodig is */
-    expect(await page.locator('#gripOpvalt').getAttribute('data-opvaltn'), 'zonder de melding staan er al twee').toBe('2');
-    await zetPauze(page, PZ('2026-12')); await H.naar(page, 'maand'); const b = await H.pas(page, 'maand');
+  /* v568: Zien scrolt, dus de eis is dat de melding er staat en dat er niets uitbreekt (was: Grip past nog) */
+  test('de melding staat op Zien, ook naast andere meldingen, en niets breekt', async ({ page }) => {
+    await S.boot(page, { dag: '2027-01-15' }); await H.naar(page, 'maand'); const n = +(await page.locator('#gripOpvalt').getAttribute('data-opvaltn')); expect(n, 'zonder de melding staat er al iets').toBeGreaterThan(0);
+    await zetPauze(page, PZ('2026-12')); await H.naar(page, 'maand');
     await expect(page.locator('#gripOpvalt [data-opvaltsoort="inlegweer"]').first()).toBeVisible();
-    expect(a.bodem).toBeLessThanOrEqual(a.grens); expect(b.bodem, 'met de melding past Grip nog').toBeLessThanOrEqual(b.grens); expect(b.scrollH).toBeLessThanOrEqual(b.clientH); expect(await H.breuken(page, 'maand')).toEqual([]);
+    expect(+(await page.locator('#gripOpvalt').getAttribute('data-opvaltn'))).toBe(n + 1); expect(await H.breuken(page, 'maand')).toEqual([]);
   });
 });

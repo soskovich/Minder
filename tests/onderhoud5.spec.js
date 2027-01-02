@@ -9,6 +9,7 @@
    5. de gekozen bron en de gekozen verschuiving dragen ✓ en "gekozen", een regel "Vastgelegd" en "Keuze wissen".
    6. het signaal "Betaalrekening op" noemt de rekening waar het geld heen ging. */
 const { test, expect } = require('./klok');
+require('./grip-tegels').probe(test);   // v568: in de periode staan er geen ringen op Zien; de inhoud van de tegels in een probe
 const S = require('./onderhoud5-stand');
 
 const nf = (page) => page.evaluate(() => +SET.nfToegewezen);
@@ -250,7 +251,7 @@ test('j (punt 8): Naar je lagen en Waarom staan in het Lagen-sheet op Grip en ni
    netto staat in de stroomregel van het Lagen-sheet, erin en eruit. */
 test('k (punt 9a): het netto opzij (EUR 2.137) staat in de stroomregel, niet als groen getal op de tegel', async ({ page }) => {
   await stand9(page);
-  const r = await page.evaluate(() => { go('maand'); gripKiesTab('zien'); closeSheet(); const e = document.querySelector('#gripMeters [data-meter="lagen"]');
+  const r = await page.evaluate(() => { go('maand'); gripKiesTab('zien'); closeSheet(); __tegels(); const e = document.querySelector('#gripMeters [data-meter="lagen"]');
     openGripLagen(); const st = document.querySelector('[data-lagenstroom]'); closeSheet();
     return { opzij: !!e.querySelector('[data-lagenopzij]'), t: e.innerText, n: lagenGestort().netto, erin: +st.dataset.erin, eruit: +st.dataset.eruit }; });
   expect(r.n).toBe(2137);
