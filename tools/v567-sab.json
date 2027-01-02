@@ -1,0 +1,98 @@
+{
+ "specs": [
+  "tests/v567.spec.js"
+ ],
+ "timeout": 300,
+ "sabotages": [
+  {
+   "naam": "1 meer lagen tegelijk open",
+   "zoek": "const op=e.dataset.laag===window._planLaag; e.dataset.laagopen",
+   "vervang": "const op=e.dataset.laag===window._planLaag||e.dataset.laagopen==='1'; e.dataset.laagopen"
+  },
+  {
+   "naam": "1 blijft open na terugkomen",
+   "zoek": "if(name==='vooruit') planLaagDicht();",
+   "vervang": ""
+  },
+  {
+   "naam": "2 percentage terug op de regel",
+   "zoek": "<div class=\"ln\">${LAAG_NAAM[k]}</div>",
+   "vervang": "<div class=\"ln\">${LAAG_NAAM[k]} ${PCT[k]}%</div>"
+  },
+  {
+   "naam": "3 afgerond doel heet nog geen doelen",
+   "zoek": "if(!G.length && !AF.length) return z('geen','Nog geen doelen');",
+   "vervang": "if(!G.length) return z('geen','Nog geen doelen');"
+  },
+  {
+   "naam": "4 achter op plan krijgt de waarschuwingskleur",
+   "zoek": "${w} dan gepland`), achter=",
+   "vervang": "${w} dan gepland`, 1), achter="
+  },
+  {
+   "naam": "4 vol wint van niet gedekt",
+   "zoek": "const n=ng('noodfonds')[0]; if(n) return",
+   "vervang": "const n=ng('noodfonds')[0]; if(n && L.beschermenDoel>1) return"
+  },
+  {
+   "naam": "4 een tekort zonder kleur",
+   "zoek": "komt ${euro0(-nul[0].laagst)} tekort`:`${opsomming(nul.map(x=>x.naam))} komen tekort`, 1)",
+   "vervang": "komt ${euro0(-nul[0].laagst)} tekort`:`${opsomming(nul.map(x=>x.naam))} komen tekort`)"
+  },
+  {
+   "naam": "5 bruto in plaats van netto",
+   "zoek": "netto:Math.round((gestort-eraf)*100)/100}",
+   "vervang": "netto:gestort}"
+  },
+  {
+   "naam": "6 de knop bevestigt zelf",
+   "zoek": "gripKiesTab('kiezen'); if(id) kiesNaar(id); }",
+   "vervang": "gripKiesTab('kiezen'); if(id){ kiesNaar(id); kiesLaat(id); } }"
+  },
+  {
+   "naam": "6 de knop opent de keuze niet",
+   "zoek": "if(!eraEenheidNu()){ openBetaalStap(); return; } go('maand'); gripKiesTab('kiezen');",
+   "vervang": "if(!eraEenheidNu()){ openBetaalStap(); return; } go('maand'); gripKiesTab('zien');"
+  },
+  {
+   "naam": "7 gekozen staat er niet",
+   "zoek": "for(const o of kiesOverLijst()){ const S=o.S.stand, b=",
+   "vervang": "for(const o of []){ const S=o.S.stand, b="
+  },
+  {
+   "naam": "7 laten lopen toont de knop weer",
+   "zoek": "knop+=weg?`<div class=\"lkeuze\" data-reslaten",
+   "vervang": "knop+=false?`<div class=\"lkeuze\" data-reslaten"
+  },
+  {
+   "naam": "8 het aandeel is weg",
+   "zoek": "const aandeel=()=>r('Deel van je geld'",
+   "vervang": "const aandeel=()=>0 && r('Deel van je geld'"
+  },
+  {
+   "naam": "8 de buffer is weg",
+   "zoek": "r('Buffer', m!=null",
+   "vervang": "0 && r('Buffer', m!=null"
+  },
+  {
+   "naam": "9 de grens van tien euro weg",
+   "zoek": "if(S.vrij>SPAAR_VRIJ_MELD) h+=",
+   "vervang": "if(S.vrij>0.5) h+="
+  },
+  {
+   "naam": "10 het hoofdbedrag weer klein",
+   "zoek": ".homehero .hh-big,#planLagenHero .hh-big{",
+   "vervang": ".homehero .hh-big{"
+  },
+  {
+   "naam": "11 negatief totaal niet rood",
+   "zoek": "data-lagenkoptekst${L.kop<0?' style=\"color:var(--red)\"':''}",
+   "vervang": "data-lagenkoptekst"
+  },
+  {
+   "naam": "12 een lange naam breekt niet af",
+   "zoek": ".lrij .n{min-width:0;color:var(--mut);overflow-wrap:anywhere}",
+   "vervang": ".lrij .n{white-space:nowrap;color:var(--mut)}"
+  }
+ ]
+}

@@ -18,7 +18,7 @@ async function stand(page) {
     save(); try { runMemoVergeten(); } catch (_) {} render();
   }, { MAIN: S.MAIN, SPAAR: S.SPAAR });
 }
-const meet = (page) => page.evaluate(() => { const A = spaarPlanAansl(); const G = lagenGestort(); let lab = ''; try { lab = lagenKpiRegel('doelen', lagenData(), lagenTegelData(), lagenPeriode()); } catch (_) {}
+const meet = (page) => page.evaluate(() => { const A = spaarPlanAansl(); const G = lagenGestort(); let lab = ''; try { lab = planLaagDetail('doelen', lagenData(), lagenTegelData(), null, lagenPeriode(), 0); } catch (_) {}
   go('vooruit'); render(); const plan = document.querySelector('#s-vooruit').innerText;
   return { vrij: A && A.vrij, doelen: G.lagen.find((l) => l.k === 'doelen').gestort, lab, plan }; });
 
@@ -27,7 +27,7 @@ test('a · de storting krijgt een bestemming; daarna niet toegewezen EUR 0 en ge
   await stand(page);
   const voor = await meet(page);
   expect(voor.vrij, 'de storting staat als niet toegewezen').toBeCloseTo(86.47, 2);
-  expect(voor.lab + ' ' + voor.plan, 'v560 (deel c): netto eruit bij een plan van nul').toMatch(/€\d+ opgenomen · geen storting gepland/);
+  expect(voor.lab + ' ' + voor.plan, 'v560 (deel c): netto eruit bij een plan van nul').toMatch(/€\d+ opgenomen<span class="sub">geen storting gepland/);
   await page.evaluate(() => openSpaarPlanAansl());
   await expect(page.locator('#spaarPlanSheet [data-spaarwijstoe]')).toHaveCount(1);
   await page.click('#spaarPlanSheet [data-spaarwijstoe]');
@@ -73,7 +73,7 @@ test('c · Wijs toe aan Inrichting: +86,47, niet toegewezen 0, slotregel sluit, 
   await page.fill('#spaarToewijs [data-sptoeveld="iw"]', '86,47');
   await page.click('#spaarToewijs [data-sptoebevestig]');
   const na = await page.evaluate(() => { const S = spaarSlot(lagenData()); const L = (SET.planVerplaatsLog || []).slice(-1)[0];
-    let lab = ''; try { lab = lagenKpiRegel('doelen', lagenData(), lagenTegelData(), lagenPeriode()); } catch (_) {}
+    let lab = ''; try { lab = planLaagDetail('doelen', lagenData(), lagenTegelData(), null, lagenPeriode(), 0); } catch (_) {}
     return { iw: planToeVan('iw'), vrij: spaarPlanAansl().vrij, sluit: S.sluit, nv: S.nietVerklaard, slotVrij: S.vrij, L, lab }; });
   expect(Math.round((na.iw - voor.iw) * 100) / 100, 'Inrichting +86,47, het bestede deel blijft').toBe(86.47);
   expect(na.vrij).toBeCloseTo(0, 2);

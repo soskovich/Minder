@@ -174,7 +174,7 @@ test.describe('e · alle lezers zien hetzelfde getal', () => {
     await boot(page);
     await page.evaluate(() => { setNfDoelVast(12345); SET.vooruitDoelOpen = true; save(); go('vooruit'); renderVooruit(); });
     await page.waitForTimeout(80);
-    expect(await page.locator('#s-vooruit').innerText()).toContain('12.345');
+    expect(await page.locator('#s-vooruit [data-laagdoel="beschermen"]').textContent()).toContain('12.345');
     await page.evaluate(() => openNoodfondsPanel());
     expect(await page.locator('#sheet').innerText()).toContain('12.345');
   });

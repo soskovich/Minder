@@ -242,9 +242,8 @@ test.describe('d · de plan-zone en het voorbehoud', () => {
   test('het voorbehoud gaat over de getallen, niet over het scherm', async ({ page }) => {
     await boot(page, metWachtenden(1));
     await page.evaluate(() => go('vooruit'));
-    const t = await page.locator('#s-vooruit .scr-foot').innerText();
-    expect(t).toMatch(/looptijden en datums/i);
-    expect(t).toMatch(/schatting, geen belofte/);
+    const t = await page.locator('#s-vooruit [data-planvoet]').innerText();
+    expect(t).toMatch(/Datums zijn een schatting/);   // v567: het ontwerp van de gebruiker
     expect(t).not.toMatch(/vooruitkijken/i);
   });
 });

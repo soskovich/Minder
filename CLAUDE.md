@@ -138,7 +138,6 @@ rij zonder functie, en op een periode-lezer die `SET.salVerdeling` rechtstreeks 
 |---|---|---|
 | `opzijPeriode` | periode | opzij volgens je verdeling en wat er gedaan is; Doelen-meter, Zien en Plan lezen hem |
 | `resInlegPerMaand` | periode | wat er deze periode naar Reserveringen hoort |
-| `lagenReserverenFlag` | periode | deze periode nodig tegen gestort |
 | `lagenSV` | periode | het plan per laag: Plan, Lagen, Fundament en de Marge, elke "deze periode EUR X van EUR Y" |
 | `gripSpaardoelEenheid` | periode | de lat van een periode in de Terugblik (de afspraak van DIE periode) |
 | `salAfspraakBewaard` | bron | de verdeling die aantoonbaar bij een salaris hoort, voor een voorbije periode in de marge (`margeInlegVan`, v561) |

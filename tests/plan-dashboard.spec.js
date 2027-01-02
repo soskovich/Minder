@@ -12,7 +12,7 @@ test.describe('a · de kop', () => {
   test('de kop is de lagen-hero: elk laag-attribuut komt uit lagenData(), de oude geld-kop is weg', async ({ page }) => {
     const r = await page.evaluate(() => { const e = document.getElementById('planLagenHero'); const L = lagenData();
       return { attrs: { kop: +e.dataset.lagenkop, b: +e.dataset.laagbeschermen, rs: +e.dataset.laagreserveren, d: +e.dataset.laagdoelen, g: +e.dataset.laaggroeien, vrij: +e.dataset.laagvrij },
-        L: { kop: L.kop, b: L.beschermen, rs: L.reserveren, d: L.doelen, g: L.groeien, vrij: L.vrij }, kpi: !!document.getElementById('planKpi'), hassub: /spaarrekening/.test(e.innerText), seg: e.querySelectorAll('[data-lagenbalk] i').length }; });
+        L: { kop: L.kop, b: L.beschermen, rs: L.reserveren, d: L.doelen, g: L.groeien, vrij: L.vrij }, kpi: !!document.getElementById('planKpi'), hassub: /Je geld in lagen/.test(e.innerText), seg: e.querySelectorAll('[data-lagenbalk] i').length }; });
     expect(r.kpi).toBe(false);                                   // de oude "gespaard van doelen" kop bestaat niet meer
     for (const k of ['kop', 'b', 'rs', 'd', 'g', 'vrij']) expect(Math.round(r.attrs[k])).toBe(Math.round(r.L[k]));
     expect(r.hassub).toBe(true);
@@ -24,15 +24,15 @@ test.describe('a · de kop', () => {
 
   /* v530: lagenDoelenVolFlag ("alles vol <maand>") verliet Plan (telt toegezegd niet mee). planKpiData() blijft (de Grip-tegel
      Lagen leest hem, ongewijzigd); op de laag Doelen staat nu de KPI-regel "EUR vrij van EUR gespaard". */
-  test('de vol-flag is weg van de laag Doelen; planKpiData blijft (Grip-tegel) en de kop toont vrij van gespaard', async ({ page }) => {
+  test('de vol-flag is weg van de laag Doelen; planKpiData blijft (Grip-tegel) en de kop toont vrij van gespaard (v567: in de uitklap)', async ({ page }) => {
     const r = await page.evaluate(() => { const K = planKpiData();
       return { kpivol: document.querySelectorAll('[data-laag="doelen"] [data-kpivol], [data-laag="doelen"] [data-doelenvol]').length,
         allesVolType: typeof K.allesVol,
-        kop: (document.querySelector('[data-laag="doelen"] [data-doelenkop]') || {}).innerText || '',
-        kpiregel: (document.querySelector('[data-laag="doelen"] [data-lagenkpi]') || {}).innerText || '' }; });
+        kop: (document.querySelector('[data-laag="doelen"] [data-laagvrijdoel]') || {}).textContent || '',
+        kpiregel: (document.querySelector('[data-laag="doelen"] [data-lagenkpi]') || {}).textContent || '' }; });
     expect(r.kpivol).toBe(0);
     expect(r.allesVolType).not.toBe('undefined');
-    expect(r.kop).toMatch(/vrij van/);   // v530b (fix 3): "vrij van gespaard" staat op de kop van de laag, niet meer in de KPI-regel
+    expect(r.kop).toMatch(/^Vrij in je doelen€[\d.]+ van €/);   // v530b (fix 3): "vrij van gespaard" staat op de kop van de laag, niet meer in de KPI-regel
     expect(r.kpiregel).not.toMatch(/vrij van/);   // de KPI-regel toont alleen per doel dat achter ligt (of "op plan")
   });
 

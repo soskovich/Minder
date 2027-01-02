@@ -35,7 +35,7 @@ const meet = (page) => page.evaluate((BET) => {
       marge: M.marge, lagen: lg.plan, periode: [T.PW.perStart, T.PW.perEind], belS: r.belS, laten: r.laten, opzij: P.opzij, start: P.start, eind: P.eind,
       groei: L.inleg.map((x) => [x.s, x.I.groeien]), groeiStap: L.stappen ? L.stappen.filter((x) => x.soort === 'groeien').map((x) => [x.d, x.betaal]) : null,
       vakken: liqVakken(L).map((v) => [v.van, v.tot, v.laag || v.bedrag, v.krap && v.krap.betaal]), krap: L.krap && L.krap.betaal, plan: B && B.laag,
-      reis: fireInputs().belegdItems.map((x) => [x.naam, x.per]), planTekst: lagenGroeienSub(lagenData(), lagenPeriode()) };
+      reis: fireInputs().belegdItems.map((x) => [x.naam, x.per]), planTekst: planLaagDetail('groeien', lagenData(), lagenTegelData(), null, lagenPeriode(), 0).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ') };
   } finally { rekenUit(); }
 }, BET);
 module.exports = { boot, meet, BET, DAG };

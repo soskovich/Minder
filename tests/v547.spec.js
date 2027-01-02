@@ -105,12 +105,12 @@ test.describe('v547', () => {
   test('h · punt 4: de kaart Reserveren noemt het tekort en zegt met genoeg in Reserveren dat je het kunt betalen', async ({ page }) => {
     await boot(page);
     const r = await page.evaluate(() => { const ra = resAccId(); if (!ra) return { ra: false };
-      go('vooruit'); render(); const zin = () => (document.querySelector('[data-reszin]') || {}).textContent; SET.manualBal = Object.assign({}, SET.manualBal || {}, { [ra]: 0 }); save(); try { runMemoVergeten(); } catch (_) {} render(); const t0 = zin(), P0 = betaalPlan(), tek = Math.round(P0.tekortVan(P0.betalingen[0]));
+      go('vooruit'); render(); const zin = () => (document.querySelector('[data-laag="reserveren"] .ls') || {}).textContent; SET.manualBal = Object.assign({}, SET.manualBal || {}, { [ra]: 0 }); save(); try { runMemoVergeten(); } catch (_) {} render(); const t0 = zin(), P0 = betaalPlan(), tek = Math.round(P0.tekortVan(P0.betalingen[0]));
       SET.manualBal = Object.assign({}, SET.manualBal || {}); SET.manualBal[ra] = 3000; SET.manualBalDatum = Object.assign({}, SET.manualBalDatum || {}); SET.manualBalDatum[ra] = vandaagYMD(); save(); try { runMemoVergeten(); } catch (_) {} render();
-      return { ra: true, t0, tek, t1: zin(), bron: betaalPlan().betalingen.some((b) => b.bronnen.some((x) => x.soort === 'reserveren')), oud: /Bekijk je opties/.test(document.body.textContent), psd2: psd2Rek(ra) }; });
+      return { ra: true, t0, tek, t1: zin(), rest: document.querySelectorAll('[data-restekort]').length, bron: betaalPlan().betalingen.some((b) => b.bronnen.some((x) => x.soort === 'reserveren')), oud: /Bekijk je opties/.test(document.body.textContent), psd2: psd2Rek(ra) }; });
     test.skip(!r.ra || r.psd2, 'geen reserveringsrekening met handmatig saldo in de fixture');
-    expect(r.tek).toBeGreaterThan(0); expect(r.t0).toBe(`Je komt €${r.tek} tekort voor Advocaat op 21 dec.`);
-    expect(r.t1).toMatch(/^Je kunt de (betaling op 21 dec \(€1\.500\)|2 betalingen tot 24 jan \(€3\.000\)) betalen\.$/); expect(r.bron).toBe(true); expect(r.oud).toBe(false);
+    expect(r.tek).toBeGreaterThan(0); expect(r.t0).toBe(`€${r.tek} tekort voor Advocaat op 21 dec`);
+    expect(r.t1).toMatch(/^(Leefgeld komt €[\d.]+ tekort|1 betaling op 21 dec is gedekt|2 betalingen tot 24 jan zijn gedekt)$/); expect(r.rest).toBe(0);   /* v567: de post is gedekt; wat blijft is een rekening die zelf onder nul komt, en die stond er tot v567 naast */ expect(r.bron).toBe(true); expect(r.oud).toBe(false);
   });
 
   for (const w of [360, 390]) {

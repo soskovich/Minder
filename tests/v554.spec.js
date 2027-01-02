@@ -16,7 +16,9 @@ const lees = (page) => page.evaluate(() => {
     if (kiezen) for (const e of document.querySelectorAll('#gripKopRegel > summary, #gripKoopbalk')) e.remove();
     if (kiezen) document.getElementById('gripInhoud').innerHTML = ''; };
   const woord = (t) => t.replace(/je marge van -?(€[\d.]+) zakt als dit zo blijft|je (?:tekort|overschot) van (€[\d.]+) (?:loopt op|zakt) als dit zo blijft/g, (m, a, b) => 'je M ' + (a || b)).replace(/(?:Marge [+−-]?|Overschot |Tekort )(?=€[\d.]+ · Lagen)/g, 'M ');
-  const tekst = (id, kiezen) => { if (id === 's-maand') weg(kiezen); if (id === 's-dash') return 'totaal saldo op Home, de rest staat in v566.spec.js: ' + document.querySelector('[data-totaalsaldo]').textContent; return woord(document.getElementById(id).innerText); };
+  /* v567: Plan kreeg een andere vorm (tests/v567.spec.js). Vergeleken blijft elk getal dat op beide staat: de kop, de lagen, het aandeel en gestort tegen gepland */
+  const plan = () => { const h = document.getElementById('planLagenHero').dataset; return JSON.stringify(['lagenkop', 'laagbeschermen', 'laagreserveren', 'laagdoelen', 'laaggroeien', 'laagsaldo', 'laagres', 'laagvrij'].map((k) => [k, h[k]]).concat([...document.querySelectorAll('#planLagenKaart [data-laag]')].map((e) => { const q = e.querySelector('[data-lagenkpideze]'); return [e.dataset.laag, e.querySelector('.lb').textContent, e.querySelector('[data-laagpct]').dataset.laagpct, e.dataset.laag === 'doelen' ? '' : q && q.dataset.lagenkpideze]; }))); };
+  const tekst = (id, kiezen) => { if (id === 's-maand') weg(kiezen); if (id === 's-dash') return 'totaal saldo op Home, de rest staat in v566.spec.js: ' + document.querySelector('[data-totaalsaldo]').textContent; if (id === 's-vooruit') return plan(); return woord(document.getElementById(id).innerText); };
   for (const s of ['dash', 'ins', 'vooruit', 'maand']) { go(s); uit[s] = tekst('s-' + s); closeSheet(); }
   for (const t of ['begrijpen', 'kiezen', 'terugblik', 'zien']) { gripKiesTab(t); uit['maand-' + t] = tekst('s-maand', t === 'kiezen') + '\n#\n' + woord(document.getElementById('s-maand').textContent); }
   openPeriodeStart(); uit.periode = tekst('sheet'); closeSheet();
@@ -24,7 +26,7 @@ const lees = (page) => page.evaluate(() => {
   return uit;
 });
 
-test.describe('T6 · elk scherm en elke sheet is byte voor byte gelijk aan main ' + S.REF + ' (zonder wat v566 veranderde)', () => {
+test.describe('T6 · elk scherm en elke sheet is byte voor byte gelijk aan main ' + S.REF + ' (zonder wat v566 en v567 veranderden)', () => {
   for (const dag of S.DAGEN) test(dag, async ({ page }) => {
     test.setTimeout(120000);
     await page.setViewportSize({ width: 390, height: 844 });

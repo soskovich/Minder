@@ -123,7 +123,7 @@ test.describe('d · scherm-afronding en avatar', () => {
   // v196: Coach is opgeheven; Plan houdt zijn rustige slotregel.
   test('Plan eindigt met een rustige regel i.p.v. leegte', async ({ page }) => {
     await boot(page, 'vooruit');
-    expect(await page.locator('#s-vooruit .scr-foot').count()).toBe(1);
+    expect(await page.locator('#s-vooruit [data-planvoet]').count()).toBe(1);
   });
 
   test('de coach-avatar is een geometrische mark, geen silhouet', async ({ page }) => {

@@ -55,5 +55,5 @@ test('Inzichten en Home dragen de link niet; Plan wel, dezelfde link', async ({ 
       t: [...document.querySelectorAll('.screen.active, section.active')].map((e) => e.innerText).join(' ').includes('Budget aanpassen') }))).toEqual({ l: 0, t: false });
   }
   const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'index.html'), 'utf8');
-  expect(src.split('data-budgetlink').length - 1).toBe(1);   // een plek in de bron: GRIP_BUDGETLINK op Kiezen
+  expect(src.split('data-budgetlink').length - 1).toBe(2);   // v567: GRIP_BUDGETLINK op Kiezen, en de voet van Plan met dezelfde editor
 });

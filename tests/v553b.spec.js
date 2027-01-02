@@ -89,7 +89,7 @@ test.describe('T4 · zichtbaar', () => {
     expect(r.groeien).toContain('inleg €200 · gepauzeerd tot en met feb 2027');
     expect(r.lagen).toContain('gepauzeerd t/m feb 2027');
     expect(r.vermogen).toBe('Inleg gepauzeerd tot en met feb 2027');
-    expect(r.plan).toContain('inleg €100 per periode, €300 vanaf mrt 2027 · 1 gepauzeerd');
+    expect(r.plan).toContain('Inleg per periode€100Inleg vanaf maart 2027€300'); expect(r.plan).toContain('inleg gepauzeerd');
   });
 });
 

@@ -27,20 +27,20 @@ test.describe('T1 · a: het totaal van Uitgegeven telt uit', () => {
 });
 
 test.describe('T2 · b en c: een afgerond doel houdt zijn naam, en een opname is geen negatieve storting', () => {
-  const plan = (page) => page.evaluate(() => { go('vooruit'); renderVooruit(); const s = document.getElementById('s-vooruit').innerText; openLaagDoelen(); const d = document.getElementById('sheet').innerText; openGripLagen(); const g = document.querySelector('#gripLagenSheet [data-lagenrij="doelen"]').innerText; closeSheet(); return { s, d, g }; });
+  const plan = (page) => page.evaluate(() => { go('vooruit'); renderVooruit(); const s = [...document.querySelectorAll('#s-vooruit .ln,#s-vooruit .lb,#s-vooruit .ls,#s-vooruit .lrij .n,#s-vooruit .lrij .w')].map((e) => e.innerText || e.textContent).join(' '); openLaagDoelen(); const d = document.getElementById('sheet').innerText; openGripLagen(); const g = document.querySelector('#gripLagenSheet [data-lagenrij="doelen"]').innerText; closeSheet(); return { s, d, g }; });
   for (const o of [{ weg: true }, {}]) test(o.weg ? 'verwijderd in deze periode' : 'op, maar niet verwijderd', async ({ page }) => {
     await S.boot(page, D, Object.assign({ doel: true }, o)); const r = await plan(page), s = plat(r.s);
-    expect(s).toContain('Verbouwing · afgerond'); expect(s).toContain('besteed uit dit doel €350 deze periode'); for (const t of [s, plat(r.d), plat(r.g)]) { expect(t).not.toContain('Nog geen doelen'); expect(t).not.toContain('je doel €'); expect(t).not.toMatch(/[-−]€\d+ van €/); }
-    expect(s, '366 eruit, 350 besteed').toContain('€16 opgenomen · geen storting gepland'); expect(plat(r.g)).toContain('€16 opgenomen · geen storting gepland'); expect(plat(r.g)).toContain('besteed uit Verbouwing €350'); expect(s).not.toContain('storting achter');
-    if (o.weg) { expect(s).not.toContain('vrij van €0'); expect(plat(r.d)).toContain('Verbouwing · afgerond besteed uit dit doel €350 deze periode'); }
+    expect(s).toContain('Verbouwing is afgerond'); expect(s).toContain('Besteed uit Verbouwing €350deze periode'); for (const t of [s, plat(r.d), plat(r.g)]) { expect(t).not.toContain('Nog geen doelen'); expect(t).not.toContain('je doel €'); expect(t).not.toMatch(/[-−]€\d+ van €/); }
+    expect(s, '366 eruit, 350 besteed').toContain('€16 opgenomengeen storting gepland'); expect(plat(r.g)).toContain('€16 opgenomen · geen storting gepland'); expect(plat(r.g)).toContain('besteed uit Verbouwing €350'); expect(s).not.toContain('storting achter');
+    if (o.weg) { expect(s).not.toContain('Vrij in je doelen'); expect(plat(r.d)).toContain('Verbouwing · afgerond besteed uit dit doel €350 deze periode'); }
   });
   test('de tik toont de betalingen uit het doel', async ({ page }) => {
-    await S.boot(page, D, { doel: true, weg: true }); const r = await page.evaluate(() => { go('vooruit'); document.querySelector('#s-vooruit [data-lagenbesteed="gv560"]').click(); const e = document.getElementById('doelBesteedSheet'); return { t: e.innerText, som: +e.dataset.som, n: e.querySelectorAll('[data-doelbesteedrij]').length, sub: SET.doelArchief.gv560 }; });
+    await S.boot(page, D, { doel: true, weg: true }); const r = await page.evaluate(() => { go('vooruit'); planLaagKlap('doelen'); document.querySelector('#s-vooruit [data-lagenbesteed="gv560"]').click(); const e = document.getElementById('doelBesteedSheet'); return { t: e.innerText, som: +e.dataset.som, n: e.querySelectorAll('[data-doelbesteedrij]').length, sub: SET.doelArchief.gv560 }; });
     expect(r.n).toBe(2); expect(r.som).toBe(350); expect(plat(r.t)).toContain('Besteed uit Verbouwing'); expect(plat(r.t)).toContain('Verf Voorbeeld'); expect(r.sub).toMatchObject({ naam: 'Verbouwing', op: D });
   });
   test('verdwenen voor v560: de naam uit je verplaatsingen, en anders "een verwijderd doel"', async ({ page }) => {
-    await S.boot(page, D, { doel: true, kwijt: true }); expect(plat((await plan(page)).s)).toContain('een verwijderd doel · afgerond');
-    await page.evaluate(() => { SET.planVerplaatsLog = [{ van: 'gv560', naar: PLAN_NF, vanNaam: 'Verbouwing', naarNaam: 'Noodfonds', op: '2026-12-20', bedrag: 10 }]; }); await S.vers(page); expect(plat((await plan(page)).s)).toContain('Verbouwing · afgerond');
+    await S.boot(page, D, { doel: true, kwijt: true }); expect(plat((await plan(page)).s)).toContain('Een verwijderd doel is afgerond');
+    await page.evaluate(() => { SET.planVerplaatsLog = [{ van: 'gv560', naar: PLAN_NF, vanNaam: 'Verbouwing', naarNaam: 'Noodfonds', op: '2026-12-20', bedrag: 10 }]; }); await S.vers(page); expect(plat((await plan(page)).s)).toContain('Verbouwing is afgerond');
   });
   test('een doel dat je verwijdert zonder er iets uit te betalen is niet afgerond: "Nog geen doelen"', async ({ page }) => {
     await S.boot(page, D); await page.evaluate(() => { SET.goals = [{ id: 'leeg', naam: 'Reis', doel: 500, gespaard: 0, streefdatum: '2027-12', allocMode: 'auto' }]; deleteGoal('leeg'); }); const r = await plan(page);

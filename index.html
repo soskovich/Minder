@@ -157,8 +157,8 @@ h1,h2,h3{margin:0}
 .hero2 .hstat{font-size:var(--fs-sm);font-weight:600;margin-top:12px;display:flex;align-items:center;gap:6px}
 .homehero{padding:10px 0 0;cursor:default}
 .homehero .hh-lbl{font-size:13px;color:var(--mut)}
-.homehero .hh-big{font-size:42px;font-weight:700;letter-spacing:-1.2px;line-height:1.1;font-variant-numeric:lining-nums tabular-nums;margin:2px 0 10px;overflow-wrap:anywhere}
-.homehero .sk{margin:0}
+.homehero .hh-big,#planLagenHero .hh-big{font-size:42px;font-weight:700;letter-spacing:-1.2px;line-height:1.1;font-variant-numeric:lining-nums tabular-nums;margin:2px 0 10px;overflow-wrap:anywhere}
+.homehero .sk,#planLagenHero .sk{margin:0}#planLagenHero{padding-top:10px}
 .saldo-leg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 10px;margin-top:9px;font-size:var(--fs-sm);color:var(--mut)}.saldo-leg>span{min-width:0;overflow-wrap:anywhere;line-height:1.45}.saldo-leg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}.saldo-leg b{display:block;color:var(--txt);font-weight:700}
 .homehero .hh-warn{font-size:16px;color:var(--amber);vertical-align:middle}
 .homehero .hh-sub{display:inline-flex;align-items:center;gap:7px;font-size:13px;color:var(--mut)}
@@ -744,8 +744,9 @@ details[data-terugrij][open]>summary .kz-een{white-space:normal;overflow:visible
 .terug-knoppen{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.terug-knoppen .btn{margin:0;min-height:44px;padding:10px 8px;white-space:nowrap}
 details.vak{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 13px;margin-bottom:10px}details.vak>summary{list-style:none;display:flex;align-items:center;gap:8px;cursor:pointer;min-height:24px}details.vak>summary::-webkit-details-marker{display:none}.vak-pijl{color:var(--mut);font-size:12px;transition:transform .15s;flex:none}details.vak[open]>summary .vak-pijl{transform:rotate(180deg)}.vak-in{margin-top:6px}details.vak.vak-plat{background:none;border:0;border-radius:0;padding:0;margin:0}details.vak:not([open])>.vak-in{display:none}details.kz-rij>summary{padding:7px 0;border-top:1px solid var(--line);align-items:center}details.kz-rij>.vak-in{margin:0 0 6px}.kz-in>.card,.kz-in .card.gm-stage{background:none;border:0;box-shadow:none;padding:0;margin:0}.kz-een{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.kz-chip{font-size:var(--fs-xs);font-weight:700;padding:2px 8px;border-radius:999px;white-space:nowrap;flex:none}.kz-chip.koers{color:var(--green);background:color-mix(in srgb,var(--green) 14%,transparent)}.kz-chip.krap{color:var(--amber);background:color-mix(in srgb,var(--amber) 16%,transparent)}.kz-chip.mis{color:var(--red);background:color-mix(in srgb,var(--red) 14%,transparent)}.kz-chip.afsp{color:var(--teal);background:color-mix(in srgb,var(--teal) 14%,transparent);cursor:pointer}.kz-dot{width:8px;height:8px;border-radius:50%;flex:none}.kz-blok+.kz-blok{margin-top:12px}#gripInhoud.zien-krap>.card{margin-bottom:8px}#gripInhoud.zien-krap>#gripOpvalt{padding-top:11px;padding-bottom:11px}#gripInhoud.zien-krap>details.vak{margin-bottom:6px}#gripInhoud.zien-krap [data-salvbinnenkop]{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#gripInhoud.zien-krap [data-salvbinnenkop] .hlabel{text-transform:none;letter-spacing:0;color:var(--txt)}#gripInhoud.zien-krap [data-krapweg]{display:none}@media(max-width:379px){#gripInhoud.zien-krap [data-salvbinnenkop],#gripInhoud.zien-krap [data-salvbinnenkop] *{font-size:var(--fs-xs)}}#s-maand.zien-mini .gm{gap:6px;margin-bottom:4px}#s-maand.zien-mini .gm-dial{padding:4px}#s-maand.zien-mini .gm-ring{width:38px;height:38px;margin:1px auto 0}#s-maand.zien-mini .gm-l,#s-maand.zien-mini .gm-v,#s-maand.zien-mini .gm-s{line-height:1.12}#s-maand.zien-mini .gm-ring::before{inset:3px}#s-maand.zien-mini .gm-ring span{font-size:10px!important;line-height:1!important}#s-maand.zien-mini #gripBudgetBalk{padding-top:7px!important;padding-bottom:6px!important;margin-bottom:4px!important}#s-maand.zien-mini .gm-tabs{padding:2px;margin-bottom:4px}#s-maand.zien-mini .gm-tabs span{padding:5px 2px}#s-maand.zien-mini #gripInhoud>.card{margin-bottom:4px}#s-maand.zien-mini #gripInhoud>#gripOpvalt{padding-top:7px;padding-bottom:7px}#s-maand.zien-mini #gripInhoud>#gripOpvalt [data-opvalt]{padding:4px 0!important}#s-maand.zien-mini #gripInhoud>#gripOpvalt [data-opvaltnog]{padding-top:4px!important}#s-maand.zien-mini #gripInhoud>details.vak{padding-top:5px;padding-bottom:5px;margin-bottom:3px}#s-maand.zien-mini #gripSlim{margin:0 2px!important;gap:0 8px!important}#s-maand.zien-mini .grip-koopbalk{padding-top:6px}.vkop-l{flex:1;min-width:0;font-size:var(--fs-xs);letter-spacing:.06em;text-transform:uppercase;font-weight:700;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.vkop-r{white-space:nowrap;font-weight:700;font-size:var(--fs-sm)}
 /* v549b: de subregel van een tegel breekt af zoals op main (onderhoud7 punt 66/67: geen overloop, en de volle tekst blijft staan) */.ins-filt.chip{display:inline-flex;width:auto;max-width:100%;border-radius:999px;padding:5px 12px;margin:2px 0 10px;font-size:var(--fs-sm);white-space:nowrap;overflow:hidden}
-.lregel{display:grid;grid-template-columns:9px minmax(0,1fr) auto;grid-template-areas:"kb ln lr" "kb ls lr" "kb bk lr";column-gap:9px;align-items:center;padding:6px 0;cursor:pointer;min-width:0}.laag+.laag .lregel,.laag+.laag{border-top:1px solid var(--line)}.lregel .kb{grid-area:kb;width:9px;height:9px;border-radius:2px;align-self:start;margin-top:5px}.lregel .ln{grid-area:ln;min-width:0;font-weight:700;font-size:var(--fs-sm);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lregel .ls{grid-area:ls;min-width:0;font-size:var(--fs-xs);color:var(--mut);display:flex;gap:4px}.lregel .ls>.lst{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lregel .ls>.lsp{flex:none;color:var(--teal);font-weight:700}.lregel .lr{grid-area:lr;text-align:right;display:block}.lregel [data-laagbalk]{grid-area:bk}.lregel .lb{font-weight:700;white-space:nowrap;font-size:var(--fs-sm)}.lregel .lv{font-size:var(--fs-xs);color:var(--mut);white-space:nowrap}
-#s-vooruit.plan-krap{padding-top:4px;padding-bottom:0}#s-vooruit.plan-krap #planLagenHero{padding:9px 14px!important;margin-bottom:6px!important}#s-vooruit.plan-krap .lregel{padding:4px 0}#s-vooruit.plan-krap [data-liqmelding]{margin:2px 0 2px 18px!important;line-height:1.35!important}#s-vooruit.plan-krap [data-resknop]{margin-top:4px!important;padding:6px 10px!important;line-height:1.3!important}</style>
+.laag+.laag{border-top:1px solid var(--line)}.lregel{display:grid;grid-template-columns:12px minmax(0,1fr) auto 14px;grid-template-areas:"kb ln lb lch" ". ls ls ls";column-gap:12px;row-gap:3px;align-items:center;padding:14px 0;cursor:pointer;min-width:0}.lregel .kb{grid-area:kb;width:12px;height:12px;border-radius:3px}.lregel .ln{grid-area:ln;min-width:0;font-weight:700;font-size:var(--fs-lg);overflow-wrap:anywhere}.lregel .lb{grid-area:lb;font-weight:700;font-size:var(--fs-lg);white-space:nowrap}.lregel .ls{grid-area:ls;min-width:0;color:var(--mut);line-height:1.4;overflow-wrap:anywhere}.lregel .ls.let{color:var(--amber);font-weight:700}
+.lregel .lch{grid-area:lch;width:8px;height:8px;border:solid var(--mut);border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg);justify-self:center}.laag[data-laagopen="1"] .lch{transform:translateY(2px) rotate(-135deg)}.ldet{display:none;padding:0 0 14px 24px}.laag[data-laagopen="1"] .ldet{display:block}.lrij{display:flex;justify-content:space-between;align-items:baseline;gap:4px 12px;padding:6px 0;font-size:var(--fs-sm);flex-wrap:wrap}.lrij[onclick]{cursor:pointer}.lrij .n{min-width:0;color:var(--mut);overflow-wrap:anywhere}.lrij .w{min-width:0;font-weight:700;text-align:right;margin-left:auto;overflow-wrap:anywhere}.lrij .w .sub{display:block;font-weight:400;color:var(--mut)}.ldet .btn{margin-top:10px;font-family:inherit}#planLagenKaart{margin-bottom:12px}.lkeuze{margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--card2);line-height:1.4;cursor:pointer}.lkeuze span{display:block;color:var(--mut);font-size:var(--fs-sm)}.lmeer{margin-top:10px}.lmeer .sk-link{color:var(--teal);font-weight:700;cursor:pointer;display:inline-block;padding:6px 0}
+</style>
 </head>
 <body>
 
@@ -23106,24 +23107,18 @@ function lagenGestortOp(acc, PW){ if(!acc || !PW) return 0; let c=0;
   return c/100; }
 function planLagenHero(L){
   L=L||lagenData();
+  /* v567: dezelfde opbouw als Home: wat het is, het bedrag, de balk. De percentages staan in de uitklap van de laag (planLaagDetail). */
+  const kop=`<div class="sk"><span>Je geld in lagen</span><span class="sk-link" role="button" data-planinstel onclick="openPlanInstel()">Verdeling</span></div>`;
   /* v524 (toevoeging 1): zonder herkende spaarrekening (en zonder spaargeld-elders) is er niets te tonen dan €0; geef in
      plaats daarvan de aanwijzing naar de plek waar je je spaarrekening aanwijst (openSpaarrekening → Instellingen → Bank). */
-  if(L.geenSpaar) return `<div id="planLagenHero" data-geenspaar="1" style="background:var(--kpi-bg);color:var(--kpi-txt);border-radius:16px;padding:13px 14px;margin-bottom:9px">
-    <div class="small" style="font-size:var(--fs-xs);letter-spacing:.06em;text-transform:uppercase;font-weight:700">Je geld in lagen</div>
-    <div class="small" data-geenspaartekst style="opacity:.85;margin-top:4px;line-height:1.45">Minder kent nog geen spaarrekening, dus je lagen zijn nog niet te tonen.</div>
-    <div class="small" style="margin-top:8px"><span role="button" data-spaaraanwijzen onclick="openSpaarrekening()" style="font-weight:700;cursor:pointer">Wijs je spaarrekening aan ›</span></div></div>`;
-  const seg=(v,kleur)=>{ const pct=L.kop>0?Math.max((+v||0)/L.kop*100,0):0; return pct>0?`<i style="display:block;height:100%;width:${pct.toFixed(2)}%;background:${kleur}"></i>`:''; };
-  /* onderhoud3 (punt 1): DE LEGENDA DRAAGT GEEN BEDRAG, alleen naam, kleur en het aandeel (lagenPct(), grootste rest, samen
-     precies 100). Het bedrag per laag staat op EEN plek: "Per laag · stand". De sub noemt de bronnen zonder bedrag, want
-     "EUR X gereserveerd" en "EUR Y belegd" waren de bedragen van Reserveren en Groeien een tweede keer. */
-  const PCT=lagenPct(L);
-  const leg=k=>`<span data-laaglegenda="${k}" data-laagpct="${PCT[k]}" style="display:flex;align-items:center;gap:6px;min-width:0"><i style="width:9px;height:9px;border-radius:2px;flex:none;background:${LAAG_KLEUR[k]}"></i>${LAAG_NAAM[k]}<b style="margin-left:auto;font-weight:700;font-variant-numeric:tabular-nums">${PCT[k]}%</b></span>`;
-  const hsub='spaarrekening, reserveringsrekening en beleggingen samen';
-  return `<div id="planLagenHero" data-lagenkop="${L.kop}" data-laagbeschermen="${L.beschermen}" data-laagreserveren="${L.reserveren}" data-laagdoelen="${L.doelen}" data-laaggroeien="${L.groeien}" data-laagsaldo="${L.saldo}" data-laagres="${L.res}" data-laagvrij="${L.vrij}" style="background:var(--kpi-bg);color:var(--kpi-txt);border-radius:16px;padding:13px 14px;margin-bottom:9px">
-    <div class="row" style="gap:8px;align-items:center"><span style="flex:1;min-width:0;font-size:var(--fs-xs);letter-spacing:.06em;text-transform:uppercase;font-weight:700">Je geld in lagen · samen</span><span role="button" data-planinstel onclick="openPlanInstel()" style="font-size:var(--fs-sm);font-weight:700;cursor:pointer;white-space:nowrap">verdeling ⚙</span></div>
-    <div class="row" style="gap:12px;align-items:center;justify-content:flex-start;margin-top:2px"><div class="hoofdbedrag" data-lagenkoptekst style="font-size:28px;font-weight:800;line-height:1.15;white-space:nowrap">${euro0(L.kop)}</div>
-    <div class="small" data-lagenhsub style="opacity:.85;font-size:var(--fs-xs);line-height:1.35;min-width:0">${esc(hsub)}</div></div>
-    <div data-lagenbalk style="display:flex;height:8px;border-radius:5px;margin:7px 0 2px;overflow:hidden;background:color-mix(in srgb,var(--kpi-txt) 18%,transparent)">${seg(L.beschermen,LAAG_KLEUR.beschermen)}${seg(L.reserveren,LAAG_KLEUR.reserveren)}${seg(L.doelen,LAAG_KLEUR.doelen)}${seg(L.groeien,LAAG_KLEUR.groeien)}${L.vrij>0?seg(L.vrij,'color-mix(in srgb,var(--kpi-txt) 35%,transparent)'):''}</div></div>`;   /* v549: de vier percentages staan bij de regels (planLagenKaart) */
+  if(L.geenSpaar) return `<div id="planLagenHero" data-geenspaar="1" style="margin-bottom:14px">${kop}
+    <div data-geenspaartekst style="line-height:1.45">Minder kent nog geen spaarrekening, dus je lagen zijn nog niet te tonen.</div>
+    <div style="margin-top:8px"><span class="sk-link" role="button" data-spaaraanwijzen onclick="openSpaarrekening()" style="color:var(--teal);font-weight:700;cursor:pointer">Wijs je spaarrekening aan ›</span></div></div>`;
+  const D=LAAG_VOLG.map(k=>[k, +L[k]||0, LAAG_KLEUR[k]]).concat([['vrij', +L.vrij||0, 'var(--bar)']]).filter(x=>x[1]>0.004);
+  const seg=([k,v,kl])=>`<i data-lagenseg="${k}" data-bedrag="${v}" style="display:block;min-width:0;flex:${v} 1 0;background:${kl}"></i>`;
+  return `<div id="planLagenHero" data-lagenkop="${L.kop}" data-laagbeschermen="${L.beschermen}" data-laagreserveren="${L.reserveren}" data-laagdoelen="${L.doelen}" data-laaggroeien="${L.groeien}" data-laagsaldo="${L.saldo}" data-laagres="${L.res}" data-laagvrij="${L.vrij}" style="margin-bottom:20px">${kop}
+    <div class="hoofdbedrag hh-big" data-lagenkoptekst${L.kop<0?' style="color:var(--red)"':''}>${euro0(L.kop)}</div>
+    <div data-lagenbalk style="display:flex;gap:2px;height:10px;border-radius:5px;margin-top:12px;overflow:hidden">${D.map(seg).join('')||'<i style="flex:1;background:var(--bar)"></i>'}</div></div>`;
 }
 /* onderhoud3 (punt 1): HET AANDEEL PER LAAG, met de methode van de grootste rest: elke laag krijgt het afgeronde-naar-beneden
    percentage, en de punten die dan nog ontbreken tot 100 gaan naar de lagen met de grootste rest (bij gelijke rest de volgorde
@@ -23148,24 +23143,9 @@ function lagenReserverenPosten(){ let V=[]; try{ V=verplichtingen(14); }catch(_)
   const seen=new Set(), uit=[]; for(const x of V){ if(seen.has(x.id)) continue; seen.add(x.id); uit.push(x); if(uit.length>=2) break; } return uit; }
 function lagenReserverenSub(){ let n=0; try{ n=new Set(verplichtingen(14).map(x=>x.id)).size; }catch(_){}   // v557: het aantal, geen opsomming; de posten staan in de sheets
   return n?`${n} komende post${n>1?'en':''}`:'Geen komende posten'; }
-function lagenReserverenFlag(PW){ let nodig=0; try{ nodig=Math.round(resInlegPerMaand(PW&&PW.ym).bedrag||0); }catch(_){}
-  if(!(nodig>0)) return ''; let ra=null; try{ ra=resAccId(); }catch(_){}
-  const gestort=ra?Math.round(lagenGestortOp(ra, PW)):0;
-  /* onderhoud5 (punt 7): het label staat er alleen als er iets afwijkt. Gehaald: geen label. Niets gestort terwijl het moment van de
-     afgesproken overboeking nog komt (lagenOverboekMoment, dezelfde werkdagen-grens als de tegel Lagen): ook geen label, want "nog
-     niet" is geen tekort. Wel: deels gestort, of niets gestort en het moment is voorbij. */
-  if(gestort>=nodig) return '';
-  if(!(gestort>0)){ let komt=false; try{ komt=lagenOverboekMoment().komt; }catch(_){} if(komt) return ''; }
-  return `<div class="small" data-reserverenflag="${nodig}" data-reservergestort="${gestort}" style="margin-top:2px"><span style="font-weight:700;color:var(--amber);background:color-mix(in srgb,var(--amber) 14%,transparent);border-radius:8px;padding:1px 7px">deze periode ${euro0(nodig)} nodig · ${euro0(gestort)} gestort</span></div>`; }
-function lagenDoelenSub(L){ const goals=(L.P||[]).filter(p=>p.type==='goal'), AF=doelenAfgerond(), afH=x=>`<span data-doelafgerond="${esc(x.id)}"><b style="color:var(--fg,var(--txt))">${esc(x.naam)}</b> · afgerond</span>`;
-  if(!goals.length && !AF.length) return 'Nog geen doelen';
-  return goals.map(p=>{ const af=AF.find(y=>y.id===p.id); if(af) return afH(af); const x=(L.SE&&L.SE.per[p.id])||{}, geld=Math.round(+x.geld||0), doel=Math.max(Math.round(+p.doel||0),0);
-    /* onderhoud5 (punt 4): vol pas als het geld het doel haalt (planVolEcht, v469); anders staat er wat er staat en wat nog terug moet */
-    const st=planPaused(p.id)?' gepauzeerd':(p.status==='bereikt'?(geld>=doel-0.5||!(doel>0)?' vol':` <span data-doelterug="${esc(p.id)}">${euro0(geld)} van ${euro0(doel)} · ${euro0(Math.max(doel-geld,0))} nog terug</span>`):'');
-    return `<b style="color:var(--fg,var(--txt))">${esc(p.naam)}</b>${st}`; }).concat(AF.filter(x=>x.weg).map(afH)).join(' · '); }   // onderhoud3 (punt 1): geen bedrag per doel hier; bij een doel is dat het bedrag van de laag een tweede keer
 /* v530 (DEEL 4): lagenDoelenVolFlag ("alles vol <maand> · N maanden voor je streefdatum") is vervallen. Hij telde toegezegd geld
    (de restschuld van schulden die aan een doel hangen) niet mee, dus een doel kon "vol" lezen terwijl er nog geld vast lag. De
-   KPI-regel op de Doelen-laag (lagenKpiRegel('doelen')) toont nu "EUR vrij van EUR gespaard" en per doel dat achterligt een
+   KPI-regel op de Doelen-laag (planLaagDetail) toont nu "EUR vrij van EUR gespaard" en per doel dat achterligt een
    eigen regel; planKpiData/planSchema blijven (de Grip-tegel Lagen leest ze, ongewijzigd). */
 /* Groeien: de inleg per periode is de som van wat er NU inlegt (perVanaf null of <= deze periode); wat later start staat apart. */
 /* v553b: een inleg die in deze periode gepauzeerd is (inlegGepauzeerdIn) telt niet in nu; eindigt de pauze, dan staat hij bij later, vanaf de
@@ -23176,11 +23156,6 @@ function lagenGroeienInleg(PW){ const ym=(PW&&PW.ym)||thisYM(); let nu=0; const 
     if((!va || va<=ym)?inlegGepauzeerdIn(a, PW):inlegGepauzeerd(a, va)){ const S=inlegPauzeStand(a); gepauzeerd.push({id:a.id, naam:nm, per, open:S.open, tot:S.tot}); if(S.open) continue; va=nextYM(S.tot); if(va<=ym) continue; }
     if(!va || va<=ym){ nu+=per; nuNamen.push(nm); } else { later[va]=(later[va]||0)+per; (laterNamen[va]=laterNamen[va]||[]).push(nm); } }
   return {nu, later, nuNamen, laterNamen, gepauzeerd}; }
-function lagenGroeienSub(L, PW){ const n=(L.belItems||[]).length, I=lagenGroeienInleg(PW);
-  let s=`${n} belegging${n===1?'':'en'}`; if(I.nu>0) s+=` · inleg ${euro0(I.nu)} per periode`;
-  const lm=Object.keys(I.later).sort()[0]; if(lm){ const tot=I.nu+I.later[lm]; s+=`${I.nu>0?',':' · inleg'} ${euro0(tot)} vanaf ${MNAMES[+lm.slice(5,7)-1]} ${lm.slice(0,4)}`; }   // v553b: alleen wat in die maand start
-  if(I.gepauzeerd.length) s+=` · ${I.gepauzeerd.length} gepauzeerd`;
-  return s; }
 /* v534 (deel A): DE SLOTREGEL, uit lagenData() en nergens anders: sluit als niet verklaard binnen EUR 1. Sinds v540 staat hij niet meer
    op Plan maar als controle "Spaargeld sluit" (spaarSluitHtml()); Plan draagt alleen een handeling (spaarSluitPlanRegel()). */
 function spaarSlot(L){ L=L||lagenData(); const nv=+L.nietVerklaard||0;
@@ -23234,42 +23209,90 @@ function openSpaarSlot(){ const L=lagenData(), S=spaarSlot(L);
     ${sheetVoet('<button class="btn sec" onclick="closeSheet()">Sluiten</button>','')}</div>`; showSheetBg(); }
 function planLagenKaart(L, TL){
   L=L||lagenData(); const PW=lagenPeriode(); let T=null; try{ T=lagenTegelData(); }catch(_){}
-  /* v549 (Minder compact): ELKE LAAG IS EEN REGEL: kleurblokje, naam met zijn aandeel (lagenPct, tot v549 de legenda in de kop), de
-     status van de inleg van deze periode (laagInlegStatus(), dezelfde bron als de tegel Lagen op Grip), een regel uitleg (afgekapt), een
-     balkje stand tegen doel waar er een doel is, en rechts het bedrag met "van EUR Y". Een tik opent het bestaande laag-sheet. De melding
-     van v547 staat direct onder Reserveren. v549b: de KPI-regel van v530 (de maat van de laag en "deze periode EUR X van EUR Y") staat
-     zichtbaar onder elke laag, op een regel (lagenKpiRegel met kort); tot v549b stond hij in een dichte sectie "Deze periode ingelegd",
-     en compact mag geen informatie weghalen. Zijn label staat er alleen als het iets anders zegt dan de chip op de regel. */
-  const PCT=lagenPct(L);
-  let DK=null; try{ DK=lagenKpi('doelen', L); }catch(_){}
-  const ngH=k=>(L.nietGedekt||[]).filter(x=>k==='doelen'?x.type==='goal':x.type==='noodfonds').filter(x=>x.bedrag>=0.5).map(x=>`<div class="small" data-nietgedekt="${esc(x.id)}" data-nietgedektbedrag="${x.bedrag}" role="button" onclick="event.stopPropagation();openSpaarSlot()" style="padding-left:18px;margin:0 0 4px;color:var(--warn);cursor:pointer">${esc(x.naam)} ${euro0(x.niveau)} · ${euro0(x.bedrag)} niet gedekt door je saldo <span style="font-weight:700">›</span></div>`).join('');
-  const van={beschermen:L.beschermenDoel||null, reserveren:null, doelen:DK && (SET.goals||[]).length?DK.gespaard:null, groeien:null};   // v560: zonder doelen geen "vrij van EUR 0"
-  const sub={beschermen:()=>lagenBeschermenSub(L, TL), reserveren:()=>lagenReserverenSub(), doelen:()=>lagenDoelenSub(L), groeien:()=>lagenGroeienSub(L, PW)};
-  const act={beschermen:'openLaagBeschermen()', reserveren:'openReserveringen()', doelen:'openLaagDoelen()', groeien:'openGroeien()'};
-  const extra={beschermen:()=>ngH('beschermen'), reserveren:()=>OR?reserverenKaartHtml():lagenReserverenFlag(PW), doelen:()=>ngH('doelen'), groeien:()=>''};
-  /* v557 (deel 3c): het label van Reserveren volgt het oordeel over je komende betalingen (reserverenOordeel); zonder komende betalingen de inleg */
-  let OR=null; try{ OR=reserverenOordeel(); }catch(_){}
-  const CHIP={'op plan':'ok', 'achter':'hi', 'krap':'hi', 'nog niet':''};
-  const rij=k=>{ const l=T&&T.lagen?T.lagen.find(x=>x.k===k):null, st=k==='reserveren' && OR?OR.stand:laagInlegStatus(l), v=+L[k]||0, vv=van[k];
-    let sb=''; try{ sb=sub[k](); }catch(_){}
-    const balk=vv>0?`<div data-laagbalk="${k}" style="height:4px;border-radius:2px;background:var(--bar);margin-top:4px;overflow:hidden"><i style="display:block;height:100%;width:${Math.min(Math.max(v/vv*100,0),100).toFixed(1)}%;background:${LAAG_KLEUR[k]}"></i></div>`:'';
-    const bedrag=euro0(v);
-    /* de volgorde in de DOM is naam, bedrag, uitleg (een grid zet ze op hun plek), zodat de bedragen in de volgorde van v548 staan */
-    return `<div class="laag" data-laag="${k}" role="button" onclick="${act[k]}" style="cursor:pointer"><div class="lregel" data-laagregel="${k}">
-      <i class="kb" style="background:${LAAG_KLEUR[k]}"></i>
-      <div class="ln">${LAAG_NAAM[k]} <span data-laaglegenda="${k}" data-laagpct="${PCT[k]}" style="font-weight:500;color:var(--mut);font-size:var(--fs-xs)">${PCT[k]}%</span>${st?` <span class="bchip ${CHIP[st]}" data-laagstatus="${esc(st)}"${CHIP[st]?'':' style="background:var(--card2);color:var(--mut)"'}>${esc(st)}</span>`:''}</div>
-      <div class="lr row"${k==='doelen'?` data-doelenkop="${L.doelen}"`:''}><div class="lb">${bedrag}</div>${vv!=null?`<div class="lv">${k==='doelen'?'vrij van':'van'} ${euro0(vv)}</div>`:''}</div>
-      <div class="ls" data-laagsub><span class="lst">${sb}</span><span class="lsp">›</span></div>${balk}</div>${extra[k]()}${lagenKpiRegel(k, L, T, PW, st||true, true, k==='reserveren'&&OR?OR.stand:null)}</div>`; };
-  return `<div class="card" id="planLagenKaart" style="padding:4px 14px 6px">
-    ${spaarSluitPlanRegel(L)}
-    ${LAAG_VOLG.map(rij).join('')}
-  </div>`;
+  /* v567 (ontwerp van de gebruiker): per laag kleur, naam, bedrag en EEN zin (planLaagZin); de rest staat in de uitklap (planLaagDetail),
+     die altijd in de DOM staat. Alles is dicht bij het openen van Plan en hooguit een laag staat open (window._planLaag, alleen weergave). */
+  const PCT=lagenPct(L), rij=k=>{ let Z={t:'', soort:'fout'}; try{ Z=planLaagZin(k, L, T, TL, PW); }catch(e){ try{ console.error('planLaagZin', k, e); }catch(_){} }
+    const op=window._planLaag===k, l=T&&T.lagen?T.lagen.find(x=>x.k===k):null; let D=''; try{ D=planLaagDetail(k, L, T, TL, PW, PCT[k]); }catch(e){ try{ console.error('planLaagDetail', k, e); }catch(_){} }
+    return `<div class="laag" data-laag="${k}" data-laagopen="${op?1:0}" data-laagstatus="${esc(laagInlegStatus(l)||'')}"><div class="lregel" data-laagregel="${k}" role="button" tabindex="0" aria-expanded="${op}" onclick="planLaagKlap('${k}')">
+      <i class="kb" style="background:${LAAG_KLEUR[k]}"></i><div class="ln">${LAAG_NAAM[k]}</div><div class="lb num"${k==='doelen'?` data-doelenkop="${L.doelen}"`:''}>${euro0(+L[k]||0)}</div><span class="lch" aria-hidden="true"></span>
+      <div class="ls${Z.let?' let':''}" data-laagzin="${Z.soort}">${esc(Z.t.replace(/^een verwijderd/,'Een verwijderd'))}</div></div><div class="ldet" data-laagdetail="${k}">${D}</div></div>`; };
+  return `${spaarSluitPlanRegel(L)}<div class="card kv-kaart" id="planLagenKaart">${LAAG_VOLG.map(rij).join('')}</div>`;
 }
+function planLaagKlap(k){ window._planLaag=window._planLaag===k?null:k; planLaagToon(); }
+function planLaagDicht(){ window._planLaag=null; planLaagToon(); }
+function planLaagToon(){ for(const e of document.querySelectorAll('#planLagenKaart [data-laag]')){ const op=e.dataset.laag===window._planLaag; e.dataset.laagopen=op?1:0; e.querySelector('.lregel').setAttribute('aria-expanded', op); } }
+/* DE ZIN PER LAAG (tabel, goedgekeurd door de gebruiker): de bovenste die klopt wint. let = waarschuwingskleur, alleen bij een tekort of geld dat er
+   niet is; achter op plan is rustig. Elke zin leest een bestaande status (lagenData, lagenTegelData, reserverenOordeel, lagenKpi, planTijdlijnData)
+   en rekent niets zelf. */
+function planVolTekst(lab){ const m=/^([a-z]{3}) (\d{4})$/.exec(String(lab||'')), i=m?MNAMES.indexOf(m[1]):-1; return i<0?String(lab||''):`${MFULL[i]} ${m[2]}`; }
+function planLaagZin(k, L, T, TL, PW){ const z=(soort,t,let_)=>({soort, t, let:!!let_}), l=((T&&T.lagen)||[]).find(x=>x.k===k)||null, st=laagInlegStatus(l), ng=y=>(L.nietGedekt||[]).filter(x=>x.type===y && x.bedrag>=0.5);
+  const minder=w=>z('inlegachter', `${euro0(Math.max(l.plan-l.voorStort,0))} minder ${w} dan gepland`), achter=l && st==='achter' && l.plan>0.5, op=()=>l && l.gestort<=-0.5;
+  if(k==='beschermen'){ if(L.saldoMiss || L.beschermenOnbekend) return z('onbekend','Stand onbekend, je spaarsaldo ontbreekt');
+    const n=ng('noodfonds')[0]; if(n) return z('nietgedekt', `${euro0(n.bedrag)} niet gedekt door je spaarsaldo`, 1);
+    if(L.beschermenDoel>0 && L.beschermen>=L.beschermenDoel-0.005) return z('vol','Vol'); if(op()) return z('opgenomen', `${euro0(-l.gestort)} opgenomen deze periode`); if(achter) return minder('ingelegd');
+    const K=lagenKpiKern('beschermen', L, T), vol=K.vol?planVolTekst(K.vol):''; if(K.laterDanSnapshot && vol) return z('later', `Later vol dan vorige periode, rond ${vol}`);
+    if(st==='nog niet') return z('nogniet', `Nog niet ingelegd, ${euro0(l.plan)} gepland`); return z('opplan', vol?`Op plan, vol rond ${vol}`:'Op plan'); }
+  if(k==='reserveren'){ let ra=null; try{ ra=resAccId(); }catch(_){} if(!ra) return z('geenrek','Nog geen reserveringsrekening'); if(L.resMiss) return z('onbekend','Saldo onbekend');
+    const O=reserverenOordeel(), nul=O?betaalPlan().perRek.filter(x=>x.nul):[]; if(O && O.tekort) return z('tekort', `${euro0(O.tekort.bedrag)} tekort voor ${O.tekort.naam} op ${liqDag(O.tekort.datum)}`, 1);
+    if(nul.length) return z('tekort', nul.length===1?`${nul[0].naam} komt ${euro0(-nul[0].laagst)} tekort`:`${opsomming(nul.map(x=>x.naam))} komen tekort`, 1);
+    const W=kiesOverLijst(), nog=W.filter(o=>o.S.stand==='nog'), wg=W.filter(o=>o.S.stand==='onderweg');
+    if(nog.length) return z('gekozen', `Maak zelf ${euro0(nog.reduce((a,o)=>a+o.S.vanRest,0))} over, uiterlijk ${liqDag(nog.map(o=>String(o.voor)).sort()[0])}`);
+    if(wg.length) return z('onderweg', `${euro0(wg.reduce((a,o)=>a+o.S.naarRest,0))} is onderweg`);
+    if(O) return z('gedekt', O.n===1?`1 betaling op ${liqDag(O.tot)} is gedekt`:`${O.n} betalingen tot ${liqDag(O.tot)} zijn gedekt`);
+    if(achter) return minder('gestort'); return z('geen', lagenReserverenSub()); }
+  if(k==='doelen'){ const G=(L.P||[]).filter(p=>p.type==='goal'), AF=doelenAfgerond(), N=ng('goal'), af=x=>AF.some(y=>y.id===x.id), zin=(D,een,meer)=>D.length===1?een(D[0]):`${D.length} doelen ${meer}`;
+    if(!G.length && !AF.length) return z('geen','Nog geen doelen');
+    if(N.length) return z('nietgedekt', zin(N, x=>`${x.naam}: ${euro0(x.bedrag)} niet gedekt door je spaarsaldo`, 'niet gedekt door je spaarsaldo'), 1);
+    const A=(lagenKpi('doelen', L, T)||{}).achterL||[]; if(A.length) return z('achter', zin(A, x=>`${x.naam} loopt ${euro0(x.achter)} achter`, 'lopen achter')); if(achter) return minder('ingelegd');
+    const vol=p=>planVolEcht(p, (L.SE&&L.SE.per[p.id])), R=G.filter(p=>!af(p)), loopt=R.filter(p=>!planPaused(p.id) && !vol(p));
+    if(loopt.length){ const e=((TL&&TL.per)||{})[loopt[0].id], v=e&&e.vol!=null?planVolTekst(etaDatum(e.vol)):''; return z('opplan', zin(loopt, x=>v?`${x.naam} vol rond ${v}`:`${x.naam} op plan`, 'op plan')); }
+    const pz=R.filter(p=>planPaused(p.id)); if(pz.length) return z('pauze', zin(pz, x=>`${x.naam} is gepauzeerd`, 'zijn gepauzeerd')); if(R.length) return z('vol', zin(R, x=>`${x.naam} is vol`, 'zijn vol'));
+    return z('afgerond', zin(AF, x=>`${x.naam} is afgerond`, 'zijn afgerond')); }
+  if(!(L.belItems||[]).length) return z('geen','Nog geen beleggingen'); const I=lagenGroeienInleg(PW), ymT=ym=>`${MFULL[+ym.slice(5,7)-1]} ${ym.slice(0,4)}`;
+  if(!(I.nu>0)){ const tot=I.gepauzeerd.filter(x=>x.tot).map(x=>x.tot).sort()[0]; if(tot) return z('pauze', `Inleg gepauzeerd tot en met ${ymT(tot).replace(' '+thisYM().slice(0,4),'')}`); if(I.gepauzeerd.length) return z('pauze','Inleg gepauzeerd');
+    const lm=Object.keys(I.later).sort()[0]; return lm?z('later', `Inleg start in ${ymT(lm)}`):z('geeninleg','Geen vaste inleg'); }
+  if(!l) return z('inleg', `${euro0(I.nu)} inleg per periode`); if(!(l.plan>0.5)) return z('overgeslagen','Geen inleg in deze periode'); if(achter) return minder('ingelegd'); if(st==='nog niet') return z('nogniet', `Nog niet ingelegd, ${euro0(l.plan)} gepland`);
+  return z('opplan', `Op plan, ${euro0(l.gestort)} ingelegd`); }
+/* DE UITKLAP PER LAAG: elk gegeven dat tot v566 op de regel stond (aandeel, doel, norm, inleg, wat achterloopt, wat besteed is) met de ingang naar het
+   scherm dat er al was. De laag Reserveren draagt de komende betalingen, wat er netto bij kwam en de knop naar de keuze op Kiezen. */
+function planLaagRij(n, w, act, attr, sub){ return `<div class="lrij"${attr?' '+attr:''}${act?` role="button" tabindex="0" onclick="${act}"`:''}><span class="n">${esc(n)}</span><span class="w num">${w}${sub?`<span class="sub">${sub}</span>`:''}</span></div>`; }
+function planLaagDetail(k, L, T, TL, PW, pct){ const l=((T&&T.lagen)||[]).find(x=>x.k===k)||null, R=[], r=(...a)=>R.push(planLaagRij(...a)), q=x=>esc(String(x).replace(/'/g,"\\'"));
+  const deze=()=>{ if(!l) return; const [t,t2]=lagenStortTekst(l.gestort, l.plan).split(' · '); r('Deze periode', t, `openLagenKpi('${k}')`, `data-lagenkpi="${k}" data-lagenkpideze="${l.gestort}" data-lagenkpiplan="${l.plan}"`, t2||''); }, alles=(t,a)=>`<div class="lmeer"><span class="sk-link" role="button" tabindex="0" data-laagalles="${k}" onclick="${a}">${t}</span></div>`;
+  const ng=y=>(L.nietGedekt||[]).filter(x=>x.type===y && x.bedrag>=0.5).forEach(x=>r(`${x.naam}, niet gedekt`, `${euro0(x.bedrag)} van ${euro0(x.niveau)}`, 'openSpaarSlot()', `data-nietgedekt="${esc(x.id)}" data-nietgedektbedrag="${x.bedrag}"`));
+  const aandeel=()=>r('Deel van je geld', `${pct}%`, '', `data-laaglegenda="${k}" data-laagpct="${pct}"`);
+  if(k==='beschermen'){ const K=lagenKpi('beschermen', L, T); ng('noodfonds'); if(L.beschermenDoel>0) r('Noodfonds', `${euro0(L.beschermen)} van ${euro0(L.beschermenDoel)}`, 'openLaagBeschermen()', 'data-laagdoel="beschermen"');
+    const m=K.mnd!=null?(Math.round(K.mnd*10)/10).toLocaleString('nl-NL',{minimumFractionDigits:1,maximumFractionDigits:1}):null; r('Buffer', m!=null?`${m} van ${K.norm!=null?K.norm:'?'} ${K.norm===1?'maand':'maanden'}`:'onbekend', "openLagenKpi('beschermen')", 'data-lagenkpitekst');
+    if(K.vol) r('Vol rond', esc(planVolTekst(K.vol)), "openLagenKpi('beschermen')", 'data-laagvol', salNieuwsteVanaf()&&salVooruitTekst()?esc(salVooruitTekst()):''); deze(); aandeel(); return R.join('')+alles('Alles over Beschermen','openLaagBeschermen()'); }
+  if(k==='reserveren'){ let O=null; try{ O=reserverenOordeel(); }catch(_){} let knop='';
+    if(O){ const P=betaalPlan(); r(O.n===1?`1 betaling op ${liqDag(O.tot)}`:`${O.n} betalingen tot ${liqDag(O.tot)}`, euro0(O.som), 'openKanIkBetalen()', `data-liqmelding="${O.stand}" data-reskrap="${O.krap?esc(O.krap.acc):''}"`);
+      if(O.tekort) r(`${O.tekort.naam} op ${liqDag(O.tekort.datum)}`, `${euro0(O.tekort.bedrag)} tekort`, 'openKanIkBetalen()', 'data-restekort'); for(const x of P.perRek.filter(x=>x.nul)) r(`${x.naam} op ${liqDag(x.dag)}`, liqMin(x.laagst), 'openKanIkBetalen()', `data-reskraprek="${esc(x.acc)}"`);
+      const E=eraEenheidNu(), LT=(E && (SET.kiesLaten||{})[E.start])||{}; for(const x of kiesKrap()){ const o=x.opties[0], lt=LT[x.id], weg=lt && x.eur<=Math.max((+lt.eur||0)*KIES_TERUG_FACTOR, 1);
+        knop+=weg?`<div class="lkeuze" data-reslaten="${esc(x.id)}" role="button" tabindex="0" onclick="planNaarKiezen('')"><b>Je laat dit lopen</b><span>${esc(x.titel)}</span></div>`:`<button class="btn" data-resknop="${esc(x.id)}" onclick="planNaarKiezen('${q(x.id)}')">${esc(o.tekst)}</button>`; }
+      for(const o of kiesOverLijst()){ const S=o.S.stand, b=S==='onderweg'?o.S.naarRest:S==='nog'?o.S.vanRest:+o.bedrag||0; if(S==='klaar' && PW && String(o.op)<String(PW.start)) continue; if(S==='laat') continue;
+        knop=`<div class="lkeuze" data-resgekozen="${S}" role="button" tabindex="0" onclick="planNaarKiezen('')"><b>Gekozen: ${euro0(+o.bedrag||0)} ${esc(planOverBron(o))}</b><span>${S==='klaar'?'overgemaakt':S==='onderweg'?`${euro0(b)} is onderweg`:`maak zelf ${euro0(b)} over, uiterlijk ${liqDag(o.voor)}`}</span></div>`+knop; }
+      const gepl=(P.openA||[]).filter(a=>!a.kies && !kiesOverLijst().some(o=>o.van===a.van && o.naar===a.naar)); if(gepl.length) r('Met je plan', bpGroepen(gepl).map(o=>esc(bpAanvulTekst(o, true))).join('<br>'), 'openKanIkBetalen()', 'data-resgepland'); }
+    let n=0; try{ n=new Set(verplichtingen(14).map(x=>x.id)).size; }catch(_){} r('Komende posten', String(n), 'openReserveringen()', `data-laagposten="${n}"`);
+    const N=reserverenNetto(PW); if(N && l) r('Deze periode', N.netto<=-0.5?`Netto ${euro0(-N.netto)} eraf`:`Netto ${euro0(N.netto)} ingelegd`, "openLagenKpi('reserveren')", `data-lagenkpi="reserveren" data-resnetto="${N.netto}" data-lagenkpideze="${l.gestort}" data-lagenkpiplan="${l.plan}"`, l.plan>0.5?`${euro0(l.plan)} gepland`:'');
+    aandeel(); return R.join('')+knop+alles('Alle reserveringen','openReserveringen()'); }
+  if(k==='doelen'){ const K=lagenKpi('doelen', L, T); ng('goal'); for(const p of (L.P||[]).filter(p=>p.type==='goal')){ const g=Math.round(+(((L.SE&&L.SE.per[p.id])||{}).geld)||0), d=Math.max(Math.round(+p.doel||0),0), a=(K.achterL||[]).find(x=>x.id===p.id), e=((TL&&TL.per)||{})[p.id];
+      const af=doelenAfgerond().some(x=>x.id===p.id), sub=af?'afgerond':planPaused(p.id)?'gepauzeerd':a?`${euro0(a.achter)} achter, streefdatum ${doelDatumLabel(a.streefdatum,true)}`:p.status==='bereikt'?(g>=d-0.5?'vol':`${euro0(Math.max(d-g,0))} nog terug`):e&&e.vol!=null?`vol rond ${planVolTekst(etaDatum(e.vol))}`:'';
+      r(p.naam, d>0?`${euro0(g)} van ${euro0(d)}`:euro0(g), `openPlanDoel('${q(p.id)}')`, `data-laagdoelrij="${esc(p.id)}"${a?` data-lagenkpiachter="${esc(p.id)}"`:''}${sub.includes('nog terug')?` data-doelterug="${esc(p.id)}"`:''}`, esc(sub)); }
+    const BL=[...(K.besteed||[]), ...doelenAfgerond().filter(x=>x.bedrag>0.5 && !(K.besteed||[]).some(y=>y.id===x.id))]; for(const b of BL) r(`Besteed uit ${b.naam}`, euro0(b.bedrag), `openDoelBesteed('${q(b.id)}')`, `data-lagenbesteed="${esc(b.id)}" data-lagenbesteedbedrag="${b.bedrag}"`, 'deze periode');
+    for(const x of doelenAfgerond().filter(x=>x.weg && !BL.some(b=>b.id===x.id))) r(x.naam, 'afgerond', '', `data-doelafgerond="${esc(x.id)}"`);
+    if((SET.goals||[]).length) r('Vrij in je doelen', `${euro0(+L.doelen||0)} van ${euro0(K.gespaard)}`, "openLagenKpi('doelen')", 'data-laagvrijdoel'); deze(); aandeel(); return R.join('')+alles('Alle doelen','openLaagDoelen()'); }
+  const I=lagenGroeienInleg(PW); for(const b of (L.belItems||[])){ const p=I.gepauzeerd.find(x=>x.id===b.id); r(b.naam, euro0(b.waarde), 'openGroeien()', `data-laagbelegging="${esc(b.id)}"`, p?'inleg gepauzeerd':b.per>0?`${euro0(b.per)} per periode`:''); }
+  if(I.nu>0) r('Inleg per periode', euro0(I.nu), 'openGroeien()', `data-laaginleg="${I.nu}"`); for(const m of Object.keys(I.later).sort().slice(0,1)) r(`Inleg vanaf ${MFULL[+m.slice(5,7)-1]} ${m.slice(0,4)}`, euro0(I.nu+I.later[m]), 'openGroeien()', `data-laaginleglater="${m}"`); deze(); aandeel(); return R.join('')+alles('Alles over Groeien','openGroeien()'); }
+/* WAT ER NETTO OP JE RESERVERINGSREKENING BIJKWAM: dezelfde stortingen als lagenGestort() min wat er in hetzelfde venster naar een rekening ging die geen
+   laag is (margeStromen().opn). Een betaling rechtstreeks uit je reserveringen is geen opname van je inleg. */
+function reserverenNetto(PW){ let ra=null; try{ ra=resAccId(); }catch(_){} if(!ra || !PW) return null; const gestort=Math.round(lagenGestortOp(ra, PW)*100)/100; let eraf=0;
+  for(const x of margeStromen().opn) if(x.acc===ra && x.d>=PW.start && x.d<=PW.eind) eraf+=x.b; eraf=Math.round(eraf*100)/100; return {gestort, eraf, netto:Math.round((gestort-eraf)*100)/100}; }
+function planOverBron(o){ const D=(o.delen||[]).map(d=>`${d.soort==='rekening'||d.soort==='reserveren'?'van':'uit'} ${d.naam}`); return opsomming([...new Set(D)])||`van ${rekNaam(o.van)}`; }
+/* de knop opent de keuze op Kiezen en boekt niets; buiten de salarisperiode (geen Kiezen met keuzes) het betaalplan zelf */
+function planNaarKiezen(id){ if(!eraEenheidNu()){ openBetaalStap(); return; } go('maand'); gripKiesTab('kiezen'); if(id) kiesNaar(id); }
 /* ===== v530 (DEEL 4): ÉÉN KPI-REGEL PER LAAG OP PLAN (mockup sectie 1). Onder de stand van elke laag een regel met een label
    (op plan / achter / nog niet) en "deze periode EUR X van EUR Y", plus de laag-eigen maat. Het pad volgt Plan; er is geen apart
    pad. Elke regel is te tikken en opent een sheet met de invoergetallen en de boekingen erachter (geen getal zonder herkomst).
    De vol-flag "alles vol <maand>" (lagenDoelenVolFlag) verviel: die telt toegezegd niet mee. */
-const LAGENKPI_KLEUR={'op plan':'var(--green)', 'achter':'var(--warn)', 'niet gestort':'var(--warn)', 'nog niet':'var(--mut2)'};
 /* v534 (deel C1): een laag met gestort < 0, of gestort < plan terwijl het moment van storten voorbij is, krijgt nooit het label "op plan".
    GEMETEN op 2 dec: "op plan" naast "deze periode -EUR 924 van EUR 905" (Beschermen), omdat het oordeel de storting VOOR de aanvulling
    las (voorStort). Het bedrag dat er staat en het label spreken elkaar dan tegen. */
@@ -23351,42 +23374,6 @@ function lagenKpiKern(k, L, T){
   let draagt=false, besch='nognie', dek=null; try{ const Tr=T||lagenTegelData(); const b=(Tr.lagen||[]).find(l=>l.k==='beschermen'); besch=b?b.stand:'nognie';
     const D=dekking(12); dek=D.graad; draagt=(b && b.stand==='gehaald') && (D.graad!=null && D.graad>=100); }catch(_){}
   return {k, label, tekst:`fundament draagt de inleg: ${draagt?'ja':'nee'}`, deze:{gestort:deze.gestort, plan:Math.round(plan)}, draagt, besch, dek};
-}
-function lagenKpiRegel(k, L, T, PW, geenLabel, kort, oordeel){
-  let K=null; try{ K=lagenKpi(k, L, T); }catch(_){ return ''; } if(!K) return ''; if(oordeel) K=Object.assign({}, K, {label:oordeel});
-  /* v535 (deel 4b): bij Doelen noemt "achter" welk doel achter ligt ("Kosten Koper achter"), zodat het label niet zonder naam boven
-     "besteed uit Inrichting ... geen tekort" staat. */
-  let labTekst=K.label, opKleur='';
-  if(k==='doelen' && K.label==='achter'){ if((K.achterL||[]).length) labTekst=`${K.achterL.map(a=>a.naam).join(' en ')} achter`;
-    else { let tl={}; try{ tl=((T||lagenTegelData()||{}).lagen||[]).find(l=>l.k==='doelen')||{}; }catch(_){}
-      /* onderhoud7 (punt 65): bij een plan van EUR 0 voor de laag (Inrichting op besteden, zonder inleg) en niets netto eruit is
-         "storting achter · EUR 0 van EUR 0" geen achterstand: geen label. Ging er netto geld uit (gestort onder nul, v539b: -EUR 86 van
-         EUR 0), dan blijft de regel: dat is een onttrekking en geen nul. De regels "besteed uit" blijven; zonder die regels staat er niets. */
-      if(!(Math.round(+tl.plan||0)>0)) opKleur='var(--mut)';   // v560: zonder plan geen achterstand, dus neutraal
-      labTekst=(Math.round(+tl.plan||0)>0 || Math.round(+tl.gestort||0)<0)?`${Math.round(+tl.gestort||0)<0?'':'storting achter · '}${lagenStortTekst(tl.gestort, tl.plan)}`:null; } }
-  const kleur=opKleur||LAGENKPI_KLEUR[K.label]||'var(--mut2)';
-  /* v549: in 'Deze periode ingelegd' op Plan staat geen kaal label: de status van de laag is de chip op zijn regel (de inleg). Een label dat
-     meer zegt (welk doel achter ligt, of de storting met zijn bedrag) blijft staan. */
-  const badge=(labTekst==null||(geenLabel && labTekst===(typeof geenLabel==='string'?geenLabel:K.label)))?'':`<span data-lagenkpilabel="${esc(K.label)}" data-lagenkpilabeltekst="${esc(labTekst)}" style="font-weight:700;color:${kleur};background:color-mix(in srgb,${kleur} 14%,transparent);border-radius:8px;padding:1px 7px">${esc(labTekst)}</span>`;
-  let body='';
-  if(k==='doelen'){
-    /* v560 (deel b): een afgerond doel staat hier ook als je er rechtstreeks uit betaalde; "dit doel" alleen als er geen ander doel is */
-    const AF=doelenAfgerond().filter(x=>x.bedrag>0.5 && !(K.besteed||[]).some(y=>y.id===x.id)), BL=[...(K.besteed||[]), ...AF], dit=b=>b.afgerond && BL.length===1 && !(SET.goals||[]).some(g=>g && g.id!==b.id);
-    /* v530b: de kop ("EUR vrij van EUR gespaard") staat op de laag-kop zelf (planLagenKaart); de KPI-regel toont per doel dat
-       achter ligt een eigen regel, en anders alleen het label "op plan". Niet "vrij van EUR doelbedrag". */
-    const tg=kort?'span':'div', st2=kort?'':';margin-top:2px', sep=kort?' · ':'';
-    body=[...K.achterL.map(a=>`<${tg} class="small" data-lagenkpiachter="${esc(a.id)}" style="color:var(--warn)${st2}">${esc(a.naam)} ${euro0(a.achter)} achter · streefdatum ${esc(doelDatumLabel(a.streefdatum,true))}</${tg}>`),
-      ...BL.map(b=>`<${tg} class="small" data-lagenbesteed="${esc(b.id)}" data-lagenbesteedbedrag="${b.bedrag}" role="button" onclick="event.stopPropagation();openDoelBesteed('${esc(b.id)}')" style="color:var(--mut)${st2}">besteed uit ${dit(b)?'dit doel':esc(b.naam)} ${euro0(b.bedrag)}${b.afgerond?' deze periode':' · deze periode, geen tekort'}</${tg}>`)].join(sep);   // v534 (deel C2)
-  } else {
-    const pre=k==='beschermen'?'Noodfonds · ':'';   // v530b: de maat staat alleen hier, met de laag ervoor
-    /* v557 (deel 3c): "29% gedekt · EUR 711 tegen EUR 2.469 nodig nu" staat niet meer op de kaart Reserveren maar in het sheet erachter (openLagenKpi) */
-    body=kort?`${k==='reserveren'?'':`<span data-lagenkpitekst>${pre}${esc(K.tekst)}</span>`}<span data-lagenkpideze="${K.deze.gestort}" data-lagenkpiplan="${K.deze.plan}">${k==='reserveren'?'':' · '}deze periode ${lagenStortTekst(K.deze.gestort, K.deze.plan)}</span>`
-      :`<span data-lagenkpitekst>${pre}${esc(K.tekst)}</span><div class="small" data-lagenkpideze="${K.deze.gestort}" data-lagenkpiplan="${K.deze.plan}" style="color:var(--mut);margin-top:1px">deze periode ${lagenStortTekst(K.deze.gestort, K.deze.plan)}</div>`;
-  }
-  if(labTekst==null && !body) return '';
-  /* v549b: kort = een regel onder de laag op Plan, in klein schrift; hij breekt af in plaats van af te kappen (een afgekapt bedrag is weg) */
-  const stijl=kort?'padding-left:18px;margin:-2px 0 6px;font-size:var(--fs-xs);color:var(--mut);line-height:1.35;cursor:pointer':'padding-left:18px;margin-top:5px;line-height:1.45;cursor:pointer';
-  return `<div class="small" data-lagenkpi="${esc(k)}" data-lagenkpistand="${esc(K.label)}" role="button" onclick="event.stopPropagation();openLagenKpi('${esc(k)}')" style="${stijl}">${badge} ${body} <span style="color:var(--teal);font-weight:700">›</span></div>`;
 }
 /* Het sheet: de invoergetallen en de boekingen erachter. Geen getal zonder herkomst. */
 function openLagenKpi(k){
@@ -24987,6 +24974,7 @@ function openPlanInstel(){
   $('#sheet').innerHTML=`<div class="grab"></div><div id="planInstel">
     <div style="font-weight:800;font-size:var(--fs-lg)">Verdeling</div>
     <div class="small muted" style="margin:2px 0 8px">hoe je inleg over je doelen gaat</div>
+    <div class="small muted" data-lagenhsub style="margin:0 0 8px;line-height:1.45">Je geld in lagen is je spaarrekening, je reserveringsrekening en je beleggingen samen.</div>
     ${terug}${verdeel}
     <div class="small muted" style="margin-top:8px">Volgorde wijzigen: sleep de doelen in Verdelen, of kies de plek bij het doel zelf.</div></div>`;
   showSheetBg();
@@ -27358,9 +27346,6 @@ const VOORUIT_FOOT=`<div class="scr-foot">De looptijden en datums hier zijn een 
 /* v341: de kaart "Naar je bezittingen" (planBezitKaart, v332) is weg. Gemeten inleg is geen plan: hij staat
    bij de bezitting op Vermogen (bezitInlegSub, bezitEditorBlok) en in de spaarquote (vermogensInleg). De
    kaart had geen andere lezer en zijn rij opende openAsset(), dat ook vanaf Vermogen opent. */
-/* v557 ronde 2: PLAN PAST. Loopt de getekende pagina over het scherm (gemeten op de back-up van 11 dec: 848 tegen 844, door de kaart Reserveren met haar
-   knop), dan worden de tussenruimtes kleiner (.plan-krap, alleen maten); er gaat geen tekst weg. */
-function planPas(){ try{ const e=document.getElementById('s-vooruit'), de=document.documentElement; e.classList.remove('plan-krap'); if(!e.offsetHeight) return; if(de.scrollHeight>de.clientHeight) e.classList.add('plan-krap'); }catch(_){} }
 function renderVooruit(){ rekenIn(); try{
   const ms=months();
   const m=curMonth||ms[ms.length-1];
@@ -27395,7 +27380,7 @@ function renderVooruit(){ rekenIn(); try{
   /* v543 (punt 55): een ingang naar de budgeteditor ook op Plan (gevraagd door de gebruiker; draait de keuze van v364 om dat Plan er geen kreeg).
      Dezelfde GRIP_BUDGETLINK en dezelfde editor op de lopende maand (v61): een extra ingang, geen tweede editor. */
   /* v549: "Budget aanpassen" en "datums zijn een schatting" zijn een voetregel */
-  $('#s-vooruit').innerHTML = doelZone + `<div class="row small" data-planvoet style="gap:10px;align-items:center;margin:6px 2px 0"><span class="scr-foot" style="flex:1;min-width:0;margin:0;padding:0;text-align:left">De looptijden en datums hier zijn een schatting, geen belofte.</span><span data-planbudgetlink style="white-space:nowrap">${GRIP_BUDGETLINK}</span></div>`; planPas();
+  $('#s-vooruit').innerHTML = doelZone + `<div class="sk" data-planvoet><span>Datums zijn een schatting</span><span data-planbudgetlink><span class="sk-link" role="button" data-budgetlink onclick="openBudgetEditor(thisYM())">Budget aanpassen</span></span></div>`;
 } finally{ rekenUit(); } }
 function hasAutoSaving(){ try{ const ms=months().slice(-3); let n=0; for(const mm of ms){ for(const t of txOfMonth(mm)){ if(catOf(t)==='sparen' || /(monthly|weekly) rule|round[\s-]?up|income sorter/i.test(t.name||'')) n++; } } return n>=2; }catch(_){ return false; } }
 /* v196: hier stond coachItems(), de vijf regels van het opgeheven coachscherm. Alle vijf leven
@@ -32774,7 +32759,7 @@ function contantKeuzeBedrag(pot, tot){ let C=null; try{ C=contantRegelData(); }c
   const p=(pot||[]).find(x=>!x.deze); if(!p) return null; let n=0; for(let d=p.start; d<=p.eind && d<=tot; d=rekDag(d,1)) n++; if(!n) return null;
   const bedrag=Math.min(+C.bedrag, p.perDag*n); return {start:p.start, bedrag:Math.round(bedrag*100)/100, perDag:bedrag/n, n, stand:+C.bedrag}; }
 /* ===== v547 (punt 4 tot en met 7): DE MELDING, HET SHEET, DE OPTIES EN JOUW STAPPEN =====
-   Op Plan staat in de laag Reserveren het oordeel over je komende betalingen (v557, reserverenKaartHtml). Het sheet "Kan ik dit betalen?" leest liqVooruit() met de opties die je aanvinkt; een vinkje IS je keuze voor de
+   Op Plan staat in de laag Reserveren het oordeel over je komende betalingen (v557, planLaagZin en planLaagDetail). Het sheet "Kan ik dit betalen?" leest liqVooruit() met de opties die je aanvinkt; een vinkje IS je keuze voor de
    periode van het eerstvolgende salaris (SET.periodeKeuze[start] = {opties, op}) en niets staat voorgekozen (MECHANISM_SPEC.defaultEffect).
    Wat je kiest doe je zelf buiten Minder; Minder past het plan aan (lagenGestort(): de inleg van die laag op EUR 0, en dus de marge;
    salKaartData(): opzij volgens je afspraak min Beschermen) en kijkt in je boekingen of het gebeurd is (liqStapStand()). */
@@ -33174,13 +33159,6 @@ function bpAanvulTekst(o, gepland){ const D=o.delen||[], naar=o.naam||rekNaam(o.
 /* "Niet te dekken zonder je noodfonds" alleen als alle andere bronnen samen te weinig zijn, met wat er dan uit je noodfonds moet */
 function bpNoodTekst(o){ return `Niet te dekken zonder je noodfonds: ${euro0(o.nood)} uit je noodfonds`; }
 function liqMin(v){ return `${v<0?'−':''}${euro0(Math.abs(v))}`; }
-function reserverenKaartHtml(){ let O=null; try{ O=reserverenOordeel(); }catch(_){} if(!O) return '';
-  const nw=t=>esc(t).replace(/[−+]?€[\d.]+/g, m=>`<span style="white-space:nowrap">${m}</span>`);
-  const kan=O.n===1?`Je kunt de betaling op ${liqDag(O.tot)} (${euro0(O.som)}) betalen.`:`Je kunt de ${O.n} betalingen tot ${liqDag(O.tot)} (${euro0(O.som)}) betalen.`;
-  const zin=O.tekort?`Je komt ${euro0(O.tekort.bedrag)} tekort voor ${O.tekort.naam} op ${liqDag(O.tekort.datum)}.`:kan, krap=!O.tekort && O.krap?`Krap: ${O.krap.naam} ${liqMin(O.krap.laagst)} op ${liqDag(O.krap.dag)}.`:'';
-  const knop=O.stap?bpAanvulTekst(O.stap):O.onmogelijk?bpNoodTekst(O.onmogelijk):'';
-  const gepland=O.stand==='op plan' && O.gepland.length?`<div data-resgepland style="color:var(--mut);margin-top:2px">Met je plan: ${bpGroepen(O.gepland).map(o=>nw(bpAanvulTekst(o, true))).join(' · ')}.</div>`:'';
-  return `<div class="small" data-liqmelding="${O.stand}" data-reskrap="${O.krap?esc(O.krap.acc):''}" onclick="event.stopPropagation();openKanIkBetalen()" style="margin:6px 0 4px 18px;line-height:1.45;cursor:pointer;color:var(--txt)"><span data-reszin>${nw(zin)}</span>${krap?` <span data-reskrapzin style="color:var(--amber);font-weight:700">${nw(krap)}</span>`:''}${gepland}${knop?`<button class="btn sec" data-resknop="${O.stap?'stap':'geen'}" onclick="event.stopPropagation();openBetaalStap()" style="display:block;width:100%;margin-top:7px;padding:9px 12px;font-size:var(--fs-sm);line-height:1.35;white-space:normal;text-align:left">${nw(knop)} ›</button>`:''}</div>`; }
 /* de knop: het betaalplan met de voorgestelde stap in beeld; er wordt niets vastgelegd */
 function openBetaalStap(){ openKanIkBetalen(); const e=document.querySelector('[data-bpaanvul],[data-bponmogelijk]')||document.querySelector('[data-betaalplan]'), sh=document.querySelector('#sheet');
   if(e && sh){ const kop=sh.querySelector('[data-liqvakken]'); sh.scrollTop+=e.getBoundingClientRect().top-sh.getBoundingClientRect().top-(kop?kop.offsetHeight:0)-12; } }
@@ -33436,7 +33414,7 @@ function margeStromen(){ return margePMemo('stromen', ()=>{
   for(const B of bron) if(B.ext) for(const s of stort) if(B.rest>0.004 && vrij(s,B) && s.van===B.acc && !INLEG_AUTO_RE.test(s.t.name||'') && !vast.has(s.van+'|'+s.t.acc+'|'+cent(s.t))){ const v=Math.min(B.rest, s.b-s.door); s.door+=v; B.rest-=v; }
   for(const t of min) if(laag.has(t.acc)){ const p=mv.get(t), n=andere(t); if((p && laag.has(p.acc)) || (n && laagNaam(n))) onder.add(t); }
   const S={laag, ra, stort, buiten, opn, over, onder, paar:pv};
-  for(const t of T) if(t.amount<0 && laag.has(t.acc) && !onder.has(t) && !bezitVan(t) && catOf(t)!=='rente'){ const b=-t.amount-margeDirect(t, S); if(b>0.004) opn.push({d:dag(t), b}); }
+  for(const t of T) if(t.amount<0 && laag.has(t.acc) && !onder.has(t) && !bezitVan(t) && catOf(t)!=='rente'){ const b=-t.amount-margeDirect(t, S); if(b>0.004) opn.push({d:dag(t), b, acc:t.acc}); }
   return S; }); }
 /* DE GEMETEN INLEG IS WAT ER OP JE LAAG-REKENINGEN BIJKWAM (ronde 4, deel a; vervangt "stortingen min opnames" van ronde 3, dat elke afschrijving met een
    andere categorie miste): de som van de boekingen daar (dLaag), zonder rente en zonder wat tussen twee laag-rekeningen schoof (onderling), plus wat er
@@ -45343,7 +45321,7 @@ function go(name){ rekenIn(); try{
     if(v!==name) vorigeView = (v && document.getElementById('s-'+v)) ? v : null;
   }
   document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
-  $('#s-'+name).classList.add('active');
+  $('#s-'+name).classList.add('active'); if(name==='vooruit') planLaagDicht();   /* v567: Plan opent met elke laag dicht */
   document.querySelectorAll('.nav a').forEach(a=>a.classList.toggle('on',a.dataset.go===name));
   const _g=document.getElementById('headGear'); if(_g) _g.classList.toggle('on',name==='set');
   if(!geenData()){

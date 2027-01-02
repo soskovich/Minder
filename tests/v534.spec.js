@@ -6,7 +6,7 @@ const { test, expect } = require('./klok');
 require('./grip-open').alles(test);   // v551 (deel 2): Grip staat in dichte rijen; eerst openen, bewering gelijk
 const S = require('./v534-stand');
 const slot = (page) => page.evaluate(() => { const L = lagenData(); return Object.assign(spaarSlot(L), { nf: +SET.nfToegewezen, ng: L.nietGedekt }); });
-const planKaart = (page) => page.evaluate(() => { go('vooruit'); render(); const k = document.getElementById('planLagenKaart'); return { t: k.innerText, h: k.innerHTML }; });
+const planKaart = (page) => page.evaluate(() => { go('vooruit'); render(); const k = document.getElementById('planLagenKaart'); return { t: document.getElementById('s-vooruit').innerText, d: k.textContent.replace(/\s+/g, ' ') }; });
 const kiezen = (page) => page.evaluate(() => { go('maand'); gripKiesTab('kiezen'); return document.getElementById('gripInhoud').innerText; });
 const r2 = (v) => Math.round(v * 100) / 100;
 
@@ -51,8 +51,8 @@ test('b: "Ja, uit Inrichting" voor beide: noodfonds terug, vrij 0, en de Doelen-
   const P = await planKaart(page);
   const kop = await page.evaluate(() => +document.querySelector('[data-doelenkop]').dataset.doelenkop);
   expect(kop).toBe(s.doelen);
-  expect(P.t).toMatch(/Doelen [^\n]*\n€1\.174\nvrij van €3\.000/);   // v549: de laag is een regel (naam met aandeel en status, dan het bedrag en "vrij van")
-  expect(P.t).toMatch(/Inrichting €1\.260 · €86 niet gedekt door je saldo/);
+  expect(P.t).toMatch(/Doelen\n€1\.174\nInrichting: €86 niet gedekt door je spaarsaldo/); expect(P.d).toMatch(/Vrij in je doelen€1\.174 van €3\.000/);   // v567: naam, bedrag en een zin; de rest in de uitklap
+  expect(P.d).toMatch(/Inrichting, niet gedekt€86 van €1\.260/);
   /* kop + niet gedekt = het doel-niveau (vrijDoel) */
   const ng = s.ng.find((x) => x.id === 'iw');
   expect(Math.round(ng.geld + ng.bedrag)).toBe(1260);
@@ -70,7 +70,7 @@ test('c: gesplitst (EUR 739,65 Inrichting + EUR 86,47 aanvulling) en EUR 1.000 I
   expect(r2(s.nf)).toBe(r2(basis - (93 + 20 + 250 + 36 + 86.47)));
   expect(s.sluit).toBe(true); expect(Math.abs(s.saldo - (s.beschermen + s.doelen + s.vrij + s.nietVerklaard))).toBeLessThan(1);
   const P = await planKaart(page);
-  expect(P.h).not.toMatch(/data-nietgedekt=/);
+  expect(P.d).toMatch(/Doelen€/); expect(P.d).not.toMatch(/niet gedekt/);
   expect(await page.evaluate(() => opnameDubbelVragen().length)).toBe(0);
   /* en t.o.v. "Ja" voor beide is het noodfonds EUR 86,47 lager */
   const nfJa = await page.evaluate(() => { const o = JSON.parse(JSON.stringify(SET.opnameBron)); setOpnameBron(window.__v534.a, 'iw'); const v = +SET.nfToegewezen; SET.opnameBron = o; nfAanvulSync(); save(); return v; });
@@ -146,7 +146,7 @@ test('e: EIGENSCHAP: op elke stand sluit de slotregel binnen EUR 1, en geen "op 
 test('f: Doelen toont "besteed uit Inrichting" en geen negatief gestort; Beschermen geen "op plan" naast een negatief bedrag', async ({ page }) => {
   await S.boot(page, { bron: 'inrichting' });
   const P = await planKaart(page);
-  expect(P.t).toMatch(/besteed uit Inrichting €1\.740/);
+  expect(P.d).toMatch(/Besteed uit Inrichting€1\.740/);
   await page.evaluate(() => openGripLagen());
   const sh = await page.evaluate(() => { const r = document.querySelector('[data-lagenrij="doelen"]'); return { t: r.innerText, g: +r.dataset.gestort }; });
   expect(sh.t).toMatch(/besteed uit Inrichting €1\.740 · geen tekort/);

@@ -13,7 +13,7 @@ const periode = (r, V) => { expect(r.opzij).toBe(V.opzij); expect(r.res).toBe(V.
   expect(r.opzijPlan).toBe(V.opzij); expect(r.meter).toBe(V.opzij); expect(r.terugblik).toBe(V.opzij); expect(r.actief, 'de krap-meldingen blijven aan').toBe(true); };
 const teksten = (page) => page.evaluate(() => { const u = {}, sheet = () => document.getElementById('sheet').textContent;
   openLagenKpi('beschermen'); u.kpi = sheet(); openLaagBeschermen(); u.laag = sheet(); openGripFundament(); u.fundament = sheet(); openPlanDoel(PLAN_NF); u.doel = sheet(); closeSheet();
-  go('vooruit'); u.plan = document.querySelector('#s-vooruit [data-lagenkpi="beschermen"]').textContent; u.dekking = dekkingTekst(dekking(12)); return u; });
+  go('vooruit'); u.plan = document.querySelector('#s-vooruit [data-laag="beschermen"] [data-laagvol]').textContent; u.dekking = dekkingTekst(dekking(12)); return u; });
 
 test.describe('T1 · a: de lopende periode leest haar eigen afspraak', () => {
   for (const later of ['vorige', 'oud']) test(`29 dec, de latere afspraak bewaard als '${later}': 98 en 359`, async ({ page }) => {
@@ -22,7 +22,7 @@ test.describe('T1 · a: de lopende periode leest haar eigen afspraak', () => {
     expect(r.m, 'de Marge verandert niet door een afspraak voor later').toBe(z.m); expect(r.m).toBeCloseTo(r.aanvoer - r.inleg, 2);
   });
   test('Plan, Grip en het Lagen-sheet zeggen "van €98" en "van €359"', async ({ page }) => {
-    await S.boot(page, '2026-12-29', { post: true, resSaldo: 100 }); const u = await page.evaluate(() => { go('vooruit'); const p = document.getElementById('s-vooruit'), k = (x) => p.querySelector(`[data-lagenkpi="${x}"] [data-lagenkpiplan]`).dataset.lagenkpiplan, vlag = p.querySelector('[data-reserverenflag]'); const uit = { b: k('beschermen'), r: k('reserveren'), vlag: vlag && vlag.dataset.reserverenflag };
+    await S.boot(page, '2026-12-29', { post: true, resSaldo: 100 }); const u = await page.evaluate(() => { go('vooruit'); const p = document.getElementById('s-vooruit'), k = (x) => p.querySelector(`[data-lagenkpi="${x}"][data-lagenkpiplan]`).dataset.lagenkpiplan, vlag = p.querySelector('[data-reserverenflag]'); const uit = { b: k('beschermen'), r: k('reserveren'), vlag: vlag && vlag.dataset.reserverenflag };
       openGripLagen(); uit.sheet = document.querySelector('#gripLagenSheet [data-lagenrij="reserveren"]').textContent; uit.afs = document.querySelector('#gripLagenSheet [data-lagenresafspraak]').textContent; return uit; });
     expect(u).toMatchObject({ b: '98', r: '359' }); if (u.vlag) expect(u.vlag).toBe('359'); expect(plat(u.sheet)).toContain('€359');
     expect(plat(u.afs), 'naast de behoefte voor januari staat de afspraak voor januari, met de datum').toContain('je afspraak €1.664 vanaf 25 jan');
@@ -54,7 +54,7 @@ test.describe('T2 · b: vooruitkijken leest de nieuwste afspraak', () => {
   });
   for (const [w, h] of [[393, 740], [360, 700]]) test(`Plan loopt niet over op ${w} x ${h}`, async ({ page }) => {
     await page.setViewportSize({ width: w, height: h }); await S.boot(page, '2026-12-29'); await page.setViewportSize({ width: w, height: h });
-    const r = await page.evaluate(() => { go('vooruit'); const e = document.querySelector('#s-vooruit [data-lagenkpi="beschermen"]'), b = e.getBoundingClientRect(); return { breed: document.documentElement.scrollWidth - innerWidth, rechts: b.right <= innerWidth, kap: e.scrollWidth - e.clientWidth }; });
+    const r = await page.evaluate(() => { go('vooruit'); planLaagKlap('beschermen'); const e = document.querySelector('#s-vooruit [data-lagenkpi="beschermen"]'), b = e.getBoundingClientRect(); return { breed: document.documentElement.scrollWidth - innerWidth, rechts: b.right <= innerWidth, kap: e.scrollWidth - e.clientWidth }; });
     expect(r).toEqual({ breed: 0, rechts: true, kap: 0 });
   });
 });

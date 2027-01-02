@@ -56,7 +56,7 @@ test('c · de schermen renderen met exact dezelfde maten', async ({ page }) => {
   }
   // de tokenmaten komen daadwerkelijk voor in de gerenderde app
   const alle = new Set(Object.values(r).flat());
-  for (const px of ['11px', '12.5px', '14px', '17px']) expect([...alle], px).toContain(px);
+  for (const px of ['12.5px', '14px', '17px']) expect([...alle], px).toContain(px);
 });
 
 test('d · thema\'s raken de type-schaal niet', async ({ page }) => {

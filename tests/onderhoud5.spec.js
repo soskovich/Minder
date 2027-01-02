@@ -95,12 +95,12 @@ test('d (punt 3): een verschuiving naar Reserveren met keuze haalt het bedrag va
 
 test('e (punt 4): een doel met geld onder het doel heet niet "vol", maar zegt wat er staat en wat nog terug moet', async ({ page }) => {
   await S.boot(page, { oud: true });
-  const oud = await page.evaluate(() => { go('vooruit'); renderVooruit(); const e = document.querySelector('#s-vooruit [data-doelterug="iw"]'); return { t: e && e.innerText, sub: lagenDoelenSub(lagenData()) }; });
-  expect(oud.t).toBe('€2.601 van €3.000 · €399 nog terug');
-  expect(oud.sub).not.toMatch(/Inrichting<\/b> vol/);
+  const oud = await page.evaluate(() => { go('vooruit'); renderVooruit(); const e = document.querySelector('#s-vooruit [data-doelterug="iw"]'); return { t: e && e.textContent, sub: document.querySelector('[data-laagdoelrij="iw"]').textContent }; });
+  expect(oud.t).toBe('Inrichting€2.601 van €3.000€399 nog terug');
+  expect(oud.sub).not.toMatch(/vol$/);
   await page.evaluate(() => { onderhoud5Migreer(); save(); });
-  const na = await page.evaluate(() => lagenDoelenSub(lagenData()));
-  expect(na).toMatch(/Inrichting<\/b> vol/);
+  const na = await page.evaluate(() => { renderVooruit(); return document.querySelector('[data-laagdoelrij="iw"]').textContent; });
+  expect(na).toMatch(/^Inrichting.*vol$/);
 });
 
 test('f (punt 5): de gekozen bron draagt ✓ en "gekozen", een regel Vastgelegd en Keuze wissen; zo ook de verschuiving', async ({ page }) => {
@@ -173,8 +173,9 @@ const S4 = require('./onderhoud4-stand');
 const flag = (page, weg) => page.evaluate(({ RESV, weg }) => {
   if (weg != null) { TX = TX.filter((t) => !(t.acc === RESV && t.amount > 0 && String(t.date).slice(0, 10) === '2026-11-27')); if (weg > 0) { const t = { id: 'o5f' + weg, date: '2026-11-27', amount: weg, acc: RESV, name: 'Salarisrekening', desc: 'Overboeking van Salarisrekening', typ: '', ref: '', src: 'csv', accName: '', refNums: [] }; categorize(t); TX.push(t); }
     save(); try { buildAccMeta(); } catch (_) {} try { runMemoVergeten(); } catch (_) {} }
-  go('vooruit'); renderVooruit(); const e = document.querySelector('#s-vooruit [data-reserverenflag]');
-  return { e: e ? [+e.dataset.reserverenflag, +e.dataset.reservergestort, e.innerText] : null, nodig: Math.round(resInlegPerMaand().bedrag || 0), komt: lagenOverboekMoment().komt }; }, { RESV: S4.RESV, weg });
+  go('vooruit'); renderVooruit(); const e = document.querySelector('#s-vooruit [data-resnetto]'), l = (lagenTegelData().lagen || []).find((x) => x.k === 'reserveren');
+  /* v567: geen label meer; wat er gepland en gestort is staat in de uitklap, en of dat achter ligt zegt de stand van de laag */
+  return { e: laagInlegStatus(l) === 'achter' ? [+e.dataset.lagenkpiplan, +e.dataset.resnetto, e.textContent] : null, nodig: Math.round(resInlegPerMaand().bedrag || 0), komt: lagenOverboekMoment().komt }; }, { RESV: S4.RESV, weg });
 test('i (punt 7): Reserveren draagt het label alleen bij een afwijking', async ({ page }) => {
   await S4.boot(page);
   const gehaald = await flag(page);
@@ -182,15 +183,15 @@ test('i (punt 7): Reserveren draagt het label alleen bij een afwijking', async (
   expect(gehaald.e).toBe(null);
   expect(gehaald.komt).toBe(false);                // invoer: de werkdagen-grens is voorbij
   const niets = await flag(page, 0);
-  expect(niets.e).toEqual([36, 0, 'deze periode €36 nodig · €0 gestort']);
+  expect(niets.e).toEqual([36, 0, 'Deze periodeNetto €0 ingelegd€36 gepland']);
   const deels = await flag(page, 20);
-  expect(deels.e).toEqual([36, 20, 'deze periode €36 nodig · €20 gestort']);
+  expect(deels.e).toEqual([36, 20, 'Deze periodeNetto €20 ingelegd€36 gepland']);
 });
 test('i2 (punt 7): niets gestort terwijl het moment nog komt is geen afwijking', async ({ page }) => {
   await S4.boot(page);
   const r = await page.evaluate(({ RESV }) => { TX = TX.filter((t) => !(t.acc === RESV && t.amount > 0 && String(t.date).slice(0, 10) === '2026-11-27')); save(); try { runMemoVergeten(); } catch (_) {}
     const echt = lagenOverboekMoment; window.lagenOverboekMoment = () => Object.assign({}, echt(), { komt: true });   // de dag voor de grens
-    go('vooruit'); renderVooruit(); const e = document.querySelector('#s-vooruit [data-reserverenflag]'); window.lagenOverboekMoment = echt; return !!e; }, { RESV: S4.RESV });
+    go('vooruit'); renderVooruit(); const l = (lagenTegelData().lagen || []).find((x) => x.k === 'reserveren'), st = laagInlegStatus(l); window.lagenOverboekMoment = echt; return st === 'achter'; }, { RESV: S4.RESV });
   expect(r).toBe(false);
 });
 

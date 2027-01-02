@@ -67,7 +67,7 @@ test.describe('v524 toevoeging 2: tik op de laag Doelen', () => {
   test('a: de Doelen-laag opent de sheet van de laag Doelen', async ({ page }) => {
     await T.boot(page, 'nu');
     const onclick = await page.evaluate(() => { go('vooruit'); renderVooruit();
-      const el = document.querySelector('#planLagenKaart [data-laag="doelen"]'); return el ? el.getAttribute('onclick') : null; });
+      const el = document.querySelector('#planLagenKaart [data-laagalles="doelen"]'); return el ? el.getAttribute('onclick') : null; });
     expect(onclick).toContain('openLaagDoelen');
     expect(await page.evaluate(() => typeof planScrollDoelen)).toBe('undefined');
   });
@@ -76,14 +76,14 @@ test.describe('v524 toevoeging 2: tik op de laag Doelen', () => {
     await T.boot(page, 'nu');
     await page.evaluate(() => { if (planWeergave() !== 'lijst') { SET.planWeergave = 'lijst'; save(); } go('vooruit'); renderVooruit(); });
     expect(await page.locator('#s-vooruit #planLijst').count()).toBe(0);
-    await page.locator('#planLagenKaart [data-laag="doelen"]').click();
+    await page.locator('[data-laagregel="doelen"]').click(); await page.click('[data-laagalles="doelen"]');
     expect(await page.locator('#laagDoelen #planLijst').count()).toBe(1);
   });
 
   test('c: vanuit Tijdlijn toont de sheet de tijdlijn, en de schakelaar zet Lijst aan', async ({ page }) => {
     await T.boot(page, 'nu');
     await page.evaluate(() => { SET.planWeergave = 'tijdlijn'; save(); go('vooruit'); renderVooruit(); });
-    await page.locator('#planLagenKaart [data-laag="doelen"]').click();
+    await page.locator('[data-laagregel="doelen"]').click(); await page.click('[data-laagalles="doelen"]');
     expect(await page.locator('#laagDoelen #planTijdlijnInline').count()).toBe(1);
     await page.locator('#laagDoelen [data-planweergave="lijst"]').click();
     expect(await page.evaluate(() => planWeergave())).toBe('lijst');

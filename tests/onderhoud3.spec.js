@@ -41,6 +41,7 @@ test.describe('punt 1 · Plan: elk getal één keer', () => {
       const L = lagenData(), root = document.getElementById('s-vooruit').cloneNode(true);
       const b2 = root.querySelector('#planGestort'); if (b2) b2.remove();
       const kp = root.querySelector('[data-lagenkoptekst]'); if (kp) kp.remove();   // het totaal kan gelijk zijn aan een laag (een laag van 100%)
+      root.querySelectorAll('.ldet,.ls').forEach((e) => e.remove());   // v567: dicht staat elk bedrag een keer; de uitklap legt datzelfde bedrag uit
       root.querySelectorAll('[data-lagenkpi]').forEach((e) => e.remove());   // v530: de KPI-regel is een oordeel per laag (op plan/achter) en mag de stand noemen; hij telt niet als een tweede plek, net als blok 2
       root.querySelectorAll('[data-doelenkop]').forEach((e) => e.remove());
       root.querySelectorAll('[data-spaarslot]').forEach((e) => e.remove());   // v534 (deel A): de slotregel is de som (saldo = noodfonds + doelen + vrij) en noemt de lagen als termen, net als de KPI-regel; geen tweede plek   // v530b (fix 3): de Doelen-kop toont "€vrij vrij van €gespaard" (DEEL 2), niet het laag-geld; dat vak mag de stand noemen, net als de KPI-regel
@@ -75,7 +76,7 @@ test.describe('punt 1 · Plan: elk getal één keer', () => {
 
   test('c. Doelen opent een sheet met de lijst, de knoppen, Lijst/Tijdlijn en + Doel toevoegen; een doel opent het doel-sheet', async ({ page }) => {
     await keuzeC(page);
-    await page.locator('#planLagenKaart [data-laag="doelen"]').click();
+    await page.locator('[data-laagregel="doelen"]').click(); await page.click('[data-laagalles="doelen"]');   // v567: de ingang staat in de uitklap
     const sh = page.locator('#laagDoelen');
     await expect(sh).toBeVisible();
     expect(await sh.locator('#planLijst .plan-item[data-id]').count()).toBe(3);   // de volgorde: noodfonds, dan de doelen
@@ -94,7 +95,7 @@ test.describe('punt 1 · Plan: elk getal één keer', () => {
 
   test('d. Beschermen opent een sheet met het noodfonds, norm en opbouwpad, verplaatsen en de ingangen', async ({ page }) => {
     await keuzeC(page);
-    await page.locator('#planLagenKaart [data-laag="beschermen"] [data-laagsub]').click();   // v530: de laag draagt nu een KPI-regel met een eigen tik (stopPropagation); de tik op de laag zelf gaat via de sub
+    await page.locator('[data-laagregel="beschermen"]').click(); await page.click('[data-laagalles="beschermen"]');   // v530: de laag draagt nu een KPI-regel met een eigen tik (stopPropagation); de tik op de laag zelf gaat via de sub
     const sh = page.locator('#laagBeschermen');
     await expect(sh).toBeVisible();
     expect(await sh.locator('.plan-item[data-id="noodfonds"]').count()).toBe(1);
