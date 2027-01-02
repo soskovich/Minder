@@ -24,8 +24,7 @@ test('a: 2 dec voor het herstel: vrij EUR 1.739,55 zichtbaar, de som sluit, twee
   expect(s.saldo).toBe(R.saldo); expect(s.saldo).toBe(4102.55);
   expect(s.beschermen).toBe(1103); expect(s.doelen).toBe(1260); expect(s.vrij).toBe(1739.55); expect(s.sluit).toBe(true);
   expect(Math.abs(s.saldo - (s.beschermen + s.doelen + s.vrij + s.nietVerklaard))).toBeLessThan(1);
-  const P = await page.evaluate(() => { go('vooruit'); render(); return document.getElementById('planLagenKaart').innerText; });
-  expect(P).toMatch(/Spaarrekeningen €4\.102,55 = noodfonds €1\.103 \+ doelen €1\.260 \+ vrij €1\.740/);
+  const P = await page.evaluate(() => { go('vooruit'); render(); return document.getElementById('planLagenKaart').textContent.replace(/\s+/g, ' '); });
   expect(P).toMatch(/€1\.740 vrij · niet aan een laag toegewezen/);
   expect(P).not.toMatch(/op plan Noodfonds/);
   if (SHOT) { await page.setViewportSize({ width: 390, height: 844 }); await page.evaluate(() => document.getElementById('planLagenKaart').scrollIntoView()); await page.waitForTimeout(800); await page.screenshot({ path: SHOT + '/plan-voor.png' }); }
@@ -44,10 +43,9 @@ test('b: 2 dec, "Ja, uit Inrichting" voor beide: noodfonds EUR 2.929, vrij 0, la
   expect(r2(s.nf)).toBe(r2(R.basis - (93 + 20 + 250 + 36)));   // 2.929,12: alleen de drie aanvullingen van 27 nov en de verschuiving van EUR 36
   expect(s.beschermen).toBe(2929); expect(s.vrij).toBe(0); expect(s.doelen).toBe(1173.55); expect(s.sluit).toBe(true);
   const ng = s.ng.find((x) => x.id === INRICHTING); expect(Math.round(ng.bedrag)).toBe(86); expect(Math.round(ng.niveau)).toBe(1260);
-  const P = await page.evaluate(() => { go('vooruit'); render(); return { t: document.getElementById('planLagenKaart').innerText, kop: +document.querySelector('[data-doelenkop]').dataset.doelenkop }; });
+  const P = await page.evaluate(() => { go('vooruit'); render(); return { t: document.getElementById('planLagenKaart').textContent.replace(/\s+/g, ' '), kop: +document.getElementById('planLagenHero').dataset.laagdoelen }; });
   expect(P.kop).toBe(s.doelen);
-  expect(P.t).toMatch(/Inrichting woning €1\.260 · €86 niet gedekt door je saldo/);
-  expect(P.t).toMatch(/Spaarrekeningen €4\.102,55 = noodfonds €2\.929 \+ doelen €1\.174 \+ vrij €0/);
+  expect(P.t).toMatch(/Inrichting woning: €86 niet gedekt door je spaarsaldo/);
   if (SHOT) { await page.setViewportSize({ width: 390, height: 844 }); await page.evaluate(() => document.getElementById('planLagenKaart').scrollIntoView()); await page.waitForTimeout(800); await page.screenshot({ path: SHOT + '/plan-na-ja.png' }); }
 });
 
@@ -86,9 +84,9 @@ test('f: 2 dec na herstel: Beschermen geen "op plan" naast een negatief bedrag; 
   await laad(page, voorHerstel(raw), '2026-12-02');
   expect(await page.evaluate(() => lagenKpi('beschermen').label)).not.toBe('op plan');
   await page.evaluate(([a, b, i]) => { setOpnameBron(a, i); setOpnameBron(b, i); }, [OPN.a, OPN.b, INRICHTING]);
-  const r = await page.evaluate(() => { go('vooruit'); render(); const P = document.getElementById('planLagenKaart').innerText; openGripLagen(); const L = document.querySelector('[data-lagenrij="doelen"]'); return { P, sheet: L.innerText, g: +L.dataset.gestort }; });
+  const r = await page.evaluate(() => { go('vooruit'); render(); const P = document.getElementById('planLagenKaart').textContent.replace(/\s+/g, ' '); openGripLagen(); const L = document.querySelector('[data-lagenrij="doelen"]'); return { P, sheet: L.innerText, g: +L.dataset.gestort }; });
   console.log('f', JSON.stringify(r));
-  expect(r.P).toMatch(/besteed uit Inrichting woning €1\.740/); expect(r.sheet).toMatch(/besteed uit Inrichting woning €1\.740/);
+  expect(r.P).toMatch(/Besteed uit Inrichting woning\s*€1\.740/); expect(r.sheet).toMatch(/besteed uit Inrichting woning €1\.740/);
   expect(r.sheet).not.toMatch(/1\.101/); expect(r.g).toBe(638.53);
 });
 

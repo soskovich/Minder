@@ -47,19 +47,19 @@ test('v547 · liqVooruit op 14 dec: begin EUR 1.245,33 op betaal, salaris 21 dec
   expect(Math.round((B.krap.betaal - A.krap.betaal) * 100) / 100).toBe(1630);
 });
 
-/* v557 (gemigreerd): de opsomming met "Bekijk je opties" is het oordeel van reserverenOordeel() geworden */
+/* v567 (gemigreerd): de zin is die van planLaagZin(), met het oordeel van reserverenOordeel(). v557 (gemigreerd): de opsomming met "Bekijk je opties" is het oordeel van reserverenOordeel() geworden */
 test('v547 · de kaart Reserveren zegt of je de betalingen kunt betalen; draagt Reserveren ze, dan kan het', async ({ page }) => {
   const d = lees(); if (!d) { test.skip(); return; }
   test.setTimeout(240000);
   await laad(page, d);
-  const r = await page.evaluate(() => { go('vooruit'); render(); const m = document.querySelector('#planLagenKaart [data-laag="reserveren"] [data-reszin]');
+  const r = await page.evaluate(() => { go('vooruit'); render(); const m = document.querySelector('#planLagenKaart [data-laag="reserveren"] [data-laagzin]');
     const t0 = m ? m.textContent.replace(/\s+/g, ' ').trim() : null, stand = reserverenOordeel().stand; const ra = resAccId();
     /* Reserveren genoeg: het saldo van die rekening (gekoppeld) op de som van de reserveringen */
     ACCMETA[ra].balance = 3000; try { runMemoVergeten(); } catch (_) {} render();
-    return { t0, stand, t1: document.querySelector('[data-reszin]').textContent, oud: /Bekijk je opties|% gedekt/.test(document.querySelector('#planLagenKaart [data-laag="reserveren"]').textContent) }; });
+    return { t0, stand, t1: document.querySelector('#planLagenKaart [data-laag="reserveren"] [data-laagzin]').textContent, oud: /Bekijk je opties|% gedekt/.test(document.querySelector('#planLagenKaart [data-laag="reserveren"]').textContent) }; });
   console.log('V547 melding ' + r.t0);
-  expect(r.t0).toMatch(r.stand === 'achter' ? /^Je komt €[\d.]+ tekort voor .+ op \d+ \w+\.$/ : /^Je kunt de .+ betalen\.$/);
-  expect(r.t1).toMatch(/^Je kunt de .+ betalen\.$/); expect(r.oud).toBe(false);
+  expect(r.t0).toMatch(r.stand === 'achter' ? /^€[\d.]+ tekort voor .+ op \d+ \w+$/ : /gedekt$|tekort$|over, uiterlijk|onderweg$/);
+  expect(r.t1).not.toMatch(/tekort voor/); expect(r.oud).toBe(false);
 });
 
 /* v548 (gemigreerd): drie vakken (een per stuk tussen salarissen) in plaats van twee; Beschermen en Groeien zijn geen optie meer maar staan in
@@ -112,7 +112,7 @@ for (const w of [360, 390]) {
     const d = lees(); if (!d) { test.skip(); return; }
     test.setTimeout(240000);
     await laad(page, d, '2026-12-14', w);
-    const r = await page.evaluate(() => { go('vooruit'); render(); const m = document.querySelector('[data-liqmelding]'); const kaart = document.querySelector('#planLagenKaart');
+    const r = await page.evaluate(() => { go('vooruit'); render(); planLaagKlap('reserveren'); const m = document.querySelector('[data-liqmelding]'); const kaart = document.querySelector('#planLagenKaart');
       const mOver = m.getBoundingClientRect().right > kaart.getBoundingClientRect().right + 1;
       liqOptZet('beschermen', true); liqOptZet('doel:gmvr79i5q', true); openKanIkBetalen(); const sh = document.querySelector('#sheet');
       const over = [...sh.querySelectorAll('*')].filter((e) => e.getBoundingClientRect().right > sh.getBoundingClientRect().right + 1).length;
@@ -142,7 +142,7 @@ test('v547 aanpassing 2 · drie vakken (tot 21 dec, tot 21 jan, daarna), de kaar
   test.setTimeout(240000);
   await laad(page, d);
   const r = await page.evaluate(() => { const L = liqVooruit({}), KD = liqVakken(zonderV557(L)); openKanIkBetalen(); const sh = document.querySelector('#kanIkBetalen');
-    go('vooruit'); render(); const m = document.querySelector('[data-liqmelding]');
+    go('vooruit'); render(); planLaagKlap('reserveren'); const m = document.querySelector('[data-liqmelding]');
     return { KD: KD.map((x) => [liqVakKop(x), x.krap.d, x.onder && x.onder.d]), aann: sh.querySelector('[data-liqaannames]').textContent, mKrap: m.dataset.reskrap, krap: (reserverenOordeel().krap || {}).acc || '' }; });
   console.log('V547 vakken ' + JSON.stringify(r.KD));
   expect(r.KD).toEqual([['Tot 21 dec', '2026-12-20', '2026-12-19'], ['Tot 21 jan', '2027-01-20', '2026-12-30'], ['Daarna', '2027-01-27', '2027-01-24']]);

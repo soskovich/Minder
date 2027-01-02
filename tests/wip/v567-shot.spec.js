@@ -8,3 +8,9 @@ for (const w of [360, 412]) for (const [n, o] of Object.entries(P.STANDEN)) test
   for (const k of (o.open || [])) { await page.evaluate((k) => { window._planLaag = null; planLaagKlap(k); }, k); await page.waitForTimeout(150); await page.screenshot({ path: `${UIT}/plan-${w}-${n}-${k}.png`, fullPage: !!o.vol }); }
   await ctx.close();
 });
+/* dezelfde stand met de letters van de telefoon op 130% */
+for (const w of [360, 412]) test(`plan ${w} grote letters`, async ({ browser }) => {
+  const ctx = await browser.newContext({ viewport: { width: w, height: w === 360 ? 800 : 915 }, deviceScaleFactor: 2 }); const page = await ctx.newPage();
+  await P.boot(page, P.STANDEN.tekort); await page.evaluate(() => { window._planLaag = null; planLaagKlap('reserveren'); window.scrollTo(0, 0); }); await P.groot(page); await page.waitForTimeout(300);
+  await page.screenshot({ path: `${UIT}/plan-${w}-groot.png`, fullPage: true }); await ctx.close();
+});
