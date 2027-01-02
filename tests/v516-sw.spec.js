@@ -26,10 +26,17 @@ test.use({ channel: 'chromium', serviceWorkers: 'allow', permissions: ['notifica
     const huidig = nieuw.match(/const CACHE='(minder-[a-z0-9]+)';/)[1];   // v519: uit sw.js zelf, zodat een ophoging de spec niet laat omvallen; onderhoud7: ook minder-onderhoud7
     expect(huidig).not.toBe('minder-v515');
     const oud = nieuw.replace(/const CACHE='minder-[a-z0-9]+';/, "const CACHE='minder-v515';");
-    await context.route('**/sw.js', (r) => r.fulfill({ status: 200, contentType: 'text/javascript', body: oud }));
-    await K.boot(page, { metSw: true }); await klaar(page);
+    /* v567 (ronde 2): de test serveert sw.js zelf, eerst de oude en dan de nieuwe. Een context.route op sw.js bereikte het ophalen van het worker-script
+       niet in elke omgeving (gemeten op de Linux-VM: direct de nieuwe cache, ook op main 084423e), en dan begon de test niet bij de oude versie. */
+    const http = require('http'), wortel = path.join(__dirname, '..'), T = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
+    let sw = oud; const srv = http.createServer((q, r) => { const u = decodeURIComponent(q.url.split('?')[0]), f = path.join(wortel, u === '/' ? '/index.html' : u);
+      if (u === '/sw.js') { r.writeHead(200, { 'content-type': 'text/javascript' }); r.end(sw); return; }
+      fs.readFile(f, (e, d) => { if (e) { r.writeHead(404); r.end(); return; } r.writeHead(200, { 'content-type': T[path.extname(f)] || 'application/octet-stream' }); r.end(d); }); });
+    await new Promise((x) => srv.listen(0, '127.0.0.1', x));
+    try {
+    await K.boot(page, { metSw: true, url: `http://localhost:${srv.address().port}/index.html` }); await klaar(page);
     expect(await opnieuw(page, () => caches.keys())).toEqual(['minder-v515']);
-    await context.unroute('**/sw.js');
+    sw = nieuw;
     await opnieuw(page, async () => { const r = await navigator.serviceWorker.getRegistration(); await r.update(); });
     let keys = [];
     for (let i = 0; i < 60; i++) { keys = await opnieuw(page, () => caches.keys()); if (!keys.includes('minder-v515')) break; await page.waitForTimeout(250); }
@@ -39,5 +46,6 @@ test.use({ channel: 'chromium', serviceWorkers: 'allow', permissions: ['notifica
     await page.reload(); await page.waitForFunction(() => typeof renderIns === 'function', null, { timeout: 10000 });
     expect(await page.evaluate(() => document.getElementById('s-ins') != null)).toBe(true);
     await context.setOffline(false);
+    } finally { srv.closeAllConnections(); srv.close(); }
   });
 
