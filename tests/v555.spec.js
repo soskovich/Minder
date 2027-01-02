@@ -22,9 +22,9 @@ for (const [w, h] of ZICHT) test(`T1 · ${w} x ${h}: elke melding is een rij of 
 });
 test('T1 · de volgorde van wijken: niet gezien, geld van je spaarrekening, de geldmeldingen (v568), de potjevraag, een melding met een handeling', async ({ page }) => {
   await S.boot(page, '2026-12-30');
-  const r = await page.evaluate(() => { const L = [{ soort: 'overtemaken' }, { soort: 'vvpot' }, { soort: 'contant' }, { soort: 'potjes' }, { soort: 'spaargeld' }, { soort: 'nietgezien', key: 1 }, { soort: 'nietgezien', key: 2 }], n = (x) => x.soort + (x.key || '');
+  const r = await page.evaluate(() => { const L = [{ soort: 'overtemaken' }, { soort: 'vvpot' }, { soort: 'kas' }, { soort: 'potjes' }, { soort: 'spaargeld' }, { soort: 'nietgezien', key: 1 }, { soort: 'nietgezien', key: 2 }], n = (x) => x.soort + (x.key || '');
     return [6, 5, 4, 3, 2, 1].map((M) => opvaltVerdeel(L, M).zicht.map(n)); });
-  const v = ['overtemaken', 'vvpot', 'contant', 'potjes', 'spaargeld', 'nietgezien1']; expect(r).toEqual([6, 5, 4, 3, 2, 1].map((n) => v.slice(0, n)));
+  const v = ['overtemaken', 'vvpot', 'kas', 'potjes', 'spaargeld', 'nietgezien1']; expect(r).toEqual([6, 5, 4, 3, 2, 1].map((n) => v.slice(0, n)));
 });
 
 /* v568: de vergelijking met de vorige periode staat in het scherm achter de melding, niet meer in de rij (tests/v568.spec.js); de korte rijen en het getal in de kop vervielen */

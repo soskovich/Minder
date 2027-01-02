@@ -17337,14 +17337,14 @@ function gripSlimRegel(C){ const m=thisYM(), n=gripOpenAantal(C);
    "Volgend salaris rond" als losse regel. Buiten de era de oude Zien. */
 /* ===== v568: WAT NU OPVALT, IN GEWONE TAAL =====
    Drie geldmeldingen, allemaal uit periodeTegelData() en gripBudgetBalkData(); er komt geen som bij.
-     contant  meer dan je budget, of te snel voor de dag van de periode
+     kas      je contant: meer dan je budget, of te snel voor de dag van de periode
      potjes   alle dagelijkse potjes samen tegen wat er tot vandaag gepland was; ligt het totaal niet boven plan, dan het potje (of de potjes) dat wel te snel gaat
      budget   waar je op uitkomt tegen je budget
    Een potje dat je hebt uitgelegd EN laat lopen telt niet mee (opvaltStil): het staat bij Kiezen, en komt terug volgens latenTerug(). */
 const OPVALT_MIN=10;
 function opvaltStil(k){ let P=null; try{ P=eraEenheidNu(); }catch(_){} if(!P || !latenLoopt('pot:'+k, potVerwacht(k))) return false; return !!opvaltUitleg(k, P); }
 function opvaltGeld(T){ const uit=[], q=k=>esc(k).replace(/'/g,"\\'"), R=(T.dagRij||[]).filter(x=>!opvaltStil(x.k)), kas=R.find(x=>x.contant), gepland=(u,t)=>`${euro0(u)}, gepland was ${euro0(t)} tot vandaag`;
-  if(kas && (Math.round(kas.uit)>Math.round(kas.bud) || kas.d>=OPVALT_MIN)) uit.push({soort:'contant', k:kas.k, naam:opvaltTitel(kas), sub:Math.round(kas.uit)>Math.round(kas.bud)?`${euro0(kas.uit)} van ${euro0(kas.bud)}`:gepland(kas.uit, kas.tempo), act:`openOpvaltPot('${q(kas.k)}')`});
+  if(kas && (Math.round(kas.uit)>Math.round(kas.bud) || kas.d>=OPVALT_MIN)) uit.push({soort:'kas', k:kas.k, naam:opvaltTitel(kas), sub:Math.round(kas.uit)>Math.round(kas.bud)?`${euro0(kas.uit)} van ${euro0(kas.bud)}`:gepland(kas.uit, kas.tempo), act:`openOpvaltPot('${q(kas.k)}')`});
   const S=opvaltPotjes(T), snel=S.rijen.filter(x=>x.d>=OPVALT_MIN && !x.contant);
   if(S.d>=OPVALT_MIN) uit.push({soort:'potjes', k:'potjes', naam:'Potjes gaan te snel', sub:gepland(S.uit, S.tempo), act:'openOpvaltPotjes()'});
   else if(snel.length===1) uit.push({soort:'potjes', k:snel[0].k, naam:esc(opvaltTitel(snel[0])), sub:gepland(snel[0].uit, snel[0].tempo), act:`openOpvaltPot('${q(snel[0].k)}')`});
@@ -17560,11 +17560,11 @@ function openOverTeMaken(doel){ let A=null; try{ A=spaarPlanAansl(); }catch(_){}
 const GRIP_OPVALT_MAX=3;
 /* v555: WAT WIJKT EERST NAAR "nog N". De laagste groep, binnen een groep de onderste; de zichtbare rijen houden hun volgorde. Een melding waarvoor jij geld
    verplaatst wijkt als laatste en staat bovenaan de kaart. ELKE SOORT STAAT IN DEZE TABEL: een nieuwe soort krijgt hier een plek, anders meldt de console hem
-   en wijkt hij als eerste (groep 1). v568: contant, potjes en budget zijn de gewone geldmeldingen. */
+   en wijkt hij als eerste (groep 1). v568: kas (je contant), potjes en budget zijn de gewone geldmeldingen. */
 const OPVALT_GROEP={
   1:['nietgezien'],
   2:['spaargeld'],
-  3:['contant','potjes','budget'],
+  3:['kas','potjes','budget'],
   4:['vvpot','inlegweer','irrlaat','afspstap'], // Minder vraagt je iets; er hoeft geen geld te bewegen
   5:['overtemaken','bpstap','liqtoch'] };       // een overboeking die jij doet of deed
 const OPVALT_ACTIE=5, _opvOnbekend=new Set();
