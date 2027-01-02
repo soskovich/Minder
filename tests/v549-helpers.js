@@ -37,4 +37,10 @@ const onderViewport = (page, s) => page.evaluate((s) => { const root = document.
     const bodem = r.bottom + scrollY; if (bodem <= vh + 0.5 || vast(el)) continue;
     uit.push(`${el.tagName}.${String(el.className || '').trim().replace(/\s+/g, '.')}${el.closest('details') ? ' in ' + (el.closest('details').getAttribute('data-vak') || 'details') + (el.closest('details').open ? '' : ' (dicht)') : ''} tot ${Math.round(bodem)}`); }
   return uit.slice(0, 8); }, s);
-module.exports = { lees, laad, naar, pas, breuken, onderViewport };
+/* v567 (ronde 2): Home scrolt met vragen erbij (het ontwerp van v566). Wat telt is dat het totaal saldo en de bovenste vraag helemaal binnen het eerste
+   scherm staan, boven de onderbalk. vraag = null zonder open vragen. */
+const homeEerst = (page) => page.evaluate(() => { scrollTo(0, 0); const b = (s) => { const e = document.querySelector('#s-dash ' + s); if (!e) return null; const r = e.getBoundingClientRect(); return r.height > 0 ? Math.round(r.bottom) : null; };
+  return { saldo: b('[data-totaalsaldo]'), vraag: b('[data-vraagrij]'), n: +((document.getElementById('homeVragen') || { dataset: {} }).dataset.vragenn || 0), grens: Math.round(document.querySelector('.nav').getBoundingClientRect().top) }; });
+const homeFout = (h) => [h.saldo == null ? 'Home: geen totaal saldo' : h.saldo > h.grens ? `Home: totaal saldo eindigt op ${h.saldo}, onder het eerste scherm (${h.grens})` : null,
+  h.n > 0 && h.vraag == null ? 'Home: open vragen maar geen vraag in beeld' : h.vraag != null && h.vraag > h.grens ? `Home: de bovenste vraag eindigt op ${h.vraag}, onder het eerste scherm (${h.grens})` : null].filter(Boolean);
+module.exports = { homeEerst, homeFout, lees, laad, naar, pas, breuken, onderViewport };

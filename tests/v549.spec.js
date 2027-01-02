@@ -18,11 +18,12 @@ const PAG = ['dash', 'ins', 'vooruit', 'maand'];
 test.describe('v549', () => {
   test.beforeEach(({}, ti) => { if (!H.lees()) ti.skip(); });
 
-  test('a · elke pagina past op 390 x 844 boven de onderbalk (op Grip boven de koopbalk), met alle secties zoals standaard', async ({ page }) => {
+  test('a · elke pagina past op 390 x 844 (Home: saldo en eerste vraag in het eerste scherm) boven de onderbalk (op Grip boven de koopbalk), met alle secties zoals standaard', async ({ page }) => {
     test.setTimeout(120000);
     await H.laad(page, H.lees());
     for (const s of PAG) { await H.naar(page, s); const r = await H.pas(page, s);
       console.log('V549 pas', s, JSON.stringify(r));
+      if (s === 'dash') { expect(H.homeFout(await H.homeEerst(page))).toEqual([]); continue; }   // v566: Home scrolt met vragen erbij; saldo en eerste vraag staan in het eerste scherm
       expect(r.bodem, s).toBeLessThanOrEqual(r.grens);
       expect(r.scrollH, s).toBeLessThanOrEqual(r.clientH); }
   });
@@ -123,18 +124,12 @@ test.describe('v549', () => {
       if (x.k !== 'bzu') expect(x.t).toContain(x.v > 0 ? 'boven budget' : 'onder budget'); }
   });
 
-  test('l · Plan: elke laag draagt zichtbaar zijn KPI-regel (v530), de subregel en de kop van Doelen', async ({ page }) => {
-    await H.laad(page, H.lees()); await H.naar(page, 'vooruit');
-    const r = await page.evaluate(() => { const o = {}; for (const k of ['beschermen', 'reserveren', 'doelen', 'groeien']) { const e = document.querySelector(`#s-vooruit [data-laag="${k}"] [data-lagenkpi="${k}"]`); o[k] = e ? e.innerText.replace(/\s+/g, ' ').trim() : null; }
-      o.sub = document.querySelector('#s-vooruit [data-laag="beschermen"] [data-laagsub]').innerText.replace(/\s+/g, ' ').trim();
-      o.kop = document.querySelector('#s-vooruit [data-laag="doelen"] .row').innerText.replace(/\s+/g, ' ').trim(); return o; });
-    expect(r.beschermen).toContain('Noodfonds · 1,0 van 2 maanden');
-    expect(r.beschermen).toContain('deze periode €1.607 van €1.630');
-    expect(r.reserveren).toMatch(/^deze periode €[\d.]+ van €[\d.]+/); expect(r.reserveren).not.toContain('gedekt');   // v557
-    expect(r.doelen).toContain('besteed uit Inrichting woning €2.245');
-    expect(r.groeien).toContain('deze periode €200 van €200');
-    expect(r.sub).toBe('Noodfonds ›');
-    expect(r.kop).toBe('€784 vrij van €3.086');
+  /* v567 (ronde 2): een zin per laag, de maten in de uitklap (v530-plan.js); de bedragen van deze back-up staan daar */
+  test('l · Plan: elke laag draagt een zin, met de maten van v530 in de uitklap', async ({ page }) => {
+    const d = H.lees(), E = require('./v530-plan'); await H.laad(page, d); const r = await E.lees(page); E.toets(expect, r); if (d.nagemaakt) return;
+    const { beschermen: b, doelen: o, groeien: g } = r.lagen;
+    expect(b.buffer).toBe('1,0 van 2 maanden'); expect(b.deze).toContain('€1.607 van €1.630'); expect(o.vrij).toBe('€784 van €3.086'); expect(g.deze).toBe('€200 van €200'); expect(g.zinnen[0]).toBe('Op plan, €200 ingelegd');
+    expect(await page.evaluate(() => [...document.querySelectorAll('[data-laag="doelen"] [data-lagenbesteed]')].map((e) => e.textContent).join(' '))).toContain('Besteed uit Inrichting woning€2.245');
   });
 
   for (const w of [360, 390]) test(`m · ${w}px: geen subregel van een Inzichten-tegel loopt horizontaal over (onderhoud7 punt 66/67)`, async ({ page }) => {

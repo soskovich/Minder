@@ -23249,9 +23249,13 @@ function planLaagZin(k, L, T, TL, PW){ const z=(soort,t,let_)=>({soort, t, let:!
     const pz=R.filter(p=>planPaused(p.id)); if(pz.length) return z('pauze', zin(pz, x=>`${x.naam} is gepauzeerd`, 'zijn gepauzeerd')); if(R.length) return z('vol', zin(R, x=>`${x.naam} is vol`, 'zijn vol'));
     return z('afgerond', zin(AF, x=>`${x.naam} is afgerond`, 'zijn afgerond')); }
   if(!(L.belItems||[]).length) return z('geen','Nog geen beleggingen'); const I=lagenGroeienInleg(PW), ymT=ym=>`${MFULL[+ym.slice(5,7)-1]} ${ym.slice(0,4)}`;
+  /* v567 (ronde 2): wat er gestort is gaat voor. Ging er geld heen zonder plan (geen vaste inleg, gepauzeerd, later of overgeslagen), dan staat dat er;
+     "staat op pauze" alleen als elke belegging waar het heen ging nu gepauzeerd is. */
+  if(l && l.gestort>0.5 && !(l.plan>0.5)){ const A=(SET.assets||[]).filter(a=>a&&a.id&&bezitGekoppeld(a.id).some(t=>t.amount<0 && t.date>=PW.start && t.date<=PW.eind));
+    return z('ingelegd', `${euro0(l.gestort)} ingelegd${A.length && A.every(a=>inlegGepauzeerd(a))?', inleg staat op pauze':''}`); }
   if(!(I.nu>0)){ const tot=I.gepauzeerd.filter(x=>x.tot).map(x=>x.tot).sort()[0]; if(tot) return z('pauze', `Inleg gepauzeerd tot en met ${ymT(tot).replace(' '+thisYM().slice(0,4),'')}`); if(I.gepauzeerd.length) return z('pauze','Inleg gepauzeerd');
     const lm=Object.keys(I.later).sort()[0]; return lm?z('later', `Inleg start in ${ymT(lm)}`):z('geeninleg','Geen vaste inleg'); }
-  if(!l) return z('inleg', `${euro0(I.nu)} inleg per periode`); if(!(l.plan>0.5)) return z('overgeslagen','Geen inleg in deze periode'); if(achter) return minder('ingelegd'); if(st==='nog niet') return z('nogniet', `Nog niet ingelegd, ${euro0(l.plan)} gepland`);
+  if(!l) return z('inleg', `${euro0(I.nu)} inleg per periode`); if(!(l.plan>0.5)) return z('overgeslagen','Geen inleg in deze periode'); if(achter) return minder('ingelegd'); if(st==='nog niet') return l.gestort>0.5?z('nogniet', `${euro0(l.gestort)} van ${euro0(l.plan)} ingelegd`):z('nogniet', `Nog niet ingelegd, ${euro0(l.plan)} gepland`);
   return z('opplan', `Op plan, ${euro0(l.gestort)} ingelegd`); }
 /* DE UITKLAP PER LAAG: elk gegeven dat tot v566 op de regel stond (aandeel, doel, norm, inleg, wat achterloopt, wat besteed is) met de ingang naar het
    scherm dat er al was. De laag Reserveren draagt de komende betalingen, wat er netto bij kwam en de knop naar de keuze op Kiezen. */

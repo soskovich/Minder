@@ -1,4 +1,6 @@
 /* v549b · ELKE PAGINA PAST, OP ELKE BESCHIKBARE BACK-UP (gevraagd door de gebruiker na de suite met al zijn back-ups).
+ * SINDS v567 (ronde 2) MAG HOME SCROLLEN (met vragen erbij, het ontwerp van v566): daar staan het totaal saldo en de bovenste vraag binnen het eerste
+ * scherm. Inzichten, Plan (elke laag dicht) en Grip blijven op een scherm. Zonder back-up draait hetzelfde in v566.spec.js 15 en v567.spec.js 14.
  * Per back-up en per pagina (Home, Inzichten, Plan, Grip) op 390 x 844: de onderkant van het laatste zichtbare element ligt boven de
  * koopbalk (Grip) of boven de onderbalk (de andere drie), en de pagina scrolt niet (scrollHeight <= clientHeight). Een dichte sectie telt
  * niet mee (Chromium tekent zijn inhoud niet). De back-ups staan nooit in de repo; elk heeft een eigen variabele, en zonder die variabele
@@ -67,7 +69,7 @@ const eersteMelding = (page) => page.evaluate(() => { const o = document.querySe
   if (!o || !kb) return null; return { bodem: Math.round(o.getBoundingClientRect().bottom), grens: Math.round(kb.getBoundingClientRect().top) }; });
 
 for (const b of [...BACKUPS, ...GEPIND, ...OUDESYNC, ...RONDE3]) {
-  test(`fit · ${b.naam}: ${b.gepind && !b.alle ? 'Grip past' : 'Home, Inzichten, Plan en Grip passen'} op 390 x 844`, async ({ page }, ti) => {
+  test(`fit · ${b.naam}: ${b.gepind && !b.alle ? 'Grip past' : 'Inzichten, Plan en Grip passen, Home toont saldo en eerste vraag'} op 390 x 844`, async ({ page }, ti) => {
     const p = pad(b); if (!p) { ti.skip(true, `back-up ${b.naam} ontbreekt: zet ${b.vars.join(' of ')}`); return; }
     test.setTimeout(120000);
     const d = JSON.parse(fs.readFileSync(p, 'utf8'));
@@ -78,6 +80,7 @@ for (const b of [...BACKUPS, ...GEPIND, ...OUDESYNC, ...RONDE3]) {
        meldingen over een oude sync (niet bijgewerkt sinds, data is N dagen oud) die op een echte back-up van die dag niet staan */
     for (const s of (b.gepind && !b.alle ? ['maand'] : Object.keys(PAG))) { await H.naar(page, s); const r = await H.pas(page, s);
       console.log('V549B fit', b.naam, PAG[s], JSON.stringify(r));
+      if (s === 'dash') { const h = await H.homeEerst(page); console.log('V549B home', b.naam, JSON.stringify(h)); fout.push(...H.homeFout(h)); continue; }   // v566: Home scrolt met vragen erbij (het ontwerp)
       if (r.bodem > r.grens) fout.push(`${PAG[s]}: onderkant ${r.bodem} onder de ${s === 'maand' ? 'koopbalk' : 'onderbalk'} (${r.grens})`);
       if (r.scrollH > r.clientH) fout.push(`${PAG[s]}: scrollHeight ${r.scrollH} > ${r.clientH}`);
       if (b.alle) { const o = await H.onderViewport(page, s); if (o.length) fout.push(`${PAG[s]}: onder de viewport: ${o.join(', ')}`); }

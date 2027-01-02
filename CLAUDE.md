@@ -195,7 +195,11 @@ genoemde versietag.)*
   Reserveren neemt titel en bedrag over van de krap-keuzes van Kiezen (`kiesKrap()`) en opent die keuze daar (`planNaarKiezen(id)`); hij legt niets vast en boekt niets. Koos je al
   (`kiesOverLijst()`), dan staat er "Gekozen: EUR X van Y" met de stand, en liet je het lopen "Je laat dit lopen". (6) "Je spaargeld sluit niet" en "EUR X niet toegewezen" staan
   er alleen als ze spelen (grens `SPAAR_VRIJ_MELD`). De voet is "Datums zijn een schatting" en "Budget aanpassen". Weg: `planPas()` en `.plan-krap` (Plan mag scrollen),
-  `reserverenKaartHtml()`, `lagenKpiRegel()`, `lagenDoelenSub()`, `lagenGroeienSub()`, `lagenReserverenFlag()`. Spec `v567.spec.js` op `v567-stand.js` (GECONSTRUEERD),
+  `reserverenKaartHtml()`, `lagenKpiRegel()`, `lagenDoelenSub()`, `lagenGroeienSub()`, `lagenReserverenFlag()`. (7) RONDE 2: GROEIEN ZEGT EERST WAT ER GESTORT IS, pas daarna wat er gepland
+  was: geld zonder plan (geen vaste inleg, overgeslagen, gepauzeerd) is "€200 ingelegd", met "inleg staat op pauze" als elke belegging waar het heen ging nu op
+  pauze staat; "Geen inleg in deze periode" alleen bij EUR 0 gestort. HOME MAG SCROLLEN (met vragen erbij), maar het totaal saldo en de bovenste vraag staan
+  binnen het eerste scherm (`H.homeEerst()`); Inzichten, Plan (elke laag dicht) en Grip blijven op een scherm. `tests/v530-plan.js` is de ENE toets van de
+  maten per laag in de uitklap, voor de back-up (v530 e, v549 l) en zonder (v567 13). Spec `v567.spec.js` op `v567-stand.js` (GECONSTRUEERD),
   sabotages `tools/v567-sab.json`.
 - **v566: HOME VOLGT HET ONTWERP VAN DE GEBRUIKER, ER IS EEN LIJST VRAGEN MET EEN AANTAL, EN "MARGE" HEET OVERSCHOT OF TEKORT; GEEN ENKELE BEREKENING** (`v566`,
   gevraagd door de gebruiker met schermafdrukken, foutenlijst 118 en 122; cache `minder-v566`). (1) `vragenLijst()` is de ENE lijst en `gegevensTelling()` de ENE telling:

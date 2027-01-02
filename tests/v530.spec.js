@@ -178,45 +178,13 @@ test('d2 · geen momentopname zolang de periode nog loopt (29 nov)', async ({ pa
 });
 
 /* ============ e · de KPI-regels op Plan ============ */
-test('e · de vier KPI-regels staan op Plan; Doelen toont geen "voor je streefdatum" meer', async ({ page }) => {
+/* v567 (ronde 2): Plan draagt per laag een zin, en de maten staan in de uitklap. De toets zelf staat in v530-plan.js en draait met verzonnen bedragen
+   ook in v567.spec.js 13. De getallen van deze back-up (1,0 van 2 maanden, vol januari 2027, 133%, EUR 2.860 van EUR 3.000, EUR 0 van EUR 300) komen uit
+   dezelfde functies als op 084423e en staan nu in de uitklap. nagemaakt = een dump van een verzonnen stand, die deze getallen niet draagt. */
+test('e · per laag een zin op Plan en de maten in de uitklap; Doelen toont geen "voor je streefdatum" meer', async ({ page }) => {
   const d = exportData(); if (!d) { test.skip(); return; }
-  await laad(page, d);
-  const r = await page.evaluate(() => {
-    go('vooruit'); renderVooruit();
-    const regels = {};
-    for (const k of ['beschermen', 'reserveren', 'doelen', 'groeien']) {
-      const e = document.querySelector(`#s-vooruit [data-laag="${k}"] [data-lagenkpi="${k}"]`);
-      regels[k] = e ? { stand: e.dataset.lagenkpistand, tekst: e.innerText.replace(/\s+/g, ' ').trim() } : null;
-    }
-    // de getallen onafhankelijk uit de functies die niet onder test staan
-    const kpi = {};
-    for (const k of ['beschermen', 'reserveren', 'doelen', 'groeien']) kpi[k] = lagenKpi(k);
-    const planTekst = document.getElementById('s-vooruit').innerText;
-    const subBesch = (() => { const e = document.querySelector('#s-vooruit [data-laag="beschermen"] [data-laagsub]'); return e ? e.innerText.replace(/\s+/g, ' ').trim() : null; })();
-    const kopDoelen = (() => { const e = document.querySelector('#s-vooruit [data-laag="doelen"] .row'); return e ? e.innerText.replace(/\s+/g, ' ').trim() : null; })();
-    openLagenKpi('reserveren'); const dekkingSheet = document.getElementById('sheet').innerText; closeSheet();
-    return { dekkingSheet, regels, kpi, subBesch, kopDoelen, voorStreef: /voor je streefdatum/.test(planTekst), vdFlag: document.querySelectorAll('#s-vooruit [data-doelenvol], #s-vooruit [data-kpivol]').length };
-  });
-  // alle vier de regels staan er
-  for (const k of ['beschermen', 'reserveren', 'doelen', 'groeien']) expect(r.regels[k], k).toBeTruthy();
-  // de labels op deze back-up (onafhankelijk: lagenKpi()):
-  // v530b (fix 2): de maat (1,0 maand · vol) staat alleen in de KPI-regel, met "Noodfonds ·" ervoor; de subregel noemt alleen de laag
-  expect(r.regels.beschermen.stand).toBe('op plan');
-  expect(r.regels.beschermen.tekst).toContain('Noodfonds · 1,0 van 2 maanden');
-  expect(r.regels.beschermen.tekst).toContain('vol ≈ jan 2027');
-  expect(r.subBesch).toBe('Noodfonds ›');   // de oude maat staat niet meer in de subregel
-  expect(r.regels.reserveren.stand).toBe('op plan');
-  expect(r.regels.reserveren.tekst).toContain('deze periode'); expect(r.regels.reserveren.tekst).not.toContain('gedekt');   // v557: de dekkingsgraad staat in het sheet achter de regel
-  expect(r.dekkingSheet).toContain('133%');
-  // v530b (fix 3): de kop van Doelen is "€vrij vrij van €gespaard"; de KPI-regel toont alleen per doel dat achter ligt (hier: niets, "op plan")
-  expect(r.regels.doelen.stand).toBe('op plan');
-  expect(r.kopDoelen).toContain('€2.860 vrij van €3.000');
-  expect(r.kopDoelen).not.toContain('€18.000');   // niet het doelbedrag
-  expect(r.regels.doelen.tekst).not.toContain('vrij van');   // de kop staat niet meer in de KPI-regel
-  expect(r.regels.groeien.stand).toBe('nog niet');
-  expect(r.regels.groeien.tekst).toContain('fundament draagt de inleg: ja');
-  expect(r.regels.groeien.tekst).toContain('€0 van €300');
-  // de vol-flag met "voor je streefdatum" is weg
-  expect(r.voorStreef).toBe(false);
-  expect(r.vdFlag).toBe(0);
+  await laad(page, d); const P = require('./v530-plan'), r = await P.lees(page); P.toets(expect, r); if (d.nagemaakt) return;
+  const { beschermen: b, doelen: o, groeien: g } = r.lagen;
+  expect(b.stand).toBe('gehaald'); expect(b.buffer).toBe('1,0 van 2 maanden'); expect(b.vol).toContain('januari 2027');
+  expect(r.sheet).toContain('133%'); expect(o.vrij).toBe('€2.860 van €3.000'); expect(o.achter).toBe(0); expect(g.deze).toBe('€0 van €300');
 });

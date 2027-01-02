@@ -130,3 +130,12 @@ test('14 · een aanvulling op tientjes noemt het exacte bedrag dat nodig is; uit
   const r = await page.evaluate(() => { const naar = OWN[0], van = OWN[1], st = (b) => ({ voor: '2027-01-11', stappen: [{ van, vanNaam: 'Leefgeld', bedrag: b, bron: 'rekening' }] }); return [kiesAanvulOptie(st(430), null, 410, '', naar).tekst, kiesAanvulOptie(st(410), null, 410, '', naar).tekst, kiesAanvulOptie(st(430), null, 410, '', naar).over[0].bedrag]; });
   expect(r).toEqual(['Vul €430 aan van Leefgeld · €410 nodig', 'Vul €410 aan van Leefgeld', 430]);
 });
+
+/* de tegenhanger van v549b-fit zonder back-up (390 x 844) */
+test('15 · Home mag scrollen, maar het totaal saldo en de bovenste vraag staan binnen het eerste scherm; zonder vragen past Home; Inzichten en Grip passen', async ({ page }) => {
+  const H = require('./v549-helpers'); await page.setViewportSize({ width: 390, height: 844 });
+  for (const n of [5, 1, 0]) { await S.boot(page, { vragen: n }); await H.naar(page, 'dash'); const h = await H.homeEerst(page), p = await H.pas(page, 'dash'); expect(h.n).toBe(n); expect(h.vraag == null).toBe(n === 0); expect(H.homeFout(h), n + ' vragen').toEqual([]);
+    if (n === 5) expect(p.scrollH).toBeGreaterThan(p.clientH);   /* invoermeting: deze stand scrolt echt */
+    if (n === 0) { expect(p.bodem).toBeLessThanOrEqual(p.grens); expect(p.scrollH).toBeLessThanOrEqual(p.clientH); }
+    for (const s of ['ins', 'maand']) { await H.naar(page, s); const r = await H.pas(page, s); expect(r.bodem, `${n} ${s}`).toBeLessThanOrEqual(r.grens); expect(r.scrollH, `${n} ${s}`).toBeLessThanOrEqual(r.clientH); } }
+});

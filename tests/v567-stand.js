@@ -2,7 +2,8 @@
    bedragen, niets uit een back-up.
    o.nood = de Betaalrekening komt dit bedrag onder nul en alleen je noodfonds kan het dragen (zoals in v565); o.keus = op Kiezen al gekozen ('nood' of 'laten');
    o.leeg = geen doelen, beleggingen en reserveringen; o.af = een doel dat je verwijderde nadat je er deze periode uit betaalde; o.veel = bedragen boven 10.000;
-   o.min = meer toegewezen dan er op je spaarrekening staat; o.netto = stortingen op je reserveringsrekening en een bedrag dat er weer af ging; o.vrij = spaargeld zonder bestemming. */
+   o.min = meer toegewezen dan er op je spaarrekening staat; o.netto = stortingen op je reserveringsrekening en een bedrag dat er weer af ging; o.vrij = spaargeld zonder bestemming;
+   o.groei = twee beleggingen van verzonnen namen: per = inleg per stuk, stort = deze periode 2x EUR 100, over = de inleg van deze periode overgeslagen, pauze = zoveel ervan op pauze. */
 const S7 = require('./v557-stand'), S6 = require('./v560-stand'), V6 = require('./v566-stand');
 const { BET, LEEF, MAIN, RESV, SPAAR } = S7;
 const POSTEN = [['Kast', 46, '2026-12', 28], ['Lamp', 30, '2027-01', 7], ['Fietsbeurt', 55, '2027-01', 14], ['Tandarts', 60, '2027-01', 20]].map(([naam, bedrag, vervalmaand, dag], i) => ({ id: 'p567' + i, naam, bedrag, vervalmaand, dag, intervalM: 0, cat: 'shopping' }));
@@ -23,6 +24,9 @@ async function boot(page, o) {
     if (o.netto) { for (const [d, a] of [['2026-12-10', 300], ['2026-12-12', 200.5], ['2026-12-15', -150.25]]) { boek(RESV, d, a, a > 0 ? 'Eigen overboeking voor reserveringen' : 'Eigen overboeking terug'); boek(BET, d, -a, 'Eigen overboeking'); } }
     if (o.vrij != null) { const L = (vers(), lagenData()); SET.manualBal[SPAAR] = Math.round((SET.manualBal[SPAAR] + o.vrij - L.vrij) * 100) / 100; }
     for (const a of SET.assets || []) a.naam = 'Indexfonds Voorbeeld';
+    if (o.groei) { const g = o.groei, st = lagenPeriode().perStart; SET.assets = ['aap', 'noot'].map((id, i) => Object.assign({ id, naam: 'Fonds ' + id, waarde: 1000, grow: true, per: g.per || 0 }, i < (g.pauze || 0) ? { pauze: { open: true, op: '2026-12-01' } } : {})); SET.bezitKoppel = {}; SET.bezitRegels = [];
+      if (g.stort) SET.assets.forEach((a, i) => { const t = { id: '', date: '2026-12-1' + i, amount: -100, acc: BET, name: 'Stichting Voorbeeldfonds', desc: 'Inleg fonds ' + a.id, typ: '', ref: '', src: 'csv', accName: '', refNums: [] }; categorize(t); TX.push(t); OVR[t.id] = 'sparen'; SET.bezitKoppel[t.id] = a.id; });
+      SET.periodeKeuze = Object.assign({}, SET.periodeKeuze, { [st]: g.over ? { inleg: { groeien: 0 }, op: st } : undefined }); }
     vers();
     if (o.keus) { const k = kiesKeuzes(gripCyc()).find((x) => x.acc === BET); go('maand'); gripKiesTab('kiezen'); if (o.keus === 'laten') kiesLaat(k.id); else { kiesKies(k.id); window._567 = k.id; } vers(); }
     SET.theme = 'prive'; applyTheme(); closeSheet(); go('vooruit'); render(); closeSheet();

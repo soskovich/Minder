@@ -93,6 +93,16 @@
    "naam": "14 het exacte bedrag weg",
    "zoek": "return kiesOptie('overboeking', tekst+nodig,",
    "vervang": "return kiesOptie('overboeking', tekst,"
+  },
+  {
+   "naam": "15 de vragen staan onder het eerste scherm",
+   "zoek": "id=\"homeVragen\" data-vragenn",
+   "vervang": "id=\"homeVragen\" style=\"margin-top:560px\" data-vragenn"
+  },
+  {
+   "naam": "15 het totaal saldo staat onder het eerste scherm",
+   "zoek": "homeVersheidRegel() + modeTop + hero + homeVragenBlok() + vermogenCard() + recentBlock + modeBot;",
+   "vervang": "homeVersheidRegel() + modeTop + homeVragenBlok() + vermogenCard() + recentBlock + modeBot + hero;"
   }
  ]
 }

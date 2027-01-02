@@ -76,3 +76,17 @@ for (const w of [360, 412]) for (const g of [0, 1]) test(`12 · ${w}px${g ? ' me
     const b = await P.botsing(page, '#s-vooruit'); expect(b.n).toBeGreaterThan(10); expect(b.uit, `${n} ${k}`).toEqual([]);
     expect(await page.evaluate(() => [...document.querySelectorAll('#s-vooruit .lb,#s-vooruit .hoofdbedrag')].filter((e) => { const r = document.createRange(); r.selectNodeContents(e); return new Set([...r.getClientRects()].map((x) => Math.round(x.top))).size > 1; }).length), `${n} ${k}`).toBe(0); } }
 });
+/* de tegenhanger van v530 e en van v549b-fit zonder back-up */
+test('13 · per laag een zin op de regel en de maten in de uitklap, gelijk aan de functies erachter', async ({ page }) => {
+  const E = require('./v530-plan'); for (const n of ['rustig', 'netto', 'afgerond', 'leeg']) { await P.boot(page, S[n]); const r = await E.lees(page); E.toets(expect, r); if (n === 'rustig') { expect(r.lagen.beschermen.buffer).toBe('3,4 van 2 maanden'); expect(r.lagen.beschermen.vol).toContain('januari 2027'); expect(r.lagen.doelen.K.achter + r.lagen.doelen.K.gespaard).toBeGreaterThan(0); } }
+});
+test('14 · Plan met elke laag dicht past op een scherm van 390 x 844', async ({ page }) => {
+  const H = require('./v549-helpers'); await page.setViewportSize({ width: 390, height: 844 });
+  for (const o of [S.rustig, S.tekort, S.gekozen, S.min, { vrij: 574 }]) { await P.boot(page, o); await H.naar(page, 'vooruit'); const r = await H.pas(page, 'vooruit'); expect(r.bodem).toBeLessThanOrEqual(r.grens); expect(r.scrollH).toBeLessThanOrEqual(r.clientH); }
+});
+test('15 · Groeien zegt wat er gestort is, ook zonder vaste inleg; "Geen inleg" alleen bij 0 euro', async ({ page }) => {
+  const W = [[{ stort: 1 }, 0, '€200 ingelegd'], [{ per: 100, over: 1, stort: 1 }, 0, '€200 ingelegd'], [{ per: 100, over: 1, stort: 1, pauze: 2 }, 0, '€200 ingelegd, inleg staat op pauze'], [{ per: 100, over: 1, stort: 1, pauze: 1 }, 0, '€200 ingelegd'],
+    [{ per: 100, stort: 1 }, 200, 'Op plan, €200 ingelegd'], [{ per: 100, over: 1 }, 0, 'Geen inleg in deze periode'], [{}, 0, 'Geen vaste inleg']];
+  for (const [g, plan, zin] of W) { await P.boot(page, { groei: g }); const n = JSON.stringify(g), l = await page.evaluate(() => { const x = lagenTegelData().lagen.find((y) => y.k === 'groeien'); return [x.plan, x.gestort]; }); expect(l, n).toEqual([plan, g.stort ? 200 : 0]); expect((await P.zinnen(page)).groeien.slice(0, 2), n).toEqual([zin, 0]); }
+  const d = await page.evaluate(() => { const L = lagenData(), T = lagenTegelData(), PW = lagenPeriode(); SET.assets[0].per = 300; T.lagen = T.lagen.map((l) => l.k === 'groeien' ? Object.assign({}, l, { stand: 'nognie', plan: 300, gestort: 100, voorStort: 100 }) : l); return planLaagZin('groeien', L, T, planTijdlijnData(), PW).t; }); expect(d).toBe('€100 van €300 ingelegd');
+});

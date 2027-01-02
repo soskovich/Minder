@@ -93,6 +93,46 @@
    "naam": "12 een lange naam breekt niet af",
    "zoek": ".lrij .n{min-width:0;color:var(--mut);overflow-wrap:anywhere}",
    "vervang": ".lrij .n{white-space:nowrap;color:var(--mut)}"
+  },
+  {
+   "naam": "13 vrij in je doelen toont het gespaarde bedrag",
+   "zoek": "r('Vrij in je doelen', `${euro0(+L.doelen||0)} van",
+   "vervang": "r('Vrij in je doelen', `${euro0(K.gespaard)} van"
+  },
+  {
+   "naam": "13 een laag zonder deze periode in de uitklap",
+   "zoek": "deze(); aandeel(); return R.join('')+alles('Alle doelen'",
+   "vervang": "aandeel(); return R.join('')+alles('Alle doelen'"
+  },
+  {
+   "naam": "14 Plan past dicht niet op een scherm",
+   "zoek": "id=\"planLagenKaart\"",
+   "vervang": "id=\"planLagenKaart\" data-sab style=\"margin-top:260px\""
+  },
+  {
+   "naam": "15 geen inleg zodra de vaste inleg 0 is",
+   "zoek": "  if(l && l.gestort>0.5 && !(l.plan>0.5)){ const A=",
+   "vervang": "  if(!(I.nu>0)) return z('geeninleg','Geen inleg in deze periode'); if(l && l.gestort>0.5 && !(l.plan>0.5)){ const A="
+  },
+  {
+   "naam": "15 geen inleg zodra het plan 0 is",
+   "zoek": "  if(l && l.gestort>0.5 && !(l.plan>0.5)){ const A=",
+   "vervang": "  if(false){ const A="
+  },
+  {
+   "naam": "15 pauze staat er niet bij",
+   "zoek": "A.every(a=>inlegGepauzeerd(a))?', inleg staat op pauze':''",
+   "vervang": "false?', inleg staat op pauze':''"
+  },
+  {
+   "naam": "15 pauze al bij een van de twee",
+   "zoek": "A.every(a=>inlegGepauzeerd(a))?', inleg",
+   "vervang": "A.some(a=>inlegGepauzeerd(a))?', inleg"
+  },
+  {
+   "naam": "15 deels gestort heet nog niet ingelegd",
+   "zoek": "if(st==='nog niet') return l.gestort>0.5?z(",
+   "vervang": "if(st==='nog niet') return false?z("
   }
  ]
 }
