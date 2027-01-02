@@ -111,7 +111,8 @@ test.describe('v549', () => {
       const O = reserverenOordeel(); return { oordeel: O ? O.stand : null, plan, grip, opplan: G.opPlan, n: G.n }; });
     for (const k of Object.keys(r.grip)) if (k !== 'reserveren' || !r.oordeel) expect(r.plan[k], k).toBe(r.grip[k]);
     if (r.oordeel) expect(r.plan.reserveren).toBe(r.oordeel);
-    expect(r.opplan).toBe(r.n);   // de tegel Lagen zegt 3/3 op plan
+    /* v567 ronde 3: een tekort bij Reserveren telt in de tegel nooit als op plan; zonder tekort zegt de tegel 3/3 */
+    if (r.oordeel === 'achter') { expect(r.grip.reserveren).not.toBe('op plan'); expect(r.opplan).toBe(r.n - 1); } else expect(r.opplan).toBe(r.n);
   });
 
   test('k · Budget op Grip: elke chip zegt zijn richting in woorden, en die richting volgt het teken van het bedrag', async ({ page }) => {

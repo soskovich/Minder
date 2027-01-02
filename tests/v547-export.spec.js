@@ -53,12 +53,12 @@ test('v547 · de kaart Reserveren zegt of je de betalingen kunt betalen; draagt 
   test.setTimeout(240000);
   await laad(page, d);
   const r = await page.evaluate(() => { go('vooruit'); render(); const m = document.querySelector('#planLagenKaart [data-laag="reserveren"] [data-laagzin]');
-    const t0 = m ? m.textContent.replace(/\s+/g, ' ').trim() : null, stand = reserverenOordeel().stand; const ra = resAccId();
+    const t0 = m ? m.textContent.replace(/\s+/g, ' ').trim() : null, stand = reserverenOordeel().tekort ? 'tekort' : 'geen';   /* v567 ronde 3: 'achter' is ook een rekening onder nul */ const ra = resAccId();
     /* Reserveren genoeg: het saldo van die rekening (gekoppeld) op de som van de reserveringen */
     ACCMETA[ra].balance = 3000; try { runMemoVergeten(); } catch (_) {} render();
     return { t0, stand, t1: document.querySelector('#planLagenKaart [data-laag="reserveren"] [data-laagzin]').textContent, oud: /Bekijk je opties|% gedekt/.test(document.querySelector('#planLagenKaart [data-laag="reserveren"]').textContent) }; });
   console.log('V547 melding ' + r.t0);
-  expect(r.t0).toMatch(r.stand === 'achter' ? /^€[\d.]+ tekort voor .+ op \d+ \w+$/ : /gedekt$|tekort$|over, uiterlijk|onderweg$/);
+  expect(r.t0).toMatch(r.stand === 'tekort' ? /^€[\d.]+ tekort voor .+ op \d+ \w+$/ : /gedekt$|tekort$|over, uiterlijk|onderweg$/);
   expect(r.t1).not.toMatch(/tekort voor/); expect(r.oud).toBe(false);
 });
 

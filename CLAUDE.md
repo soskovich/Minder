@@ -199,7 +199,11 @@ genoemde versietag.)*
   was: geld zonder plan (geen vaste inleg, overgeslagen, gepauzeerd) is "€200 ingelegd", met "inleg staat op pauze" als elke belegging waar het heen ging nu op
   pauze staat; "Geen inleg in deze periode" alleen bij EUR 0 gestort. HOME MAG SCROLLEN (met vragen erbij), maar het totaal saldo en de bovenste vraag staan
   binnen het eerste scherm (`H.homeEerst()`); Inzichten, Plan (elke laag dicht) en Grip blijven op een scherm. `tests/v530-plan.js` is de ENE toets van de
-  maten per laag in de uitklap, voor de back-up (v530 e, v549 l) en zonder (v567 13). Spec `v567.spec.js` op `v567-stand.js` (GECONSTRUEERD),
+  maten per laag in de uitklap, voor de back-up (v530 e, v549 l) en zonder (v567 13). (8) RONDE 3: DE STATUS VOLGT DE ZIN EN NOOIT DE KLEUR.
+  `laagStatus(k, l)` is de bron van `data-laagstatus`: bij Reserveren `reserverenOordeel().stand`, anders de inleg (`laagInlegStatus()`). Een tekort of een rekening onder nul
+  is "achter" met de waarschuwingskleur; achter op plan zonder tekort is rustig en toch "achter". `reserverenTekort()` is de ENE bron van het tekort met zijn zin: de zin op Plan,
+  de tegel Lagen (telt zo'n laag nooit als op plan en toont het bedrag van het tekort) en het sheet Lagen. Zonder tekort houdt de tegel bij Reserveren de inleg (`v557`).
+  Spec `v567.spec.js` op `v567-stand.js` (GECONSTRUEERD),
   sabotages `tools/v567-sab.json`.
 - **v566: HOME VOLGT HET ONTWERP VAN DE GEBRUIKER, ER IS EEN LIJST VRAGEN MET EEN AANTAL, EN "MARGE" HEET OVERSCHOT OF TEKORT; GEEN ENKELE BEREKENING** (`v566`,
   gevraagd door de gebruiker met schermafdrukken, foutenlijst 118 en 122; cache `minder-v566`). (1) `vragenLijst()` is de ENE lijst en `gegevensTelling()` de ENE telling:
@@ -431,8 +435,8 @@ genoemde versietag.)*
   beweging is nooit de krapste): de kop van het sheet, Na het plan, `bpRekeningen()` (de bronnen), `reserverenOordeel()` (de kaart) en
   `bpMeldingen()`. Alle betaalrekeningen samen staan eronder. (2) De lijst "Reserveringen die eraan komen" is weg; `betaalPlan()` draagt ELKE reservering
   in het venster (een tweede na je salaris als `later`, zonder bron en zonder tekort), met de dekkingszin (`bpDekkingZin()`) als eerste regel. (3)
-  `reserverenOordeel()`: op plan (alles gedekt, geen rekening onder nul), krap (gedekt, een rekening onder nul), achter (een post niet gedekt); het label op Plan
-  volgt dat, de tegel Lagen op Grip houdt de inleg. De knop is de voorgestelde aanvulling (`P.voorstellen`): tekort naar boven op EUR 10, de dag voor
+  `reserverenOordeel()`: op plan (alles gedekt, geen rekening onder nul) of achter (een post niet gedekt, of een rekening onder nul; tot `v567` ronde 3 heette dat
+  laatste krap); de status op Plan volgt dat, en de tegel Lagen op Grip ook bij een tekort. De knop is de voorgestelde aanvulling (`P.voorstellen`): tekort naar boven op EUR 10, de dag voor
   de eerste dag onder nul, uit EEN bron die het hele bedrag draagt en zelf boven nul blijft (`bpAanvulBron()`: betaalrekening, vrij deel van Reserveren,
   spaargeld zonder doel, vrij deel van een doel; nooit het noodfonds). Openen legt niets vast; "Dit is mijn plan" zet hem in Jouw stappen (`aanvul:true`) en
   dan telt hij in de projectie. (4) HET GELD IN RESERVEREN IS DE LAATSTE BRON VAN HET PLAN (soort `reserveren`, na spaargeld): zonder zei de kaart

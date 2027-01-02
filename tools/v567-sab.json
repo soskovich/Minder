@@ -36,8 +36,8 @@
   },
   {
    "naam": "4 een tekort zonder kleur",
-   "zoek": "komt ${euro0(-nul[0].laagst)} tekort`:`${opsomming(nul.map(x=>x.naam))} komen tekort`, 1)",
-   "vervang": "komt ${euro0(-nul[0].laagst)} tekort`:`${opsomming(nul.map(x=>x.naam))} komen tekort`)"
+   "zoek": "return z('tekort', tek.t, 1);",
+   "vervang": "return z('tekort', tek.t);"
   },
   {
    "naam": "5 bruto in plaats van netto",
@@ -133,6 +133,41 @@
    "naam": "15 deels gestort heet nog niet ingelegd",
    "zoek": "if(st==='nog niet') return l.gestort>0.5?z(",
    "vervang": "if(st==='nog niet') return false?z("
+  },
+  {
+   "naam": "16 status uit de kleur (rustig = op plan)",
+   "zoek": "data-laagstatus=\"${esc(laagStatus(k, l)||'')}\"",
+   "vervang": "data-laagstatus=\"${Z.let?'achter':'op plan'}\""
+  },
+  {
+   "naam": "16 status uit de inleg in plaats van het oordeel",
+   "zoek": "data-laagstatus=\"${esc(laagStatus(k, l)||'')}\"",
+   "vervang": "data-laagstatus=\"${esc(laagInlegStatus(l)||'')}\""
+  },
+  {
+   "naam": "16 de tegel telt een laag met tekort als op plan",
+   "zoek": "opPlan:laagOpPlan(l) && !tek",
+   "vervang": "opPlan:laagOpPlan(l)"
+  },
+  {
+   "naam": "16 een rekening onder nul heet krap",
+   "zoek": "stand:(tek||krap)?'achter':'op plan'",
+   "vervang": "stand:tek?'achter':krap?'krap':'op plan'"
+  },
+  {
+   "naam": "16 de tegel toont het inlegverschil in plaats van het tekort",
+   "zoek": "achter:tek?tek.bedrag:",
+   "vervang": "achter:false?0:"
+  },
+  {
+   "naam": "16 een tekort heet nog niet",
+   "zoek": "later:l.stand==='nognie' && !tek",
+   "vervang": "later:l.stand==='nognie'"
+  },
+  {
+   "naam": "16 het sheet Lagen zwijgt over het tekort",
+   "zoek": "${l.tek?esc(l.tek.t):l.opPlan?",
+   "vervang": "${l.opPlan?"
   }
  ]
 }

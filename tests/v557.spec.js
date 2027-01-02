@@ -70,7 +70,7 @@ test.describe('T3 · de kaart Reserveren op Plan', () => {
     const r = await kaart(page);
     expect(r.zin).toBe('Betaalrekening komt €200 tekort'); expect(r.rij).toBe('2 betalingen tot 14 jan€594');
     expect(r.krap).toBe('Betaalrekening op 12 jan−€200'); expect(r.op).toBe('Vul €200 aan van Leefgeld'); expect([r.op]).toEqual(r.kop);
-    expect(r.knop).toBe('Zet €200 van Leefgeld naar Betaalrekening vóór 11 jan ›'); expect(r.knoppen).toBe(1); expect(r.chip).toBe('krap');
+    expect(r.knop).toBe('Zet €200 van Leefgeld naar Betaalrekening vóór 11 jan ›'); expect(r.knoppen).toBe(1); expect(r.chip).toBe('achter');   /* v567 ronde 3: een rekening onder nul is achter, zoals een tekort */
     for (const x of ['Kast', 'Lamp', '€446', '€148', '% gedekt', 'nodig nu', 'Bekijk je opties', 'achter']) expect(r.tekst).not.toContain(x);
     expect(r.deze).toMatch(/^Deze periodeNetto €[\d.]+ ingelegd(€[\d.]+ gepland)?$/);
     /* de dekkingsgraad is niet weg: hij staat in het sheet achter "deze periode" */

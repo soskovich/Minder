@@ -12970,9 +12970,19 @@ const LAGEN_GRIP=['reserveren','doelen','groeien'];
    per laag op Plan (planLagenKaart). Op plan als de storting het plan haalt, of als er geen plan is en er niets netto uit ging. */
 function laagOpPlan(l){ return !!l && (l.stand==='gehaald' || (l.stand==='geen' && l.voorStort>-0.5)); }
 function laagInlegStatus(l){ if(!l) return null; return laagOpPlan(l)?'op plan':l.stand==='nognie'?'nog niet':(l.stand==='geen' && l.voorStort<0)?'opgenomen':'achter'; }   // v560: zonder plan is er niets om bij achter te liggen
+/* v567 (ronde 3): DE STATUS VOLGT DE ZIN. Bij Reserveren is dat het oordeel over je komende betalingen (reserverenOordeel): een tekort of een rekening onder
+   nul is "achter", ook als de inleg op plan is. De kleur zegt niets over de status: een andere laag die achterloopt zonder tekort is rustig en toch "achter". */
+function laagStatus(k, l){ if(k==='reserveren'){ let O=null; try{ O=reserverenOordeel(); }catch(_){} if(O) return O.stand; } return laagInlegStatus(l); }
+/* het tekort van Reserveren met zijn zin (of null), een bron voor de zin op Plan en voor de tegel en het sheet Lagen op Grip */
+function reserverenTekort(){ let O=null; try{ O=reserverenOordeel(); }catch(_){} if(!O) return null;
+  if(O.tekort) return {bedrag:O.tekort.bedrag, t:`${euro0(O.tekort.bedrag)} tekort voor ${O.tekort.naam} op ${liqDag(O.tekort.datum)}`};
+  const nul=betaalPlan().perRek.filter(x=>x.nul); if(!nul.length) return null;
+  return {bedrag:-nul.reduce((a,x)=>a+x.laagst,0), t:nul.length===1?`${nul[0].naam} komt ${euro0(-nul[0].laagst)} tekort`:`${opsomming(nul.map(x=>x.naam))} komen tekort`}; }
+/* de tegel Lagen: op plan is de inleg op plan EN geen tekort bij Reserveren; een tekort draagt zijn eigen bedrag en gaat nooit als "nog niet" achteraan */
 function lagenGripData(){ let T=null; try{ T=lagenTegelData(); }catch(_){} if(!T) return null;
-  const lagen=LAGEN_GRIP.map(k=>T.lagen.find(l=>l.k===k)).filter(Boolean).map(l=>Object.assign({}, l, {opPlan:laagOpPlan(l), achter:Math.max(Math.round((l.plan-l.voorStort)*100)/100,0)}));
-  const niet=lagen.filter(l=>!l.opPlan).sort((a,b)=>(a.stand==='nognie')-(b.stand==='nognie') || b.achter-a.achter);
+  const lagen=LAGEN_GRIP.map(k=>T.lagen.find(l=>l.k===k)).filter(Boolean).map(l=>{ const tek=l.k==='reserveren'?reserverenTekort():null;
+    return Object.assign({}, l, {tek, later:l.stand==='nognie' && !tek, opPlan:laagOpPlan(l) && !tek, achter:tek?tek.bedrag:Math.max(Math.round((l.plan-l.voorStort)*100)/100,0)}); });
+  const niet=lagen.filter(l=>!l.opPlan).sort((a,b)=>a.later-b.later || b.achter-a.achter);
   return {T, G:T.G, PW:T.PW, lagen, n:lagen.length, opPlan:lagen.filter(l=>l.opPlan).length, achter:niet[0]||null}; }
 /* Groeien: per belegging de inleg per periode en of hij loopt, door jou gepauzeerd is, of later start. */
 function lagenGroeienLijst(){ const uit=[], ym=thisYM();
@@ -13019,7 +13029,7 @@ function renderGripLagen(){
   const LG=lagenGripData(), G=T.G;
   const groeiH=()=>{ const GL=lagenGroeienLijst(); if(!GL.length) return '';
     return `<div data-lagengroeienlijst="${GL.length}" style="padding:0 0 6px 10px">${GL.map(g=>`<div class="row small" data-lagengroeien="${esc(g.id)}" data-groeistand="${g.stand}" data-bedrag="${g.bedrag}" style="gap:8px;align-items:baseline;padding:3px 0"><span style="flex:1;min-width:0">${esc(g.naam)}</span><span style="white-space:nowrap">${euro0(g.bedrag)} per periode</span><span style="white-space:nowrap;min-width:110px;text-align:right;color:${g.stand==='loopt'?'var(--txt)':'var(--mut)'}">${esc(g.label)}</span></div>`).join('')}</div>`; };
-  const oordeel=l=>`<span class="small" data-lagenoordeel="${l.k}" style="display:block;color:${l.opPlan?'var(--teal)':l.stand==='tekort'?'var(--amber)':'var(--mut)'}">${l.opPlan?(l.stand==='geen'?'geen plan deze periode':'op plan'):l.stand==='nognie'?'nog niet: het moment komt nog':(l.plan<=0.5 && l.voorStort<=-0.5)?lagenStortTekst(l.voorStort, l.plan):`${euro0(l.achter)} achter`}</span>`;
+  const oordeel=l=>`<span class="small" data-lagenoordeel="${l.k}" style="display:block;color:${l.opPlan?'var(--teal)':(l.tek || l.stand==='tekort')?'var(--amber)':'var(--mut)'}">${l.tek?esc(l.tek.t):l.opPlan?(l.stand==='geen'?'geen plan deze periode':'op plan'):l.stand==='nognie'?'nog niet: het moment komt nog':(l.plan<=0.5 && l.voorStort<=-0.5)?lagenStortTekst(l.voorStort, l.plan):`${euro0(l.achter)} achter`}</span>`;
   /* v537: Reserveren en Doelen zijn de ingang naar hun regel (tot v537 in het Fundament-sheet): openMaandBeslis als Grip die regel draagt,
      anders de lijst (reserveringen) of Plan. */
   const heeft=k=>{ try{ return maandRegels().some(r=>r.key===k); }catch(_){ return false; } };
@@ -13147,9 +13157,9 @@ function gripMeters(){
   let d;
   if(!LG) d=dial('lagen','Lagen','var(--mut2)','var(--mut2)',0,'?','nog niet','nog geen verdeling','openGripLagen()');
   else { const A=LG.achter, alle=LG.opPlan===LG.n;
-    d=dial('lagen','Lagen',alle?'var(--green)':'var(--teal)',alle?'var(--green)':A&&A.stand!=='nognie'?'var(--amber)':'var(--mut)',LG.n?LG.opPlan/LG.n*100:0,`${LG.opPlan}/${LG.n}`,
+    d=dial('lagen','Lagen',alle?'var(--green)':'var(--teal)',alle?'var(--green)':A&&!A.later?'var(--amber)':'var(--mut)',LG.n?LG.opPlan/LG.n*100:0,`${LG.opPlan}/${LG.n}`,
       alle?`<span data-lagengroot="0">op plan</span>`:`<span data-lagengroot="${Math.round(A.achter)}" data-lagenachter="${A.k}">${euro0(A.achter)}</span>`,
-      `<span data-lagensub data-lagenopplan="${LG.opPlan}" data-lagenn="${LG.n}">${alle?`${LG.opPlan}/${LG.n} op plan`:`${esc(A.naam)} ${A.stand==='nognie'?'nog niet':'achter'} · ${LG.opPlan}/${LG.n} op plan`}</span>`,'openGripLagen()'); }
+      `<span data-lagensub data-lagenopplan="${LG.opPlan}" data-lagenn="${LG.n}">${alle?`${LG.opPlan}/${LG.n} op plan`:`${esc(A.naam)} ${A.later?'nog niet':'achter'} · ${LG.opPlan}/${LG.n} op plan`}</span>`,'openGripLagen()'); }
   /* v537: FUNDAMENT is je buffer (fundamentBufferNorm): ring "1,0 van 2" (maanden van je norm), groot het tekort tot de norm, klein de
      vol-datum. Niet gehaald is geen fout (v314): neutraal. De dure schuld is een maat in het sheet, niet op de tegel. */
   const FB=(function(){ try{ return fundamentBufferNorm(); }catch(_){ return null; } })();
@@ -23213,7 +23223,7 @@ function planLagenKaart(L, TL){
      die altijd in de DOM staat. Alles is dicht bij het openen van Plan en hooguit een laag staat open (window._planLaag, alleen weergave). */
   const PCT=lagenPct(L), rij=k=>{ let Z={t:'', soort:'fout'}; try{ Z=planLaagZin(k, L, T, TL, PW); }catch(e){ try{ console.error('planLaagZin', k, e); }catch(_){} }
     const op=window._planLaag===k, l=T&&T.lagen?T.lagen.find(x=>x.k===k):null; let D=''; try{ D=planLaagDetail(k, L, T, TL, PW, PCT[k]); }catch(e){ try{ console.error('planLaagDetail', k, e); }catch(_){} }
-    return `<div class="laag" data-laag="${k}" data-laagopen="${op?1:0}" data-laagstatus="${esc(laagInlegStatus(l)||'')}"><div class="lregel" data-laagregel="${k}" role="button" tabindex="0" aria-expanded="${op}" onclick="planLaagKlap('${k}')">
+    return `<div class="laag" data-laag="${k}" data-laagopen="${op?1:0}" data-laagstatus="${esc(laagStatus(k, l)||'')}"><div class="lregel" data-laagregel="${k}" role="button" tabindex="0" aria-expanded="${op}" onclick="planLaagKlap('${k}')">
       <i class="kb" style="background:${LAAG_KLEUR[k]}"></i><div class="ln">${LAAG_NAAM[k]}</div><div class="lb num"${k==='doelen'?` data-doelenkop="${L.doelen}"`:''}>${euro0(+L[k]||0)}</div><span class="lch" aria-hidden="true"></span>
       <div class="ls${Z.let?' let':''}" data-laagzin="${Z.soort}">${esc(Z.t.replace(/^een verwijderd/,'Een verwijderd'))}</div></div><div class="ldet" data-laagdetail="${k}">${D}</div></div>`; };
   return `${spaarSluitPlanRegel(L)}<div class="card kv-kaart" id="planLagenKaart">${LAAG_VOLG.map(rij).join('')}</div>`;
@@ -23233,8 +23243,7 @@ function planLaagZin(k, L, T, TL, PW){ const z=(soort,t,let_)=>({soort, t, let:!
     const K=lagenKpiKern('beschermen', L, T), vol=K.vol?planVolTekst(K.vol):''; if(K.laterDanSnapshot && vol) return z('later', `Later vol dan vorige periode, rond ${vol}`);
     if(st==='nog niet') return z('nogniet', `Nog niet ingelegd, ${euro0(l.plan)} gepland`); return z('opplan', vol?`Op plan, vol rond ${vol}`:'Op plan'); }
   if(k==='reserveren'){ let ra=null; try{ ra=resAccId(); }catch(_){} if(!ra) return z('geenrek','Nog geen reserveringsrekening'); if(L.resMiss) return z('onbekend','Saldo onbekend');
-    const O=reserverenOordeel(), nul=O?betaalPlan().perRek.filter(x=>x.nul):[]; if(O && O.tekort) return z('tekort', `${euro0(O.tekort.bedrag)} tekort voor ${O.tekort.naam} op ${liqDag(O.tekort.datum)}`, 1);
-    if(nul.length) return z('tekort', nul.length===1?`${nul[0].naam} komt ${euro0(-nul[0].laagst)} tekort`:`${opsomming(nul.map(x=>x.naam))} komen tekort`, 1);
+    const O=reserverenOordeel(), tek=reserverenTekort(); if(tek) return z('tekort', tek.t, 1);
     const W=kiesOverLijst(), nog=W.filter(o=>o.S.stand==='nog'), wg=W.filter(o=>o.S.stand==='onderweg');
     if(nog.length) return z('gekozen', `Maak zelf ${euro0(nog.reduce((a,o)=>a+o.S.vanRest,0))} over, uiterlijk ${liqDag(nog.map(o=>String(o.voor)).sort()[0])}`);
     if(wg.length) return z('onderweg', `${euro0(wg.reduce((a,o)=>a+o.S.naarRest,0))} is onderweg`);
@@ -33149,11 +33158,11 @@ function betaalPlanKern(opties){ const O=opties||(()=>{ try{ return liqKeuzeHuid
     noodfonds:false, totaal:bpR2(betalingen.reduce((a,b)=>a+b.bedrag,0))}; }
 /* v557 (deel 3): HET OORDEEL OVER JE KOMENDE BETALINGEN, voor de kaart Reserveren op Plan: kun je ze betalen, en zo niet, welke overboeking.
    Over de betalingen tot en met je salaris (zijn die er niet, dan de eerste erna). op plan = alles gedekt en geen betaalrekening onder nul;
-   krap = gedekt, maar een rekening komt onder nul; achter = een betaling is niet gedekt. Zonder komende betalingen null. */
+   achter = een betaling is niet gedekt, of gedekt maar een rekening komt onder nul (v567 ronde 3; het veld krap zegt welke, tekort welke betaling). Zonder komende betalingen null. */
 function reserverenOordeel(){ let P=null; try{ P=betaalPlan(); }catch(_){} if(!P || !P.betalingen.length) return null;
   const nu=P.betalingen.filter(b=>!b.later), voorS=nu.filter(b=>!P.s1 || b.datum<=P.s1), B=voorS.length?voorS:nu, tek=B.find(b=>P.tekortVan(b)>0.004)||null, krap=P.perRek.find(x=>x.nul)||null;
   const naar=tek?(tek.afschrijf||null):krap?krap.acc:null, zoek=L=>L.find(o=>o.naar===naar)||(tek?L[0]:null)||null;   // de aanvulling van een rekening kan uit meer bronnen komen (bpGroepen)
-  return {stand:tek?'achter':krap?'krap':'op plan', n:B.length, som:B.reduce((a,b)=>a+b.bedrag,0), tot:B[B.length-1].datum, tekort:tek?{naam:tek.naam, datum:tek.datum, bedrag:P.tekortVan(tek)}:null, krap,
+  return {stand:(tek||krap)?'achter':'op plan', n:B.length, som:B.reduce((a,b)=>a+b.bedrag,0), tot:B[B.length-1].datum, tekort:tek?{naam:tek.naam, datum:tek.datum, bedrag:P.tekortVan(tek)}:null, krap,
     stap:(tek||krap)?zoek(bpGroepen(P.voorstellen)):null, onmogelijk:(tek||krap)?zoek(P.onmogelijk):null, gepland:P.openA}; }
 /* de aanvullingen van een rekening op een dag samen: een handeling, uit een of meer bronnen */
 function bpGroepen(L){ const M=new Map(); for(const o of (L||[])){ const k=o.naar+'|'+o.voor, d=o.delen||[{naam:o.vanNaam||rekNaam(o.van), bedrag:o.bedrag}], g=M.get(k); if(g){ g.bedrag=bpR2(g.bedrag+o.bedrag); g.delen=g.delen.concat(d); g.stappen.push(o); } else M.set(k, Object.assign({}, o, {delen:d.slice(), stappen:[o]})); } return [...M.values()]; }

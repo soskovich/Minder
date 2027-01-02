@@ -38,7 +38,7 @@ test.describe('deel 1: Kiezen', () => {
   test('T2 de krap-keuze is reserverenOordeel(): dezelfde rekening, hetzelfde bedrag, dezelfde bronnen', async ({ page }) => {
     await S7.boot(page, { over: { [S7.BET]: -200, [S7.LEEF]: 300, [S7.MAIN]: 0 } }); await S.tab(page, 'kiezen');
     const r = await page.evaluate(() => { const O = reserverenOordeel(), e = document.querySelector('[data-kiessoort="krap"]'), o = e.querySelector('[data-kiesoptie="overboeking"]'); return { O: { stand: O.stand, naam: O.krap.naam, bedrag: euro0(-O.krap.laagst), dag: liqDag(O.krap.dag), delen: O.stap.delen.map((d) => `${euro0(d.bedrag)} van ${d.naam}`), voor: liqDag(O.stap.voor) }, titel: e.querySelector('[data-kiestitel]').textContent, tekst: o.querySelector('[data-kiesopttekst]').textContent, effect: o.querySelector('[data-kieseffect]').textContent, laten: e.querySelector('[data-kiesoptie="laten"] [data-kieseffect]').textContent }; });
-    expect(r.O.stand).toBe('krap'); expect(r.titel).toBe(`${r.O.naam} komt ${r.O.bedrag} tekort op ${r.O.dag}`);
+    expect(r.O.stand).toBe('achter'); expect(r.titel).toBe(`${r.O.naam} komt ${r.O.bedrag} tekort op ${r.O.dag}`);
     expect(r.O.delen).toEqual(['€200 van Leefgeld']); expect(r.tekst).toBe('Vul €200 aan van Leefgeld'); expect(r.effect).toBe('€200 minder op Leefgeld'); expect(r.laten).toBe(`Je betaalrekening komt op −${r.O.bedrag}`);
     await page.locator('[data-kiesfocus] [data-kiesoptie="overboeking"] input').check(); await page.click('[data-kiesbevestig]'); expect(await page.evaluate(() => [!!SET.betaalPlan, SET.kiesOver.map((o) => [o.bedrag, rekNaam(o.van)])])).toEqual([false, [[200, 'Leefgeld']]]);
   });
